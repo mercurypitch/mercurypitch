@@ -22,6 +22,7 @@ import { DEFAULT_QUIZ_CONFIG } from '../games/quiz/types'
 import type { PlayableGameId } from '../games/registry'
 import type { GamesLocale } from './i18n'
 import { DEFAULT_GAMES_LOCALE, isGamesLocale } from './i18n'
+import { noteWhoIsAway } from './presence'
 import type { DebateAction, GamesErrorCode, PublicPlayer, PublicRoomState, QuizAction, RoomPhase, } from './protocol'
 import { GAMES_LIMITS } from './protocol'
 
@@ -563,15 +564,19 @@ export function tickRoomTimer(
   return { changed: false, nextAlarmAt: null }
 }
 
+/** Call whenever a phone connects or drops, in any phase. */
 export function handleRoomPresenceChange(
   state: GameRoomState,
   onlineIds: ReadonlySet<string>,
   now: number,
 ): { changed: boolean; nextAlarmAt: number | null } {
-  if (state.gameId === 'quiz') {
-    return onQuizPresenceChange(state, onlineIds, now)
+  const noted = noteWhoIsAway(state.players, onlineIds, now)
+  const roundChanged =
+    state.gameId === 'quiz' && onQuizPresenceChange(state, onlineIds, now)
+  return {
+    changed: noted || roundChanged,
+    nextAlarmAt: activeRoomAlarmAt(state, now),
   }
-  return { changed: false, nextAlarmAt: null }
 }
 
 export function activeRoomAlarmAt(
@@ -685,7 +690,7 @@ export function toRecipientState(
     debateConfig: redactDebateConfigForClient(state.debateConfig, isLobbyHost),
     debate:
       state.gameId === 'debate'
-        ? toPublicDebateView(state, recipientGuestId, presence.online)
+        ? toPublicDebateView(state, recipientGuestId, presence.online, now)
         : null,
     quizConfig: redactQuizConfigForClient(state.quizConfig, isLobbyHost),
     quiz:

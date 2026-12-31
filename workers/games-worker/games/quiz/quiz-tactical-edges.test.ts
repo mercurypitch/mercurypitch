@@ -318,7 +318,7 @@ describe('Phase gating, opaque ids & rival redaction', () => {
       { guestId: 'g1', commit: 'wager' },
     ])
 
-    // Disconnecting Borna caps final_wager to 5s reconnect grace instead of ending immediately!
+    // Borna's phone drops: the wager window stays open to its own end, so he can still come back and bet
     const wagerOrigEnd = room.quiz!.round!.phaseEndsAt!
     expect(wagerOrigEnd).toBe(q5Start + TACTICAL_CONSTANTS.finalWagerMs)
     const dropRes = handleRoomPresenceChange(
@@ -326,11 +326,9 @@ describe('Phase gating, opaque ids & rival redaction', () => {
       new Set(['g1']),
       q5Start + 1000,
     )
-    expect(dropRes.changed).toBe(true)
+    expect(dropRes.nextAlarmAt).toBe(wagerOrigEnd)
     expect(room.quiz!.round!.phase).toBe('final_wager')
-    expect(room.quiz!.round!.phaseEndsAt).toBe(
-      q5Start + 1000 + TACTICAL_CONSTANTS.disconnectGraceMs,
-    )
+    expect(room.quiz!.round!.phaseEndsAt).toBe(wagerOrigEnd)
 
     // Final wager timeout transitions cleanly into reading (waitForRead = true)
     const finalTick = tickRoomTimer(
@@ -709,7 +707,7 @@ describe('Spavalica timers, close_question guards, bluff expiry & disconnects', 
     )
   })
 
-  it('wakes Spavalica on disconnect, extends Blefer in last 5s, and excludes offline rivals from scoring ratios', () => {
+  it('wakes Spavalica on time after a disconnect, extends Blefer in last 5s, and excludes offline rivals from scoring ratios', () => {
     const rng = seededRng(44)
     const { room, online } = makeRoom(
       [
@@ -792,14 +790,11 @@ describe('Spavalica timers, close_question guards, bluff expiry & disconnects', 
       rng,
     )
 
-    // Off1 & Off2 disconnect -> Spavalica wakes immediately via handleRoomPresenceChange!
+    // Off1 & Off2 drop -> still waited for, so only the clock wakes Spavalica
     const reducedOnline = new Set(['g1', 'g2', 'g3', 'g4'])
-    const presRes = handleRoomPresenceChange(
-      room,
-      reducedOnline,
-      roundEnd - 1000,
-    )
-    expect(presRes.changed).toBe(true)
+    handleRoomPresenceChange(room, reducedOnline, roundEnd - 1000)
+    expect(room.quiz!.round!.submissions['g1']!.sleeping).toBe(true)
+    tickRoomTimer(room, reducedOnline, roundEnd - 900, rng)
     expect(room.quiz!.round!.submissions['g1']!.sleeping).toBe(false)
 
     // Spavalica answers right -> finalize
@@ -823,7 +818,7 @@ describe('Spavalica timers, close_question guards, bluff expiry & disconnects', 
     expect(room.quiz!.round!.bluffOutcomes![0]!.blufferDelta).toBe(0)
   })
 
-  it('gives 5s reconnect grace on disconnect during answering and counts dropped bluff callers in denominator', () => {
+  it('keeps the answer clock running for a dropped phone and counts dropped bluff callers in denominator', () => {
     const rng = seededRng(66)
     const { room, online } = makeRoom(
       [
@@ -856,6 +851,7 @@ describe('Spavalica timers, close_question guards, bluff expiry & disconnects', 
       )
     }
     const ansStart = room.quiz!.round!.phaseStartedAt
+    const ansEnd = room.quiz!.round!.phaseEndsAt!
     room.quiz!.round!.question = CHOICE_Q
     const wrongIdx = (CHOICE_Q.correctIndex + 1) % CHOICE_Q.options.length
 
@@ -893,20 +889,13 @@ describe('Spavalica timers, close_question guards, bluff expiry & disconnects', 
       rng,
     )
 
-    // Caller (g2) disconnects -> round must NOT finalize immediately; caps to 5s reconnect grace!
+    // Caller (g2) disconnects -> the round must NOT finalize, nor get any shorter
     const afterDropOnline = new Set(['g1', 'g3', 'g4'])
-    const dropRes = handleRoomPresenceChange(
-      room,
-      afterDropOnline,
-      ansStart + 3000,
-    )
-    expect(dropRes.changed).toBe(true)
+    handleRoomPresenceChange(room, afterDropOnline, ansStart + 3000)
     expect(room.quiz!.round!.phase).toBe('answering')
-    expect(room.quiz!.round!.phaseEndsAt).toBe(
-      ansStart + 3000 + TACTICAL_CONSTANTS.disconnectGraceMs,
-    )
+    expect(room.quiz!.round!.phaseEndsAt).toBe(ansEnd)
 
-    // After grace expires -> finalize: Caller stays in denominator (1/3 < 50% -> Blefer fools room for +100!)
+    // The clock runs out -> finalize: Caller stays in denominator (1/3 < 50% -> Blefer fools room for +100!)
     tickRoomTimer(room, afterDropOnline, room.quiz!.round!.phaseEndsAt!, rng)
     expect(room.quiz!.round!.phase).toBe('reveal')
     expect(room.quiz!.round!.bluffOutcomes![0]!.succeeded).toBe(true)

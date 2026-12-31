@@ -128,6 +128,8 @@ export type GamesClientMessage =
       secret: string
       name: string
       hostToken?: string
+      /** One visit to the page: its older connections are dead. */
+      page?: string
     }
   | { t: 'ready' }
   | { t: 'rename'; name: string }
