@@ -363,7 +363,7 @@ These are the rules that break things when ignored.
 | Module | Entry point | LOC | What it is |
 |---|---|---|---|
 | `db-worker` | [index.ts](../../workers/db-worker/src/index.ts) | 47.7k | ── MercuryPitch DB Worker Generic CRUD REST API over Cloudflare D1, matching the contract of the frontend ServerAdapter (src/db/adapters/... |
-| `games-worker` | [index.ts](../../workers/games-worker/src/index.ts) | 28.9k | Games worker — routes for /games hub, TV stage, QR phone join, and room API Serves the Game Selector (/games), TV stage (/games/tv), phon... |
+| `games-worker` | [index.ts](../../workers/games-worker/src/index.ts) | 29.0k | Games worker — routes for /games hub, TV stage, QR phone join, and room API Serves the Game Selector (/games), TV stage (/games/tv), phon... |
 | `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 25.1k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
 | `party-shared` | [audio-cues.ts](../../workers/party-shared/client/audio-cues.ts) | 2.7k | Party TV audio cues — studio-grade pop-free Web Audio game & crowd synth Follows MercuryPitch audible-envelope rules: exponential attack... |
 | `jam-worker` | [index.ts](../../workers/jam-worker/src/index.ts) | 2.1k | ── Jam Signaling Worker WebSocket upgrade router → Durable Object signaling relay. |

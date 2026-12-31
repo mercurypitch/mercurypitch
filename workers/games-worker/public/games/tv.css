@@ -3552,3 +3552,151 @@ p {
   height: 100%;
   border-radius: 999px;
 }
+
+/* Tactical reveal headline, final-wager grid, steal pills, and race-track fit tiers */
+.game-view.is-fit-1 .qt-reveal-headline {
+  margin: 0.45vh auto 0.15vh;
+  padding: 0.4vw 1.2vw;
+  font-size: 1.22vw;
+}
+.game-view.is-fit-1 .qt-final-grid {
+  margin: 0.6vh -0.35vw 0;
+}
+.game-view.is-fit-1 .qt-final-chip {
+  width: calc(33.333% - 0.7vw);
+  min-width: 20vw;
+  margin: 0.3vw 0.35vw;
+  padding: 0.5vw 0.85vw;
+}
+.game-view.is-fit-1 .qt-final-scoreline {
+  font-size: 1.08vw;
+}
+.game-view.is-fit-1 .qt-race-track {
+  margin-top: 0.6vh;
+}
+.game-view.is-fit-1 .qt-race-item {
+  padding: 0.28vw 0.72vw;
+  margin: 0.18vw 0.3vw;
+  font-size: 1vw;
+  min-width: 13vw;
+}
+
+.game-view.is-fit-2 .qt-reveal-headline {
+  margin: 0.35vh auto 0.1vh;
+  padding: 0.34vw 1.05vw;
+  font-size: 1.12vw;
+}
+.game-view.is-fit-2 .qt-headline-avatar {
+  width: 1.85vw;
+  height: 1.85vw;
+}
+.game-view.is-fit-2 .qt-final-grid {
+  margin: 0.5vh -0.3vw 0;
+}
+.game-view.is-fit-2 .qt-final-chip {
+  width: calc(33.333% - 0.6vw);
+  min-width: 18vw;
+  margin: 0.24vw 0.3vw;
+  padding: 0.38vw 0.72vw;
+}
+.game-view.is-fit-2 .qt-final-scoreline {
+  font-size: 0.98vw;
+}
+.game-view.is-fit-2 .qt-race-track {
+  margin-top: 0.5vh;
+}
+.game-view.is-fit-2 .qt-race-item {
+  padding: 0.22vw 0.62vw;
+  margin: 0.15vw 0.25vw;
+  font-size: 0.92vw;
+  min-width: 11.5vw;
+}
+.game-view.is-fit-2 .quiz-steal-row {
+  margin-top: 0.5vh;
+}
+.game-view.is-fit-2 .steal-pill {
+  padding: 0.28vw 0.82vw;
+  margin: 0.16vw;
+  font-size: 0.98vw;
+}
+
+.game-view.is-fit-3 .qt-reveal-headline {
+  margin: 0.25vh auto 0.08vh;
+  padding: 0.26vw 0.92vw;
+  font-size: 1.02vw;
+}
+.game-view.is-fit-3 .qt-headline-avatar {
+  width: 1.6vw;
+  height: 1.6vw;
+}
+.game-view.is-fit-3 .qt-final-grid {
+  margin: 0.4vh -0.24vw 0;
+}
+.game-view.is-fit-3 .qt-final-chip {
+  width: calc(25% - 0.48vw);
+  min-width: 14vw;
+  margin: 0.18vw 0.24vw;
+  padding: 0.28vw 0.6vw;
+}
+.game-view.is-fit-3 .qt-final-scoreline {
+  font-size: 0.88vw;
+}
+.game-view.is-fit-3 .qt-race-track {
+  margin-top: 0.4vh;
+}
+.game-view.is-fit-3 .qt-race-item {
+  padding: 0.18vw 0.52vw;
+  margin: 0.12vw 0.2vw;
+  font-size: 0.84vw;
+  min-width: 10vw;
+}
+.game-view.is-fit-3 .quiz-steal-row {
+  margin-top: 0.35vh;
+}
+.game-view.is-fit-3 .steal-pill {
+  padding: 0.22vw 0.7vw;
+  margin: 0.14vw;
+  font-size: 0.88vw;
+}
+
+.game-view.is-fit-4 .qt-reveal-headline {
+  margin: 0.18vh auto 0.05vh;
+  padding: 0.2vw 0.82vw;
+  font-size: 0.92vw;
+}
+.game-view.is-fit-4 .qt-headline-avatar {
+  width: 1.4vw;
+  height: 1.4vw;
+}
+.game-view.is-fit-4 .qt-final-grid {
+  margin: 0.28vh -0.18vw 0;
+}
+.game-view.is-fit-4 .qt-final-chip {
+  width: calc(25% - 0.36vw);
+  min-width: 0;
+  margin: 0.13vw 0.18vw;
+  padding: 0.19vw 0.48vw;
+}
+.game-view.is-fit-4 .qt-final-scoreline {
+  font-size: 0.78vw;
+}
+.game-view.is-fit-4 .qt-race-track {
+  margin-top: 0.28vh;
+}
+.game-view.is-fit-4 .qt-race-item {
+  padding: 0.14vw 0.44vw;
+  margin: 0.1vw 0.16vw;
+  font-size: 0.78vw;
+  min-width: 0;
+}
+.game-view.is-fit-4 .qt-race-bar {
+  min-width: 2.4vw;
+}
+.game-view.is-fit-4 .quiz-steal-row {
+  margin-top: 0.22vh;
+}
+.game-view.is-fit-4 .steal-pill {
+  padding: 0.16vw 0.58vw;
+  margin: 0.1vw;
+  font-size: 0.8vw;
+}

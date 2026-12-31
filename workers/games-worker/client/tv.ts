@@ -26,6 +26,7 @@ import { quizAutoRingOffset, quizScoreboardSkyImages, renderQuizLobbyPills, rend
 import { syncQuizBannerTimer } from './tv-quiz-tactical'
 import { createQuizVoicePlayer, shouldStopVoiceBeforeQuizAction, shouldUnlockQuizVoiceForAction, shouldUnlockQuizVoiceForKey, } from './tv-quiz-voice'
 import { renderScoreboardSky } from './tv-scoreboard'
+import { bindTvStageFitResize, fitTvGameStage } from './tv-stage-fit'
 import { createSwitchPrompt } from './tv-switch'
 
 const savedStore = createSavedSession('mp-games-tv')
@@ -62,18 +63,14 @@ function shouldKeepAwakeVideo(): boolean {
 }
 
 function syncKeepAwakeVideo(): void {
-  if (shouldKeepAwakeVideo()) {
+  if (shouldKeepAwakeVideo())
     setKeepAwakeVideo(true, '/games/build/keepawake.mp4')
-  } else {
-    setKeepAwakeVideo(false)
-  }
+  else setKeepAwakeVideo(false)
 }
 
 const quizVoice = createQuizVoicePlayer({
   isMuted: () => cues.isMuted(),
-  onKeepAwakePause: () => {
-    syncKeepAwakeVideo()
-  },
+  onKeepAwakePause: syncKeepAwakeVideo,
   onQuestionReadEnded: () => {
     if (room?.phase === 'playing' && room.quiz?.phase === 'reading') {
       send({
@@ -441,53 +438,6 @@ function render(initial = false): void {
   syncKeepAwakeVideo()
 }
 
-const STAGE_FIT_CLASSES = ['is-fit-1', 'is-fit-2', 'is-fit-3', 'is-fit-4']
-
-function flexBoxOverflows(box: HTMLElement | null): boolean {
-  if (box === null) return false
-  if (box.scrollHeight > box.clientHeight + 2) return true
-  const boxRect = box.getBoundingClientRect()
-  const children = box.children
-  for (let i = 0; i < children.length; i += 1) {
-    const child = children[i]
-    if (!(child instanceof HTMLElement)) continue
-    const r = child.getBoundingClientRect()
-    if (r.top < boxRect.top - 2 || r.bottom > boxRect.bottom + 2) return true
-  }
-  return false
-}
-
-function stageHasOverflow(view: HTMLElement): boolean {
-  if (flexBoxOverflows(view)) return true
-  if (flexBoxOverflows(view.querySelector<HTMLElement>('.quiz-stage-main'))) {
-    return true
-  }
-  if (flexBoxOverflows(view.querySelector<HTMLElement>('.quiz-body-wrap'))) {
-    return true
-  }
-  return false
-}
-
-function fitTvGameStage(): void {
-  const view = document.getElementById('view-game')
-  if (view === null || view.hidden) return
-  for (let i = 0; i < STAGE_FIT_CLASSES.length; i += 1) {
-    const cls = STAGE_FIT_CLASSES[i]
-    if (cls !== undefined) view.classList.remove(cls)
-  }
-  if (!stageHasOverflow(view)) return
-  for (let i = 0; i < STAGE_FIT_CLASSES.length; i += 1) {
-    const cls = STAGE_FIT_CLASSES[i]
-    if (cls === undefined) continue
-    if (i > 0) {
-      const prev = STAGE_FIT_CLASSES[i - 1]
-      if (prev !== undefined) view.classList.remove(prev)
-    }
-    view.classList.add(cls)
-    if (!stageHasOverflow(view)) return
-  }
-}
-
 function tickClock(): void {
   if (room?.phase !== 'playing') return
   const endsAt =
@@ -830,9 +780,7 @@ async function boot(): Promise<void> {
     },
   })
   bindEvents()
-  window.addEventListener('resize', () => {
-    if (room?.phase === 'playing' && !room.scoreboardOpen) fitTvGameStage()
-  })
+  bindTvStageFitResize(() => room?.phase === 'playing' && !room.scoreboardOpen)
   window.setInterval(tickClock, 250)
   await showPhoneGuardIfNeeded()
   const ready = await resumeOrCreateRoom()
