@@ -19,7 +19,7 @@ import { copyForLocale } from '../src/i18n'
 import type { PublicPlayer, PublicRoomState } from '../src/protocol'
 import type { TvControlSpec } from './tv-debate'
 import { formatRemaining } from './tv-debate'
-import { renderFinalWagerReveal, renderQuizRaceTrack, renderQuizRevealHeadline, renderQuizStakeStage, renderQuizTacticalBanner, renderQuizTacticalRevealPills, } from './tv-quiz-tactical'
+import { formatAbilityTag, quizAdvancePrimaryLabel, renderFinalWagerReveal, renderQuizRaceTrack, renderQuizRevealHeadline, renderQuizStakeStage, renderQuizTacticalBanner, renderQuizTacticalRevealPills, } from './tv-quiz-tactical'
 import type { ScoreboardEntry } from './tv-scoreboard'
 import { medalSvg, renderStageScoreboard } from './tv-scoreboard'
 
@@ -75,7 +75,10 @@ export function quizKindLabel(
   }
 }
 
-export function renderQuizLobbyPreview(locale: GamesLocale): string {
+export function renderQuizLobbyPreview(
+  locale: GamesLocale,
+  tacticalMode = true,
+): string {
   const cards = QUIZ_FLAVORS.map((f) => {
     const fCopy = flavorCopy(f, locale)
     return `
@@ -85,7 +88,7 @@ export function renderQuizLobbyPreview(locale: GamesLocale): string {
             </div>
             <div class="poster-foot">
               <div class="poster-flavor" style="color:${f.accent}">${escapeHtml(fCopy.name)}</div>
-              <div class="poster-ability">${escapeHtml(fCopy.abilityBadge)}</div>
+              ${tacticalMode ? `<div class="poster-ability">${escapeHtml(fCopy.abilityBadge)}</div>` : ''}
             </div>
           </div>`
   }).join('')
@@ -143,7 +146,7 @@ export function renderQuizLobbyPills(room: PublicRoomState): string {
   const c = QUIZ_PILL_COPY[room.locale]
   const customOnly = cfg.customOnly === true && cfg.customQuestions.length > 0
   const parts = [
-    cfg.tacticalMode !== false ? copy.quiz.tacticalPill : copy.quiz.classicPill,
+    cfg.tacticalMode === true ? copy.quiz.tacticalPill : copy.quiz.classicPill,
     !customOnly && cfg.preset !== 'all'
       ? presetNameOf(cfg.preset, room.locale)
       : '',
@@ -188,8 +191,8 @@ export function renderQuizLobbyRoster(room: PublicRoomState): string {
                 ${team !== null ? `<span class="team-tag" style="border-color:${team.color};color:${team.color}">${escapeHtml(localizedTeamName(team.id, room.locale))}</span>` : ''}
               </div>
               <div class="medallion-flavor" style="color:${flavor.accent}">${escapeHtml(fCopy.name)}</div>
-              ${room.quizConfig.tacticalMode !== false ? `<div class="medallion-ab-row"><span class="medallion-ab-pill">${escapeHtml(fCopy.abilityBadge)}</span></div>` : ''}
-              <div class="medallion-tag">${escapeHtml(room.quizConfig.tacticalMode !== false ? fCopy.abilityRule : fCopy.tagline)}</div>
+              ${room.quizConfig.tacticalMode === true ? `<div class="medallion-ab-row"><span class="medallion-ab-pill">${escapeHtml(fCopy.abilityBadge)}</span></div>` : ''}
+              <div class="medallion-tag">${escapeHtml(room.quizConfig.tacticalMode === true ? fCopy.abilityRule : fCopy.tagline)}</div>
             </div>
           </div>`
       })
@@ -221,7 +224,7 @@ export function renderQuizLobbyRoster(room: PublicRoomState): string {
           <div class="poster-foot">
             <div class="poster-name">${escapeHtml(p.name)}</div>
             <div class="poster-flavor" style="color:${flavor.accent}">${escapeHtml(fCopy.name)}</div>
-            ${room.quizConfig.tacticalMode !== false ? `<div class="poster-ability">${escapeHtml(fCopy.abilityBadge)}</div>` : ''}
+            ${room.quizConfig.tacticalMode === true ? `<div class="poster-ability">${escapeHtml(fCopy.abilityBadge)}</div>` : ''}
           </div>
         </div>`
     })
@@ -347,7 +350,7 @@ function renderEstimateOrTypeStage(
           <div class="quiz-ans-meta">
             <div class="quiz-ans-name">
               <span>${escapeHtml(name)}</span>
-              ${row.abilityTag ? `<span class="mini-gold-tag">${escapeHtml(row.abilityTag)}</span>` : ''}
+              ${row.abilityTag ? `<span class="mini-gold-tag">${escapeHtml(formatAbilityTag(row.abilityTag, room.locale))}</span>` : ''}
               ${isClosest ? `<span class="mini-gold-tag">${escapeHtml(copy.quiz.closestBadge)}</span>` : ''}
               ${row.hostApproved ? `<span class="mini-gold-tag">${escapeHtml(copy.quiz.approvedBadge)}</span>` : ''}
             </div>
@@ -738,7 +741,7 @@ export function tvQuizControlsFor(room: PublicRoomState): TvControlSpec {
     quiz.phase === 'reading'
   ) {
     return {
-      primaryLabel: copy.quiz.startTimer,
+      primaryLabel: quizAdvancePrimaryLabel(room, quiz),
       primaryMessage: { t: 'quiz', action: { kind: 'start_answering' } },
       secondaryLabel: null,
       secondaryMessage: null,

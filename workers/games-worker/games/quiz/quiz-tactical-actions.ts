@@ -3,14 +3,93 @@
 // ============================================================
 
 import type { GamesErrorCode } from '../../src/protocol'
-import { FLAVOR_BY_ID, isActiveMocFlavor } from './flavors'
+import { FLAVOR_BY_ID, isActiveMocFlavor, isSocialMocFlavor } from './flavors'
 import { buildLetterMask } from './fuzzy-match'
 import type { QuizActor, QuizOutcome, QuizRoomHost, QuizRoomPlayer, } from './quiz-core'
-import { allStakeCommitted, computeWagerAmount, hasActiveBluffHold, hasSleepingPlayers, latestBluffEndsAt, maybeApplyAntiStallClamp, maybeWakeSpavalicaOnLocks, nextAnsweringAlarmAt, rivalsOf, stealFeeFor, TACTICAL_CONSTANTS, wagerAmountsFor, } from './quiz-tactical'
+import { allStakeCommitted, computeWagerAmount, hasActiveBluffHold, hasSleepingPlayers, latestBluffEndsAt, maybeApplyAntiStallClamp, maybeWakeSpavalicaOnLocks, nextAnsweringAlarmAt, rivalsOf, scaledChargesForQuestions, stealFeeFor, TACTICAL_CONSTANTS, wagerAmountsFor, } from './quiz-tactical'
 import type { PrivateQuizPlayerView, QuizRoundState, QuizSessionState, QuizSubmission, QuizWagerTier, } from './types'
-import { QUIZ_SCORING, QUIZ_SHOP_COSTS } from './types'
+import { QUIZ_SHOP_COSTS } from './types'
 
 const fail = (error: GamesErrorCode): QuizOutcome => ({ ok: false, error })
+
+function initPlayerTacticalCharges(
+  room: QuizRoomHost,
+  session: QuizSessionState,
+  player: QuizRoomPlayer,
+  base: number,
+): void {
+  const duplo = session.duploCharges ?? (session.duploCharges = {})
+  const moc = session.mocCharges ?? (session.mocCharges = {})
+  const freeHints = session.freeHintCharges ?? (session.freeHintCharges = {})
+  duplo[player.id] = base
+  const solo = rivalsOf(room, player.id).length === 0
+  if (solo && player.flavorId === 'papreni-osvetnik') {
+    moc[player.id] = 0
+    freeHints[player.id] = Math.min(2, base)
+  } else if (solo && isSocialMocFlavor(player.flavorId)) {
+    moc[player.id] = 0
+    freeHints[player.id] = base
+  } else {
+    moc[player.id] = isActiveMocFlavor(player.flavorId) ? base : 0
+    freeHints[player.id] = 0
+  }
+}
+
+export function initSessionTacticalCharges(
+  room: QuizRoomHost,
+  session: QuizSessionState,
+  totalQuestions: number,
+): void {
+  session.duploCharges = {}
+  session.mocCharges = {}
+  session.freeHintCharges = {}
+  session.preFinalPoints = {}
+  if (room.quizConfig.tacticalMode !== true) return
+  const base = scaledChargesForQuestions(totalQuestions)
+  for (const player of room.players) {
+    initPlayerTacticalCharges(room, session, player, base)
+  }
+}
+
+export function initLateJoinerTacticalCharges(
+  room: QuizRoomHost,
+  session: QuizSessionState,
+  player: QuizRoomPlayer,
+): void {
+  if (room.quizConfig.tacticalMode !== true) return
+  if (session.duploCharges?.[player.id] !== undefined) return
+  const round = session.round
+  const remaining =
+    round !== null
+      ? Math.max(1, round.totalQuestions - round.questionIndex)
+      : room.quizConfig.questionCount
+  const base = Math.max(1, Math.round(remaining / 5))
+  initPlayerTacticalCharges(room, session, player, base)
+}
+
+export function grantOvertimeCharges(
+  room: QuizRoomHost,
+  session: QuizSessionState,
+  extraQuestions: number,
+): void {
+  if (room.quizConfig.tacticalMode !== true) return
+  const add = Math.max(1, Math.round(extraQuestions / 5))
+  const duplo = session.duploCharges ?? (session.duploCharges = {})
+  const moc = session.mocCharges ?? (session.mocCharges = {})
+  const freeHints = session.freeHintCharges ?? (session.freeHintCharges = {})
+  for (const p of room.players) {
+    duplo[p.id] = (duplo[p.id] ?? 0) + add
+    const solo = rivalsOf(room, p.id).length === 0
+    if (
+      solo &&
+      (p.flavorId === 'papreni-osvetnik' || isSocialMocFlavor(p.flavorId))
+    ) {
+      freeHints[p.id] = (freeHints[p.id] ?? 0) + add
+    } else if (isActiveMocFlavor(p.flavorId)) {
+      moc[p.id] = (moc[p.id] ?? 0) + add
+    }
+  }
+}
 
 export interface TacticalActionDeps {
   ensureSubmission: (round: QuizRoundState, guestId: string) => QuizSubmission
@@ -27,6 +106,7 @@ export interface TacticalActionDeps {
   ) => boolean
   finalizeQuizRound: (
     room: QuizRoomHost,
+    onlineIds: ReadonlySet<string>,
     now: number,
     rng: () => number,
   ) => number | null
@@ -174,8 +254,7 @@ export function handlePostAnswerLock(
     room.quizConfig.tacticalMode &&
     player.flavorId === 'dimljeni-blefer' &&
     sub.commit === 'moc' &&
-    round.phaseEndsAt !== null &&
-    round.phaseEndsAt - now >= TACTICAL_CONSTANTS.bluffHoldMs
+    round.phaseEndsAt !== null
   ) {
     sub.bluffClaimed = true
     const bluffs = round.bluffs ?? (round.bluffs = [])
@@ -199,9 +278,9 @@ export function handlePostAnswerLock(
     if (hasActiveBluffHold(round, now)) {
       const holdUntil = latestBluffEndsAt(round)
       if (holdUntil !== null) round.phaseEndsAt = holdUntil
-      return { ok: true, nextAlarmAt: round.phaseEndsAt }
+      return { ok: true, nextAlarmAt: nextAnsweringAlarmAt(room, round, now) }
     }
-    const nextAlarmAt = deps.finalizeQuizRound(room, now, rng)
+    const nextAlarmAt = deps.finalizeQuizRound(room, onlineIds, now, rng)
     return { ok: true, nextAlarmAt }
   }
   return { ok: true, nextAlarmAt: nextAnsweringAlarmAt(room, round, now) }
@@ -275,48 +354,6 @@ export function handleCallBluffAction(
 
   bluff.callerIds.push(player.id)
   return { ok: true, nextAlarmAt: nextAnsweringAlarmAt(room, round, now) }
-}
-
-export function applyHostApproveTacticalDelta(
-  room: QuizRoomHost,
-  player: QuizRoomPlayer,
-  sub: QuizSubmission,
-  session: QuizSessionState,
-): number {
-  const tactical = room.quizConfig.tacticalMode === true
-  const nextStreak = (session.streaks[player.id] ?? 0) + 1
-  session.streaks[player.id] = nextStreak
-  const isGorki = tactical && player.flavorId === 'gorki-genijalac'
-  const threshold = isGorki
-    ? TACTICAL_CONSTANTS.gorkiStreakThreshold
-    : QUIZ_SCORING.streakThreshold
-  const streakAmt = isGorki
-    ? TACTICAL_CONSTANTS.gorkiStreakBonus
-    : QUIZ_SCORING.streakBonus
-  const streakBonus = nextStreak >= threshold ? streakAmt : 0
-  let gain = QUIZ_SCORING.baseCorrect + streakBonus
-  if (tactical) {
-    if (player.flavorId === 'hladni-spricer' && sub.abilityTag === 'ŠPRICER') {
-      gain -= TACTICAL_CONSTANTS.spricerWrongBonus
-      sub.abilityBonus =
-        (sub.abilityBonus ?? 0) - TACTICAL_CONSTANTS.spricerWrongBonus
-      sub.abilityTag = undefined
-    }
-    if (sub.commit === 'duplo' && (sub.duploStake ?? 0) > 0) {
-      const swing = (sub.duploStake ?? 0) * 2
-      gain += swing
-      sub.abilityBonus = (sub.abilityBonus ?? 0) + swing
-    } else if (sub.commit === 'wager' && (sub.wagerAmount ?? 0) > 0) {
-      const swing = (sub.wagerAmount ?? 0) * 2
-      gain += swing
-      sub.abilityBonus = (sub.abilityBonus ?? 0) + swing
-    }
-  }
-  sub.streakBonus = streakBonus
-  sub.pointsDelta += gain
-  player.points = Math.max(0, player.points + gain)
-  player.roundsWon += 1
-  return gain
 }
 
 function buildBluffCallState(
@@ -435,9 +472,11 @@ export function buildPrivateQuizView(
       : hintsBought === 1
         ? [q.hints[0]]
         : []
-  const duploChargesLeft = session.duploCharges?.[me.id] ?? 0
-  const mocChargesLeft = session.mocCharges?.[me.id] ?? 0
-  const freeHintChargesLeft = session.freeHintCharges?.[me.id] ?? 0
+  const duploChargesLeft = tactical ? (session.duploCharges?.[me.id] ?? 0) : 0
+  const mocChargesLeft = tactical ? (session.mocCharges?.[me.id] ?? 0) : 0
+  const freeHintChargesLeft = tactical
+    ? (session.freeHintCharges?.[me.id] ?? 0)
+    : 0
   const shop = computeShopPermissions(
     room,
     round,

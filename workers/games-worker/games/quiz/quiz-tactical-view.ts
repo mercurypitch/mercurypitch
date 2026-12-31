@@ -100,40 +100,39 @@ function considerWagerOrDuploHeadline(
   sub: QuizSubmission,
   consider: ConsiderHeadline,
 ): void {
-  const ab = sub.abilityBonus ?? 0
   if (sub.commit === 'wager' && (sub.wagerAmount ?? 0) > 0) {
+    const amt = sub.wagerAmount ?? 0
+    const delta = sub.correct ? amt : -amt
     consider(
       {
         kind: 'wager',
         guestId: playerId,
-        delta: ab,
-        textHr:
-          ab >= 0
-            ? `FINALE! ${playerName} pogađa ulog (+${ab})`
-            : `FINALE! ${playerName} gubi ulog (${ab})`,
-        textEn:
-          ab >= 0
-            ? `FINAL WAGER! ${playerName} cashes +${ab}`
-            : `FINAL WAGER! ${playerName} drops ${ab}`,
+        delta,
+        textHr: sub.correct
+          ? `FINALE! ${playerName} pogađa ulog (+${amt})`
+          : `FINALE! ${playerName} gubi ulog (-${amt})`,
+        textEn: sub.correct
+          ? `FINAL WAGER! ${playerName} cashes +${amt}`
+          : `FINAL WAGER! ${playerName} drops -${amt}`,
       },
-      Math.abs(ab) + 45,
+      amt + 45,
     )
   } else if (sub.commit === 'duplo' && (sub.duploStake ?? 0) > 0) {
+    const stake = sub.duploStake ?? 0
+    const delta = sub.correct ? stake : -stake
     consider(
       {
         kind: 'duplo',
         guestId: playerId,
-        delta: ab,
-        textHr:
-          ab >= 0
-            ? `DUPLO POGOĐENO! ${playerName} nosi +${sub.pointsDelta}`
-            : `DUPLO PALO! ${playerName} gubi ${ab}`,
-        textEn:
-          ab >= 0
-            ? `DUPLO HIT! ${playerName} scores +${sub.pointsDelta}`
-            : `DUPLO BUST! ${playerName} loses ${ab}`,
+        delta,
+        textHr: sub.correct
+          ? `DUPLO POGOĐENO! ${playerName} nosi +${sub.pointsDelta}`
+          : `DUPLO PALO! ${playerName} gubi -${stake}`,
+        textEn: sub.correct
+          ? `DUPLO HIT! ${playerName} scores +${sub.pointsDelta}`
+          : `DUPLO BUST! ${playerName} loses -${stake}`,
       },
-      Math.abs(ab) + 15,
+      stake + 15,
     )
   }
 }
@@ -149,13 +148,14 @@ function considerAbilityTagHeadline(
   const ab = sub.abilityBonus ?? 0
   const kind =
     tag === 'SKEPTIK' ? 'skeptik' : tag === 'HYPE' ? 'hype' : 'spavalica'
+  const enTag = tag === 'SKEPTIK' ? 'SKEPTIC' : tag
   consider(
     {
       kind,
       guestId: playerId,
       delta: ab,
       textHr: `${tag}! ${playerName} nosi +${ab}`,
-      textEn: `${tag}! ${playerName} grabs +${ab}`,
+      textEn: `${enTag}! ${playerName} grabs +${ab}`,
     },
     Math.abs(ab) + 20,
   )

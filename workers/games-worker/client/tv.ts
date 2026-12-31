@@ -23,6 +23,7 @@ import { spawnReactionBurst } from './reactions'
 import { applyTvStaticLocale } from './static-i18n'
 import { debatePhaseDurationMs, debateRingOffset, debateScoreboardSkyImages, formatRemaining, renderDebateLobbyPills, renderDebateLobbyPreview, renderDebateLobbyRoster, renderDebateStage, renderScoreboard, tvControlsFor, } from './tv-debate'
 import { quizAutoRingOffset, quizScoreboardSkyImages, renderQuizLobbyPills, renderQuizLobbyPreview, renderQuizLobbyRoster, renderQuizScoreboard, renderQuizStage, tvQuizControlsFor, } from './tv-quiz'
+import { syncQuizBannerTimer } from './tv-quiz-tactical'
 import { createQuizVoicePlayer, shouldStopVoiceBeforeQuizAction, shouldUnlockQuizVoiceForAction, shouldUnlockQuizVoiceForKey, } from './tv-quiz-voice'
 import { renderScoreboardSky } from './tv-scoreboard'
 import { createSwitchPrompt } from './tv-switch'
@@ -175,7 +176,10 @@ function renderLobby(state: PublicRoomState): void {
     setHtml(
       'lobby-quiz-preview',
       isQuiz
-        ? renderQuizLobbyPreview(state.locale)
+        ? renderQuizLobbyPreview(
+            state.locale,
+            state.quizConfig.tacticalMode === true,
+          )
         : renderDebateLobbyPreview(state.locale),
     )
   }
@@ -469,13 +473,7 @@ function tickClock(): void {
     const offset = quizAutoRingOffset(endsAt, room.quiz.phaseDurationMs, now)
     quizRing.style.strokeDashoffset = String(offset)
   }
-  const bannerTimer = document.getElementById('tv-banner-timer')
-  if (bannerTimer !== null) {
-    const bEnd = Number(bannerTimer.getAttribute('data-ends') ?? '0')
-    if (bEnd > 0) {
-      bannerTimer.textContent = formatRemaining(bEnd, now)
-    }
-  }
+  syncQuizBannerTimer(now)
   const shouldTick =
     room.gameId === 'quiz'
       ? room.quiz?.phase === 'answering' ||

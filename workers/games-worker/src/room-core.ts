@@ -14,7 +14,7 @@ import { addCustomDebatePrompt, applyDebateAction, clearCustomDebateCollection, 
 import type { DebateConfig, DebatePersonaId, DebatePrompt, DebateSessionState, } from '../games/debate/types'
 import { DEFAULT_DEBATE_CONFIG } from '../games/debate/types'
 import type { CustomQuizQuestionInput } from '../games/quiz/quiz-core'
-import { addCustomQuizQuestion, applyQuizAction, clearCustomQuizCollection, defaultFlavorForIndex, loadCustomQuizCollection, nextQuizAlarmAt, removeCustomQuizQuestion, sanitizeQuizConfig, setPlayerFlavor, setPlayerTeam, startQuizSession, tickQuizTimer, toPublicQuizView, } from '../games/quiz/quiz-core'
+import { addCustomQuizQuestion, applyQuizAction, clearCustomQuizCollection, defaultFlavorForIndex, initLateJoinerTacticalCharges, loadCustomQuizCollection, nextQuizAlarmAt, onQuizPresenceChange, removeCustomQuizQuestion, sanitizeQuizConfig, setPlayerFlavor, setPlayerTeam, startQuizSession, tickQuizTimer, toPublicQuizView, } from '../games/quiz/quiz-core'
 import type { QuizConfig, QuizFlavorId, QuizQuestion, QuizSessionState, QuizTeamId, } from '../games/quiz/types'
 import { DEFAULT_QUIZ_CONFIG } from '../games/quiz/types'
 import type { PlayableGameId } from '../games/registry'
@@ -160,6 +160,13 @@ export function joinPlayer(
     lastPersonaId: null,
   }
   state.players.push(player)
+  if (
+    state.gameId === 'quiz' &&
+    state.phase === 'playing' &&
+    state.quiz !== null
+  ) {
+    initLateJoinerTacticalCharges(state, state.quiz, player)
+  }
   return { ok: true, player }
 }
 
@@ -179,6 +186,7 @@ export function setRoomPlayerFlavor(
   guestId: string,
   flavorId: unknown,
 ): RoomOutcome {
+  if (state.phase !== 'lobby') return fail('invalid_action')
   return setPlayerFlavor(state, guestId, flavorId)
 }
 
@@ -503,6 +511,18 @@ export function tickRoomTimer(
   }
   if (state.gameId === 'quiz') {
     return tickQuizTimer(state, onlineIds, now, rng)
+  }
+  return { changed: false, nextAlarmAt: null }
+}
+
+export function handleRoomPresenceChange(
+  state: GameRoomState,
+  onlineIds: ReadonlySet<string>,
+  now: number,
+  rng: () => number = Math.random,
+): { changed: boolean; nextAlarmAt: number | null } {
+  if (state.gameId === 'quiz') {
+    return onQuizPresenceChange(state, onlineIds, now, rng)
   }
   return { changed: false, nextAlarmAt: null }
 }

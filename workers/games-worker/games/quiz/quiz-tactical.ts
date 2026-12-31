@@ -2,7 +2,6 @@
 // Kviz na Eks Tactical Mode engine — pure rules, scoring & abilities
 // ============================================================
 
-import { isActiveMocFlavor, isSocialMocFlavor } from './flavors'
 import type { QuizRoomHost, QuizRoomPlayer } from './quiz-core'
 import type { QuizBluffOutcome, QuizBluffState, QuizChaosMultiplier, QuizChaosRoll, QuizConfig, QuizFlavorId, QuizRoundState, QuizSessionState, QuizSubmission, QuizTacticalStage, QuizWagerTier, StealOutcome, } from './types'
 import { QUIZ_SCORING, QUIZ_SHOP_COSTS } from './types'
@@ -77,54 +76,19 @@ export function rivalsOf(
   )
 }
 
-export function initSessionTacticalCharges(
+export function activeRivalsOf(
   room: QuizRoomHost,
-  session: QuizSessionState,
-  totalQuestions: number,
-): void {
-  const base = scaledChargesForQuestions(totalQuestions)
-  const duploCharges: Record<string, number> = {}
-  const mocCharges: Record<string, number> = {}
-  const freeHintCharges: Record<string, number> = {}
-
-  for (const player of room.players) {
-    duploCharges[player.id] = base
-    const solo = rivalsOf(room, player.id).length === 0
-    if (solo && player.flavorId === 'papreni-osvetnik') {
-      mocCharges[player.id] = 0
-      freeHintCharges[player.id] = 2
-    } else if (solo && isSocialMocFlavor(player.flavorId)) {
-      mocCharges[player.id] = 0
-      freeHintCharges[player.id] = base
-    } else {
-      mocCharges[player.id] = isActiveMocFlavor(player.flavorId) ? base : 0
-      freeHintCharges[player.id] = 0
-    }
-  }
-  session.duploCharges = duploCharges
-  session.mocCharges = mocCharges
-  session.freeHintCharges = freeHintCharges
-  session.preFinalPoints = {}
-}
-
-export function grantOvertimeCharges(
-  room: QuizRoomHost,
-  session: QuizSessionState,
-  extraQuestions: number,
-): void {
-  const add = Math.max(1, Math.round(extraQuestions / 5))
-  const duplo = session.duploCharges ?? (session.duploCharges = {})
-  const moc = session.mocCharges ?? (session.mocCharges = {})
-  const freeHints = session.freeHintCharges ?? (session.freeHintCharges = {})
-  for (const p of room.players) {
-    duplo[p.id] = (duplo[p.id] ?? 0) + add
-    const solo = rivalsOf(room, p.id).length === 0
-    if (solo && isSocialMocFlavor(p.flavorId)) {
-      freeHints[p.id] = (freeHints[p.id] ?? 0) + add
-    } else if (isActiveMocFlavor(p.flavorId)) {
-      moc[p.id] = (moc[p.id] ?? 0) + add
-    }
-  }
+  round: QuizRoundState,
+  guestId: string,
+  onlineIds: ReadonlySet<string>,
+): QuizRoomPlayer[] {
+  const all = rivalsOf(room, guestId)
+  if (onlineIds.size === 0) return all
+  return all.filter(
+    (other) =>
+      onlineIds.has(other.id) ||
+      (round.submissions[other.id]?.submittedAt ?? 0) > 0,
+  )
 }
 
 export function wagerAmountsFor(points: number): {
@@ -323,12 +287,17 @@ export function nextAnsweringAlarmAt(
   if (round.phase !== 'answering' || round.phaseEndsAt === null) {
     return round.phaseEndsAt
   }
+  let next = round.phaseEndsAt
   if (hasSleepingPlayers(room, round)) {
     const alarmMs = spavalicaAlarmDurationMs(room.quizConfig, false)
-    const wakeAt = Math.max(now, round.phaseEndsAt - alarmMs)
-    return Math.min(wakeAt, round.phaseEndsAt)
+    next = Math.min(next, Math.max(now, round.phaseEndsAt - alarmMs))
   }
-  return round.phaseEndsAt
+  for (const b of round.bluffs ?? []) {
+    if (b.expiredBroadcasted !== true) {
+      next = Math.min(next, Math.max(now, b.endsAt))
+    }
+  }
+  return next
 }
 
 function resolveCopyTerminal(
@@ -375,6 +344,7 @@ export function resolveMuljatorCopies(
     sub.choiceIndex = src?.choiceIndex
     sub.estimateValue = src?.estimateValue
     sub.typedText = src?.typedText
+    if (src?.hostApproved === true) sub.hostApproved = true
   }
 }
 
@@ -441,11 +411,13 @@ function applyMocEffect(
   round: QuizRoundState,
   player: QuizRoomPlayer,
   sub: QuizSubmission,
+  onlineIds: ReadonlySet<string>,
   chaosRolls: QuizChaosRoll[],
   rng: () => number,
+  reuseChaos?: ReadonlyMap<string, QuizChaosMultiplier>,
 ): void {
   if (player.flavorId === 'slani-kaos' && sub.correct) {
-    const mult = rollChaosMultiplier(rng)
+    const mult = reuseChaos?.get(player.id) ?? rollChaosMultiplier(rng)
     const basePts = basePointsForSub(round, sub)
     chaosRolls.push({
       guestId: player.id,
@@ -466,7 +438,7 @@ function applyMocEffect(
     return
   }
   if (!sub.correct) return
-  const rivals = rivalsOf(room, player.id)
+  const rivals = activeRivalsOf(room, round, player.id, onlineIds)
   if (rivals.length === 0) return
   const rightCount = rivals.filter(
     (r) => round.submissions[r.id]?.correct === true,
@@ -486,8 +458,10 @@ function applyPlayerTacticalEffect(
   round: QuizRoundState,
   player: QuizRoomPlayer,
   sub: QuizSubmission,
+  onlineIds: ReadonlySet<string>,
   chaosRolls: QuizChaosRoll[],
   rng: () => number,
+  reuseChaos?: ReadonlyMap<string, QuizChaosMultiplier>,
 ): void {
   const commit = sub.commit ?? 'normal'
   if (commit === 'duplo' && (sub.duploStake ?? 0) > 0) {
@@ -498,7 +472,16 @@ function applyPlayerTacticalEffect(
     const tag = sub.wagerTier === 'all' ? 'SVE' : 'POLA'
     addAbilityDelta(player, sub, sub.correct ? amt : -amt, tag)
   } else if (commit === 'moc') {
-    applyMocEffect(room, round, player, sub, chaosRolls, rng)
+    applyMocEffect(
+      room,
+      round,
+      player,
+      sub,
+      onlineIds,
+      chaosRolls,
+      rng,
+      reuseChaos,
+    )
   }
   if (
     player.flavorId === 'hladni-spricer' &&
@@ -519,14 +502,25 @@ function applyPlayerTacticalEffect(
 export function applyTacticalRoundEffects(
   room: QuizRoomHost,
   round: QuizRoundState,
+  onlineIds: ReadonlySet<string>,
   rng: () => number,
+  reuseChaos?: ReadonlyMap<string, QuizChaosMultiplier>,
 ): void {
   if (!room.quizConfig.tacticalMode) return
   const chaosRolls: QuizChaosRoll[] = []
   for (const player of room.players) {
     const sub = round.submissions[player.id]
     if (sub !== undefined) {
-      applyPlayerTacticalEffect(room, round, player, sub, chaosRolls, rng)
+      applyPlayerTacticalEffect(
+        room,
+        round,
+        player,
+        sub,
+        onlineIds,
+        chaosRolls,
+        rng,
+        reuseChaos,
+      )
     }
   }
   round.chaosRolls = chaosRolls
@@ -570,6 +564,7 @@ function settleBluffMiss(
   bluffer: QuizRoomPlayer,
   bSub: QuizSubmission,
   bluff: QuizBluffState,
+  onlineIds: ReadonlySet<string>,
   ensureSub: (round: QuizRoundState, guestId: string) => QuizSubmission,
 ): QuizBluffOutcome {
   for (const cid of bluff.callerIds) {
@@ -578,7 +573,7 @@ function settleBluffMiss(
     caller.points += TACTICAL_CONSTANTS.bluffCallStake
     ensureSub(round, caller.id).pointsDelta += TACTICAL_CONSTANTS.bluffCallStake
   }
-  const rivals = rivalsOf(room, bluffer.id)
+  const rivals = activeRivalsOf(room, round, bluffer.id, onlineIds)
   const fooled =
     rivals.length > 0 && bluff.callerIds.length / rivals.length < 0.5
   const gain = fooled ? TACTICAL_CONSTANTS.bluffSuccessBonus : 0
@@ -597,6 +592,7 @@ function settleBluffMiss(
 export function settleBluffs(
   room: QuizRoomHost,
   round: QuizRoundState,
+  onlineIds: ReadonlySet<string>,
   ensureSub: (round: QuizRoundState, guestId: string) => QuizSubmission,
 ): void {
   const bluffs = round.bluffs ?? []
@@ -608,7 +604,15 @@ export function settleBluffs(
     outcomes.push(
       bSub.correct
         ? settleBluffHit(room, round, bluffer, bSub, bluff, ensureSub)
-        : settleBluffMiss(room, round, bluffer, bSub, bluff, ensureSub),
+        : settleBluffMiss(
+            room,
+            round,
+            bluffer,
+            bSub,
+            bluff,
+            onlineIds,
+            ensureSub,
+          ),
     )
   }
   round.bluffOutcomes = outcomes

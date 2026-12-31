@@ -61,6 +61,30 @@ function advanceToStakeOrAnswer(
   return tickRoomTimer(room, online, now + 4000, rng)
 }
 
+function stepToAnswering(
+  room: ReturnType<typeof makeRoom>['room'],
+  online: ReadonlySet<string>,
+  now: number,
+  rng: () => number,
+): void {
+  let t = now
+  for (let guard = 0; guard < 4; guard += 1) {
+    const phase = room.quiz?.round?.phase
+    if (phase === 'answering' || phase === 'reveal' || phase === undefined) {
+      return
+    }
+    handleQuizAction(
+      room,
+      { kind: 'tv' },
+      { kind: 'start_answering' },
+      online,
+      t,
+      rng,
+    )
+    t += 100
+  }
+}
+
 describe('Kviz na Eks Tactical Mode onboarding, redaction & universal fixes', () => {
   it('follows Q1 plain -> Q2 Duplo -> Q3..N-1 Duplo+Moc -> Q N Final Wager and redacts prompt during stake phases', () => {
     const { room, online } = makeRoom(
@@ -167,14 +191,7 @@ describe('Kviz na Eks Tactical Mode onboarding, redaction & universal fixes', ()
       13000,
       rng,
     ) // Q3
-    handleQuizAction(
-      room,
-      { kind: 'tv' },
-      { kind: 'start_answering' },
-      online,
-      14000,
-      rng,
-    )
+    stepToAnswering(room, online, 14000, rng)
     handleQuizAction(
       room,
       { kind: 'tv' },
@@ -639,14 +656,7 @@ describe('All 12 Kviz na Eks Character Abilities', () => {
     startRoomGame(room, { kind: 'tv' }, online, rng, 1000)
     // Skip Q1 & Q2 quickly to reach Q3 where MOĆ is open!
     for (let q = 0; q < 2; q += 1) {
-      handleQuizAction(
-        room,
-        { kind: 'tv' },
-        { kind: 'start_answering' },
-        online,
-        2000 + q * 3000,
-        rng,
-      )
+      stepToAnswering(room, online, 2000 + q * 3000, rng)
       handleQuizAction(
         room,
         { kind: 'tv' },
@@ -861,14 +871,7 @@ describe('All 12 Kviz na Eks Character Abilities', () => {
     )
     startRoomGame(room, { kind: 'tv' }, online, rng, 1000)
     for (let i = 0; i < 4; i += 1) {
-      handleQuizAction(
-        room,
-        { kind: 'tv' },
-        { kind: 'start_answering' },
-        online,
-        2000 + i * 3000,
-        rng,
-      )
+      stepToAnswering(room, online, 2000 + i * 3000, rng)
       handleQuizAction(
         room,
         { kind: 'tv' },

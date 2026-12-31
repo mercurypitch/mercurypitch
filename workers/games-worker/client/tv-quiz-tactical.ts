@@ -7,9 +7,62 @@
 import { escapeHtml } from '../../party-shared/client/dom'
 import { FLAVOR_BY_ID } from '../games/quiz/flavors'
 import type { PublicCommitNotice, PublicQuizView, QuizWagerTier, } from '../games/quiz/types'
+import type { GamesLocale } from '../src/i18n'
 import { copyForLocale } from '../src/i18n'
 import type { PublicPlayer, PublicRoomState } from '../src/protocol'
 import { formatRemaining } from './tv-debate'
+
+const EN_ABILITY_TAGS: Record<string, string> = {
+  ŠPRICER: 'SPRITZ',
+  ZAMKA: 'TRAP',
+  BLEF: 'BLUFF',
+  PREPIS: 'COPY',
+  DUPLO: 'DOUBLE',
+  SKEPTIK: 'SKEPTIC',
+  SVE: 'ALL IN',
+  POLA: 'HALF',
+}
+
+export function formatAbilityTag(tag: string, locale: GamesLocale): string {
+  return locale === 'en' ? (EN_ABILITY_TAGS[tag] ?? tag) : tag
+}
+
+export function quizAdvancePrimaryLabel(
+  room: PublicRoomState,
+  quiz: PublicQuizView,
+): string {
+  const copy = copyForLocale(room.locale)
+  const en = room.locale === 'en'
+  if (quiz.phase === 'topic_spin') {
+    if (quiz.tacticalMode && quiz.tacticalStage !== 'plain') {
+      return en ? 'To stakes' : 'Na ulog'
+    }
+    if (room.quizConfig.waitForRead) {
+      return en ? 'Show question' : 'Prikaži pitanje'
+    }
+    return copy.quiz.startTimer
+  }
+  if (
+    (quiz.phase === 'stake_select' || quiz.phase === 'final_wager') &&
+    room.quizConfig.waitForRead
+  ) {
+    return en ? 'Show question' : 'Prikaži pitanje'
+  }
+  return copy.quiz.startTimer
+}
+
+export function syncQuizBannerTimer(now: number): void {
+  const bannerTimer = document.getElementById('tv-banner-timer')
+  if (bannerTimer === null) return
+  const bEnd = Number(bannerTimer.getAttribute('data-ends') ?? '0')
+  if (bEnd <= 0) return
+  if (now >= bEnd) {
+    const banner = bannerTimer.closest('.qt-tv-banner.is-bluff')
+    if (banner instanceof HTMLElement) banner.hidden = true
+    return
+  }
+  bannerTimer.textContent = formatRemaining(bEnd, now)
+}
 
 function playerById(
   room: PublicRoomState,
@@ -226,7 +279,10 @@ export function renderFinalWagerReveal(
   quiz: PublicQuizView,
 ): string {
   if (!quiz.isFinalQuestion || quiz.finalRevealOrder.length === 0) return ''
+  const copy = copyForLocale(room.locale)
   const en = room.locale === 'en'
+  const isOpenKind =
+    quiz.question.kind === 'type' || quiz.question.kind === 'estimate'
   const rowByGuest = new Map(quiz.answerRows.map((r) => [r.guestId, r]))
   const items = quiz.finalRevealOrder
     .map((guestId) => {
@@ -239,6 +295,11 @@ export function renderFinalWagerReveal(
       const deltaStr = delta > 0 ? `+${delta}` : String(delta)
       const tierText = wagerLabel(row?.wagerTier, en)
       const stateCls = row?.correct === true ? 'is-right' : 'is-wrong'
+      const isClosest = quiz.closestEstimateGuestIds.indexOf(guestId) !== -1
+      const ansVal =
+        isOpenKind && row !== undefined && row.displayValue.trim() !== ''
+          ? `<div class="quiz-ans-val">${escapeHtml(row.displayValue)}</div>`
+          : ''
       return `
         <div class="qt-final-chip ${stateCls}">
           <img class="quiz-ans-avatar" src="${escapeHtml(flavor.image)}" alt="" />
@@ -246,7 +307,10 @@ export function renderFinalWagerReveal(
             <div class="quiz-ans-name">
               <span>${escapeHtml(p.name)}</span>
               <span class="mini-gold-tag">${escapeHtml(tierText)}</span>
+              ${isClosest ? `<span class="mini-gold-tag">${escapeHtml(copy.quiz.closestBadge)}</span>` : ''}
+              ${row?.hostApproved === true ? `<span class="mini-gold-tag">${escapeHtml(copy.quiz.approvedBadge)}</span>` : ''}
             </div>
+            ${ansVal}
             <div class="qt-final-scoreline">${pre} → <strong>${p.points}</strong></div>
           </div>
           <span class="quiz-ans-delta">${escapeHtml(deltaStr)}</span>

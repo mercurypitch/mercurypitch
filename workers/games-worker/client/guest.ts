@@ -42,6 +42,7 @@ let wasOnline = false
 let toastTimer = 0
 let lastBodyHtml = ''
 let lastPhaseKey = ''
+let lastPromptKey = ''
 let lastRoomTheme: PartyThemeId | null = null
 let lastAppliedLocale: GamesLocale | null = null
 let lastAppliedPack: GamesLocale | null = null
@@ -189,6 +190,13 @@ function buildPhaseKey(state: PublicRoomState): string {
   return `debate:${state.phase}:${sb}:${d?.matchNumber ?? -1}:${d?.round ?? -1}:${d?.phase ?? ''}`
 }
 
+function buildPromptKey(state: PublicRoomState): string {
+  if (state.gameId !== 'quiz' || state.phase !== 'playing') return ''
+  const q = state.quiz
+  if (q === null || q.phase !== 'answering') return ''
+  return `${q.questionIndex}:answering`
+}
+
 function renderRoom(): void {
   renderHeader()
   if (room === null) return
@@ -231,16 +239,24 @@ function renderRoom(): void {
 
   const bodyHtml = buildRoomBodyHtml(room, self, isHost)
   const phaseKey = buildPhaseKey(room)
+  const promptKey = buildPromptKey(room)
   const activeEl = document.activeElement
   const activeId = activeEl?.id ?? ''
   const isTyping =
     activeEl?.tagName === 'INPUT' &&
     (activeId.indexOf('custom-') === 0 || activeId.indexOf('quiz-') === 0)
   const phaseChanged = phaseKey !== lastPhaseKey
+  const preserveDraft = promptKey !== '' && promptKey === lastPromptKey
   if ((phaseChanged || !isTyping) && bodyHtml !== lastBodyHtml) {
     lastPhaseKey = phaseKey
+    lastPromptKey = promptKey
     lastBodyHtml = bodyHtml
-    renderRoomBodyWithFolds(byId('room-body'), bodyHtml, phaseChanged)
+    renderRoomBodyWithFolds(
+      byId('room-body'),
+      bodyHtml,
+      phaseChanged,
+      preserveDraft,
+    )
   }
   byId('players-fold').hidden = false
   renderPlayersFold(room, isHost)
@@ -248,14 +264,30 @@ function renderRoom(): void {
 
 function tickGuestTimer(): void {
   if (room?.phase !== 'playing') return
+  const now = Date.now()
   const endsAt =
     room.gameId === 'quiz'
       ? (room.quiz?.phaseEndsAt ?? null)
       : (room.debate?.phaseEndsAt ?? null)
-  if (endsAt === null) return
-  const el = document.getElementById('guest-timer')
-  if (el !== null) {
-    el.textContent = formatRemaining(endsAt, Date.now())
+  if (endsAt !== null) {
+    const el = document.getElementById('guest-timer')
+    if (el !== null) el.textContent = formatRemaining(endsAt, now)
+  }
+  const bluffBtns = document.querySelectorAll('[data-bluff-ends]')
+  for (let i = 0; i < bluffBtns.length; i += 1) {
+    const btn = bluffBtns[i] as HTMLElement
+    const bEnd = Number(btn.getAttribute('data-bluff-ends') ?? '0')
+    if (bEnd > 0 && now >= bEnd) {
+      btn.hidden = true
+      const card = btn.closest('.qt-bluff-card') as HTMLElement | null
+      if (
+        card !== null &&
+        card.querySelector('[data-bluff-ends]:not([hidden])') === null &&
+        card.querySelector('.qt-bluff-done') === null
+      ) {
+        card.hidden = true
+      }
+    }
   }
 }
 

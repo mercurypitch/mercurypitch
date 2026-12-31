@@ -359,7 +359,7 @@ These are the rules that break things when ignored.
 | Module | Entry point | LOC | What it is |
 |---|---|---|---|
 | `db-worker` | [index.ts](../../workers/db-worker/src/index.ts) | 45.6k | ── MercuryPitch DB Worker Generic CRUD REST API over Cloudflare D1, matching the contract of the frontend ServerAdapter (src/db/adapters/... |
-| `games-worker` | [index.ts](../../workers/games-worker/src/index.ts) | 28.4k | Games worker — routes for /games hub, TV stage, QR phone join, and room API Serves the Game Selector (/games), TV stage (/games/tv), phon... |
+| `games-worker` | [index.ts](../../workers/games-worker/src/index.ts) | 28.8k | Games worker — routes for /games hub, TV stage, QR phone join, and room API Serves the Game Selector (/games), TV stage (/games/tv), phon... |
 | `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 25.1k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
 | `party-shared` | [audio-cues.ts](../../workers/party-shared/client/audio-cues.ts) | 2.7k | Party TV audio cues — studio-grade pop-free Web Audio game & crowd synth Follows MercuryPitch audible-envelope rules: exponential attack... |
 | `jam-worker` | [index.ts](../../workers/jam-worker/src/index.ts) | 2.2k | ── Jam Signaling Worker WebSocket upgrade router → Durable Object signaling relay. |
@@ -515,6 +515,7 @@ Grep for the symbol and read the surrounding range instead.
 | [src/lib/jam/service.ts](../../src/lib/jam/service.ts) | 1.4k |
 | [src/pages/GuitarPage.tsx](../../src/pages/GuitarPage.tsx) | 1.4k |
 | [src/stores/sync-store.ts](../../src/stores/sync-store.ts) | 1.4k |
+| [workers/games-worker/games/quiz/quiz-core.ts](../../workers/games-worker/games/quiz/quiz-core.ts) | 1.4k |
 | [src/components/ShazamListen.tsx](../../src/components/ShazamListen.tsx) | 1.3k |
 | [src/components/StemMixerLyricsPanelBody.tsx](../../src/components/StemMixerLyricsPanelBody.tsx) | 1.3k |
 | [src/features/exercises/ExerciseShell.tsx](../../src/features/exercises/ExerciseShell.tsx) | 1.3k |
@@ -523,7 +524,6 @@ Grep for the symbol and read the surrounding range instead.
 | [src/features/karaoke-night/KaraokeNightApp.tsx](../../src/features/karaoke-night/KaraokeNightApp.tsx) | 1.3k |
 | [src/features/sing-room/SingRoomStage.tsx](../../src/features/sing-room/SingRoomStage.tsx) | 1.3k |
 | [workers/games-worker/games/debate/debate-core.ts](../../workers/games-worker/games/debate/debate-core.ts) | 1.3k |
-| [workers/games-worker/games/quiz/quiz-core.ts](../../workers/games-worker/games/quiz/quiz-core.ts) | 1.3k |
 <!-- END:GENERATED heavy-files -->
 
 CSS is the other trap: `src/styles/uvr.css`, `vocal-analysis.css`,

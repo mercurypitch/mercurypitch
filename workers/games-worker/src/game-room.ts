@@ -21,7 +21,7 @@ import { fetchLiveGamePacks } from './live-packs'
 import { executeLoadOfficialPack, executeStartGame } from './live-packs-room'
 import type { GamesClientMessage, GamesErrorCode, GamesServerMessage, } from './protocol'
 import type { GameRoomState, RoomActor, RoomOutcome, RoomPresence, } from './room-core'
-import { activeRoomAlarmAt, addRoomCustomPrompt, addRoomCustomQuizQuestion, clearRoomCustomDebateCollection, clearRoomCustomQuizCollection, createGameRoomState, endRoom, handleDebateAction, handleQuizAction, isPlayableGame, joinPlayer, loadRoomCustomDebateCollection, loadRoomCustomQuizCollection, makePlayerHost, playAgainRoom, removeRoomCustomPrompt, removeRoomCustomQuizQuestion, renamePlayer, selectGame, setRoomLocale, setRoomPlayerFlavor, setRoomPlayerTeam, setRoomTheme, startRoomGame, tickRoomTimer, toggleRoomScoreboard, toRecipientState, touchRoom, updateDebateConfig, updateQuizConfig, } from './room-core'
+import { activeRoomAlarmAt, addRoomCustomPrompt, addRoomCustomQuizQuestion, clearRoomCustomDebateCollection, clearRoomCustomQuizCollection, createGameRoomState, endRoom, handleDebateAction, handleQuizAction, handleRoomPresenceChange, isPlayableGame, joinPlayer, loadRoomCustomDebateCollection, loadRoomCustomQuizCollection, makePlayerHost, playAgainRoom, removeRoomCustomPrompt, removeRoomCustomQuizQuestion, renamePlayer, selectGame, setRoomLocale, setRoomPlayerFlavor, setRoomPlayerTeam, setRoomTheme, startRoomGame, tickRoomTimer, toggleRoomScoreboard, toRecipientState, touchRoom, updateDebateConfig, updateQuizConfig, } from './room-core'
 
 const STATE_KEY = 'game_room'
 const IDLE_EXPIRY_MS = 6 * 60 * 60 * 1000
@@ -208,6 +208,23 @@ export class GameRoom extends DurableObject<GamesEnv> {
     await this.commit(outcome.nextAlarmAt)
   }
 
+  private async onSocketGone(ws: WebSocket): Promise<void> {
+    const room = this.room
+    if (room !== null && room.phase === 'playing') {
+      const now = Date.now()
+      const res = handleRoomPresenceChange(room, this.presence(ws).online, now)
+      if (res.changed) {
+        touchRoom(room, now)
+        try {
+          await this.save(room, res.nextAlarmAt)
+        } catch (error) {
+          console.error(`game room ${room.code} not saved: ${String(error)}`)
+        }
+      }
+    }
+    this.broadcast(ws)
+  }
+
   override async webSocketClose(ws: WebSocket, code: number): Promise<void> {
     this.messages.forget(ws)
     const closeCode =
@@ -217,12 +234,12 @@ export class GameRoom extends DurableObject<GamesEnv> {
     } catch {
       // Already closed.
     }
-    this.broadcast(ws)
+    await this.onSocketGone(ws)
   }
 
   override async webSocketError(ws: WebSocket): Promise<void> {
     this.messages.forget(ws)
-    this.broadcast(ws)
+    await this.onSocketGone(ws)
   }
 
   override async alarm(): Promise<void> {

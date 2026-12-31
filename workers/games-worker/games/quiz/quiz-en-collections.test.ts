@@ -182,13 +182,21 @@ describe('Party Pub Quiz EN pack & presets', () => {
     expect(room.quiz!.round!.totalQuestions).toBe(2)
     expect(room.quiz!.round!.topicName).toBe('Office Trivia Night')
 
-    // Play the first question and verify custom estimate/two_lies scoring works
+    // Play the first question (topic_spin -> stake_select -> answering)
     handleQuizAction(
       room,
       { kind: 'guest', guestId: 'g1' },
       { kind: 'start_answering' },
       online,
       2000,
+      fixedRng(),
+    )
+    handleQuizAction(
+      room,
+      { kind: 'guest', guestId: 'g1' },
+      { kind: 'start_answering' },
+      online,
+      2500,
       fixedRng(),
     )
     const activeQ = room.quiz!.round!.question

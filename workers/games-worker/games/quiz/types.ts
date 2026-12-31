@@ -253,6 +253,21 @@ export interface QuizBluffState {
   claimedAt: number
   endsAt: number
   callerIds: string[]
+  expiredBroadcasted?: boolean
+}
+
+export interface QuizPlayerPreSettle {
+  points: number
+  roundsWon: number
+  guessesCorrect: number
+}
+
+export interface QuizPreSettleSnapshot {
+  answeringStartedAt: number
+  onlineIds: string[]
+  players: Record<string, QuizPlayerPreSettle>
+  streaks: Record<string, number>
+  lastStealAtIndex: Record<string, number>
 }
 
 export interface QuizBluffOutcome {
@@ -366,6 +381,8 @@ export interface QuizRoundState {
   submissions: Record<string, QuizSubmission>
   stealOutcomes: StealOutcome[]
   closestEstimateGuestIds: string[]
+  /** Server-only snapshot before settlement so host approve_answer can cleanly re-settle. */
+  preSettleSnapshot?: QuizPreSettleSnapshot
 }
 
 export interface QuizSessionState {

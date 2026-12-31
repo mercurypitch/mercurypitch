@@ -258,24 +258,29 @@ describe('Monte Carlo Balance Gate — 12 Characters (5 equal-skill players)', (
               t,
               rng,
             )
-          }
-        }
-
-        for (const bluff of room.quiz!.round!.bluffs ?? []) {
-          for (const rival of room.players) {
+            const newBluff = (room.quiz!.round!.bluffs ?? []).find(
+              (b) => b.blufferId === p.id && b.claimedAt === t,
+            )
             if (
-              rival.id !== bluff.blufferId &&
-              rival.points >= 20 &&
-              rng() < 0.42
+              newBluff !== undefined &&
+              room.quiz!.round!.phase === 'answering'
             ) {
-              handleQuizAction(
-                room,
-                { kind: 'guest', guestId: rival.id },
-                { kind: 'call_bluff', blufferId: bluff.blufferId },
-                online,
-                bluff.claimedAt + 1000,
-                rng,
-              )
+              for (const rival of room.players) {
+                if (
+                  rival.id !== newBluff.blufferId &&
+                  rival.points >= 20 &&
+                  rng() < 0.42
+                ) {
+                  handleQuizAction(
+                    room,
+                    { kind: 'guest', guestId: rival.id },
+                    { kind: 'call_bluff', blufferId: newBluff.blufferId },
+                    online,
+                    t + 1000,
+                    rng,
+                  )
+                }
+              }
             }
           }
         }

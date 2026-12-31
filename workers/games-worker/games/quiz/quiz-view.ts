@@ -99,6 +99,7 @@ function formatSubmissionDisplay(q: QuizQuestion, sub: QuizSubmission): string {
 
 function buildPublicQuestion(
   q: QuizQuestion,
+  questionIndex: number,
   promptVisible: boolean,
   isReveal: boolean,
   options: readonly QuizImageOption[] | undefined,
@@ -106,7 +107,7 @@ function buildPublicQuestion(
   const isOption =
     q.kind === 'choice' || q.kind === 'two_lies' || q.kind === 'image'
   return {
-    id: q.id,
+    id: promptVisible ? q.id : `hidden-${questionIndex}`,
     topicId: q.topicId,
     kind: q.kind,
     prompt: promptVisible ? q.prompt : '',
@@ -254,6 +255,7 @@ export function toPublicQuizView(
         : null,
     question: buildPublicQuestion(
       round.question,
+      round.questionIndex,
       promptVisible,
       isReveal,
       options,

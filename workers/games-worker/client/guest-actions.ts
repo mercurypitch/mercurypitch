@@ -148,7 +148,7 @@ export function handleQuizConfigClick(
       | 'tacticalMode'
     const currentVal =
       field === 'tacticalMode'
-        ? room.quizConfig.tacticalMode !== false
+        ? room.quizConfig.tacticalMode === true
         : room.quizConfig[field]
     send({ t: 'configQuiz', patch: { [field]: !currentVal } })
     return true
