@@ -5,6 +5,39 @@ app, so every entry is one to three short sentences a stranger can follow — no
 PR numbers, no file names, no rationale. The full engineering history, at
 whatever length it needs, is in [`dev-changelog.md`](./dev-changelog.md).
 
+## [0.9.41] - 2026-12-31
+
+Karaoke Party syncs playlists through Google Drive, Kviz na Eks adds Tactical
+Mode with 12 character abilities, and Voice Mirror opens faster.
+
+### Added
+
+- **Karaoke playlists with Google Drive sync.** Save and load karaoke
+  playlists, sync them with Google Drive, and queue whole batches on the TV
+  with automatic singer matching.
+- **Tactical Mode in Kviz na Eks.** Kviz na Eks now runs with 12 character
+  abilities by default, and hosts can switch to classic scoring in the lobby.
+- **Live question packs in Party Games.** Bez Filtera and Kviz na Eks pick up
+  new and updated question packs without waiting for an app update.
+- **Pick a room on the welcome screen.** Jump straight to Piano, Guitar,
+  Drums, Karaoke, Ear Lab, or another room from the welcome screen.
+
+### Changed
+
+- **Faster first load in Voice Mirror and Break a glass.** Both rooms wait to
+  load the local database until you save a voiceprint or keep a take.
+- **Email confirmation and passkey checks.** Email confirmation links finish
+  with a button tap. Removing a passkey asks for your password or code when
+  your sign-in is older than ten minutes.
+
+### Fixed
+
+- **Party Games audio, timers, and rooms.** Quiz voiceovers stay steady, the
+  debate countdown ring sits centered, and players can switch active rooms.
+- **Smaller things.** Narrow phones fit longer room names in the top bar.
+  Guitar bends show steps like 1½ instead of semitones. Merc stops offering a
+  next level after the last one.
+
 ## [0.9.40] - 2026-12-30
 
 Karaoke Party and Party Games come to your TV, YouTube karaoke gains timed
