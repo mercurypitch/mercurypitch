@@ -44,7 +44,7 @@ const UNREADABLE: GamePacksApiError = {
   message: 'The API returned an unexpected payload.',
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
@@ -105,7 +105,9 @@ function readPack(raw: unknown): PartyGamePack | null {
   }
 }
 
-async function callAdmin<T>(
+/** One signed-in call to an admin route. The section's Usage view asks through it
+ * too (games-usage/games-usage-client.ts). */
+export async function callAdmin<T>(
   adminKey: string,
   path: string,
   init: RequestInit,

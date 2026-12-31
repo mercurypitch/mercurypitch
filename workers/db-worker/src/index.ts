@@ -44,6 +44,7 @@ import { handleFriendAccept, handleFriendCode, handleFriendRedeem, handleFriendR
 import { handleAchievementBulk, handleBadgeBulk, handleGrantContext, } from './grants'
 import { handleGuidedExerciseRequest } from './guided-exercises'
 import { handleExperimentalFeatureRequest, isExperimentalFeaturePath, } from './experimental-feature-routes'
+import { handlePartyGameAnalyticsRequest, isPartyGameAnalyticsPath, } from './party-game-analytics'
 import { handlePartyGamePacksRequest, isPartyGamePacksPath, } from './party-game-packs-routes'
 import { handleLessonStateRequest, isLessonStatePath, } from './lesson-state-routes'
 import { awardForSessionRecord, awardStreakBonuses, getLeagueMe, runWeeklyLeagueCut, } from './league'
@@ -68,6 +69,9 @@ import type { StoredPodiumPlace } from './weekly-board'
 import { boardTop, withholdNames } from './weekly-board'
 import { sweepWithdrawals } from './withdrawal'
 import { carriesAdminHeaderOrCookie, recordAdminRequest, } from './worker-diagnostics'
+
+/** Bound by the games and party workers (`services` in their wrangler.jsonc). */
+export { PartyAnalytics } from './party-analytics-access'
 
 const CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -3384,6 +3388,15 @@ async function handleRequest(
       if (!rl.allowed) return rateLimited(rl)
     }
     return handlePartyGamePacksRequest(request, env, url, {
+      respond,
+      admin: () => resolveTrackedAdmin(request, env, 'admin'),
+    })
+  }
+
+  // What the public plays, in sums for the admin. The rooms write the rows
+  // through the PartyAnalytics entrypoint, never over HTTP.
+  if (isPartyGameAnalyticsPath(url.pathname)) {
+    return handlePartyGameAnalyticsRequest(request, env, url, {
       respond,
       admin: () => resolveTrackedAdmin(request, env, 'admin'),
     })

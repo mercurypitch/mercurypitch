@@ -127,6 +127,18 @@
   );
 }
 
+/* As wide as its own words, for a track in a row with other things. */
+.filterTrackInline {
+  flex: none;
+  align-self: flex-start;
+  margin-bottom: 0;
+}
+
+.filterTrackInline .filterSeg {
+  padding-inline: 14px;
+  white-space: nowrap;
+}
+
 .filterSeg {
   flex: 1;
   min-height: 34px;
@@ -824,6 +836,12 @@
   .itemActions {
     justify-content: flex-end;
     flex-wrap: wrap;
+  }
+}
+
+@container (max-width: 320px) {
+  .filterTrackInline .filterSeg {
+    padding-inline: 10px;
   }
 }
 

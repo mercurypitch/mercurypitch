@@ -89,6 +89,16 @@
           "simple": { "limit": 150, "period": 60 },
         },
       ],
+      // Keeps the anonymous counts of what is played (src/room-tally.ts). The DB
+      // worker with this entrypoint has to be deployed first. The home network
+      // has none and counts nothing, so nothing stands above.
+      "services": [
+        {
+          "binding": "PARTY_ANALYTICS",
+          "service": "mercury-pitch-db-dev",
+          "entrypoint": "PartyAnalytics",
+        },
+      ],
       "vars": {
         "APP_API": "https://api-dev.mercurypitch.com",
         "GAMES_DEV_FEATURES": "1",
@@ -133,6 +143,13 @@
           "name": "GAMES_JOIN_LIMIT",
           "namespace_id": "4406",
           "simple": { "limit": 150, "period": 60 },
+        },
+      ],
+      "services": [
+        {
+          "binding": "PARTY_ANALYTICS",
+          "service": "mercury-pitch-db",
+          "entrypoint": "PartyAnalytics",
         },
       ],
       "vars": {

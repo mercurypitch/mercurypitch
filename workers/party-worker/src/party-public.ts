@@ -10,7 +10,7 @@ import { isAutoAdvance, publicAfter } from './after-song'
 import { ORIGINAL_AT_FIRST, originalId } from './original'
 import type { PartyState, QueueItem } from './party-core'
 import { inTurn, isReady } from './party-core'
-import type { Arrival, PublicItem, PublicState } from './protocol'
+import type { Arrival, PublicItem, PublicState, ServerMessage, } from './protocol'
 import { publicScoreboard, singerCount } from './scoreboard'
 import type { Attachment } from './screens'
 import { readAttachment } from './screens'
@@ -182,3 +182,19 @@ export function toPublicState(
  * would go to every phone again with everything that happens. */
 export const phonesView = (state: PublicState): PublicState =>
   state.scoreboard === undefined ? state : { ...state, scoreboard: [] }
+
+/** The party as it goes out to every screen: once for the TV, once for phones. */
+export function stateFrames(
+  party: PartyState,
+  presence: RoomPresence,
+): { forTv: string; forPhones: string } {
+  const pack = (s: PublicState): string =>
+    JSON.stringify({ t: 'state', s } satisfies ServerMessage)
+  const state = toPublicState(party, presence)
+  const seenByPhones = phonesView(state)
+  const forTv = pack(state)
+  return {
+    forTv,
+    forPhones: seenByPhones === state ? forTv : pack(seenByPhones),
+  }
+}

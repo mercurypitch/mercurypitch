@@ -43,9 +43,14 @@ export class FakeContext<TSocket extends FakeSocket<{ t: string }>> {
   alarm: number | null = null
   /** The storage refuses every write. */
   refuses = false
+  /** What the room has let run on by itself. */
+  readonly running: Promise<unknown>[] = []
+  /** Settles once the room has read back what it had saved. */
+  started: Promise<unknown> = Promise.resolve()
 
   readonly storage = {
-    get: async (key: string): Promise<unknown> => this.values.get(key),
+    get: async (key: string): Promise<unknown> =>
+      structuredClone(this.values.get(key)),
     put: async (key: string, value: unknown): Promise<void> => {
       if (this.refuses) throw new Error('storage is overloaded')
       this.values.set(key, structuredClone(value))
@@ -65,7 +70,13 @@ export class FakeContext<TSocket extends FakeSocket<{ t: string }>> {
   setWebSocketAutoResponse(): void {}
 
   blockConcurrencyWhile<T>(run: () => Promise<T>): Promise<T> {
-    return run()
+    const running = run()
+    this.started = running
+    return running
+  }
+
+  waitUntil(promise: Promise<unknown>): void {
+    this.running.push(promise)
   }
 
   acceptWebSocket(socket: TSocket): void {

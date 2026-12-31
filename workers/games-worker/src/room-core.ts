@@ -6,6 +6,7 @@
 // hosted on /games so every game reuses join, reconnect, host handoff, scores,
 // and replay without touching Durable Object APIs.
 
+import type { WithTally } from '../../party-shared/src/play-tally'
 import { cleanName } from '../../party-shared/src/room-codes'
 import type { PartyThemeId } from '../../party-shared/src/themes'
 import { DEFAULT_PARTY_THEME, isPartyThemeId, } from '../../party-shared/src/themes'
@@ -38,7 +39,9 @@ export interface RoomPlayer extends DebateRoomPlayer {
   lastPersonaId: DebatePersonaId | null
 }
 
-export interface GameRoomState extends RoomFreshness, NoticeHost {
+/** `tally` is what the room counts of its own play (room-tally.ts). It stays
+ * on the server: toRecipientState names every field a screen gets. */
+export interface GameRoomState extends RoomFreshness, NoticeHost, WithTally {
   version: 1
   code: string
   createdAt: number

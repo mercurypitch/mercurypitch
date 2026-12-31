@@ -119,6 +119,13 @@
           "service": "mercury-pitch-jam-dev",
           "entrypoint": "RelayAccess",
         },
+        // Keeps the anonymous counts of what is sung (src/party-tally.ts). The
+        // DB worker with this entrypoint has to be deployed first as well.
+        {
+          "binding": "PARTY_ANALYTICS",
+          "service": "mercury-pitch-db-dev",
+          "entrypoint": "PartyAnalytics",
+        },
       ],
       "vars": {
         "APP_API": "https://api-dev.mercurypitch.com",
@@ -138,7 +145,8 @@
     },
     // Deployed by the same workflow, only as part of a release
     // (.github/workflows/build.yml, deploy-party-prod). What differs from dev:
-    // the addresses, the app's server, Jam's worker and the counters.
+    // the addresses, the app's server, Jam's and the DB's worker, and the
+    // counters.
     "prod": {
       "name": "mercury-pitch-party",
       // The TV's page is last: should wrangler set these one by one and stop
@@ -191,6 +199,11 @@
           "binding": "RELAY",
           "service": "mercury-pitch-jam",
           "entrypoint": "RelayAccess",
+        },
+        {
+          "binding": "PARTY_ANALYTICS",
+          "service": "mercury-pitch-db",
+          "entrypoint": "PartyAnalytics",
         },
       ],
       "vars": {

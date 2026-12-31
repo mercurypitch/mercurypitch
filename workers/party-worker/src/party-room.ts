@@ -6,10 +6,12 @@
 // Only party state is stored; no audio or video ever passes through.
 
 import { DurableObject } from 'cloudflare:workers'
+import { countPlay } from '../../party-shared/src/tell-analytics'
 import { cheerFor } from './cheers'
 import type { PartyEnv } from './env'
 import { WindowLimit } from './limits'
-import { exampleMeta, MAX_LYRICS_FRAME_CHARS, MAX_SIGNAL_CHARS, parseMessage, phoneMeta, songIdList, text, tryOf, } from './messages'
+import type { Add, Cheer, GuestHello, Handoff, Hello, TvHello, } from './messages'
+import { exampleMeta, handoffWord, MAX_LYRICS_FRAME_CHARS, parseMessage, phoneMeta, songIdList, text, tryOf, } from './messages'
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
 import { tickAfter } from './party-after'
@@ -17,9 +19,10 @@ import type { Actor, Outcome, PartyState, QueueItem, SongMeta, } from './party-c
 import { addItem, assignSinger, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setPaused, setVideos, singAgain, skip, songFailed, touch, } from './party-core'
 import { applyPlaylistMessage } from './party-playlist'
 import type { RoomPresence } from './party-public'
-import { phonesView, readPresence, toPublicState } from './party-public'
+import { readPresence, stateFrames } from './party-public'
 import { setLayout, setOriginal, setTheme, setVideoLyrics, } from './party-settings'
-import type { ClientMessage, ErrorCode, LogLine, Media, PublicState, ServerMessage, } from './protocol'
+import { tallyParty } from './party-tally'
+import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
 import { applyAfterMessage, clearForLegacyTv, IDLE_EXPIRY_MS, nextAlarmAt, } from './room-after'
 import type { Attachment } from './screens'
 import { actorOf, canSend, noteNoVocals, readAttachment, sameToken, } from './screens'
@@ -30,15 +33,8 @@ import type { VoiceRoom } from './voice'
 import { lendVoiceRelay, passVoice } from './voice'
 import { parseYouTubeVideoId } from './youtube-id'
 
-type Hello = Extract<ClientMessage, { t: 'hello' }>
-type TvHello = Extract<Hello, { role: 'tv' }>
-type GuestHello = Extract<Hello, { role: 'guest' }>
 type TvPage = Extract<Attachment, { role: 'tv' }>
 type JoinedAttachment = Exclude<Attachment, { role: 'pending' }>
-type Add = Extract<ClientMessage, { t: 'add' | 'addExample' | 'addPhone' }>
-/** What the TV and a singer's phone say to each other through the room. */
-type Handoff = Extract<ClientMessage, { t: 'want' | 'signal' | 'retry' }>
-type Cheer = Extract<ClientMessage, { t: 'cheer' }>
 
 const STATE_KEY = 'party'
 /** Phone songs one screen can say it has. */
@@ -58,17 +54,6 @@ const MAX_SOCKETS = 100
 const MAX_CACHED_LOOKUPS = 200
 /** A crowd's cheers reach the storage and the phones in batches. */
 const CHEERS_SAVED_MS = 2000
-
-function handoffWord(
-  msg: Handoff,
-  itemId: string,
-  songId: string,
-): ServerMessage {
-  if (msg.t === 'retry') return { t: 'retry', itemId }
-  const n = tryOf(msg)
-  if (msg.t === 'want') return { t: 'want', itemId, n, songId }
-  return { t: 'signal', itemId, n, sdp: text(msg.sdp, MAX_SIGNAL_CHARS) }
-}
 
 export class PartyRoom extends DurableObject<PartyEnv> {
   private party: PartyState | null = null
@@ -118,6 +103,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         Date.now(),
         body.theme,
       )
+      this.count()
       await this.save(this.party)
       return Response.json({ ok: true }, { status: 201 })
     }
@@ -183,12 +169,12 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     } catch {
       /* already closed */
     }
-    this.broadcast(ws)
+    await this.show(ws)
   }
 
   override async webSocketError(ws: WebSocket): Promise<void> {
     this.messages.forget(ws)
-    this.broadcast(ws)
+    await this.show(ws)
   }
 
   override async alarm(): Promise<void> {
@@ -205,6 +191,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         return
       }
     }
+    this.count('close')
     for (const ws of this.ctx.getWebSockets()) {
       try {
         ws.close(4410, 'Party over')
@@ -349,15 +336,15 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         if (actor.kind === 'tv') this.relayLog(party, text(msg.text, 400))
         return
       case 'ready':
-        this.tvIs(ws, { ready: true })
+        await this.tvIs(ws, { ready: true })
         return
       case 'behind':
-        this.tvIs(ws, { behind: msg.is === true })
+        await this.tvIs(ws, { behind: msg.is === true })
         return
       case 'originalHere':
         return this.tvIs(ws, { originalOf: text(msg.itemId) })
       case 'songTime':
-        this.tvIs(ws, { time: saidTime(msg, Date.now()) })
+        await this.tvIs(ws, { time: saidTime(msg, Date.now()) })
         return
       case 'want':
       case 'signal':
@@ -447,13 +434,12 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     if (frame !== null) this.toTvs(frame)
   }
 
-  /** What a TV says about itself: OK was pressed, it is behind another page,
-   * it has the vocals, or where its song stands. */
-  private tvIs(ws: WebSocket, now: Partial<TvPage>): void {
+  /** What a TV says of itself: ready, behind, its vocals or its song's time. */
+  private async tvIs(ws: WebSocket, now: Partial<TvPage>): Promise<void> {
     const tv = readAttachment(ws)
     if (tv.role !== 'tv') return
     ws.serializeAttachment({ ...tv, ...now } satisfies Attachment)
-    this.broadcast()
+    await this.show()
   }
 
   private apply(
@@ -735,16 +721,32 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     return result
   }
 
+  /** Counts what is sung, never who sings. True when it has to be saved. */
+  private count(moment?: 'look' | 'close', leaving?: WebSocket): boolean {
+    const party = this.party
+    if (party === null) return false
+    return countPlay(this.ctx, this.env.PARTY_ANALYTICS, party, () =>
+      tallyParty(party, this.presence(leaving).tvReady, Date.now(), moment),
+    )
+  }
+
+  /** Shows every screen who is here now. The party itself has not changed. */
+  private async show(leaving?: WebSocket): Promise<void> {
+    if (this.count('look', leaving)) await this.commit(leaving)
+    else this.broadcast(leaving)
+  }
+
   /** Saves party state and broadcasts to every joined screen. */
-  private async commit(): Promise<void> {
+  private async commit(leaving?: WebSocket): Promise<void> {
     const party = this.party
     if (party === null) return
+    this.count('look', leaving)
     try {
       await this.save(party)
     } catch (error) {
       console.error(`party ${party.code} not saved: ${String(error)}`)
     }
-    this.broadcast()
+    this.broadcast(leaving)
   }
 
   private async save(party: PartyState): Promise<void> {
@@ -769,12 +771,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     const party = this.party
     if (party === null) return
     const presence = this.presence(leaving)
-    const state = toPublicState(party, presence)
-    const pack = (s: PublicState): string =>
-      JSON.stringify({ t: 'state', s } satisfies ServerMessage)
-    const forTv = pack(state)
-    const seenByPhones = phonesView(state)
-    const forPhones = seenByPhones === state ? forTv : pack(seenByPhones)
+    const { forTv, forPhones } = stateFrames(party, presence)
     for (const ws of presence.sockets) {
       const { role } = readAttachment(ws)
       if (role === 'pending') continue
