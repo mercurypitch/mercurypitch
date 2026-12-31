@@ -21,6 +21,7 @@ import { checkRateLimit, clearRateLimit, getAuth, ipRateLimitKey, isFreshDirectS
 import { issueCeremony, readCeremony } from './auth-ceremony'
 import { deletePasskey, expectedOrigins, findPasskey, listPasskeys, MAX_PASSKEYS_PER_USER, passkeyName, passkeysConfigured, passkeySummary, rpIdFor, savePasskey, SUDO_WINDOW_MS, touchPasskey, transportsOf, } from './passkeys'
 import { twofaBucket, verifySecondFactor } from './twofa-routes'
+import { logDiagnosticEvent } from './worker-diagnostics'
 
 type Respond = (body: object | null, init?: ResponseInit) => Response
 
@@ -395,7 +396,22 @@ async function handleLoginVerify(
       },
       requireUserVerification: true,
     })
-  } catch {
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    if (/counter/i.test(message)) {
+      logDiagnosticEvent({
+        diagEvent: 'webauthn_counter_mismatch',
+        level: 'warn',
+        actorType: 'passkey',
+        actorId: row.userId,
+        method: request.method,
+        path: '/api/auth/passkey/login/verify',
+        status: 401,
+        ip: request.headers.get('CF-Connecting-IP'),
+        detail: message,
+        meta: { storedCounter: row.counter },
+      })
+    }
     return respond(dead, { status: 401 })
   }
   if (!verification.verified) return respond(dead, { status: 401 })

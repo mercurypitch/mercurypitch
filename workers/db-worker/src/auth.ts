@@ -352,6 +352,20 @@ export interface Env {
   ALLOW_TEST_ACCOUNT_PROVISIONING?: string
   /** Dedicated service secret for managed testing-account operations. */
   TESTING_PROVISION_KEY?: string
+  /** Axiom API token for periodic operational diagnostics ingest. Optional. */
+  AXIOM_API_TOKEN?: string
+  /** Optional Axiom ingest edge origin (defaults to EU Central 1). */
+  AXIOM_EDGE_URL?: string
+  /** Optional Axiom dataset override for periodic diagnostics events. */
+  AXIOM_DATASET?: string
+  /** Optional read-only Cloudflare API token for audit log and D1 volume checks. */
+  CF_DIAGNOSTICS_READ_TOKEN?: string
+  /** Optional Cloudflare account identifier for diagnostics API queries. */
+  CF_ACCOUNT_ID?: string
+  /** Optional Cloudflare D1 database UUID for UTC daily row volume telemetry. */
+  CF_D1_DATABASE_ID?: string
+  /** Optional UTC daily D1 rowsRead threshold override for diagnostics checks. */
+  DIAGNOSTICS_D1_ROWS_READ_WARN?: string
 }
 
 export interface AuthUser {
@@ -1035,6 +1049,12 @@ const RATE_LIMITS: Record<string, { max: number; windowMs: number }> = {
   'device/poll': { max: 400, windowMs: 300_000 }, // 400/5min
   'device/approve': { max: 20, windowMs: 300_000 }, // 20/5min
   'device-pending': { max: 60, windowMs: 300_000 }, // 60/5min
+  // Refused admin request log writes (worker-diagnostics.ts): bound D1 growth
+  // per client prefix and globally across 15-minute windows, with a dedicated
+  // bucket for strict-mode static key refusals so noise cannot starve them.
+  'admin-log-ip': { max: 10, windowMs: 900_000 }, // 10/15min per prefix
+  'admin-log-global': { max: 100, windowMs: 900_000 }, // 100/15min global
+  'admin-log-strict': { max: 20, windowMs: 900_000 }, // 20/15min per prefix
 }
 
 /** The longest window above. A row whose window started earlier than this
@@ -3712,7 +3732,11 @@ async function handleDriveToken(
       await deleteDriveToken(env, auth.userId)
       return respond({ error: 'drive_disconnected' }, { status: 410 })
     }
-    console.error('[drive-token] refresh failed:', tokenRes.status, detail)
+    console.error(
+      '[drive-token] refresh failed:',
+      tokenRes.status,
+      maskAddresses(detail),
+    )
     return respond({ error: 'drive_token_failed' }, { status: 502 })
   }
   const data = await tokenRes.json<{

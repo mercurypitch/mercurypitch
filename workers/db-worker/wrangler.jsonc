@@ -111,11 +111,15 @@
   ],
   "observability": {
     "enabled": false,
+    "redact_query_string": true,
     "logs": {
       "enabled": true,
       "head_sampling_rate": 1,
       "persist": true,
-      "invocation_logs": true,
+      "invocation_logs": false,
+    },
+    "traces": {
+      "enabled": false,
     },
   },
   // Custom subdomain per env (api.mercurypitch.com / api-dev.mercurypitch.com).
@@ -130,11 +134,12 @@
   // Cloudflare). The frontend points at the right worker via VITE_API_BASE_URL
   // per build; the OAuth /api/auth/google/callback is derived from the
   // request origin, so it follows whichever host the frontend uses.
-  // Billing reconciliation sweep (src/billing.ts reconcileBilling): grants
-  // any paid checkout whose webhook delivery was lost. Keep in every env.
-  // The second cron is the daily mail of open reports (src/report-digest.ts
-  // REPORT_DIGEST_CRON, which must match it); scheduled() runs only that.
-  "triggers": { "crons": ["17 */6 * * *", "17 7 * * *"] },
+  // Operational diagnostics sweep every 15 minutes (src/diagnostics-sweep.ts
+  // DIAGNOSTICS_SWEEP_CRON). Billing reconciliation sweep (src/billing.ts
+  // reconcileBilling): grants any paid checkout whose webhook delivery was
+  // lost. Keep in every env. The daily cron is the mail of open reports
+  // (src/report-digest.ts REPORT_DIGEST_CRON, which must match it).
+  "triggers": { "crons": ["*/15 * * * *", "17 */6 * * *", "17 7 * * *"] },
   // workers.dev stays OFF everywhere (custom_domain routes disable it
   // implicitly; a top-level deploy has no routes, so pin it here too —
   // NOTHING may point at workers.dev hosts, see the routes note above).
@@ -143,7 +148,21 @@
     "dev": {
       "name": "mercury-pitch-db-dev",
       "workers_dev": false,
-      "triggers": { "crons": ["17 */6 * * *", "17 7 * * *"] },
+      "observability": {
+        "enabled": true,
+        "redact_query_string": true,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false,
+          "destinations": ["axiom-logs"],
+        },
+        "traces": {
+          "enabled": false,
+        },
+      },
+      "triggers": { "crons": ["*/15 * * * *", "17 */6 * * *", "17 7 * * *"] },
       "routes": [
         { "pattern": "api-dev.mercurypitch.com", "custom_domain": true },
         // Second door to the SAME worker, for the Cloudflare Access
@@ -361,7 +380,21 @@
     "prod": {
       "name": "mercury-pitch-db",
       "workers_dev": false,
-      "triggers": { "crons": ["17 */6 * * *", "17 7 * * *"] },
+      "observability": {
+        "enabled": true,
+        "redact_query_string": true,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false,
+          "destinations": ["axiom-logs"],
+        },
+        "traces": {
+          "enabled": false,
+        },
+      },
+      "triggers": { "crons": ["*/15 * * * *", "17 */6 * * *", "17 7 * * *"] },
       "routes": [
         { "pattern": "api.mercurypitch.com", "custom_domain": true },
         // The Access-gated door — see the dev block for why a second

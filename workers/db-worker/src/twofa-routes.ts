@@ -17,6 +17,7 @@ import { issueCeremony, readCeremony } from './auth-ceremony'
 import { endOtherSessions } from './auth-sessions'
 import { generateTotpSecret, otpauthUri, verifyTotp } from './totp'
 import { claimTotpStep, confirmTotp, consumeRecoveryCode, disableTotp, enrollTotp, generateRecoveryCodes, getPendingTotpSecret, getTotpForLogin, markTotpStepUsed, storeRecoveryCodes, totpStatus, twofaConfigured, } from './twofa'
+import { logDiagnosticEvent } from './worker-diagnostics'
 
 type Respond = (body: object | null, init?: ResponseInit) => Response
 
@@ -276,7 +277,20 @@ async function handleEnable(
 
   const bucket = twofaBucket(auth.userId)
   const rl = await checkRateLimit(env.DB, bucket, '2fa')
-  if (!rl.allowed) return tooMany(respond, rl, 'too_many_attempts')
+  if (!rl.allowed) {
+    logDiagnosticEvent({
+      diagEvent: 'twofa_throttle_reached',
+      level: 'warn',
+      actorType: 'user',
+      actorId: auth.userId,
+      method: request.method,
+      path: '/api/auth/2fa/enable',
+      status: 429,
+      ip: request.headers.get('CF-Connecting-IP'),
+      detail: '2fa rate limit reached on enable',
+    })
+    return tooMany(respond, rl, 'too_many_attempts')
+  }
 
   const secret = await getPendingTotpSecret(env, auth.userId)
   if (secret === null) {
@@ -335,7 +349,20 @@ async function handleDisable(
   }
   const bucket = twofaBucket(auth.userId)
   const rl = await checkRateLimit(env.DB, bucket, '2fa')
-  if (!rl.allowed) return tooMany(respond, rl, 'too_many_attempts')
+  if (!rl.allowed) {
+    logDiagnosticEvent({
+      diagEvent: 'twofa_throttle_reached',
+      level: 'warn',
+      actorType: 'user',
+      actorId: auth.userId,
+      method: request.method,
+      path: '/api/auth/2fa/disable',
+      status: 429,
+      ip: request.headers.get('CF-Connecting-IP'),
+      detail: '2fa rate limit reached on disable',
+    })
+    return tooMany(respond, rl, 'too_many_attempts')
+  }
 
   const code = stringField(await readBody(request), 'code')
   if (!(await verifySecondFactor(env, auth.userId, code))) {
@@ -370,7 +397,20 @@ async function handleVerify(
   const { userId, provider } = claims
   const bucket = twofaBucket(userId)
   const rl = await checkRateLimit(env.DB, bucket, '2fa')
-  if (!rl.allowed) return tooMany(respond, rl, 'too_many_attempts')
+  if (!rl.allowed) {
+    logDiagnosticEvent({
+      diagEvent: 'twofa_throttle_reached',
+      level: 'warn',
+      actorType: 'user',
+      actorId: userId,
+      method: request.method,
+      path: '/api/auth/2fa/verify',
+      status: 429,
+      ip: request.headers.get('CF-Connecting-IP'),
+      detail: '2fa rate limit reached on verify',
+    })
+    return tooMany(respond, rl, 'too_many_attempts')
+  }
 
   if (!(await verifySecondFactor(env, userId, stringField(body, 'code')))) {
     return respond(answer('two_factor_code_invalid'), { status: 401 })

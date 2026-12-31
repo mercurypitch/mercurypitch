@@ -17,7 +17,8 @@
 import { APP_VERSION_HEADER } from '../../../src/lib/app-version'
 import { isRestrictedCountry } from '../../../src/lib/consent-regions'
 import { FUNNEL_EVENT_NAMES, LESSON_CLIENT_ID, } from '../../../src/lib/funnel-event-catalog'
-import { accessConfigured, resolveAdmin, resolveAdminWithIdentity, } from './access'
+import type { AdminResolution } from './access'
+import { accessConfigured, resolveAdminWithIdentity } from './access'
 import { handleAccountNoticeRoute } from './account-notices'
 import { handleConfirmReminderRoute } from './confirm-reminders'
 import type { AuthUser, Env } from './auth'
@@ -34,6 +35,7 @@ import { isPriceListPath, PRICE_LIST_ROBOTS_TXT } from './price-list'
 import { handleBlocks, hiddenSingers, shareVisible, visibleShareSql, withoutHidden, } from './blocks'
 import type { DemoSongRow } from './demo-song'
 import { DEMO_SONG_FIELDS, demoSongValues, nextLyricsRevision, normalizeDemoSlug, publicDemoSong, } from './demo-song'
+import { DIAGNOSTICS_SWEEP_CRON, handleDiagnosticsSweepAdmin, runDiagnosticsSweep, } from './diagnostics-sweep'
 import { sweepFreeSongEmails } from './free-song-email'
 import { retentionConfig, sweepFunnelRetention } from './funnel-retention'
 import { handleFriendAccept, handleFriendCode, handleFriendRedeem, handleFriendRemove, handleFriendRequest, handleFriendRequests, } from './friends'
@@ -63,6 +65,7 @@ import { validateWrite } from './validation'
 import type { StoredPodiumPlace } from './weekly-board'
 import { boardTop, withholdNames } from './weekly-board'
 import { sweepWithdrawals } from './withdrawal'
+import { carriesAdminHeaderOrCookie, recordAdminRequest, } from './worker-diagnostics'
 
 const CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -359,6 +362,93 @@ function hasAdminKey(request: Request, env: Env): boolean {
  * Async because verification fetches (and caches) the team's signing
  * keys. Every caller is already in an async handler.
  */
+type AdminCheckMode = 'admin' | 'public' | 'session'
+
+interface AdminCheckTrace {
+  resolution: AdminResolution
+  keyMatches: boolean
+  mode: AdminCheckMode
+}
+
+const adminTraceMap = new WeakMap<Request, AdminCheckTrace>()
+
+function upgradeAdminMode(
+  current: AdminCheckMode,
+  next: AdminCheckMode,
+): AdminCheckMode {
+  if (current === 'session' || next === 'session') return 'session'
+  if (current === 'admin' || next === 'admin') return 'admin'
+  return 'public'
+}
+
+/**
+ * Resolve admin status once per request and record its trace so `fetch()`
+ * can write `adminRequestLog` after the handler returns with the real HTTP
+ * status code.
+ */
+async function resolveTrackedAdmin(
+  request: Request,
+  env: Env,
+  mode: AdminCheckMode = 'admin',
+): Promise<AdminResolution> {
+  const cached = adminTraceMap.get(request)
+  if (cached !== undefined) {
+    cached.mode = upgradeAdminMode(cached.mode, mode)
+    return cached.resolution
+  }
+  const keyMatches = hasAdminKey(request, env)
+  const resolution = await resolveAdminWithIdentity(request, env, keyMatches)
+  adminTraceMap.set(request, { resolution, keyMatches, mode })
+  return resolution
+}
+
+function shouldRecordAdminTrace(
+  request: Request,
+  trace: AdminCheckTrace,
+  configured: boolean,
+  status: number,
+): boolean {
+  const hasCreds = carriesAdminHeaderOrCookie(request)
+  if (!trace.resolution.authorized) {
+    if (trace.mode === 'session') return hasCreds
+    if (trace.mode === 'admin') {
+      return hasCreds || status === 401 || status === 403
+    }
+    return hasCreds
+  }
+  if (trace.resolution.accessIdentity === null && configured) return true
+  const method = request.method.toUpperCase()
+  if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+    return true
+  }
+  return trace.mode === 'session' || trace.mode === 'admin' || hasCreds
+}
+
+async function finalizeAdminDiagnostics(
+  request: Request,
+  env: Env,
+  status: number,
+): Promise<void> {
+  const trace = adminTraceMap.get(request)
+  if (trace === undefined) return
+  adminTraceMap.delete(request)
+
+  const configured = accessConfigured(env)
+  if (!shouldRecordAdminTrace(request, trace, configured, status)) return
+
+  const strict = configured && (env.ACCESS_STRICT ?? '') === '1'
+  await recordAdminRequest(env, {
+    request,
+    authorized: trace.resolution.authorized,
+    accessIdentity: trace.resolution.accessIdentity,
+    accessIsConfigured: configured,
+    strictKeyRejected:
+      !trace.resolution.authorized && strict && trace.keyMatches,
+    status,
+    checkRateLimit,
+  })
+}
+
 async function handleAdminSession(
   request: Request,
   env: Env,
@@ -366,11 +456,7 @@ async function handleAdminSession(
   if (request.method !== 'GET') {
     return respondNoStore({ error: 'Method not allowed' }, { status: 405 })
   }
-  const resolution = await resolveAdminWithIdentity(
-    request,
-    env,
-    hasAdminKey(request, env),
-  )
+  const resolution = await resolveTrackedAdmin(request, env, 'session')
   const configured = accessConfigured(env)
   const strict = configured && (env.ACCESS_STRICT ?? '') === '1'
   if (!resolution.authorized) {
@@ -393,8 +479,14 @@ async function handleAdminSession(
   })
 }
 
-async function isAdmin(request: Request, env: Env): Promise<boolean> {
-  return resolveAdmin(request, env, hasAdminKey(request, env))
+async function isAdmin(
+  request: Request,
+  env: Env,
+  adminOnly = false,
+): Promise<boolean> {
+  return (
+    await resolveTrackedAdmin(request, env, adminOnly ? 'admin' : 'public')
+  ).authorized
 }
 
 /**
@@ -818,7 +910,7 @@ async function handleCreate(
   env: Env,
 ): Promise<Response> {
   if (def.access === 'admin') {
-    if (!(await isAdmin(request, env)))
+    if (!(await isAdmin(request, env, true)))
       return respond({ error: 'Admin key required' }, { status: 403 })
   } else if (!auth) {
     return respond({ error: 'Unauthorized' }, { status: 401 })
@@ -971,7 +1063,9 @@ async function handleUpdate(
 ): Promise<Response> {
   const row = await fetchRow(entity, id, env)
   if (!row) return respond({ error: 'Not found' }, { status: 404 })
-  if (!canWriteRow(def, row, auth, await isAdmin(request, env))) {
+  const adminAllowed =
+    def.access === 'admin' ? await isAdmin(request, env, true) : false
+  if (!canWriteRow(def, row, auth, adminAllowed)) {
     return respond({ error: 'Forbidden' }, { status: 403 })
   }
   // Rows that predate the rule stay editable by their owner in every way
@@ -1071,7 +1165,9 @@ async function handleDelete(
 ): Promise<Response> {
   const row = await fetchRow(entity, id, env)
   if (!row) return respond({ error: 'Not found' }, { status: 404 })
-  if (!canWriteRow(def, row, auth, await isAdmin(request, env))) {
+  const adminAllowed =
+    def.access === 'admin' ? await isAdmin(request, env, true) : false
+  if (!canWriteRow(def, row, auth, adminAllowed)) {
     return respond({ error: 'Forbidden' }, { status: 403 })
   }
   const ownerScope = def.access !== 'admin' && def.access !== 'owner'
@@ -2686,7 +2782,7 @@ async function handleDemoSong(
   if (request.method !== 'PUT') {
     return respond({ error: 'Not found' }, { status: 404 })
   }
-  if (!(await isAdmin(request, env))) {
+  if (!(await isAdmin(request, env, true))) {
     return respond({ error: 'Admin key required' }, { status: 403 })
   }
 
@@ -2759,14 +2855,14 @@ async function handleWeekly(
 
   // ── Admin writes ──
   if (method === 'POST' && sub === '') {
-    if (!(await isAdmin(request, env)))
+    if (!(await isAdmin(request, env, true)))
       return respond({ error: 'Admin key required' }, { status: 403 })
     return createWeekly(request, env)
   }
   // Award the podium of a challenge that closed before badges existed. Add
   // `?dryRun=1` to see who would be awarded without writing anything.
   if (method === 'POST' && sub !== '' && action === 'reaward') {
-    if (!(await isAdmin(request, env)))
+    if (!(await isAdmin(request, env, true)))
       return respond({ error: 'Admin key required' }, { status: 403 })
     return reawardWeekly(sub, url, env)
   }
@@ -2776,12 +2872,12 @@ async function handleWeekly(
     sub !== 'board' &&
     sub !== 'archive'
   ) {
-    if (!(await isAdmin(request, env)))
+    if (!(await isAdmin(request, env, true)))
       return respond({ error: 'Admin key required' }, { status: 403 })
     return updateWeekly(sub, request, env)
   }
   if (method === 'DELETE' && sub !== '') {
-    if (!(await isAdmin(request, env)))
+    if (!(await isAdmin(request, env, true)))
       return respond({ error: 'Admin key required' }, { status: 403 })
     await env.DB.prepare(`DELETE FROM weeklyChallenges WHERE id = ?`)
       .bind(sub)
@@ -2791,7 +2887,7 @@ async function handleWeekly(
 
   // ── Admin: list ALL rows (incl. queued) for the authoring page ──
   if (method === 'GET' && sub === 'all') {
-    if (!(await isAdmin(request, env)))
+    if (!(await isAdmin(request, env, true)))
       return respond({ error: 'Admin key required' }, { status: 403 })
     const { results } = await env.DB.prepare(
       `SELECT * FROM weeklyChallenges ORDER BY startsAt DESC LIMIT 200`,
@@ -2831,27 +2927,29 @@ export default {
     // the floor's check route answers here too (app-floor.ts).
     const floorAnswer = appFloorAnswer(request, env, respondNoStore)
     if (floorAnswer !== null) return floorAnswer
+    let response: Response
     try {
-      return await handleRequest(request, env, ctx)
+      response = await handleRequest(request, env, ctx)
     } catch (err) {
       if (err instanceof AccountSuspendedError) {
-        return accountSuspendedResponse(respond)
+        response = accountSuspendedResponse(respond)
+      } else if (err instanceof ManagedTestAccountInactiveError) {
+        response = managedTestAccountErrorResponse(respond, err)
+      } else if (err instanceof MalformedPathSegmentError) {
+        // A broken percent-escape in an id the URL carried (path-segment.ts):
+        // the request is wrong, and no retry makes it right.
+        response = respond({ error: 'Malformed path' }, { status: 400 })
+      } else {
+        // Without this boundary an unhandled throw returns Cloudflare's error
+        // page with no CORS headers, which the browser surfaces to the app as
+        // an opaque "Failed to fetch". Log it (visible via `wrangler tail`) and
+        // return a CORS-bearing 500 so the client sees a real error instead.
+        console.error('[db-worker] unhandled error:', err)
+        response = respond({ error: 'Internal server error' }, { status: 500 })
       }
-      if (err instanceof ManagedTestAccountInactiveError) {
-        return managedTestAccountErrorResponse(respond, err)
-      }
-      // A broken percent-escape in an id the URL carried (path-segment.ts):
-      // the request is wrong, and no retry makes it right.
-      if (err instanceof MalformedPathSegmentError) {
-        return respond({ error: 'Malformed path' }, { status: 400 })
-      }
-      // Without this boundary an unhandled throw returns Cloudflare's error
-      // page with no CORS headers, which the browser surfaces to the app as
-      // an opaque "Failed to fetch". Log it (visible via `wrangler tail`) and
-      // return a CORS-bearing 500 so the client sees a real error instead.
-      console.error('[db-worker] unhandled error:', err)
-      return respond({ error: 'Internal server error' }, { status: 500 })
     }
+    await finalizeAdminDiagnostics(request, env, response.status)
+    return response
   },
 
   // Cron (wrangler.jsonc "triggers"), every 6 hours:
@@ -2869,6 +2967,14 @@ export default {
     env: Env,
     _ctx: ExecutionContext,
   ): Promise<void> {
+    if (controller.cron === DIAGNOSTICS_SWEEP_CRON) {
+      try {
+        await runDiagnosticsSweep(env)
+      } catch (error) {
+        console.error('[cron] diagnostics sweep failed:', error)
+      }
+      return
+    }
     if (controller.cron === REPORT_DIGEST_CRON) {
       await runReportDigest(env)
       return
@@ -2975,7 +3081,7 @@ async function handleRequest(
       request,
       env,
       respond,
-      await isAdmin(request, env),
+      await isAdmin(request, env, true),
     )
   }
 
@@ -2984,7 +3090,7 @@ async function handleRequest(
       request,
       env,
       respondNoStore,
-      await isAdmin(request, env),
+      await isAdmin(request, env, true),
     )
   }
 
@@ -2994,9 +3100,19 @@ async function handleRequest(
     url,
     env,
     respondNoStore,
-    () => resolveAdminWithIdentity(request, env, hasAdminKey(request, env)),
+    () => resolveTrackedAdmin(request, env, 'admin'),
   )
   if (digestResponse !== null) return digestResponse
+
+  // Operational diagnostics sweep, run on demand (diagnostics-sweep.ts).
+  const diagnosticsSweepResponse = await handleDiagnosticsSweepAdmin(
+    request,
+    url,
+    env,
+    respondNoStore,
+    () => resolveTrackedAdmin(request, env, 'admin'),
+  )
+  if (diagnosticsSweepResponse !== null) return diagnosticsSweepResponse
 
   // Reports, takedowns and the name audit (reports.ts).
   const moderationResponse = await handleModerationAdmin(
@@ -3004,7 +3120,7 @@ async function handleRequest(
     url,
     env,
     respondNoStore,
-    () => resolveAdminWithIdentity(request, env, hasAdminKey(request, env)),
+    () => resolveTrackedAdmin(request, env, 'admin'),
   )
   if (moderationResponse !== null) return moderationResponse
 
@@ -3018,7 +3134,7 @@ async function handleRequest(
     respondNoStore,
     // Lazy: only the two admin routes ask, and the public unsubscribe link
     // should not pay for an Access JWT verification.
-    () => isAdmin(request, env),
+    () => isAdmin(request, env, true),
   )
   if (newsletterResponse) return newsletterResponse
 
@@ -3029,7 +3145,7 @@ async function handleRequest(
     env,
     url.pathname,
     respondNoStore,
-    () => isAdmin(request, env),
+    () => isAdmin(request, env, true),
   )
   if (noticeResponse) return noticeResponse
 
@@ -3040,7 +3156,7 @@ async function handleRequest(
     env,
     url.pathname,
     respondNoStore,
-    () => isAdmin(request, env),
+    () => isAdmin(request, env, true),
   )
   if (reminderResponse) return reminderResponse
 
@@ -3108,11 +3224,7 @@ async function handleRequest(
     url.pathname.startsWith('/api/admin/supporter-groups') ||
     url.pathname.startsWith('/api/admin/premium-background-capabilities')
   if (isPremiumAdminRoute) {
-    const adminResolution = await resolveAdminWithIdentity(
-      request,
-      env,
-      hasAdminKey(request, env),
-    )
+    const adminResolution = await resolveTrackedAdmin(request, env, 'admin')
     if (
       adminResolution.authorized &&
       request.method !== 'GET' &&
@@ -3161,6 +3273,9 @@ async function handleRequest(
     url.pathname.startsWith('/api/guided-paths') ||
     url.pathname.startsWith('/api/admin/guided-')
   if (isGuidedRoute) {
+    const isGuidedAdminOnly =
+      url.pathname.startsWith('/api/admin/guided-') ||
+      (request.method !== 'GET' && request.method !== 'HEAD')
     if (
       request.method !== 'GET' &&
       request.method !== 'HEAD' &&
@@ -3178,7 +3293,7 @@ async function handleRequest(
       env,
       url,
       {
-        admin: await isAdmin(request, env),
+        admin: await isAdmin(request, env, isGuidedAdminOnly),
         corsHeaders: CORS,
         respond,
       },
@@ -3205,8 +3320,7 @@ async function handleRequest(
     }
     return handleLessonStateRequest(request, env, url, {
       respond,
-      admin: () =>
-        resolveAdminWithIdentity(request, env, hasAdminKey(request, env)),
+      admin: () => resolveTrackedAdmin(request, env, 'admin'),
     })
   }
 
@@ -3225,8 +3339,7 @@ async function handleRequest(
     }
     return handleExperimentalFeatureRequest(request, env, url, {
       respond,
-      admin: () =>
-        resolveAdminWithIdentity(request, env, hasAdminKey(request, env)),
+      admin: () => resolveTrackedAdmin(request, env, 'admin'),
     })
   }
 
@@ -3243,8 +3356,7 @@ async function handleRequest(
     }
     return handlePartyGamePacksRequest(request, env, url, {
       respond,
-      admin: () =>
-        resolveAdminWithIdentity(request, env, hasAdminKey(request, env)),
+      admin: () => resolveTrackedAdmin(request, env, 'admin'),
     })
   }
 

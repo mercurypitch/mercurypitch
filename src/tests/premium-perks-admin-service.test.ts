@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { addSupporterGroupMember, assignFeatureToGroup, loadBackgroundVariantPreview, loadPremiumPerks, normalizeSupporterEmail, revokePremiumBackgroundCapability, uploadBackgroundVariant, } from '@/features/admin/premium-perks-admin-service'
+import { addSupporterGroupMember, assignFeatureToGroup, loadBackgroundVariantPreview, loadPremiumPerks, normalizeSupporterEmail, revokePremiumBackgroundCapability, revokeSupporterGroupMember, uploadBackgroundVariant, } from '@/features/admin/premium-perks-admin-service'
 import { SUPPORTER_FEATURE_PERKS } from '@/lib/supporter-feature-catalog'
 
 vi.mock('@/lib/defaults', () => ({
@@ -275,6 +275,36 @@ describe('premium perks admin service', () => {
       'https://api-dev.example.test/api/admin/supporter-groups/group-1/members',
     )
     expect(init?.body).toBe(JSON.stringify({ email: 'singer@example.com' }))
+  })
+
+  it('revokes a supporter group member via JSON body instead of placing the email in the URL path', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ ok: true, revokedAt: now }))
+      .mockResolvedValueOnce(jsonResponse({ groups: [rawGroup] }))
+
+    const result = await revokeSupporterGroupMember(
+      'owner-key',
+      'group-1',
+      '  Alice@Example.COM ',
+    )
+
+    expect(result).toEqual({
+      ok: true,
+      value: expect.objectContaining({ id: 'group-1' }),
+    })
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      'https://api-dev.example.test/api/admin/supporter-groups/group-1/members',
+      expect.objectContaining({
+        method: 'DELETE',
+        headers: expect.objectContaining({
+          'X-Admin-Key': 'owner-key',
+          'Content-Type': 'application/json',
+        }),
+        body: JSON.stringify({ email: 'alice@example.com' }),
+      }),
+    )
+    expect(String(fetchMock.mock.calls[0]?.[0])).not.toContain('alice')
   })
 
   it('assigns a catalogued feature and refreshes the group ledger', async () => {

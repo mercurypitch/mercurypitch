@@ -38,17 +38,35 @@
   ],
   "observability": {
     "enabled": false,
+    "redact_query_string": true,
     "logs": {
       "enabled": true,
       "head_sampling_rate": 1,
       "persist": true,
-      "invocation_logs": true,
+      "invocation_logs": false,
+    },
+    "traces": {
+      "enabled": false,
     },
   },
   "env": {
     "dev": {
       // Deployed as a separate Worker that handles /api/jam/* on the dev domain
       "name": "mercury-pitch-jam-dev",
+      "observability": {
+        "enabled": true,
+        "redact_query_string": true,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false,
+          "destinations": ["axiom-logs"],
+        },
+        "traces": {
+          "enabled": false,
+        },
+      },
       "routes": [
         {
           "pattern": "dev.mercurypitch.com/api/jam*",
@@ -75,6 +93,20 @@
     },
     "prod": {
       "name": "mercury-pitch-jam",
+      "observability": {
+        "enabled": true,
+        "redact_query_string": true,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false,
+          "destinations": ["axiom-logs"],
+        },
+        "traces": {
+          "enabled": false,
+        },
+      },
       "routes": [
         {
           "pattern": "mercurypitch.com/api/jam*",
