@@ -38,5 +38,6 @@ export const CADENCE_DRILL = /* @__PURE__ */ defineCopy(
     de: () => import('./cadence-drill.messages.de'),
     fr: () => import('./cadence-drill.messages.fr'),
     it: () => import('./cadence-drill.messages.it'),
+    hr: () => import('./cadence-drill.messages.hr'),
   },
 )

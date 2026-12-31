@@ -122,6 +122,7 @@ export const EAR_BENCH = /* @__PURE__ */ defineCopy(
     de: () => import('./bench.messages.de'),
     fr: () => import('./bench.messages.fr'),
     it: () => import('./bench.messages.it'),
+    hr: () => import('./bench.messages.hr'),
   },
   { budgets: BUDGETS },
 )

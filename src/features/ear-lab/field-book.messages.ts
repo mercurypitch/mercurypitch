@@ -114,6 +114,7 @@ export const FIELD_BOOK = /* @__PURE__ */ defineCopy(
     de: () => import('./field-book.messages.de'),
     fr: () => import('./field-book.messages.fr'),
     it: () => import('./field-book.messages.it'),
+    hr: () => import('./field-book.messages.hr'),
   },
   { budgets: BUDGETS },
 )

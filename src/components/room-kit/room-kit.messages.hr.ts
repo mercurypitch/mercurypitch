@@ -28,9 +28,9 @@ export const MESSAGES = registerCatalog('i18n:room-kit.hr', {
 
   // ── The mic would not open ──
   micFailed:
-    'Mikrofon se nije uključio. Provjeri koristi li ga neka druga aplikacija, pa pokušaj\u00a0ponovo.',
+    'Mikrofon se nije uključio. Provjeri koristi li ga neka druga aplikacija pa pokušaj\u00a0ponovo.',
   micRefused:
-    'Merc treba mikrofon da te čuje. Dopusti ga u postavkama, pa pokušaj\u00a0ponovo.',
+    'Merc treba mikrofon da te čuje. Dopusti ga u postavkama pa pokušaj\u00a0ponovo.',
   micRefusedSettings:
     'Merc treba mikrofon da te čuje. Dopusti ga u\u00a0postavkama.',
   openSettings: 'Otvori postavke',

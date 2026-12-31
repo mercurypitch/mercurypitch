@@ -83,6 +83,7 @@ export const LIT_TRACE = /* @__PURE__ */ defineCopy(
     de: () => import('./lit-trace.messages.de'),
     fr: () => import('./lit-trace.messages.fr'),
     it: () => import('./lit-trace.messages.it'),
+    hr: () => import('./lit-trace.messages.hr'),
   },
   { budgets: BUDGETS },
 )

@@ -52,8 +52,8 @@ export const MESSAGES = registerCatalog('i18n:long-note-merc.hr', {
   resultStiller: 'Drži {note} stabilnije, pa će vrh biti puniji.',
   resultBrimOn: 'Pun do ruba, na {note}.',
   resultTop: 'Fenjer je pun do vrha, na {note}.',
-  missedHear: 'Dodirni {note} i poslušaj ga, pa kreni opet.',
-  missedNever: 'To još nije bio {note}. Poslušaj ga, pa kreni opet.',
+  missedHear: 'Dodirni {note} i poslušaj ga pa kreni opet.',
+  missedNever: 'To još nije bio {note}. Poslušaj ga pa kreni opet.',
   againFresh: 'Isti ton, novi udah.',
   // Taken in turn with the line above, so also before a later try: it counts none.
   againTwo: 'Još jednom. Prvo udahni.',

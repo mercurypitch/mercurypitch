@@ -71,6 +71,7 @@ export const EAR_WILD = /* @__PURE__ */ defineCopy(
     de: () => import('./wild.messages.de'),
     fr: () => import('./wild.messages.fr'),
     it: () => import('./wild.messages.it'),
+    hr: () => import('./wild.messages.hr'),
   },
   { budgets: BUDGETS },
 )

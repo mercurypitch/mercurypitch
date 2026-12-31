@@ -123,7 +123,9 @@ export type EarDrillsMessages = typeof EN
  *                 a row of the station's sheet, where a drill's name and its
  *                 number share 220 px: 77.7 px of Inter 600 at 16 px (8.04)
  *                 beside the widest pair of ratings, "2000 · voice 2000".
- *                 Home leads its station too, and the row is the tighter
+ *                 Home leads its station too, and the row is the tighter.
+ *                 Croatian's "Gravitacija", of 11, is 82.5 px of the 87.4
+ *                 beside its shorter "2000 · glas 2000"
  *   pulse, theChart
  *                 the same row beside "2000 · sixteenths": 84.4 px. French's
  *                 "Déchiffrage", of 11, is 91.0 px of the 103.2 beside its
@@ -150,7 +152,7 @@ const BUDGETS = {
   color: 14,
   span: 14,
   home: 9,
-  gravity: 9,
+  gravity: 11,
   thePull: 14,
   echo: 9,
   contour: 14,
@@ -172,6 +174,7 @@ export const EAR_DRILLS = /* @__PURE__ */ defineCopy(
     de: () => import('./drills.messages.de'),
     fr: () => import('./drills.messages.fr'),
     it: () => import('./drills.messages.it'),
+    hr: () => import('./drills.messages.hr'),
   },
   { budgets: BUDGETS },
 )

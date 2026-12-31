@@ -83,6 +83,7 @@ export const LIT_RHYTHM = /* @__PURE__ */ defineCopy(
     de: () => import('./lit-rhythm.messages.de'),
     fr: () => import('./lit-rhythm.messages.fr'),
     it: () => import('./lit-rhythm.messages.it'),
+    hr: () => import('./lit-rhythm.messages.hr'),
   },
   { budgets: BUDGETS },
 )

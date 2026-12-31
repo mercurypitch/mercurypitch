@@ -200,6 +200,7 @@ export const EAR_BANKS = /* @__PURE__ */ defineCopy(
     de: () => import('./banks.messages.de'),
     fr: () => import('./banks.messages.fr'),
     it: () => import('./banks.messages.it'),
+    hr: () => import('./banks.messages.hr'),
   },
   { budgets: BUDGETS },
 )

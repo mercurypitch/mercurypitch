@@ -144,6 +144,7 @@ export const CHART_DRILL = /* @__PURE__ */ defineCopy(
     de: () => import('./chart-drill.messages.de'),
     fr: () => import('./chart-drill.messages.fr'),
     it: () => import('./chart-drill.messages.it'),
+    hr: () => import('./chart-drill.messages.hr'),
   },
   { budgets: BUDGETS },
 )

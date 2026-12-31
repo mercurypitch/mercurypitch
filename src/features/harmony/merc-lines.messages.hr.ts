@@ -51,7 +51,7 @@ export const MESSAGES = registerCatalog('i18n:harmony-merc.hr', {
     'Svaka fraza je skladna. Kad ti ide lako, probaj sljedeću razinu.',
   allHarmonyLast: 'Svaka fraza je skladna.',
   mostHarmony: 'Dobar krug. Dodirni frazu da je čuješ dvoglasno.',
-  someHarmony: 'Poslušaj moj ton, nađi tercu od njega, pa tek onda pjevaj.',
+  someHarmony: 'Poslušaj moj ton, nađi tercu od njega pa tek onda pjevaj.',
   noneLearning:
     'Za dvoglasje treba nekoliko krugova. Na razini Osnovno prvo ja pjevam tvoju frazu.',
   bestNew: 'Novi rekord na ovoj razini.',

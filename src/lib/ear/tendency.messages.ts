@@ -65,6 +65,7 @@ export const EAR_TENDENCY = /* @__PURE__ */ defineCopy(
     de: () => import('./tendency.messages.de'),
     fr: () => import('./tendency.messages.fr'),
     it: () => import('./tendency.messages.it'),
+    hr: () => import('./tendency.messages.hr'),
   },
   { budgets: BUDGETS },
 )

@@ -81,6 +81,7 @@ export const DRIFT_DRILL = /* @__PURE__ */ defineCopy(
     de: () => import('./drift-drill.messages.de'),
     fr: () => import('./drift-drill.messages.fr'),
     it: () => import('./drift-drill.messages.it'),
+    hr: () => import('./drift-drill.messages.hr'),
   },
   { budgets: BUDGETS },
 )
