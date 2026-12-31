@@ -392,3 +392,5 @@ CLAUDE.md forbid it, my own texts and commits do not hold it, and I cannot switc
 5. Money and legal words: my advice translate prices, credits and gifts; the sentences about the right to cancel and the legal pages stay English, marked so, until the lawyer has read a translation (`withdrawal-wording.ts` says "pending the lawyer" itself).
 6. The party games: my advice leave them alone; they start in Croatian and are linked from nowhere a visitor looks.
 Also theirs: 160 texts outside the Night rooms hold an em dash; one pull request that takes them out before the translations would be cheapest. What's New: English for good, or in all languages from a day on. The older twins of the exercises beside the new rooms: if some are to go, up to 125 texts need no translation.
+
+**The website's language choice is built (31 December, #1891).** Every page still offers English alone. A page is switched on with one line of a table. The privacy page of about.mercurypitch.com could name the kept choice (`mp_language` on the visitor's own device) once a page has languages.

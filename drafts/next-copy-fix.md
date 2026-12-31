@@ -130,3 +130,5 @@ browser's database, 1.6 to 5.7 s after the first drawing on a busy machine, and 
 - English in the code still, part 39's: "Options", "Guitar Night", "Open" with their tips and busy words (`src/pages/GuitarPage.tsx`), "Piano Night" (`src/pages/PianoPage.tsx`), `'Input'` for an unknown source (`src/components/guitar/GuitarSignalFlow.tsx`), "Don't show again" (`src/components/MicInsightHint.tsx`, part 14's); `src/lib/web-shell.messages.ts` ("Vocal guide") has no translation yet.
 - `clickToSeek` in `sheet-music.messages.ts` is cut at 800 px in French and Italian.
 - At 320 px the Croatian Adaptive Jam with A#maj7 passes its box by 10 px.
+- "Echo Done" and "Improv Done" (`guitar-modes.messages.ts`) are buttons that read like states, in English too (`Écho fini` beside `Écho : 0/4`). Plainer: "Done", `Terminé`, `Fine`, `Gotovo`.
+- The first time, a notice at the foot of Singing, Piano and Guitar says the same as the hint over the notes ("Enable mic"); on a small phone both stand on the screen.
