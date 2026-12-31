@@ -11441,3 +11441,10 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - #1889 = the shared microphone module, 0b60d3d863bca6f6d40a5062fba1fbc86eee090a on 33f1e91fe, subscribed, waiter ba69nyn8a. Gates on cb75654a6 (same change): validate, i18n 282, tsc, related 384 in 20 files, app check, store build, appcat 77, lint 10 files, app's suite 4,338 of 4,341 (the known three), browser specs 40 of 40; first paint glass 278,349, Mirror 331,642. Merge text mic-panel/merge-message.txt.
 - Both writers it concerns have been told (glass-five: rebase --onto main without the first commit; web-language: main holds the three doors).
 - After #1889: start Voice Mirror's five languages from main as soon as a writer's place is free, then signing in, then part 1.
+
+## Thu 31 Dec, 16:16 UTC: #1889 merged; Voice Mirror's translator is ready to start
+- #1889 MERGED: main = 57b3a4ac9d19ce0dfd219ed2503b077ebefb8f59 (tree eb28c409bd7632f0ef18b1059f89368ce2ebed91, as tested). Worktree mic-panel and its branch removed.
+- READY, waits for a free place (three agents run: page language, Guitar tab, glass-five): Voice Mirror in five languages: worktree /home/user/wt/mirror-five (packages in), branch feat/web-i18n-mirror-languages on 57b3a4ac9, scratch mirror-five, start message briefs/prompts/sent-web-mirror-five.txt (base filled in).
+- New start messages: prompts/sent-web-3.txt (Home, ports 5595 to 5599, worktree web-3, branch feat/web-i18n-home) and prompts/sent-web-5.txt (the account in Settings, ports 5600 to 5604, worktree web-5, branch feat/web-i18n-account); both @@BASE@@ open, both free since #1853 and #1855 are on main. Order: mirror-five, sign-in-five, web-1, web-3, web-5, then 6.
+- Main's PR Gate: on 2aaa4805f one failure, the old intro test alone (mended by #1885); on e7ba2cc5d (52992143099) it runs; the first that can be green.
+- Hourly look 16:03: 0 answers on the four pages, 0 threads, limit allowed (resets 21:00 UTC), 15 GB free.
