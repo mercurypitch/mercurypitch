@@ -265,6 +265,7 @@ export const PROGRESS_SHARE = /* @__PURE__ */ defineCopy(
     de: () => import('./progress-share.messages.de'),
     fr: () => import('./progress-share.messages.fr'),
     it: () => import('./progress-share.messages.it'),
+    hr: () => import('./progress-share.messages.hr'),
   },
   { budgets: BUDGETS },
 )

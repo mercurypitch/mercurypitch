@@ -531,6 +531,7 @@ export const PROGRESS_RECORD = /* @__PURE__ */ defineCopy(
     de: () => import('./progress-record.messages.de'),
     fr: () => import('./progress-record.messages.fr'),
     it: () => import('./progress-record.messages.it'),
+    hr: () => import('./progress-record.messages.hr'),
   },
   { budgets: BUDGETS },
 )

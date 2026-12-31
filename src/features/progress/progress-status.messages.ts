@@ -32,5 +32,6 @@ export const PROGRESS_STATUS = /* @__PURE__ */ defineCopy(
     de: () => import('./progress-status.messages.de'),
     fr: () => import('./progress-status.messages.fr'),
     it: () => import('./progress-status.messages.it'),
+    hr: () => import('./progress-status.messages.hr'),
   },
 )

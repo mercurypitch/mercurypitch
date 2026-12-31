@@ -256,6 +256,7 @@ export const PROGRESS_PAGE = /* @__PURE__ */ defineCopy(
     de: () => import('./progress-page.messages.de'),
     fr: () => import('./progress-page.messages.fr'),
     it: () => import('./progress-page.messages.it'),
+    hr: () => import('./progress-page.messages.hr'),
   },
   { budgets: BUDGETS },
 )

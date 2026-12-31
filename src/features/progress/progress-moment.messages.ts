@@ -139,6 +139,7 @@ export const PROGRESS_MOMENT = /* @__PURE__ */ defineCopy(
     de: () => import('./progress-moment.messages.de'),
     fr: () => import('./progress-moment.messages.fr'),
     it: () => import('./progress-moment.messages.it'),
+    hr: () => import('./progress-moment.messages.hr'),
   },
   { budgets: BUDGETS },
 )
