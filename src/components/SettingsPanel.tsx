@@ -11,6 +11,7 @@ import { ConsoleLog } from '@/components/ConsoleLog'
 import { setupDeveloperConsole } from '@/components/FloatingConsole'
 import { FileText, Sparkles } from '@/components/icons'
 import { canOfferInstall, InstallAppButton, } from '@/components/InstallAppButton'
+import { LanguageSetting } from '@/components/LanguageSetting'
 import { LegalLinks } from '@/components/LegalLinks'
 import { BusyButton, BusyLink } from '@/components/shared'
 import { SafeSelect } from '@/components/shared/SafeSelect'
@@ -31,6 +32,7 @@ import { GITHUB_URL } from '@/lib/contact-links'
 import { APP_VERSION, COMMIT_SHA, IS_DEV } from '@/lib/defaults'
 import type { PerformanceMode } from '@/lib/device-tier'
 import { deviceClass, deviceTier, PERFORMANCE_MODE_DESCRIPTIONS, PERFORMANCE_MODE_LABELS, PERFORMANCE_MODES, performanceMode, refreshDeviceTierAttributes, setPerformanceMode, } from '@/lib/device-tier'
+import { PAGES_IN_LANGUAGES } from '@/lib/i18n/page-language'
 import { DELETE_ACCOUNT_URL, WEBSITE_URL } from '@/lib/legal-links'
 import { CAN_TAKE_PAYMENT, IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { ResetScope } from '@/lib/reset-app-data'
@@ -1436,6 +1438,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
         </Show>
 
         <Show when={activeTab() === 'display'}>
+          {PAGES_IN_LANGUAGES && <LanguageSetting />}
           {/* Graphics quality — the escape hatch for a device the automatic
               detection reads wrong in either direction. */}
           <div class={styles.settingsSection}>

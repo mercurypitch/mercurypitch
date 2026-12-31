@@ -12,6 +12,7 @@ import { armDeveloperConsole } from '@/components/developer-console-arming'
 import { consumeGoogleRedirect, restoreAuth } from '@/db/services/auth-service'
 import { announceVoiceDiagnostics, initVoiceDiagnostics, } from '@/features/voice-control/voice-diagnostics'
 import { initDeviceTier } from '@/lib/device-tier'
+import { inPageLanguage } from '@/lib/i18n/page-language'
 import { hearLinks } from '@/lib/page-leave'
 import { adoptAfterRoomGoogleSignup } from '@/lib/room-google-return'
 import { GuitarNightApp } from './GuitarNightApp'
@@ -71,5 +72,7 @@ hearLinks()
 
 const root = document.getElementById('root')
 if (root) {
-  render(() => <GuitarNightApp />, root)
+  inPageLanguage('guitar-night', () => {
+    render(() => <GuitarNightApp />, root)
+  })
 }

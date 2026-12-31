@@ -17,9 +17,10 @@
 //   reason      which of a code's cases it is, where it has more than one
 //
 // The services that throw it are on the first paint of many of the website's
-// pages, and the website is in English: no words are imported here, only the
-// type of their keys. The native shell hands the words in
-// (apps/mercurypitch/src/shell/server-words.ts).
+// pages, and most visitors read those in English: no words are imported here,
+// only the type of their keys. The native shell hands the words in
+// (apps/mercurypitch/src/shell/server-words.ts), and so does a page of the
+// website in another language (service-words.ts).
 
 import type { AccountErrorsMessages } from './account-errors.messages'
 

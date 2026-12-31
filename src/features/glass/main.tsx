@@ -16,6 +16,7 @@ import './glass.css'
 import { setupConsent } from '@/components/ConsentBanner'
 import { armDeveloperConsole } from '@/components/developer-console-arming'
 import { announceVoiceDiagnostics, initVoiceDiagnostics, } from '@/features/voice-control/voice-diagnostics'
+import { inPageLanguage } from '@/lib/i18n/page-language'
 import { trackGlass } from './funnel'
 import { GlassApp } from './GlassApp'
 
@@ -59,5 +60,7 @@ trackGlass('glass_view')
 
 const root = document.getElementById('root')
 if (root) {
-  render(() => <GlassApp />, root)
+  inPageLanguage('glass', () => {
+    render(() => <GlassApp />, root)
+  })
 }

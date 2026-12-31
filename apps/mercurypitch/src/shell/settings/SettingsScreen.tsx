@@ -36,7 +36,7 @@ import { accountDisplayName, accountProviderLine, accountReach, accountSignedIn,
 import { appearanceLabel } from './AppearanceScreen'
 import { CloudGroup } from './CloudGroup'
 import { deviceFacts, loadDeviceFacts } from './device-facts'
-import { LANGUAGE } from './language.messages'
+import { LANGUAGE } from './language-words'
 import { languageLabel } from './LanguageScreen'
 import { knownInput } from './level-check'
 import { PrivacyGroup } from './PrivacyGroup'

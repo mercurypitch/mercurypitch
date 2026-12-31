@@ -4,8 +4,18 @@
 
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { createSignal, Show } from 'solid-js'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { withLocale } from '@/lib/i18n/testing'
 import { EntryFaq } from './EntryFaq'
+
+// Whether any page of the build offers more than English.
+const build = vi.hoisted(() => ({ inLanguages: false }))
+
+vi.mock('@/lib/i18n/page-language', () => ({
+  get PAGES_IN_LANGUAGES() {
+    return build.inLanguages
+  },
+}))
 
 /** The prelude an entry document carries after #root, as render-entry-page.ts writes it. */
 function prelude(keeps: string): HTMLElement {
@@ -25,6 +35,7 @@ function prelude(keeps: string): HTMLElement {
 
 afterEach(() => {
   cleanup()
+  build.inLanguages = false
   document.querySelector('.entry-prelude')?.remove()
 })
 
@@ -67,6 +78,20 @@ describe('EntryFaq', () => {
       document.querySelector('.entry-faq > .entry-prelude__faq h2')
         ?.textContent,
     ).toBe('How do I find out my voice type?')
+  })
+
+  it('draws the document’s English questions on a page in English alone', () => {
+    build.inLanguages = true
+    prelude('faq')
+    const { container } = render(() => <EntryFaq />)
+    const inEnglish = container.querySelectorAll('.entry-prelude__faq').length
+
+    withLocale('es', () => {
+      expect(container).toBeEmptyDOMElement()
+    })
+
+    expect(inEnglish).toBe(1)
+    expect(container.querySelector('.entry-prelude__faq')).not.toBeNull()
   })
 
   // Every other document hides its whole prelude once the room is up.

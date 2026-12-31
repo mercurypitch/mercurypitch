@@ -1388,10 +1388,11 @@ reaches.
 **Rule:** keep `onlyExplicitManualChunks: true` in the native config and the
 `'i18n'` name for `src/lib/i18n/` in the web config, and let a catalog import
 nothing but the layer. With a catalog in the build, no entry HTML names an
-`i18n-<lang>` chunk, and `build:e2e` fails a page that loads a catalog before
-its first frame.
-**See:** `scripts/vite-i18n-languages.mjs`, `apps/mercurypitch/vite.config.ts`,
-`vite.config.ts` `manualChunks`.
+`i18n-<lang>` chunk (`i18n-<lang>-<page>` on the website), and `build:e2e`
+fails a page that loads a catalog before its first frame. The website's build
+stops at a chunk of words that holds anything else.
+**See:** `scripts/vite-i18n-languages.mjs`, `tools/page-words.ts`,
+`apps/mercurypitch/vite.config.ts`, `vite.config.ts` `manualChunks`.
 
 ### Keep every runtime dependency of `pitch-core` on its side of the chunk boundary
 
@@ -2394,6 +2395,13 @@ If local and CI counts differ, compare the exact tested merge revision with the 
 **Cause:** folding a branch drops the code inside it, not the modules the file imports for it. Rollup keeps such a module, and runs it, unless it can prove the module free of side effects, and a module-level persisted signal reads storage as it is made.
 **Rule:** import a build-only module dynamically inside its constant's branch, or declare it free of side effects in the native Vite config (`KARAOKE_STAGE_2`, `FLOATING_CONSOLE`). Then hold the built output to it with an assert, not the source.
 **See:** `apps/mercurypitch/vite.config.ts`, `apps/mercurypitch/scripts/assert-bundle.mjs`, `scripts/assert-no-portable-console.mjs --store-binary`.
+
+### A build constant folds JSX away only as the whole condition
+
+**Symptom:** the website in English alone still carried the row "Language", its chunk and a kilobyte on every page with legal links, though the row stands behind a build constant that is false there.
+**Cause:** the condition was `{PAGES_IN_LANGUAGES && pageHere() !== 'app' && <Row />}`. Solid puts a condition that calls something into a memo, and the minifier does not look into a call to see what it answers.
+**Rule:** write the constant alone before the component, `{PAGES_IN_LANGUAGES && <Row />}`, and ask everything else inside it. Then hold the built output to it with an assert.
+**See:** `src/components/PageLanguages.tsx`, `scripts/assert-page-languages.mjs`.
 
 ### Wait for delivered touch input before measuring movement
 

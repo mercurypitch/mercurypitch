@@ -1055,16 +1055,16 @@ export const FIRST_PAINT_FORBIDDEN_SOURCES = [
   },
   {
     // A translation catalog, `<surface>.messages.<lang>.ts`: one surface's
-    // words in one language. The surface's defineCopy loads it on demand,
-    // when the app language is that language (src/lib/i18n/copy.ts), and
-    // every catalog of a language shares a chunk of its own, i18n-<lang>
-    // (scripts/vite-i18n-languages.mjs). So no document paints with one: a
-    // static import would load a language's words for every visitor before
-    // the first frame, whatever language they read.
+    // words in one language. A page loads its catalogs on demand, when its
+    // visitor reads it in that language (src/lib/page-words.ts), and they
+    // come in files of their own, i18n-<lang>-<page> (tools/page-words.ts).
+    // So no document paints with one: a static import would load a
+    // language's words for every visitor before the first frame, whatever
+    // language they read.
     label: 'a translation catalog',
     pattern: /(?:^|\/)[^/]+\.messages\.[a-z]{2}\.ts$/,
     remedy:
-      "A catalog loads only through the loaders of its surface's defineCopy: find the static import of the <surface>.messages.<lang>.ts module and take it out.",
+      'A catalog loads only with the words of a page (src/lib/page-words.ts): find the static import of the <surface>.messages.<lang>.ts module and take it out.',
   },
 ]
 

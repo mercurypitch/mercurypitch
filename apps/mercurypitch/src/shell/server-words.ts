@@ -3,9 +3,11 @@
 // ============================================================
 //
 // The website shares the modules that call our servers, and most of its
-// pages load them first. It is in English, so those modules hold the English
-// alone and take the words of another language from outside. The shell is
-// what hands them in, once, for as long as it is up:
+// pages load them first, in English for most of their visitors. So those
+// modules hold the English alone and take the words of another language from
+// outside. The shell is what hands them in, once, for as long as it is up
+// (a page of the website in another language does in
+// src/lib/service-words.ts):
 //
 //   a failure          no-answer-copy.ts `sayFailures`, for every screen
 //                      that draws one with `failureLine`

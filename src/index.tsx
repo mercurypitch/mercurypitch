@@ -32,6 +32,7 @@ import { configurePitchEngineAssetsFromEnv } from '@/lib/pitch-engine-assets'
 import { connectTabExperiments } from '@/features/tabs/constants'
 import { announceVoiceDiagnostics, initVoiceDiagnostics, } from '@/features/voice-control/voice-diagnostics'
 import { initGlobalErrorHandlers } from '@/lib/global-error-handler'
+import { inPageLanguage } from '@/lib/i18n/page-language'
 import { installPwaInstallListeners } from '@/lib/pwa-install'
 import { registerServiceWorker } from '@/lib/pwa-service-worker'
 import { knowEveryClock } from '@/lib/sound-start'
@@ -155,16 +156,18 @@ if (!root) {
 } else {
   console.log('index.tsx: root element found, rendering App')
 
-  // Add loaded class once app mounts to prevent FOUC
-  render(
-    () => (
-      <App
-        onMounted={() => {
-          console.log('index.tsx: App mounted')
-          root.classList.add('loaded')
-        }}
-      />
-    ),
-    root,
-  )
+  inPageLanguage('app', () => {
+    // Add loaded class once app mounts to prevent FOUC
+    render(
+      () => (
+        <App
+          onMounted={() => {
+            console.log('index.tsx: App mounted')
+            root.classList.add('loaded')
+          }}
+        />
+      ),
+      root,
+    )
+  })
 }

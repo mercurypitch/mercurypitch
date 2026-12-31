@@ -409,6 +409,9 @@ export default defineConfig(({ mode, command }) => {
       // binary does today, carries none of them (assert-bundle.mjs
       // LANGUAGES).
       __LANGUAGE_CHOICE__: JSON.stringify(offersLanguageChoice(locales)),
+      // Always null: what each page of the website offers. This app has one
+      // page and its own way to a language (src/shell/app-language.ts).
+      __PAGE_LANGUAGES__: JSON.stringify(null),
       // Always "0". The web build's Glassworks listing switch
       // (tools/glassworks-listing.ts) decides whether Home and its tour offer
       // the museum; this app renders neither, and the museum ships in Beside

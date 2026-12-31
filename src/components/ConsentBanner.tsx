@@ -18,6 +18,7 @@ import type { ConsentChoice } from '@/lib/consent'
 import { acceptConsent, closeConsentSettings, consentChoice, declineConsent, initConsent, isConsentActive, isConsentBannerOpen, isConsentSettingsOpen, markConsentBannerMounted, } from '@/lib/consent'
 import { publishFootSpace } from '@/lib/foot-space'
 import { formatDay } from '@/lib/i18n/format'
+import { PAGES_IN_LANGUAGES, pageWordsPending } from '@/lib/i18n/page-language'
 import { PRIVACY_URL } from '@/lib/legal-links'
 import { CONSENT_BANNER } from './consent-banner.messages'
 import styles from './ConsentBanner.module.css'
@@ -72,6 +73,14 @@ function choiceLine(choice: ConsentChoice): string {
     : CONSENT_BANNER.declined({ date })
 }
 
+/**
+ * Open, and the page's words are there. The banner is mounted before the page
+ * asks for its language, so where that is another one it waits with the page
+ * (src/lib/i18n/page-language.ts), and does not ask in English first.
+ */
+const isShown = (): boolean =>
+  isConsentBannerOpen() && !(PAGES_IN_LANGUAGES && pageWordsPending())
+
 export const ConsentBanner: Component = () => {
   // Escape closes Cookie settings, as the landing's banner does. The first
   // ask has no close: it waits for a choice.
@@ -82,7 +91,7 @@ export const ConsentBanner: Component = () => {
   onCleanup(() => document.removeEventListener('keydown', onKey))
 
   return (
-    <Show when={isConsentBannerOpen()}>
+    <Show when={isShown()}>
       <section
         ref={publishSpace}
         class={styles.banner}

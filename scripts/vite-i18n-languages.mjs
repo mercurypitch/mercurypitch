@@ -7,7 +7,7 @@
 // language whose translation is complete and reviewed, and in a test build
 // the languages being translated and the pseudo-language. The native build
 // takes its list from the LOCALES row of apps/mercurypitch/store-contents.mjs;
-// the web's is below.
+// the web's are what its pages offer (src/lib/i18n/page-languages.ts).
 //
 // A translation is a catalog file beside its surface,
 // `<surface>.messages.<lang>.ts`, which the surface loads through a dynamic
@@ -25,7 +25,8 @@
 //                    chunk, `i18n-<lang>`, so loading the language once
 //                    registers every catalog it has, those of rooms not
 //                    opened yet among them. Every other module is left where
-//                    the config's own rules put it.
+//                    the config's own rules put it. The web cuts a language
+//                    by page before it asks this (tools/page-words.ts).
 //
 // A language chunk must hold its catalogs and nothing else. Rollup files
 // every static dependency of a named module that has no name of its own
@@ -39,15 +40,14 @@
 //
 // A loader stands beside its surface's English, in the first paint of every
 // page that draws the surface: sixty bytes a surface for each language, which
-// a page in English alone paid with nothing to load.
+// a page in English alone paid with nothing to load. A page of the website
+// has its words loaded for it, in files of its own, so the web's build leaves
+// the loaders of every language out (`ownLoaders`).
 //
 // The plugin leaves one more thing out of a build: a surface's length limits
 // (`{ budgets: BUDGETS }`), which `checkCatalogs` reads in the tests and
 // nothing reads in the app. Without a reader the table goes too. All of them
 // together were 15 kB, and some of it stood in a page's first paint.
-
-/** The web build's languages: English alone until the web is translated. */
-export const WEB_LOCALES = Object.freeze(['en'])
 
 /**
  * Every language a catalog is written in: the app's planned languages but
@@ -99,8 +99,9 @@ export const PSEUDO_TAG = 'en-XA'
  * pseudo-language. Each config compiles the answer in as
  * `__LANGUAGE_CHOICE__` (src/lib/i18n/locale.ts `LANGUAGE_CHOICE`), and the
  * Language screen, its Settings row and its push are reached only behind
- * it, so a build that offers English alone carries none of them: the web,
- * and the store binary until a translation joins the store column.
+ * it, so a build that offers English alone carries none of them: the web
+ * while every page of it is English alone, and the store binary until a
+ * translation joins the store column.
  *
  * @param {readonly string[]} locales the languages the build offers, as
  *   its `__SHIPPED_LOCALES__` names them
@@ -192,7 +193,7 @@ export function definedLocales(define) {
     !parsed.every((language) => typeof language === 'string')
   ) {
     throw new Error(
-      `This build defines no __SHIPPED_LOCALES__ as a JSON list of languages (it has ${JSON.stringify(written)}). Both Vite configs define it: the native one from the LOCALES row of apps/mercurypitch/store-contents.mjs, the web's from WEB_LOCALES in scripts/vite-i18n-languages.mjs.`,
+      `This build defines no __SHIPPED_LOCALES__ as a JSON list of languages (it has ${JSON.stringify(written)}). Both Vite configs define it: the native one from the LOCALES row of apps/mercurypitch/store-contents.mjs, the web's from its pages (src/lib/i18n/page-languages.ts).`,
     )
   }
   return parsed
@@ -206,9 +207,12 @@ export function definedLocales(define) {
  * limits, which only the tests read: a dev server and the tests get the
  * module as it is written.
  *
+ * @param {{ ownLoaders?: boolean }} [options] `ownLoaders: false` for a build
+ *   that loads its catalogs by page and not by surface: no surface then names
+ *   a loader, in any language
  * @returns {import('vite').Plugin}
  */
-export function i18nLanguages() {
+export function i18nLanguages({ ownLoaders = true } = {}) {
   let shipped = []
   let building = false
   return {
@@ -231,7 +235,7 @@ export function i18nLanguages() {
           `${id} hands defineCopy its budgets in a way the build cannot leave out. Write them as { budgets: BUDGETS }, with the table above the call (scripts/vite-i18n-languages.mjs).`,
         )
       }
-      const without = withoutLoaders(unlimited, shipped)
+      const without = withoutLoaders(unlimited, ownLoaders ? shipped : [])
       if (without === undefined) {
         this.error(
           `${id} loads a catalog in a way the build cannot leave out. Write the loader as { es: () => import('./<surface>.messages.es') }, in the call to defineCopy (scripts/vite-i18n-languages.mjs).`,

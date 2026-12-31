@@ -140,7 +140,7 @@ describe('theme prepaint contract', () => {
       '<script type="module" src="/src/index.tsx">',
     )
     const runtimeInit = APP_ENTRY.indexOf('\ninitTheme()')
-    const solidRender = APP_ENTRY.indexOf('\n  render(')
+    const solidRender = APP_ENTRY.search(/\n +render\(/)
     const paletteKeys = [...PREPAINT_PALETTE.matchAll(/^\s*(\w+):/gm)].map(
       (match) => match[1],
     )

@@ -4,6 +4,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest'
 import { appLocale } from '@/lib/i18n/locale'
+import { CHOICE_KEY } from '@/lib/i18n/page-language'
 import { applyPersistedValue } from '@/lib/storage'
 import { applyLanguageChoice, choiceInForce, choiceNeedsDevice, followedLocale, LANGUAGE_CHOICE_KEY, languageChoice, setLanguageChoice, wantedLocale, } from './locale-store'
 
@@ -44,6 +45,12 @@ describe('languageChoice', () => {
 
   it('is kept under a key the settings sync does not carry', () => {
     expect(LANGUAGE_CHOICE_KEY.startsWith('pitchperfect_')).toBe(false)
+  })
+
+  it('is kept where a page of the website looks for it before it draws', () => {
+    setLanguageChoice('hr')
+
+    expect(localStorage.getItem(CHOICE_KEY)).toBe('hr')
   })
 })
 

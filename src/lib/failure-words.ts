@@ -17,8 +17,9 @@
 //                         the account's
 //   none of them          that the servers could not be reached
 //
-// The website shows English alone and loads none of this: the native shell
-// hands these in (apps/mercurypitch/src/shell/server-words.ts).
+// A page of the website in English loads none of this. One in another
+// language hands these in with its words (service-words.ts), and the native
+// shell does at its start (apps/mercurypitch/src/shell/server-words.ts).
 
 import type { AccountLine } from './account-error'
 import { AccountError } from './account-error'

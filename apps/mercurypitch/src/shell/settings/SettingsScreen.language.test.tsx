@@ -8,6 +8,8 @@
 // (SettingsScreen.test.tsx).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { LanguageMessages } from '@/components/language.messages'
+import { MESSAGES as LANGUAGE_IN_SPANISH } from '@/components/language.messages.es'
 import type * as VoiceTakeService from '@/db/services/voice-take-service'
 import type { Translation } from '@/lib/i18n/copy'
 import { registerCatalog } from '@/lib/i18n/copy'
@@ -15,8 +17,6 @@ import { applyLanguageChoice, LANGUAGE_CHOICE_KEY, setLanguageChoice, } from '@/
 import type { RenderedShell } from '../render-for-test'
 import { renderShell } from '../render-for-test'
 import type * as DeviceFactsModule from './device-facts'
-import type { LanguageMessages } from './language.messages'
-import { MESSAGES as LANGUAGE_IN_SPANISH } from './language.messages.es'
 import { SettingsScreen } from './SettingsScreen'
 
 const build = vi.hoisted(() => ({
@@ -54,7 +54,7 @@ vi.mock('@/db/services/voice-take-service', async (importOriginal) => ({
 /** The screen's words in every language the app has. */
 const TRANSLATIONS = import.meta.glob<{
   MESSAGES: Translation<LanguageMessages>
-}>('./language.messages.*.ts', { eager: true })
+}>('@/components/language.messages.*.ts', { eager: true })
 
 let view: RenderedShell | null = null
 

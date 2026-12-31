@@ -46,6 +46,16 @@ const nativeDefine = async (
   }
 }
 
+/** The web build's define block. */
+const webDefine = async (): Promise<Record<string, unknown>> => {
+  const path = fileURLToPath(
+    new URL('../../../vite.config.ts', import.meta.url),
+  )
+  const loaded = await loadConfigFromFile(BUILD_ENV, path)
+  if (loaded == null) throw new Error(`no vite config at ${path}`)
+  return (loaded.config.define ?? {}) as Record<string, unknown>
+}
+
 const defineKeys = async (relativePath: string): Promise<string[]> => {
   const path = fileURLToPath(new URL(relativePath, import.meta.url))
   const loaded = await loadConfigFromFile(BUILD_ENV, path)
@@ -99,12 +109,7 @@ describe('the Karaoke import constant', () => {
   }, 60000)
 
   it('is off in the web build, which asks its own origin', async () => {
-    const path = fileURLToPath(
-      new URL('../../../vite.config.ts', import.meta.url),
-    )
-    const loaded = await loadConfigFromFile(BUILD_ENV, path)
-    if (loaded == null) throw new Error(`no vite config at ${path}`)
-    const web = (loaded.config.define ?? {}) as Record<string, unknown>
+    const web = await webDefine()
 
     expect([web.__KARAOKE_IMPORT__, web.__UVR_ORIGIN__]).toEqual([
       'false',
@@ -141,29 +146,33 @@ describe('the portable console constant', () => {
   }, 60000)
 })
 
-// The web stays English until its own phase: its build names English alone,
-// whatever the native table says.
-describe('the shipped languages constant', () => {
-  it('names English alone in the web build', async () => {
-    const path = fileURLToPath(
-      new URL('../../../vite.config.ts', import.meta.url),
-    )
-    const loaded = await loadConfigFromFile(BUILD_ENV, path)
-    if (loaded == null) throw new Error(`no vite config at ${path}`)
-    const web = (loaded.config.define ?? {}) as Record<string, unknown>
+/** The languages the pages of the web build offer, English first. */
+const offeredByPages = (web: Record<string, unknown>): string[] => {
+  const pages = JSON.parse(String(web.__PAGE_LANGUAGES__)) as Record<
+    string,
+    string[]
+  > | null
+  return [...new Set(['en', ...Object.values(pages ?? {}).flat()])]
+}
 
-    expect(web.__SHIPPED_LOCALES__).toBe('["en"]')
+// The web is translated page by page (src/lib/i18n/page-languages.ts): its
+// build names the languages its pages offer, whatever the native table says.
+describe('the shipped languages constant', () => {
+  it('names what the pages offer in the web build, all of it complete', async () => {
+    const web = await webDefine()
+    const languages = (json: unknown): string[] =>
+      (JSON.parse(String(json)) as string[]).sort()
+
+    expect(languages(web.__SHIPPED_LOCALES__)).toEqual(
+      offeredByPages(web).sort(),
+    )
+    expect(web.__COMPLETE_LOCALES__).toBe(web.__SHIPPED_LOCALES__)
   }, 60000)
 
-  it('names English alone as complete in the web build', async () => {
-    const path = fileURLToPath(
-      new URL('../../../vite.config.ts', import.meta.url),
-    )
-    const loaded = await loadConfigFromFile(BUILD_ENV, path)
-    if (loaded == null) throw new Error(`no vite config at ${path}`)
-    const web = (loaded.config.define ?? {}) as Record<string, unknown>
+  it('leaves the table of the web’s pages out of the native build', async () => {
+    const native = await nativeDefine({ MERCURYPITCH_API_TARGET: 'production' })
 
-    expect(web.__COMPLETE_LOCALES__).toBe('["en"]')
+    expect(native.__PAGE_LANGUAGES__).toBe('null')
   }, 60000)
 
   it('names the store column as complete in a native build that carries all', async () => {
@@ -190,17 +199,14 @@ describe('the shipped languages constant', () => {
 
 // The Language screen, its Settings row and its push are a build's with a
 // language to choose, compiled out of one that offers English alone, never
-// hidden in it: the web. The pseudo-language is no language to choose.
+// hidden in it. The pseudo-language is no language to choose.
 describe('the language choice constant', () => {
-  it('is off in the web build, which offers English alone', async () => {
-    const path = fileURLToPath(
-      new URL('../../../vite.config.ts', import.meta.url),
-    )
-    const loaded = await loadConfigFromFile(BUILD_ENV, path)
-    if (loaded == null) throw new Error(`no vite config at ${path}`)
-    const web = (loaded.config.define ?? {}) as Record<string, unknown>
+  it('is on in the web build only once a page offers a language', async () => {
+    const web = await webDefine()
 
-    expect(web.__LANGUAGE_CHOICE__).toBe('false')
+    expect(web.__LANGUAGE_CHOICE__).toBe(
+      JSON.stringify(offeredByPages(web).length > 1),
+    )
   }, 60000)
 
   it('is on in the store binary, and in a test build of the store column', async () => {

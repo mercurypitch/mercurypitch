@@ -98,6 +98,21 @@ async function playRound(page: Page, questions: number): Promise<void> {
   while ((await beat(page)) === 'reveal') await page.clock.runFor(400)
 }
 
+/** What the page says in English, drawn or to a screen reader: every line
+ *  with a word that no other language of the quiz has. */
+const englishIn = (page: Page): Promise<string[]> =>
+  page.locator('main').evaluate((main) => {
+    const lines = [...main.querySelectorAll('*')].flatMap((el) => [
+      el.getAttribute('aria-label') ?? '',
+      ...[...el.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent ?? ''),
+    ])
+    return lines.filter((line) =>
+      /\b(?:the|of|which|your?|was|by|round|note|click)\b/iu.test(line),
+    )
+  })
+
 /** How a round sits on the screen, in whole px. */
 const layout = (page: Page) =>
   page.evaluate(() => {
@@ -285,6 +300,23 @@ test('and is back for the result', async ({ page }) => {
   await expect(page.locator(COOKIE_BAR)).toBeVisible()
 })
 
+test('a language chosen on the result says the same result in it', async ({
+  page,
+}) => {
+  await openResult(page)
+
+  await page
+    .getByRole('group', { name: 'Language' })
+    .getByRole('button', { name: 'Español' })
+    .tap()
+
+  // The page loads again, and comes back to the result and not to the start.
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es')
+  await expect(page.locator('[data-screen="result"]')).toBeVisible()
+  await expect(page.getByTestId('ear-quiz-card')).toBeVisible()
+  expect(await englishIn(page)).toEqual([])
+})
+
 // Wide enough for two columns, and with no height for them.
 for (const [width, height] of [
   [844, 390],
@@ -384,6 +416,42 @@ test("a friend's link opens on their ear, with Start on a phone's first screen @
   )
   const start = await page.getByTestId('ear-quiz-start').boundingBox()
   expect((start?.y ?? Infinity) + (start?.height ?? 0)).toBeLessThan(664)
+})
+
+// Its words are loaded before the first frame, and the Ear Lab's instruments
+// come in a file of their own later: all three of them find theirs there.
+test.describe('for somebody who reads Spanish', () => {
+  test.use({ locale: 'es-ES' })
+
+  test('is in Spanish to the third round, the drawings as well', async ({
+    page,
+  }) => {
+    await clockByHand(page)
+    await page.goto('/ear-quiz')
+    await page.getByTestId('ear-quiz-start').tap()
+
+    for (const [round, questions, drawn] of [
+      ['tones', 12, /más agudo/u],
+      ['clicks', 8, /uno de estos cuatro, a destiempo.*(?:antes|tarde)/su],
+      ['tune', 6, /ha (?:subido|bajado)/u],
+    ] as const) {
+      await expect(page.locator('main')).toHaveAttribute('data-round', round)
+      await hearOut(page)
+      expect(await englishIn(page), round).toEqual([])
+      await page
+        .getByTestId(/^ear-quiz-pad-/)
+        .first()
+        .tap()
+      // Past the drawing's own reveal, where its words are.
+      await page.clock.runFor(1_000)
+      await expect(page.locator('[data-instrument]')).toHaveText(drawn)
+      expect(await englishIn(page), `${round}, answered`).toEqual([])
+      if (round === 'tune') break
+      await playRound(page, questions - 1)
+      expect(await englishIn(page), `after ${round}`).toEqual([])
+      await page.getByTestId('ear-quiz-next').tap()
+    }
+  })
 })
 
 for (const { slug, drill, pad } of [

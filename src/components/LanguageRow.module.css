@@ -1,0 +1,38 @@
+/* LanguageRow: what the legal row, whose look it borrows, does not have. It
+   comes with the row, after the page's first frame. */
+
+/* The choice that holds. */
+.choice[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* On a phone the browser's own has a line to itself, and the languages stand
+   under it, three to a line. */
+@media (max-width: 600px) {
+  .choice {
+    flex: 0 1 30%;
+    justify-content: center;
+  }
+
+  .choice:first-child {
+    flex-basis: 100%;
+  }
+}
+
+/* In Settings the row starts where its title does; a choice brings 10px of its
+   own. The browser's own has its line there at any width, or the last language
+   would drop to one alone. `div` outranks the centered row of a page's foot,
+   whichever sheet comes last. */
+div.setting {
+  justify-content: flex-start;
+  margin-inline: -10px;
+}
+
+.setting .choice {
+  justify-content: flex-start;
+}
+
+.setting .choice:first-child {
+  flex-basis: 100%;
+}

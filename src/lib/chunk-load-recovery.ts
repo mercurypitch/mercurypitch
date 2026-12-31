@@ -35,8 +35,14 @@
  * (maff, 25 Dec 2026). So nothing is reloaded for a moment after such a
  * press, and what was dropped is made up for if Back brings the page as it
  * was left.
+ *
+ * Nor is a page without its words in another language: it stays whole in
+ * English (src/lib/i18n/page-language.ts), and a reload would ask for the
+ * same missing file again.
  */
 
+import { PAGES_IN_LANGUAGES, pageWordsUnderway } from './i18n/page-language'
+import { languageFileName } from './language-files'
 import { forgetLeaving, isLeaving, lastLeave, leavesThePage, noteLeaving, } from './page-leave'
 import { reloadToLatest } from './pwa-service-worker'
 
@@ -87,6 +93,19 @@ function recordReload(
     // could loop forever. Let the normal error boundary take over instead.
     return false
   }
+}
+
+/**
+ * Lets nobody after it hear that a language's file did not load. Chrome and
+ * Firefox name the file in the error. Safari names none, so there it is taken
+ * for a language's while the page waits for one.
+ */
+function passOverLanguageFile(event: Event): void {
+  if (!pageWordsUnderway()) return
+  const { payload } = event as Event & { payload?: unknown }
+  const file = /https?:\S+/u.exec(String(payload))?.[0]
+  if (file === undefined || languageFileName(file) !== undefined)
+    event.stopImmediatePropagation()
 }
 
 export function installChunkLoadRecovery(
@@ -158,10 +177,14 @@ export function installChunkLoadRecovery(
     if (dropped) recover()
   }
 
+  if (PAGES_IN_LANGUAGES)
+    target.addEventListener('vite:preloadError', passOverLanguageFile)
   target.addEventListener('vite:preloadError', handlePreloadError)
   target.addEventListener('click', handleClick)
   target.addEventListener('pageshow', handleShown)
   return () => {
+    if (PAGES_IN_LANGUAGES)
+      target.removeEventListener('vite:preloadError', passOverLanguageFile)
     target.removeEventListener('vite:preloadError', handlePreloadError)
     target.removeEventListener('click', handleClick)
     target.removeEventListener('pageshow', handleShown)
