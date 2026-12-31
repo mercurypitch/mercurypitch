@@ -68,6 +68,12 @@ const BUDGETS = {
 export const GLASS_CARD = /* @__PURE__ */ defineCopy(
   'i18n:glass-card',
   EN,
-  {},
+  {
+    es: () => import('./glass-card.messages.es'),
+    de: () => import('./glass-card.messages.de'),
+    fr: () => import('./glass-card.messages.fr'),
+    it: () => import('./glass-card.messages.it'),
+    hr: () => import('./glass-card.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

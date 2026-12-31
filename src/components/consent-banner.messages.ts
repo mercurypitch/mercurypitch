@@ -64,6 +64,12 @@ const BUDGETS = {
 export const CONSENT_BANNER = /* @__PURE__ */ defineCopy(
   'i18n:consent-banner',
   EN,
-  {},
+  {
+    es: () => import('./consent-banner.messages.es'),
+    de: () => import('./consent-banner.messages.de'),
+    fr: () => import('./consent-banner.messages.fr'),
+    it: () => import('./consent-banner.messages.it'),
+    hr: () => import('./consent-banner.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

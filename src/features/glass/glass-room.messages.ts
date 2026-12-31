@@ -177,6 +177,12 @@ const BUDGETS = {
 export const GLASS_ROOM = /* @__PURE__ */ defineCopy(
   'i18n:glass-room',
   EN,
-  {},
+  {
+    es: () => import('./glass-room.messages.es'),
+    de: () => import('./glass-room.messages.de'),
+    fr: () => import('./glass-room.messages.fr'),
+    it: () => import('./glass-room.messages.it'),
+    hr: () => import('./glass-room.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

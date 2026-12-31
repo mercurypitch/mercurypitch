@@ -26,4 +26,10 @@ const EN = {
 
 export type LegalLinksMessages = typeof EN
 
-export const LEGAL_LINKS = /* @__PURE__ */ defineCopy('i18n:legal-links', EN)
+export const LEGAL_LINKS = /* @__PURE__ */ defineCopy('i18n:legal-links', EN, {
+  es: () => import('./legal-links.messages.es'),
+  de: () => import('./legal-links.messages.de'),
+  fr: () => import('./legal-links.messages.fr'),
+  it: () => import('./legal-links.messages.it'),
+  hr: () => import('./legal-links.messages.hr'),
+})

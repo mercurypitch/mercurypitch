@@ -27,4 +27,11 @@ export type SignUpLegalMessages = typeof EN
 export const SIGN_UP_LEGAL = /* @__PURE__ */ defineCopy(
   'i18n:sign-up-legal',
   EN,
+  {
+    es: () => import('./sign-up-legal.messages.es'),
+    de: () => import('./sign-up-legal.messages.de'),
+    fr: () => import('./sign-up-legal.messages.fr'),
+    it: () => import('./sign-up-legal.messages.it'),
+    hr: () => import('./sign-up-legal.messages.hr'),
+  },
 )

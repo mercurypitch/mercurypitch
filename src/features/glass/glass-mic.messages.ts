@@ -18,4 +18,10 @@ const EN = {
 
 export type GlassMicMessages = typeof EN
 
-export const GLASS_MIC = /* @__PURE__ */ defineCopy('i18n:glass-mic', EN)
+export const GLASS_MIC = /* @__PURE__ */ defineCopy('i18n:glass-mic', EN, {
+  es: () => import('./glass-mic.messages.es'),
+  de: () => import('./glass-mic.messages.de'),
+  fr: () => import('./glass-mic.messages.fr'),
+  it: () => import('./glass-mic.messages.it'),
+  hr: () => import('./glass-mic.messages.hr'),
+})

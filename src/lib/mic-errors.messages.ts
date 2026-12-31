@@ -33,7 +33,13 @@ const EN = {
 
 export type MicErrorsMessages = typeof EN
 
-export const MIC_ERRORS = /* @__PURE__ */ defineCopy('i18n:mic-errors', EN)
+export const MIC_ERRORS = /* @__PURE__ */ defineCopy('i18n:mic-errors', EN, {
+  es: () => import('./mic-errors.messages.es'),
+  de: () => import('./mic-errors.messages.de'),
+  fr: () => import('./mic-errors.messages.fr'),
+  it: () => import('./mic-errors.messages.it'),
+  hr: () => import('./mic-errors.messages.hr'),
+})
 
 /**
  * The same words in plain English, for the phone app: it shows none of them,

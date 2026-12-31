@@ -20,4 +20,11 @@ export type NotificationsMessages = typeof EN
 export const NOTIFICATIONS = /* @__PURE__ */ defineCopy(
   'i18n:notifications',
   EN,
+  {
+    es: () => import('./notifications.messages.es'),
+    de: () => import('./notifications.messages.de'),
+    fr: () => import('./notifications.messages.fr'),
+    it: () => import('./notifications.messages.it'),
+    hr: () => import('./notifications.messages.hr'),
+  },
 )

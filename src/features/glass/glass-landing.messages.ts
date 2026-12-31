@@ -67,6 +67,12 @@ const BUDGETS = {
 export const GLASS_LANDING = /* @__PURE__ */ defineCopy(
   'i18n:glass-landing',
   EN,
-  {},
+  {
+    es: () => import('./glass-landing.messages.es'),
+    de: () => import('./glass-landing.messages.de'),
+    fr: () => import('./glass-landing.messages.fr'),
+    it: () => import('./glass-landing.messages.it'),
+    hr: () => import('./glass-landing.messages.hr'),
+  },
   { budgets: BUDGETS },
 )
