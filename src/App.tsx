@@ -18,7 +18,7 @@ import { HistoryCanvas } from '@/components/HistoryCanvas'
 import KeyboardShortcutOverlay from '@/components/KeyboardShortcutOverlay'
 import { LibraryModal } from '@/components/LibraryModal'
 import { MicHandoffPrompt } from '@/components/MicHandoffPrompt'
-import { MicInsightHint } from '@/components/MicInsightHint'
+import { MicInsightHint, overTheNotes } from '@/components/MicInsightHint'
 import { Notifications } from '@/components/Notifications'
 import { PIANO_ROOM } from '@/components/piano/piano-room.messages'
 import type { PianoRollEditorApi } from '@/components/PianoRollCanvas'
@@ -3602,14 +3602,11 @@ const AppShell: Component<AppProps> = (props) => {
                             <MicInsightHint
                               message={micInsights.message}
                               insight={micInsights.insight}
-                              style={{
-                                position: 'absolute',
+                              // Clear of the score and the note at the right.
+                              style={overTheNotes({
                                 top: '10px',
-                                left: '50%',
-                                transform: 'translateX(-50%)',
-                                'z-index': '6',
-                                'white-space': 'nowrap',
-                              }}
+                                right: '74px',
+                              })}
                             />
                           )}
                           liveScore={liveScore}
@@ -3701,14 +3698,7 @@ const AppShell: Component<AppProps> = (props) => {
                               <MicInsightHint
                                 message={micInsights.message}
                                 insight={micInsights.insight}
-                                style={{
-                                  position: 'absolute',
-                                  top: '68px',
-                                  left: '50%',
-                                  transform: 'translateX(-50%)',
-                                  'z-index': '6',
-                                  'white-space': 'nowrap',
-                                }}
+                                style={overTheNotes({ top: '68px' })}
                               />
                             </Show>
                             <Show
