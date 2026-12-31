@@ -11122,3 +11122,9 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **The two writers** (parts 1 and 2) started 02:03, still reading at 02:12 (no commit yet).
 - **Italian sideways**: every sheet of cloud, color, account, sync, bench, notices, failed, left, wild and the import trio looked at; nothing cut but the melody's name in the Sing room's chip (`.chipSong`: "the only thing in row 1 that may give width up", by design). #1835's body says so now.
 - German's head 234953dd4: 6 success, 9 skipped. Main 0eb807adf: Mobile, Beside Cue Mobile, Build & Deploy, the workers' deploys green; its PR Gate waits behind b6bc8e54b's.
+
+## Thu 31 Dec 02:22 UTC: #1862 merged
+- **#1862** (the bar on narrow phones) merged as 20b5bb3e40ea721f16971589158b48d68c07f946 (tree ad4711718c78 = the tested one); 14 success, 7 skipped, 0 threads. Unsubscribed, worktree, branch and build removed.
+- `it-all` is now `/home/user/wt/hr-all` (trial tree for Croatian); `$S/i18n-hr/trial/go.sh <base> "<parts>" <name>` builds it. `$S/i18n-hr/RELEASE-TEXTS.md` written (iPhone's question in two wordings for the second reader of part 1, pseudo row, frames' refused words, listing, subscription's Croatian column in `drafts/store-subscription.md`). `open-points.md` has the page's link and item 3 "The nine Croatian questions".
+- Removed (mine, merged work): fr-signs/walk, mic-look/walk, spanish-release/apk-2124, gates-33 and gates-merge bundles, walk-finds-3/gates-stopped bundles, lang-walk/walk/it-320-p3a, trial-10/bundles/all-3.
+- NEXT: #1863's checks (waiter b32jpqs0t), then merge it; writers parts 1 and 2 at work. Owner's message with ONE notification at about 07:00 to 08:00 UTC.
