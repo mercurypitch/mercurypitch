@@ -172,10 +172,10 @@ The same: the three lines about money, RevenueCat's Customer Center in Italian, 
    there instead. I recommend teaching the script these cases before the website's texts move. It checks my own work, so I do
    not change it without your word.
 
-5. **Goals about many days that a busy singer never reaches.** "Fifty Days", "Hundred Days" and "Ten Thousand Notes" are counted over the
+5. **Goals about many days that a busy singer never reaches.** (Tried on 31 December with the real engine, 120 days of singing: at 5 runs a day "Fifty Days" stays at 80% and "Hundred Days" at 40%, at 10 a day "Regular" (20 days) stays at 80%, and 14,400 notes sung give 48% of "Ten Thousand Notes".) "Fifty Days", "Hundred Days" and "Ten Thousand Notes" are counted over the
    newest 200 runs alone, on the server and in the app. Somebody who sings five runs a day has 40 days in those 200, however many months
-   they go on. Found on 27 December, while the Italian was written; I read it in the code (`workers/db-worker/src/grants.ts`,
-   `src/db/services/badge-grant-engine.ts`) and have not tried it. I recommend that the server counts days and notes over everything a singer has
+   they go on. Found on 27 December, while the Italian was written; It is in the code (`workers/db-worker/src/grants.ts`,
+   `src/db/services/badge-grant-engine.ts`). I recommend that the server counts days and notes over everything a singer has
    sung. That is a change of the worker, with a release of yours, so I have not started it.
 
 6. **A singer who skips the measuring in the welcome cannot measure their voice later on the phone.** The voice constellation then says "Make a Voice
@@ -183,7 +183,7 @@ The same: the three lines about money, RevenueCat's Customer Center in Italian, 
    code and not tried. I recommend a button on that page that opens the measuring of the welcome again. Until then only its lines change, so that they are true on a
    phone (#1833, on main).
 
-7. **A cancelled subscription still says that it renews** (31 December; read in the code, not tried). When a singer cancels in the App Store or
+7. **A cancelled subscription still says that it renews** (31 December; tried in the server's own tests: after a plain cancellation it answers `subscribed: true` with the period's end as `renewsAt`). When a singer cancels in the App Store or
    Google Play, the paid month runs on to its end. Until then Settings and the Karaoke options say "Subscribed, renews on January 3", and with
    no songs left "20 more on January 3". Neither is true any more, and it is about money. The server gets the store's word of the cancellation
    and does not keep it (`workers/db-worker/src/revenuecat.ts:533`). I recommend that the server keeps it and the app then says "Subscribed
