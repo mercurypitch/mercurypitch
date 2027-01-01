@@ -33,6 +33,10 @@ const fake = vi.hoisted(() => ({
   },
   /** When each click was scheduled to play, in order. */
   clicks: [] as number[],
+  /** How many clocks were made, and how many are still open. */
+  clocks: { made: 0, open: 0 },
+  /** What a clock waits for as it starts. */
+  clockStarts: Promise.resolve(),
   /** What the route's measurement answers, a TV's 240 ms unless a test says. */
   routeResult: null as null | RouteLatencyResult,
   /** The id an input of its own's track names as it opens. */
@@ -87,8 +91,14 @@ class FakeAudioContext {
   currentTime = 0
   sampleRate = 48_000
   destination = {}
-  resume = async (): Promise<void> => undefined
-  close = async (): Promise<void> => undefined
+  constructor() {
+    fake.clocks.made += 1
+    fake.clocks.open += 1
+  }
+  resume = (): Promise<void> => fake.clockStarts
+  close = async (): Promise<void> => {
+    fake.clocks.open -= 1
+  }
   createMediaStreamSource() {
     return { connect: (node: unknown) => node, disconnect: vi.fn() }
   }
@@ -252,6 +262,112 @@ describe('its Close', () => {
     expect(screen.queryByText('Use this')).toBeNull()
     expect(screen.getByText('Start')).not.toBeNull()
     expect(screen.getByText(/Currently set to/u)).toHaveTextContent('18')
+  })
+})
+
+// The phone asks before the first one, and a Bluetooth headset takes its time.
+describe('while the microphone is still opening', () => {
+  /** An open that answers when the test says so. */
+  const opensLater = <T,>(open: { mockImplementationOnce: unknown }) => {
+    const later = Promise.withResolvers<T>()
+    const mocked = open as {
+      mockImplementationOnce: (f: () => unknown) => void
+    }
+    mocked.mockImplementationOnce(() => later.promise)
+    return {
+      now: (value: T) => {
+        later.resolve(value)
+        return vi.advanceTimersByTimeAsync(12_000)
+      },
+      refused: () => {
+        later.reject(new DOMException('refused', 'NotAllowedError'))
+        return vi.advanceTimersByTimeAsync(0)
+      },
+    }
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.stubGlobal('AudioContext', FakeAudioContext)
+    fake.clocks = { made: 0, open: 0 }
+    fake.clockStarts = Promise.resolve()
+  })
+
+  it('a closed sheet plays nothing, and gives the microphone back', async () => {
+    const opens = opensLater<MediaStream>(vi.mocked(micManager.acquire))
+    const { unmount } = render(() => <MicLatencyWizard onClose={vi.fn()} />)
+    fireEvent.click(screen.getByText('Start'))
+
+    unmount()
+    // Asked for at once: it takes its turn behind the open.
+    expect(micManager.release).toHaveBeenCalledExactlyOnceWith(
+      'mic-latency-wizard',
+    )
+    await opens.now({} as MediaStream)
+
+    expect(fake.clicks).toEqual([])
+    expect(fake.processor).toBeNull()
+    expect(fake.clocks.made).toBe(0)
+  })
+
+  it('a sheet closed while the clock starts plays nothing either', async () => {
+    const clock = Promise.withResolvers<undefined>()
+    fake.clockStarts = clock.promise
+    const { unmount } = render(() => <MicLatencyWizard onClose={vi.fn()} />)
+    fireEvent.click(screen.getByText('Start'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(fake.clocks).toEqual({ made: 1, open: 1 })
+
+    unmount()
+    clock.resolve(undefined)
+    await vi.advanceTimersByTimeAsync(12_000)
+
+    expect(fake.clicks).toEqual([])
+    expect(fake.clocks.open).toBe(0)
+  })
+
+  it('gives back an input of its own as well', async () => {
+    const opens = opensLater<unknown>(vi.mocked(micManager.acquireFrom))
+    const release = vi.fn()
+    const { unmount } = render(() => (
+      <MicLatencyWizard deviceId="usb" onClose={vi.fn()} />
+    ))
+    fireEvent.click(screen.getByText('Start'))
+
+    unmount()
+    await opens.now({
+      stream: { getAudioTracks: () => [] },
+      missing: false,
+      release,
+    })
+
+    expect(release).toHaveBeenCalledTimes(1)
+    expect(fake.clicks).toEqual([])
+  })
+
+  it('a second press starts one run, not two', async () => {
+    const first = opensLater<MediaStream>(vi.mocked(micManager.acquire))
+    render(() => <MicLatencyWizard onClose={vi.fn()} />)
+    fireEvent.click(screen.getByText('Start'))
+    fireEvent.click(screen.getByText('Start'))
+
+    await first.now({} as MediaStream)
+
+    expect(fake.clicks).toHaveLength(8)
+  })
+
+  it('a first open refused late leaves the second run its microphone, to give back', async () => {
+    const first = opensLater<MediaStream>(vi.mocked(micManager.acquire))
+    const { unmount } = render(() => <MicLatencyWizard onClose={vi.fn()} />)
+    fireEvent.click(screen.getByText('Start'))
+    fireEvent.click(screen.getByText('Start'))
+    await first.refused()
+    expect(screen.queryByText(/microphone could not be opened/iu)).toBeNull()
+
+    vi.mocked(micManager.release).mockClear()
+    unmount()
+
+    expect(micManager.release).toHaveBeenCalledTimes(1)
   })
 })
 

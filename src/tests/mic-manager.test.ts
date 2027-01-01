@@ -137,6 +137,27 @@ describe('MicManager', () => {
     expect(mgr.getStream()).toBeNull()
   })
 
+  // Whoever asks and leaves again before the phone has answered (a sheet
+  // closed early) still gives back what opens for them.
+  it('carries out a release asked for while the device is still opening', async () => {
+    const stream = makeStream()
+    const opens = Promise.withResolvers<unknown>()
+    mockGetUserMedia(() => opens.promise)
+
+    const held = mgr.acquire('a')
+    await vi.advanceTimersByTimeAsync(0)
+    mgr.release('a')
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(stream.track.stop).not.toHaveBeenCalled()
+
+    opens.resolve(stream)
+    await held
+    await vi.advanceTimersByTimeAsync(0)
+    expect(mgr.isActive()).toBe(false)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(stream.track.stop).toHaveBeenCalledTimes(1)
+  })
+
   it('reuses the device when re-acquired within the linger window', async () => {
     const stream = makeStream()
     const gum = mockGetUserMedia(() => Promise.resolve(stream))
