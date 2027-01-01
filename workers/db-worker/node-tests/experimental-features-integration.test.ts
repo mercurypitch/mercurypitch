@@ -248,7 +248,7 @@ describe('PUT /api/admin/features/:name', () => {
       names.map(() => 400),
     )
     expect(await responses[0]!.json()).toEqual({
-      error: 'Unknown feature: expected one of studio',
+      error: 'Unknown feature: expected one of studio, word-times',
     })
     expect(stored()).toEqual([])
   })
