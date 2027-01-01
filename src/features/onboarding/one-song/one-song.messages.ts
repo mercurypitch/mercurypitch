@@ -67,6 +67,11 @@ const EN = {
   hold: 'Hold to sing',
   holding: 'Keep holding',
   exampleNote: "An example voice. With your microphone on, it's you.",
+  // Beside that button, small: it asks for the microphone, and from then on
+  // the voice on the line is the visitor's own. Where they say no, or the
+  // browser does, `micRefused` says so above the button.
+  ownVoice: 'Use my own voice',
+  micRefused: 'The microphone stayed off. You can allow it in your browser.',
   // The same button with the microphone on: pressing it turns it off.
   micOn: 'Your microphone is on',
   micOff: 'Your microphone is off',
@@ -117,6 +122,7 @@ const BUDGETS = {
   toHome: 28,
   hold: 30,
   holding: 30,
+  ownVoice: 22,
   micOn: 32,
   micOff: 32,
   heard: 30,
