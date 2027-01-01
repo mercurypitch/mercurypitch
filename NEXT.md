@@ -11740,3 +11740,11 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Part 6 (prices) handed back (agent (builder) finished): a044154f2 = refs/keep/web-6-tested, moved onto part 9: f3f542ee61d0df87fa01c1a89823f09cb1cbf1c7 (refs/keep/coming-3). Lanes still to run (web-gates/prices), after part 9's. Decided: the two modules about canceling a purchase get no catalogs before the lawyer; codes for refusals about money join point 10 for the owner; units and badges of plans later; its two dashes join point 11; days follow the browser as before.
 - Part 8 (the plan) STARTED on coming-3, /home/user/wt/web-8, ports 5615-5619, sent-web-8.txt (never overwrite). Writers now: 7, 14, 8.
 - BATCH 3 worktree: /home/user/wt/finds3, branch feat/web-small-finds-3 on 396455530 (part 9 on coming-1). Added: Croatian party texts 'Poveži oboje' -> 'Poveži oba uređaja' (3 places in party.messages.hr.ts).
+
+## 01 Jan 04:49 UTC
+- The small mend of main is #1939 (27558b1d17578ff02d63f9458b13dd6629301264, 'refactor(app): Two files are back under 800 lines'; merge message under800/merge-message.txt). All its checks here are 0; GitHub's code health ratchet is green on it.
+- #1937 (head 6a94ac4a862bbf901f68ec0d8c1848cf6e57a2bf) and #1938 (head fd3b7cb47154c782ba32bbceb1665a93e706aeab) are rebased on main 6a303ff83 and CARRY the mend's commit on top (so two commits each; said in their bodies). When #1939 is merged first, nothing is left of that commit in them: the squash is the same either way.
+- Part 9: all my lanes green on 396455530 (related 7,484 in 543 files, suite 4,491 of 4,494, lint 84 files, 210 of 210 browser tests, first paint 0); numbers are in web-9/PR-BODY.md. Waits for #1937 and #1938 to be on main, then rebase-onto.sh <main> 73406da7d32f69c32bab75f181b73bc95f65764d, push feat/web-i18n-exercise-frame.
+- Part 6: lanes a, b (b4meu6y1d) and c (bptglx6d4) run on f3f542ee6, results web-gates/prices.
+- Batch 3 (/home/user/wt/finds3): tests written and green (drill-name.test.ts, helpers/drill-names.ts, helpers/confirm-button.tsx, pins of menu, suggestions, routine, path, home); tsc 0; measuring with finds-7/names.mjs; still to do: gen-agent-index, english diff, COMMIT/PR text, lanes.
+- Morning message written: drafts/morning-1-jan.md (one phone notification, 7 to 8 UTC).
