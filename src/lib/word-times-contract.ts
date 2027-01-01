@@ -71,6 +71,23 @@ export function parseLyricsLines(field: unknown): LyricsLines | undefined {
   }
 }
 
+/**
+ * The song's words in an upload's form, which the worker times on the voice it
+ * makes. Only the job's input ever holds them. Lyrics that cannot be used are
+ * left out rather than refused, and so are a second pass's: it has no voice.
+ *
+ * @param sourceStem what the job separates: the song itself ('original', or
+ *   not said), or a stem of an earlier job
+ */
+export function lyricsForStem(
+  form: FormData,
+  sourceStem: string | undefined,
+): LyricsLines | undefined {
+  return sourceStem === undefined || sourceStem === 'original'
+    ? parseLyricsLines(form.get(LYRICS_FIELD))
+    : undefined
+}
+
 const isTime = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0
 

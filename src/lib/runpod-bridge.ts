@@ -14,7 +14,7 @@ import type { UvrInputBucket } from './runpod-stem-storage'
 import { baseName, inlineStem, markJobNonRefundable, serveStemFromR2, statusFromR2, stemDir, } from './runpod-stem-storage'
 import type { MeteringConfig } from './uvr-metering'
 import { admitUvrJob, debitForJob, refundJob } from './uvr-metering'
-import { LYRICS_FIELD, parseLyricsLines } from './word-times-contract'
+import { lyricsForStem } from './word-times-contract'
 
 // base64 inflates ~33%; RunPod's /run input cap is ~10 MB, so only inline
 // audio up to this raw size. Larger uploads (up to RUNPOD_MAX_UPLOAD_BYTES)
@@ -486,13 +486,7 @@ async function startRunpodJob(
       ? undefined
       : ['1', 'true', 'yes', 'on'].includes(reconcileRaw.toLowerCase())
 
-  // The song's words, which the worker times on the voice it makes. Only the
-  // job's input ever holds them. Lyrics that cannot be used are left out
-  // rather than refused, and so are a second pass's: it has no voice.
-  const lyricsLines =
-    sourceStem === undefined || sourceStem === 'original'
-      ? parseLyricsLines(form.get(LYRICS_FIELD))
-      : undefined
+  const lyricsLines = lyricsForStem(form, sourceStem)
 
   // Resolve the reused stem to a live R2 key BEFORE any billing: an
   // expired object must fail here for free, not inside a debited job.

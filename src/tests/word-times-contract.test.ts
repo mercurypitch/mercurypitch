@@ -3,7 +3,7 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
-import { areLyricsLines, MAX_LYRICS_LINES, MAX_LYRICS_WORDS, MAX_WORD_LENGTH, parseLyricsLines, readWordTimes, } from '@/lib/word-times-contract'
+import { areLyricsLines, LYRICS_FIELD, lyricsForStem, MAX_LYRICS_LINES, MAX_LYRICS_WORDS, MAX_WORD_LENGTH, parseLyricsLines, readWordTimes, } from '@/lib/word-times-contract'
 
 const LINES = [
   ['de', 'bo'],
@@ -26,6 +26,15 @@ describe('the lyrics a job takes', () => {
     ['no words at all', '[[], []]'],
   ])('leaves out %s', (_what, field) => {
     expect(parseLyricsLines(field)).toBeUndefined()
+  })
+
+  it('reads them for the song itself, not for a stem of an earlier job', () => {
+    const form = new FormData()
+    form.set(LYRICS_FIELD, JSON.stringify(LINES))
+    expect(lyricsForStem(form, undefined)).toEqual(LINES)
+    expect(lyricsForStem(form, 'original')).toEqual(LINES)
+    expect(lyricsForStem(form, 'instrumental')).toBeUndefined()
+    expect(lyricsForStem(new FormData(), 'original')).toBeUndefined()
   })
 
   it('leaves out what is over a limit, and takes what is just under', () => {
