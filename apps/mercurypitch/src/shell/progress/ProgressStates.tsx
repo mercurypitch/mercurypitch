@@ -45,10 +45,12 @@ export function ProgressEmpty(props: ProgressEmptyProps): JSX.Element {
   return (
     <div class="mp-prog-empty" data-testid="progress-empty">
       <div class="mp-prog-empty__art" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <b />
+        <div class="mp-prog-empty__orb">
+          <i />
+          <i />
+          <i />
+          <b />
+        </div>
       </div>
       <h2 class="mp-prog-empty__title">{PROGRESS_PAGE.emptyTitle}</h2>
       <p class="mp-prog-empty__text">{PROGRESS_PAGE.emptyText}</p>
