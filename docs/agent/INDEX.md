@@ -83,7 +83,7 @@ These are the rules that break things when ignored.
 | `stem-mixer` | [stem-mixer-voice-commands.ts](../../src/features/stem-mixer/stem-mixer-voice-commands.ts) | 21.1k | StemMixer voice commands — the karaoke tab's own spoken set Registered by StemMixer for exactly its mount lifetime, which ends the global... |
 | `admin` | [AdminPremiumPerksPage.tsx](../../src/features/admin/AdminPremiumPerksPage.tsx) | 20.1k | AdminPremiumPerksPage — protected art and supporter access console THESIS: a premium background is not live until its exact art revision... |
 | `onboarding` | [FirstLight.tsx](../../src/features/onboarding/FirstLight.tsx) | 17.9k | First Light — the beat orchestrator Owns the shared frame (sky, progress hairline, escape) and swaps the current beat inside it. |
-| `karaoke-room` | [karaoke-room-find.ts](../../src/features/karaoke-room/karaoke-room-find.ts) | 14.7k | Find a song by singing it, in the Karaoke room The web's Mercury Sing listens for every separated song and opens Karaoke Night by its add... |
+| `karaoke-room` | [karaoke-room-find.ts](../../src/features/karaoke-room/karaoke-room-find.ts) | 14.8k | Find a song by singing it, in the Karaoke room The web's Mercury Sing listens for every separated song and opens Karaoke Night by its add... |
 | `progress` | [ProgressPage.tsx](../../src/features/progress/ProgressPage.tsx) | 13.7k | Progress — the Resonance Atlas THESIS: The Atlas is the interface: practice leaves physical pressure in a personal record, instead of bec... |
 | `mirror` | [MirrorApp.tsx](../../src/features/mirror/MirrorApp.tsx) | 12.7k | Voice Mirror — the guided 3-task flow (spec §2). |
 | `echo` | [echo-celebration.ts](../../src/features/echo/echo-celebration.ts) | 11.4k | Echo's celebration star, in numbers (generated) Written by scripts/sync-echo-art.mjs from the Echo A0 art's echo-celebration-star.json (i... |
@@ -102,7 +102,7 @@ These are the rules that break things when ignored.
 | `sing-room` | [sing-room-store.ts](../../src/features/sing-room/sing-room-store.ts) | 5.9k | The Sing room's state, held where the room is not AT MODULE SCOPE, and that is the whole point. |
 | `piano` | [piano-sampled-instrument.ts](../../src/features/piano/instrument/piano-sampled-instrument.ts) | 5.8k | Piano sampled instrument — lazy Salamander playback on one bounded graph Construction is deliberately inert. |
 | `challenges` | [ChallengeStage.tsx](../../src/features/challenges/ChallengeStage.tsx) | 5.7k | ChallengeStage — the Legend Attempt performed on the zen canvas "Sing it" no longer runs the plain sight-singing drill: the challenge's m... |
-| `play-along` | [useSongController.ts](../../src/features/play-along/useSongController.ts) | 5.6k | Shared song selection controller owns lazy catalogs, stale-safe staging, and leases. |
+| `play-along` | [useSongController.ts](../../src/features/play-along/useSongController.ts) | 5.7k | Shared song selection controller owns lazy catalogs, stale-safe staging, and leases. |
 | `leap` | [LeapRoom.tsx](../../src/features/leap/LeapRoom.tsx) | 5.4k | LeapRoom — Merc sings a note and names a leap; sing his note, then leap The third Ear room (docs/plans/ear-rooms.md, Room 3). |
 | `warm-up` | [warm-up-store.ts](../../src/features/warm-up/warm-up-store.ts) | 5.0k | The Warm-up's store: today's run, on this device The path screen is gone while a room is up (ShellScreens draws only the top screen), so... |
 | `zen` | [ZenPitchStage.tsx](../../src/features/zen/ZenPitchStage.tsx) | 5.0k | _(no header comment)_ |
@@ -199,13 +199,13 @@ These are the rules that break things when ignored.
 | [uvr-api.ts](../../src/lib/uvr-api.ts) | 1.1k | UVR API Client - Frontend Integration |
 | [sheet-music-renderer.ts](../../src/lib/sheet-music-renderer.ts) | 900 | Sheet Music Renderer — MelodyItem[] → VexFlow notation Renders a melody as proper multi-measure notation (barlines, key-aware accidentals... |
 | [use-dry-voice-capture.ts](../../src/lib/use-dry-voice-capture.ts) | 850 | Dry Voice Capture Controller — reusable local mic recording and review Owns the full temporary-capture lifecycle but never persists a take. |
-| [uvr-processing-pipeline.ts](../../src/lib/uvr-processing-pipeline.ts) | 850 | UVR Processing Pipeline — Unified abstraction over: • Server mode → upload → poll /status → download stems • Local mode → VocalSeparator... |
 | [mic-manager.ts](../../src/lib/mic-manager.ts) | 800 | ── MicManager Single, reference-counted owner of the capture microphone for the app's analysis features (pitch detection, scoring, live v... |
 | [output-keeper.ts](../../src/lib/output-keeper.ts) | 800 | Output keeper: the app's sound, after a trip to another app On an iPhone every AudioContext of a page plays through ONE output, started f... |
 | [preview-player.ts](../../src/lib/preview-player.ts) | 800 | Preview player — pop-free HTMLAudioElement playback HOW TO NOT POP, the house rules (see .claude/memory/ audio-pop-free-playback.md): A b... |
 | [runpod-bridge.ts](../../src/lib/runpod-bridge.ts) | 800 | RunPod bridge — HTTP request/response handling Turns the app's /api/uvr/* requests into RunPod job calls and back into the responses the... |
 | [sw-runtime.ts](../../src/lib/sw-runtime.ts) | 800 | sw-runtime — every caching rule src/sw.ts follows src/sw.ts is the worker: it owns the globals (`self`, `clients`, `skipWaiting`, `__WB_M... |
 | [practice-engine.ts](../../src/lib/practice-engine.ts) | 750 | Practice Engine — Mic, pitch detection, accuracy scoring |
+| [uvr-processing-pipeline.ts](../../src/lib/uvr-processing-pipeline.ts) | 750 | UVR Processing Pipeline — Unified abstraction over: • Server mode → upload → poll /status → download stems • Local mode → VocalSeparator... |
 | [playback-runtime.ts](../../src/lib/playback-runtime.ts) | 700 | PlaybackRuntime - Unified playback orchestrator Manages audio timing and syncs with PianoRollEditor |
 | [useWhisperTranscription.ts](../../src/lib/useWhisperTranscription.ts) | 700 | Shared Whisper transcription controller hook. |
 | [funnel-event-catalog.ts](../../src/lib/funnel-event-catalog.ts) | 650 | funnel-event-catalog — the ONE list of funnel event names Both halves of the funnel read this file: each client surface derives its event... |

@@ -20,8 +20,9 @@ import { deviceNoun } from './device-noun'
 import { IS_NATIVE_BUILD } from './native-build'
 import { splitsHere } from './splits-here'
 import type { OutputFile, UploadProgress } from './uvr-api'
-import { DEFAULT_PROCESS_REQUEST, deleteSession, getOutputFile, KEEP_POLLING, pollForCompletion, processAudio, TerminalPollError, } from './uvr-api'
+import { DEFAULT_PROCESS_REQUEST, deleteSession, KEEP_POLLING, pollForCompletion, processAudio, TerminalPollError, } from './uvr-api'
 import { claimSong, RunReplaced } from './uvr-run-replaced'
+import { downloadStem } from './uvr-stem-download'
 import { VocalSeparator } from './vocal-separator'
 import type { LyricsLines, WordTimesLine } from './word-times-contract'
 import type * as WordTimesSong from './word-times-song'
@@ -415,81 +416,6 @@ export function isServerJobUnfinished(apiSessionId: string): boolean {
   return unfinishedJobs.has(apiSessionId)
 }
 
-/** Pauses before a stem's second and third download. */
-const STEM_RETRY_MS = [1_000, 3_000]
-/** A download that brought nothing for this long has stalled. */
-const STEM_SILENCE_MS = 120_000
-/** A stem is up to 85 MB. What has come is handed to the browser in parts of
- *  this size, which it can keep outside a phone's small memory. */
-const STEM_PART_BYTES = 8_000_000
-
-/** A file's bytes as they come, with a word about each piece. */
-async function readStem(resp: Response, onPiece: () => void): Promise<Blob> {
-  // Where the answer can't be read in pieces, it is read whole.
-  if (!resp.body) return resp.blob()
-  const reader = resp.body.getReader()
-  const parts: Blob[] = []
-  let pieces: BlobPart[] = []
-  let size = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    pieces.push(value)
-    size += value.byteLength
-    if (size >= STEM_PART_BYTES) {
-      parts.push(new Blob(pieces))
-      pieces = []
-      size = 0
-    }
-    onPiece()
-  }
-  return new Blob([...parts, ...pieces], {
-    type: resp.headers.get('content-type') ?? '',
-  })
-}
-
-/**
- * One stem from the server. The connection is often only just back when the
- * song is ready, and the song is paid for, so one that breaks off is asked
- * for again. A slow line may take as long as it needs; only silence ends a
- * download, which would otherwise hold the song at "saving" until a reload.
- *
- * MONEY. No answer here ends the paid job, a 404 included: our server also
- * sends one while its storage is away for a moment. Whether a song has expired
- * is for its status to say, which the next try asks first.
- */
-async function downloadStem(
-  apiSessionId: string,
-  path: string,
-  /** Ends with a cancel: the song is free for the next try at once. */
-  cancel?: AbortSignal,
-): Promise<Blob> {
-  for (let attempt = 0; ; attempt += 1) {
-    cancel?.throwIfAborted()
-    const ctrl = new AbortController()
-    const giveUp = () => ctrl.abort()
-    cancel?.addEventListener('abort', giveUp)
-    let silence = setTimeout(giveUp, STEM_SILENCE_MS)
-    try {
-      const resp = await getOutputFile(apiSessionId, path, ctrl.signal)
-      if (!resp.ok) throw new Error(`stem download: ${resp.status}`)
-      return await readStem(resp, () => {
-        clearTimeout(silence)
-        silence = setTimeout(giveUp, STEM_SILENCE_MS)
-        renewServerPoll(apiSessionId)
-      })
-    } catch (err) {
-      // One that stalled for two minutes is not worth two more.
-      if (ctrl.signal.aborted || attempt >= STEM_RETRY_MS.length) throw err
-      renewServerPoll(apiSessionId)
-      await new Promise((again) => setTimeout(again, STEM_RETRY_MS[attempt]))
-    } finally {
-      clearTimeout(silence)
-      cancel?.removeEventListener('abort', giveUp)
-    }
-  }
-}
-
 /**
  * Poll a submitted RunPod job to completion, then download + durably persist
  * its stems. Shared by a fresh submit (processServer) and a reload/foreground
@@ -505,7 +431,8 @@ async function pollAndPersistServer(
   cancel?: AbortSignal,
 ): Promise<void> {
   if (isServerPollActive(apiSessionId)) return
-  renewServerPoll(apiSessionId)
+  const alive = () => renewServerPoll(apiSessionId)
+  alive()
   const run = new AbortController()
   const { signal } = run
   const stop = () => run.abort()
@@ -522,7 +449,7 @@ async function pollAndPersistServer(
     await pollForCompletion(
       apiSessionId,
       (progress, indeterminate, phase) => {
-        renewServerPoll(apiSessionId)
+        alive()
         unfinishedJobs.add(apiSessionId)
         halfSince = null
         const elapsed = Date.now() - startTime
@@ -545,7 +472,7 @@ async function pollAndPersistServer(
           // Thrown, the job is given up: no further try would bring the rest.
           if (Date.now() - halfSince >= HALF_A_SONG_PATIENCE_MS)
             throw new Error(HALF_A_SONG_MESSAGE)
-          renewServerPoll(apiSessionId)
+          alive()
           return KEEP_POLLING
         }
         unfinishedJobs.delete(apiSessionId)
@@ -553,7 +480,7 @@ async function pollAndPersistServer(
         // downloads below can legitimately run toward their 120s deadlines —
         // renew ownership here so a foreground re-kick can't start a second
         // download pass mid-way.
-        renewServerPoll(apiSessionId)
+        alive()
         const outputs: UvrSession['outputs'] = {}
         const meta: Record<string, { duration?: number; size?: number }> = {}
 
@@ -571,8 +498,13 @@ async function pollAndPersistServer(
             if (f.stem !== 'vocal' && f.stem !== 'instrumental') return
             meta[f.stem] = { duration: f.duration, size: f.size }
             try {
-              const blob = await downloadStem(apiSessionId, f.path, signal)
-              if (!signal.aborted) renewServerPoll(apiSessionId)
+              const blob = await downloadStem(
+                apiSessionId,
+                f.path,
+                alive,
+                signal,
+              )
+              if (!signal.aborted) alive()
               const res = await saveStemBlobDurable(
                 sessionId,
                 f.stem,
