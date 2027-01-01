@@ -268,6 +268,42 @@ test('Karaoke plays one of its three songs', async ({
   await drawn(page, "Karaoke's songs")
 })
 
+// A paused song takes the tabs away, for the room's own bar. The studio opens
+// over both: its foot was an empty strip, and its list ended above it.
+test("Karaoke's studio has the tabs, and its list runs on under them", async ({
+  page,
+  errors: _errors,
+}) => {
+  await open(page, 'back')
+  await more(page, 'karaoke')
+  const stage = byId(page, 'karaoke-mobile-stage')
+  const withTabs = page.locator('html[data-shell-rail="on"]')
+  await stage.locator('button[aria-label="Play"]').tap()
+  await stage.locator('button[aria-label="Pause"]').tap()
+  await expect(withTabs).toHaveCount(0)
+
+  await byId(page, 'shell-room-gear').tap()
+  await page.getByRole('button', { name: 'Manage songs' }).tap()
+  const studio = byId(page, 'karaoke-studio')
+  await expect(studio).toBeVisible()
+  await expect(withTabs).toHaveCount(1)
+  await drawn(page, 'the Karaoke studio')
+
+  const list = studio.locator('.panel-content')
+  const edge = await list.evaluate((element) => {
+    element.scrollTop = element.scrollHeight
+    return Math.round(element.getBoundingClientRect().bottom)
+  })
+  expect(edge).toBe(page.viewportSize()!.height)
+  const last = await studio.locator('.uvr-session-result').last().boundingBox()
+  const tabs = await page.locator('.mp-rail').boundingBox()
+  expect(last!.y + last!.height).toBeLessThan(tabs!.y)
+
+  await byId(page, 'shell-pushed-back').tap()
+  await expect(studio).toHaveCount(0)
+  await expect(withTabs).toHaveCount(0)
+})
+
 // "Play the next song automatically" is on until the singer turns it off, and
 // the next song takes the score card with it. A room that starts it too early
 // never shows a score, and nothing on the screen says that one was due.

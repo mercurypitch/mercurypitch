@@ -242,14 +242,35 @@
    The old Karaoke tab, pushed over the room from Manage songs. Its bar
    holds the Group row and the one options button that the panel's header
    and group tabs were; the panel below keeps its list and its views and
-   scrolls inside the pushed screen, never sideways (audit K5). */
+   scrolls inside the pushed screen, never sideways (audit K5).
+
+   The list runs on under the dock, as the app's other lists do: the box
+   takes the pushed screen's clearance (`--pushed-foot`, shell.css) into its
+   scroller. Held off the dock, the list ended at a hard edge over an empty
+   strip. */
 
 .studio {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  margin-bottom: calc(-1 * var(--pushed-foot, 0px));
   min-height: 0;
   min-width: 0;
+}
+
+/* By its id, or uvr.css's own height for `#uvr-panel` stands. */
+.studio:global(#uvr-panel) {
+  height: calc(100% + var(--pushed-foot, 0px));
+}
+
+.studio :global(.panel-content) {
+  padding-bottom: var(--pushed-foot, 1.5rem);
+  scroll-padding-bottom: var(--pushed-foot, 0px);
+}
+
+/* As tall as its songs, or they hang out of it and over that padding: the
+   last one ended under the tabs. */
+.studio :global(.view-section) {
+  flex: 1 0 auto;
 }
 
 /* The panel is sized for a tab of its own: in the studio it is the rest of
