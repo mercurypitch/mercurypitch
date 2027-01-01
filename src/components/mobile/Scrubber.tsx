@@ -27,6 +27,8 @@ interface ScrubberProps {
   value: number
   /** Total seconds; a non-positive duration disables interaction. */
   duration: number
+  /** Asked as a press begins: false leaves the song where it is. */
+  canStart?: (press: PointerEvent) => boolean
   /** Commit a seek (fires once, on release). */
   onSeek: (t: number) => void
   /** Preview while dragging: seconds, or null when the drag ends. */
@@ -69,6 +71,7 @@ export const Scrubber: Component<ScrubberProps> = (props) => {
   }
 
   const scrubberDrag: DragGestureOptions = {
+    canStart: (event) => props.canStart?.(event) !== false,
     onStart: (event) => setPreview(timeFromPointer(event)),
     onEnd: (_event, reason) => {
       const t = scrub()

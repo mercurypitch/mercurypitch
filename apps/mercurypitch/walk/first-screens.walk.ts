@@ -255,7 +255,21 @@ test('Karaoke plays one of its three songs', async ({
   await expect(stage).toBeVisible()
   await drawn(page, 'Karaoke')
 
-  await stage.locator('button[aria-label="Play"]').tap()
+  // Tapped twice in one place, as a double tap does. The tab bar leaves with
+  // the first and the row slides down, so the song's time bar lies under the
+  // second: it must not jump into the song.
+  const play = stage.locator('button[aria-label="Play"]')
+  await expect(play).toBeEnabled()
+  const box = await play.boundingBox()
+  if (box === null) throw new Error('Play has no box.')
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+  await page.touchscreen.tap(x, y)
+  await page.waitForFunction(
+    ([left, top]) =>
+      document.elementFromPoint(left, top)?.closest('[role="slider"]') != null,
+    [x, y],
+  )
+  await page.touchscreen.tap(x, y)
   await expect(stage.locator('button[aria-label="Pause"]')).toBeVisible()
   // Pause shows as soon as Play is tapped. The clock moves only once the
   // song's own files have loaded and sound.
