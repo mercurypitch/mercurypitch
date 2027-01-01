@@ -36,6 +36,7 @@ const PLAYING: HostedMixerControls = {
   speed: () => 1,
   duration: () => 246,
   hasNotes: () => true,
+  heardNoNotes: no,
   laneNotes: () => [],
   canFindNotes: no,
   findNotes: nothing,

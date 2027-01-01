@@ -17,6 +17,7 @@ import type { KeyShiftNotice } from '@/components/key-shift/KeyShiftControl'
 import type { GuideLevel, StemMixerHosting, } from '@/components/stem-mixer-hosting'
 import { TAB_KARAOKE } from '@/features/tabs/constants'
 import type { LyricGlance } from '@/lib/lyric-glance'
+import type { TvStageMessage } from '@/lib/tv-stage/protocol'
 import type { NativeDeviceApi, NativeMediaAction, NativeMediaActionSource, } from '@/stores/native-shell-store'
 import { holdRoomArrival, nativeRunControls, registerNativeDevice, registerShellApi, resetRoomArrivalHolds, roomInPictureInPicture, } from '@/stores/native-shell-store'
 
@@ -52,6 +53,8 @@ interface FakeMixer {
   /** The singer moving the sing pill. */
   setGuideLevel: Setter<GuideLevel>
   setHasNotes: Setter<boolean>
+  /** The mixer's read of the vocal, with not one note heard in it. */
+  setHeardNoNotes: Setter<boolean>
   /** The song's vocal can be read for its notes now. */
   setCanFindNotes: Setter<boolean>
   /** A read of the notes running, as the mixer reports it. */
@@ -128,6 +131,7 @@ vi.mock('@/components/StemMixer', async () => {
         setClockStarts((count) => count + 1)
       }
       const [hasNotes, setHasNotes] = createSignal(true)
+      const [heardNoNotes, setHeardNoNotes] = createSignal(false)
       const [canFindNotes, setCanFindNotes] = createSignal(false)
       const [findingNotes, setFindingNotes] = createSignal(false)
       const [notesProgress, setNotesProgress] = createSignal(0)
@@ -177,6 +181,7 @@ vi.mock('@/components/StemMixer', async () => {
         setLoadError,
         setGuideLevel,
         setHasNotes,
+        setHeardNoNotes,
         setCanFindNotes,
         setFindingNotes,
         setNotesProgress,
@@ -229,6 +234,7 @@ vi.mock('@/components/StemMixer', async () => {
           speed,
           duration,
           hasNotes,
+          heardNoNotes,
           laneNotes: () => [],
           canFindNotes,
           findNotes: mixer.findNotes,
@@ -380,6 +386,7 @@ vi.mock('./KaraokeFindListening', async () => {
 import { resetSongReadLockForTests } from '@/lib/song-read-lock'
 import { setTabCoveredByShell } from '@/stores/native-shell-store'
 import { actAsIpad } from '@/tests/helpers/ipad-navigator'
+import { KARAOKE_NOTES_OUTCOMES_KEY, vocalKeyOf, } from './karaoke-notes-outcomes'
 import { resetKaraokeNotesForTests, setKaraokeNotesReaderForTests, } from './karaoke-notes-reader'
 import { reloadNotesWantedForTests, wantNotesRead, } from './karaoke-notes-wanted'
 import type { MercurySingHost } from './karaoke-room-find'
@@ -2907,5 +2914,49 @@ describe('a song started with its sound on AirPlay alone', () => {
       suspicion.resetAirPlaySuspicionForTests()
       routes.setAudioRouteForTests(null)
     }
+  })
+})
+
+describe('a song nobody sings in, on a connected TV', () => {
+  /** What the TV was last told of the song on the stage. */
+  async function openWithTv(): Promise<() => boolean> {
+    const sent: TvStageMessage[] = []
+    unregisterDevice()
+    device = {
+      ...device,
+      tvStage: {
+        watch: (shows) => {
+          shows(true)
+          return () => undefined
+        },
+        send: (message) => sent.push(message),
+      },
+    }
+    unregisterDevice = registerNativeDevice(device)
+    await mountRoom()
+    return () => {
+      const song = sent.filter((message) => message.kind === 'song').at(-1)
+      if (song === undefined) throw new Error('the TV got no song')
+      return song.noVocals === true
+    }
+  }
+
+  it('is said once the mixer has read its vocal', async () => {
+    const isSaid = await openWithTv()
+    expect(isSaid()).toBe(false)
+    current().setHeardNoNotes(true)
+    expect(isSaid()).toBe(true)
+  })
+
+  it('is said at once where the room read it before', async () => {
+    const read = { vocal: vocalKeyOf(undefined), outcome: 'no-notes' }
+    localStorage.setItem(
+      KARAOKE_NOTES_OUTCOMES_KEY,
+      JSON.stringify({ [JOSEPHINE.sessionId]: read }),
+    )
+    reloadNotesWantedForTests()
+    localStorage.setItem(KARAOKE_LAST_SONG_KEY, JOSEPHINE.sessionId)
+    const isSaid = await openWithTv()
+    expect(isSaid()).toBe(true)
   })
 })

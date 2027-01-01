@@ -25,7 +25,7 @@ vi.mock('@/lib/native-build', async (original) => ({
   PARTY_HOST: true,
 }))
 
-const shelf = vi.hoisted(() => ({ title: '' }))
+const shelf = vi.hoisted(() => ({ title: '', packed: () => {} }))
 vi.mock('../../../../../workers/party-worker/stage/phone-songs', () => ({
   phoneSongs: {
     library: async () => [
@@ -37,12 +37,14 @@ vi.mock('../../../../../workers/party-worker/stage/phone-songs', () => ({
         inDrive: false,
       },
     ],
-    take: async (id: string) => ({
-      ok: true,
-      song: { id, title: '', bytes: 1 },
-    }),
+    take: (id: string) =>
+      new Promise((done) => {
+        shelf.packed = () =>
+          done({ ok: true, song: { id, title: shelf.title, bytes: 1 } })
+      }),
     songIds: () => ['song-x'],
     prune: () => undefined,
+    forget: () => undefined,
     send: () => null,
   },
 }))
@@ -139,6 +141,11 @@ describe.each(Object.entries(LONG_NAMES))('a %s name', (_, name) => {
     at('party-add')?.click()
     await look('the songs on this phone')
     expect(at('party-pick-song')?.textContent).toContain(name)
+
+    at('party-pick-song')?.click()
+    await look('the song gets ready')
+    expect(at('party-picked')?.textContent).toContain(name)
+    shelf.packed()
 
     at('party-skip')?.click()
     await look('Skip')

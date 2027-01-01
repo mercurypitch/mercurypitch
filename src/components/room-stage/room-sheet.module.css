@@ -30,6 +30,17 @@
   text-wrap: pretty;
 }
 
+/* A song's name, and its mark beside it however long the name is. */
+.songLine {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.songLine > :not(.songTitle) {
+  flex: none;
+}
+
 /* A name somebody typed, two lines of it at most: whole for a screen
    reader, and an ellipsis on the screen. */
 .sheetTitle,

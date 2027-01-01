@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LONG_NAMES, placesNamed, uncutNames } from '../client/testing/long-names'
+import { LONG_NAMES, placesNamed, uncutNames, } from '../client/testing/long-names'
 
 const CODE = 'ABCD2345'
 const PAGES = join(import.meta.dirname, '../public/party')
@@ -230,6 +230,7 @@ describe.each(Object.entries(LONG_NAMES))('a %s name', (_, name) => {
     vi.doMock('../client/guest-songs', async (original) => ({
       ...(await original()),
       mySongs: () => songs,
+      takeSong: async () => ({ id: 'm1', title: name, bytes: 1 }),
       myPlaylists: () => [playlist],
       hasLibrarySource: () => true,
       accountLabel: () => name,
@@ -246,10 +247,16 @@ describe.each(Object.entries(LONG_NAMES))('a %s name', (_, name) => {
       guest.id === 'g1' ? { ...guest, isHost } : guest,
     )
     const has = (more) => shows({ guests, ...more })
-    const click = (selector) => () =>
-      document
-        .querySelector(selector)
-        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    const click = (selector) => () => {
+      const button = document.querySelector(selector)
+      expect(button, selector).not.toBeNull()
+      button.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    }
+    const hosts = {
+      'a menu of the queue': click('#queue [data-act="open"]'),
+      'who sings it': click('[data-act="assign-open"]'),
+      'a song already sung': click('[data-act="open-played"]'),
+    }
     expect(
       await walk(styles('brand.css', 'guest.css', 'scoreboard.css'), {
         'between songs': has(),
@@ -257,11 +264,14 @@ describe.each(Object.entries(LONG_NAMES))('a %s name', (_, name) => {
         'somebody else is on': has({
           current: item('c1', { guestId: 'g2', cheers: { g1: 2 } }),
         }),
-        'a menu of the queue': click('#queue [data-act="open"]'),
-        'who sings it': click('[data-act="assign-open"]'),
-        'a song already sung': click('[data-act="open-played"]'),
+        ...(isHost ? hosts : {}),
         'a playlist': click('[data-playlist]'),
         'its songs are all mine': click('[data-pl-toggle]'),
+        'a song of mine gets ready': click('[data-mine]'),
+        'it is in the queue': () => {
+          const { req } = socket.sent.find(({ t }) => t === 'addPhone')
+          socket.say({ t: 'result', ok: true, req, title: name })
+        },
         'the score': has({ after }),
         'the score of a song nobody else follows': has({ after, queue: [] }),
         'the next one has to come first': has({

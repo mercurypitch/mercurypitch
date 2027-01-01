@@ -599,6 +599,15 @@ button.link {
   font-size: 0.875rem;
   color: var(--ink-2);
 }
+.status-name {
+  display: -webkit-inline-box;
+  max-width: calc(100% - 1.5em);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  vertical-align: bottom;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .status:empty {
   display: none;
 }

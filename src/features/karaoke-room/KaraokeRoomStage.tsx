@@ -562,9 +562,13 @@ export const KaraokeRoomStage: Component = () => {
     device,
     mixer,
     title: () => cue()?.song.title ?? null,
+    // Read by the mixer on the stage, or by the room before.
     noVocals: () => {
       const song = cue()?.song
-      return song !== undefined && hasNobodySinging(song.sessionId)
+      if (song === undefined) return false
+      return (
+        mixer()?.heardNoNotes() === true || hasNobodySinging(song.sessionId)
+      )
     },
   })
   // The run is the system's business while the song is behind another app,

@@ -8,6 +8,8 @@
 
 import { describe, expect, it } from 'vitest'
 import { tvStageSong } from '@/lib/tv-stage/feed'
+import { drawStageBackdrop } from '@/lib/tv-stage/lane'
+import type { TvStageLayout } from '@/lib/tv-stage/layout'
 import { tvStageLayout } from '@/lib/tv-stage/layout'
 import type { TvStageState } from '@/lib/tv-stage/model'
 import { applyTvStageMessage, EMPTY_TV_STAGE } from '@/lib/tv-stage/model'
@@ -16,6 +18,7 @@ import { readTvStageMessage } from '@/lib/tv-stage/protocol'
 import { recordingContext, recordingSprites, } from '@/lib/tv-stage/recording-context.fixture'
 import type { TvStageView } from '@/lib/tv-stage/renderer'
 import { createTvStageView, drawTvStage } from '@/lib/tv-stage/renderer'
+import { createSpriteCache } from '@/lib/tv-stage/sprites'
 import { STAGE_ENGLISH } from '@/lib/tv-stage/stage-words'
 
 const WHY = STAGE_ENGLISH.noVocals
@@ -50,12 +53,13 @@ function onTv(source: {
   const read = readTvStageMessage(JSON.stringify(song))
   if (read === null) throw new Error('the page took no song')
   return {
-    ...applyTvStageMessage(EMPTY_TV_STAGE, read, 0),
+    ...applyTvStageMessage(EMPTY_TV_STAGE, read),
     clock: { at: 0, position: 5, playing: true, rate: 1 },
   }
 }
 
 const SIZE = { width: 1920, height: 1080 }
+
 function draw(state: TvStageState, view: Partial<TvStageView> = {}) {
   const canvas = recordingContext()
   drawTvStage(canvas.ctx, state, 0, SIZE, {
@@ -66,6 +70,64 @@ function draw(state: TvStageState, view: Partial<TvStageView> = {}) {
 }
 const words = (state: TvStageState): string[] =>
   draw(state).map(({ text }) => text)
+
+/**
+ * How much light the backdrop lays on each row, down the middle of the
+ * screen: pools of light and pictures are added up, plain fills are none.
+ */
+function lightByRow(layout: TvStageLayout): number[] {
+  type Column = { rows: number[] }
+  const canvas = (width: number, height: number) => {
+    const column: Column = { rows: new Array<number>(height).fill(0) }
+    let at = { x: 0, y: 0, tall: 1 }
+    const { ctx } = recordingContext()
+    const plainFill = (): void => undefined
+    ctx.fillRect = plainFill
+    ctx.restore = () => {
+      ctx.fillRect = plainFill
+    }
+    ctx.translate = (x, y) => {
+      at = { ...at, x, y }
+    }
+    ctx.scale = (_, tall) => {
+      at = { ...at, tall }
+    }
+    ctx.createRadialGradient = (...[, , , , , radius]) => {
+      const stops: [number, number][] = []
+      const { x, y, tall } = at
+      ctx.fillRect = () => {
+        column.rows = column.rows.map((light, row) => {
+          const far = Math.hypot(width / 2 - x, (row - y) / tall) / radius
+          const next = stops.findIndex(([stop]) => stop >= far)
+          if (next === -1) return light
+          const [to, high] = stops[next]!
+          const [from, low] = stops[next - 1] ?? [0, high]
+          const part = to === from ? 1 : (far - from) / (to - from)
+          return light + low + (high - low) * part
+        })
+      }
+      return {
+        addColorStop: (stop: number, color: string) => {
+          stops.push([stop, Number(/([\d.]+)\)$/.exec(color)?.[1])])
+        },
+      } as CanvasGradient
+    }
+    ctx.drawImage = (image: unknown, _x: number, top: number) => {
+      const { rows } = image as Column
+      column.rows = column.rows.map(
+        (light, row) => light + (rows[row - top] ?? 0),
+      )
+    }
+    return { ctx, column }
+  }
+  const sprites = createSpriteCache((width, height) => {
+    const { ctx, column } = canvas(width, height)
+    return { ctx, done: () => column as unknown as CanvasImageSource }
+  })
+  const screen = canvas(layout.width, layout.height)
+  drawStageBackdrop(screen.ctx, layout, sprites, '#0b0d12')
+  return screen.column.rows
+}
 
 describe('the line about a song without vocals', () => {
   it('stands for a song whose vocal was read and has no note', () => {
@@ -105,6 +167,24 @@ describe('the stage of a song without vocals', () => {
   it('does so when the room chose Big pitch too', () => {
     const big = tvStageLayout(1920, 1080, { mode: 'big-pitch', noLane: true })
     expect(big).toEqual(tvStageLayout(1920, 1080, { noLane: true }))
+  })
+
+  it.each([
+    ['full screen', tvStageLayout(1920, 1080, { noLane: true })],
+    [
+      'beside the queue',
+      tvStageLayout(1180, 1080, {
+        noLane: true,
+        inset: 0.025,
+        hideHeader: true,
+        unit: 1,
+      }),
+    ],
+  ])('has no hard edge in its background %s', (_, layout) => {
+    const light = lightByRow(layout)
+    const steps = light.slice(1).map((row, y) => Math.abs(row - light[y]!))
+    // One step of a screen's 256.
+    expect(Math.max(...steps)).toBeLessThan(1 / 256)
   })
 
   it('asks nobody to sing for a score', () => {

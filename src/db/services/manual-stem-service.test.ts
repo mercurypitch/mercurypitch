@@ -9,7 +9,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import 'fake-indexeddb/auto'
 import { DexieAdapter } from '@/db/adapters/dexie-adapter'
-import { createManualStemSession } from '@/db/services/manual-stem-service'
+import { createManualStemSession, setSessionStem, } from '@/db/services/manual-stem-service'
+import { loadPitchAnalysisFromDbStrict, savePitchAnalysisToDbStrict, } from '@/db/services/session-pitch-analysis-service'
 import { STEMS_IDENTITY_PREFIX, stemsIdentity, } from '@/db/services/song-identity-service'
 import { getUvrSession, saveAllUvrSessions } from '@/stores/uvr-store'
 
@@ -59,5 +60,41 @@ describe('a song made from uploaded stems', () => {
         { stem: 'instrumental', blob: new Blob(['a backing']) },
       ]),
     )
+  })
+})
+
+describe('a stem replaced', () => {
+  const NOTE = { midi: 60, noteName: 'C4', startSec: 1, endSec: 2 }
+  const sound = (name: string) =>
+    new File([`a ${name}`], `${name}.wav`, { type: 'audio/wav' })
+  async function songRead(notes: (typeof NOTE)[]): Promise<string> {
+    const id = await createManualStemSession({
+      songName: 'Duet',
+      vocal: sound('silence'),
+      instrumental: sound('backing'),
+    })
+    if (id === null) throw new Error('no song was made')
+    await savePitchAnalysisToDbStrict(id, {
+      mergedNotes: notes,
+      segmentedNotes: notes,
+      pitchHistory: [],
+    })
+    return id
+  }
+
+  it('lets go of a read that heard nothing in the vocal that went', async () => {
+    const id = await songRead([])
+    await setSessionStem(id, 'instrumental', sound('other backing'))
+    expect(await loadPitchAnalysisFromDbStrict(id)).not.toBeNull()
+    await setSessionStem(id, 'vocal', sound('voice'))
+    expect(await loadPitchAnalysisFromDbStrict(id)).toBeNull()
+  })
+
+  it('keeps a read with notes, which may have been edited by hand', async () => {
+    const id = await songRead([NOTE])
+    await setSessionStem(id, 'vocal', sound('voice'))
+    expect((await loadPitchAnalysisFromDbStrict(id))?.mergedNotes).toEqual([
+      NOTE,
+    ])
   })
 })

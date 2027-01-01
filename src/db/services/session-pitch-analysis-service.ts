@@ -199,3 +199,15 @@ export async function deletePitchAnalysisFromDb(
     if (IS_DEV) console.warn('[PitchDB] deletePitchAnalysisFromDb failed:', err)
   }
 }
+
+/**
+ * A song's vocal was replaced: a read that heard no notes in the old one says
+ * nothing of the new one, and would keep it from being read. One with notes
+ * stays, with the singer's edits. Best effort: the new vocal is kept either way.
+ */
+export async function dropEmptyPitchAnalysis(sessionId: string): Promise<void> {
+  const kept = await loadPitchAnalysisFromDb(sessionId)
+  if (kept === null) return
+  if (kept.mergedNotes.length > 0 || kept.segmentedNotes.length > 0) return
+  await deletePitchAnalysisFromDb(sessionId)
+}

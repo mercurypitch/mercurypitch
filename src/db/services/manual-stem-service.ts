@@ -7,6 +7,7 @@
 // existing session + stem-blob plumbing so the result plays/exports like any
 // other separated session.
 
+import { dropEmptyPitchAnalysis } from '@/db/services/session-pitch-analysis-service'
 import { stemsIdentity } from '@/db/services/song-identity-service'
 import { deleteOtherStemBlobs, hydrateStemUrls, saveStemBlobDurable, } from '@/db/services/uvr-service'
 import { stripAudioExtension } from '@/lib/audio-file-name'
@@ -105,6 +106,7 @@ export async function setSessionStem(
   if (saved.value !== undefined) {
     await deleteOtherStemBlobs(sessionId, stemType, saved.value)
   }
+  if (stemType === 'vocal') await dropEmptyPitchAnalysis(sessionId)
 
   const urls = await hydrateStemUrls(sessionId)
   const session = getUvrSession(sessionId)

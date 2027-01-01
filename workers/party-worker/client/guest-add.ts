@@ -36,10 +36,21 @@ function field(): HTMLInputElement {
 const ADDED_MS = 5000
 let clearing = 0
 
-export function setAddStatus(text: string, isError: boolean): void {
+/** A song's name between the words around it; only the name is cut. */
+type Named = readonly [before: string, name: string, after: string]
+
+export function setAddStatus(text: string | Named, isError: boolean): void {
   window.clearTimeout(clearing)
   const status = byId('add-status')
-  status.textContent = text
+  if (typeof text === 'string') status.textContent = text
+  else {
+    const name = document.createElement('span')
+    name.className = 'status-name'
+    name.textContent = text[1]
+    status.textContent = text[0]
+    status.appendChild(name)
+    status.appendChild(document.createTextNode(text[2]))
+  }
   status.className = isError ? 'status is-error' : 'status'
 }
 
@@ -63,7 +74,7 @@ export function onAddResult(message: Result): void {
     field().value = ''
     // Android puts its keyboard away and leaves the field in use.
     field().blur()
-    setAddStatus(`Added “${message.title}”.`, false)
+    setAddStatus(['Added “', message.title, '”.'], false)
     clearing = window.setTimeout(() => setAddStatus('', false), ADDED_MS)
   } else {
     setAddStatus(ERROR_TEXT[message.error], true)
@@ -269,7 +280,10 @@ function renderMine(): void {
 
 /** A song from this phone. The same one again is fine: that is how a song
  * gets back after the page was closed. */
-function addOwn(status: string, open: () => ReturnType<typeof openSong>): void {
+function addOwn(
+  status: string | Named,
+  open: () => ReturnType<typeof openSong>,
+): void {
   if (reading || isWaiting) return
   reading = true
   setAddStatus(status, false)
@@ -280,7 +294,7 @@ function addOwn(status: string, open: () => ReturnType<typeof openSong>): void {
     if (typeof opened === 'string') setAddStatus(opened, true)
     else if (isLive(phone.party, { kind: 'phone', id: opened.id })) {
       phone.send({ t: 'have', songIds: mySongIds() })
-      setAddStatus(`“${opened.title}” is on its way to the TV.`, false)
+      setAddStatus(['“', opened.title, '” is on its way to the TV.'], false)
     } else ask((req) => ({ t: 'addPhone', song: opened, req }))
     renderAdd()
   })
@@ -339,7 +353,7 @@ export function bindAdd(): void {
     const songId = button === null ? null : button.getAttribute('data-mine')
     const song = mySongs().find((each) => each.id === songId)
     if (song === undefined) return
-    addOwn(`Getting “${song.title}” ready…`, () => takeSong(song.id))
+    addOwn(['Getting “', song.title, '” ready…'], () => takeSong(song.id))
   })
   byId('show-all').addEventListener('click', () => {
     showsAll = true
