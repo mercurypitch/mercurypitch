@@ -12,9 +12,28 @@
 // edge, so a face sits right of the middle: the cut comes off the right.
 
 import '@fontsource-variable/inter'
-import { LEGEND_BUST, legendConstellation, legendTierSrc, } from '@/features/mirror/LegendCaricature'
 import { CARD_FONT } from '@/lib/twin-reveal/card-print'
 import type { PaintSheet } from '@/lib/twin-reveal/flat-card'
+
+interface ArtStar {
+  readonly x: number
+  readonly y: number
+  readonly r?: number
+  /** Blue and small, without a glow of its own. */
+  readonly dim?: boolean
+}
+
+/** A singer's likeness, from whoever keeps the singers (LegendCaricature). */
+export interface SingerArt {
+  /** The portrait's address, or none in a build that leaves them out. */
+  readonly portrait: string | undefined
+  /** The drawing for when no portrait comes, 220 wide and 280 high. */
+  readonly shapes: readonly string[]
+  readonly marks: readonly string[]
+  readonly stars: readonly ArtStar[]
+  /** The stars, by their place in the list, that a line joins. */
+  readonly lines: readonly (readonly [number, number])[]
+}
 
 /** The card waits this long for a font or a portrait, and no longer. */
 const WAIT_MS = 5000
@@ -76,9 +95,8 @@ export function portraitPainter(picture: HTMLImageElement): PaintSheet {
 }
 
 /** The singer as stars, over the sky every portrait has. */
-export function constellationPainter(twin: string): PaintSheet {
+export function constellationPainter(art: SingerArt): PaintSheet {
   return (ctx, width, height) => {
-    const art = legendConstellation(twin)
     const sky = ctx.createLinearGradient(0, 0, 0, height)
     sky.addColorStop(0, '#241f5c')
     sky.addColorStop(0.55, '#17133d')
@@ -112,14 +130,14 @@ export function constellationPainter(twin: string): PaintSheet {
     ctx.fillStyle = body
     ctx.strokeStyle = 'rgba(170,182,255,.4)'
     ctx.lineWidth = 0.8
-    for (const d of [LEGEND_BUST, ...(art.silhouette ?? [])]) {
+    for (const d of art.shapes) {
       const shape = new Path2D(d)
       ctx.fill(shape)
       ctx.stroke(shape)
     }
     ctx.fillStyle = 'rgba(255,214,130,.45)'
     ctx.strokeStyle = 'rgba(255,224,150,.8)'
-    for (const d of art.accent ?? []) {
+    for (const d of art.marks) {
       const mark = new Path2D(d)
       ctx.fill(mark)
       ctx.stroke(mark)
@@ -127,7 +145,7 @@ export function constellationPainter(twin: string): PaintSheet {
     ctx.strokeStyle = 'rgba(255,225,150,.55)'
     ctx.lineWidth = 1
     ctx.lineCap = 'round'
-    for (const [from, to] of art.lines ?? []) {
+    for (const [from, to] of art.lines) {
       ctx.beginPath()
       ctx.moveTo(art.stars[from].x, art.stars[from].y)
       ctx.lineTo(art.stars[to].x, art.stars[to].y)
@@ -151,15 +169,13 @@ export function constellationPainter(twin: string): PaintSheet {
  * without its font the card is printed in the device's own.
  */
 export async function twinMaterials(
-  twin: string,
+  art: SingerArt,
   words: string,
 ): Promise<PaintSheet> {
-  const src = legendTierSrc(twin, 'full')
+  const src = art.portrait
   const [picture] = await Promise.all([
     src === undefined ? Promise.resolve(null) : within(loadPicture(src), null),
     within(loadFont(words), undefined),
   ])
-  return picture === null
-    ? constellationPainter(twin)
-    : portraitPainter(picture)
+  return picture === null ? constellationPainter(art) : portraitPainter(picture)
 }

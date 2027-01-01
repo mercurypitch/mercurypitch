@@ -105,13 +105,29 @@ describe('drawing', () => {
   })
 })
 
+describe('compiling', () => {
+  it('waits to be asked, and asks the driver once', () => {
+    const fake = cardGl()
+    stubContext(fake.gl)
+    const renderer = make()
+    expect(fake.programs()).toBe(0)
+    expect(renderer?.linked()).toBe(false)
+    renderer?.start()
+    renderer?.start()
+    expect(fake.programs()).toBe(1)
+    expect(renderer?.linked()).toBe(true)
+  })
+})
+
 describe('letting go', () => {
   it('gives back every object, the context and the canvas', () => {
     const fake = cardGl()
     stubContext(fake.gl)
     const renderer = make()
+    renderer?.start()
     for (const sheet of SHEETS) renderer?.upload(sheet, canvas)
-    expect(fake.live.size).toBeGreaterThan(5)
+    // Five sheets, the mesh and the program.
+    expect(fake.live.size).toBeGreaterThanOrEqual(7)
     renderer?.dispose()
     expect(fake.live.size).toBe(0)
     expect(fake.loseContext).toHaveBeenCalledTimes(1)

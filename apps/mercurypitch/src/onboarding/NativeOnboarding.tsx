@@ -103,9 +103,9 @@ import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
 import { SILENT_VOICE } from '@/components/room-kit/room-constants'
 import surface from '@/components/room-kit/RoomSurface.module.css'
 import { useExerciseCapture } from '@/components/room-kit/useExerciseCapture'
-import { canDrawReveal, createRevealAhead, twinMatch, } from '@/features/twin-reveal/reveal-loader'
+import { canDrawReveal, createRevealAhead, twinMatch, } from '@/components/twin-reveal/reveal-loader'
+import { legendSingerArt } from '@/features/mirror/LegendCaricature'
 import type { RangeResult } from '@/lib/mirror/metrics'
-import type { StageInsets } from '@/lib/twin-reveal/reveal-frame'
 import { onboardingShown } from '../shell/run-shell-store'
 import { noAccountYet, offerOpen, openKeep, openKeepFromReveal, } from '../shell/settings/account-offer'
 import { keepableVoiceprint } from '../shell/settings/keep-voiceprint'
@@ -137,7 +137,7 @@ import { rangeSays, RangeView } from './RangeView'
 import { savedRange } from './saved-range'
 import { createSkipAsk, micAnsweredSince } from './skip-ask'
 import { lineTonic } from './sung-line'
-import { TwinRevealView } from './TwinRevealView'
+import { layerInsets, TwinRevealView } from './TwinRevealView'
 import { LANDED_MS, ONBOARDING_AUDIO_OWNER, useFirstNote } from './useFirstNote'
 import { useLine } from './useLine'
 import { useRange } from './useRange'
@@ -199,11 +199,7 @@ export function NativeOnboarding(): JSX.Element {
   })
   const reveal = useReveal()
   /** The twin's card, fetched and printed before the reveal is due. */
-  const ahead = createRevealAhead()
-  const printTwin = (measured: RangeResult): void => {
-    const match = twinMatch(measured)
-    if (match !== null) ahead.prepare(match)
-  }
+  const ahead = createRevealAhead(legendSingerArt)
 
   const [beat, setBeat] = createSignal<OnboardingBeat>(
     entry === 'range' ? 'range' : 'first-note',
@@ -584,7 +580,7 @@ export function NativeOnboarding(): JSX.Element {
   createEffect(() => {
     if (beat() === 'range') ahead.fetch()
     const { phase, range: locked } = range.state()
-    if (phase === 'done' && locked !== null) untrack(() => printTwin(locked))
+    if (phase === 'done') untrack(() => ahead.prepare(locked))
   })
   /** The beat on screen's controller: Merc's state and voice are its. */
   const active = () => {
@@ -645,23 +641,11 @@ export function NativeOnboarding(): JSX.Element {
     () => {
       mercWords.load()
       // The range this phone keeps is one tap away.
-      if (saved !== null) printTwin(saved)
+      ahead.prepare(saved)
     },
     entry === 'range' ? 0 : LANDED_MS,
   )
   onCleanup(() => clearTimeout(loading))
-
-  /** What the layer's row and the phone's edges keep of the reveal's stage. */
-  const stageInsets = (): StageInsets => {
-    const row = root?.firstElementChild
-    if (root === undefined || row == null) return { top: 0, bottom: 0 }
-    const edge = parseFloat(getComputedStyle(root).paddingBottom)
-    return {
-      top:
-        row.getBoundingClientRect().bottom - root.getBoundingClientRect().top,
-      bottom: Number.isFinite(edge) ? edge : 0,
-    }
-  }
 
   /** Keep or the Cloud offer is up over the layer: its own row stands aside. */
   const underSheet = (): boolean => beat() === 'keep' || beat() === 'offer'
@@ -761,7 +745,7 @@ export function NativeOnboarding(): JSX.Element {
                 controller={reveal}
                 range={shown()}
                 ahead={ahead}
-                insets={stageInsets()}
+                insets={layerInsets(root)}
                 keeps={keeps()}
                 onContinue={continueOn}
                 onFindAgain={findAgain}

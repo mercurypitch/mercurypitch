@@ -12,14 +12,29 @@ import { createSignal, ErrorBoundary, onCleanup, Show, splitProps, untrack, } fr
 import type { ReadyReveal, RevealAhead } from './reveal-loader'
 import { canDrawReveal } from './reveal-loader'
 import type { TwinMatch } from './twin-card'
-import styles from './TwinRevealDoor.module.css'
 import type { TwinRevealProps } from './TwinReveal'
 
 /** Not there, on its way to the end, or at rest with its buttons. */
 export type RevealState = 'away' | 'turning' | 'resting'
 
-export type RevealBox = JSX.HTMLAttributes<HTMLDivElement> & {
+export type RevealBox = Omit<JSX.HTMLAttributes<HTMLDivElement>, 'style'> & {
+  readonly style?: JSX.CSSProperties
   readonly [mark: `data-${string}`]: string
+}
+
+/**
+ * The night the card turns in (RevealStage.module.css), there from the first
+ * frame, so nothing flashes while the card is on its way. In here and not in
+ * a stylesheet: every page with this door would wait for it to paint.
+ */
+const NIGHT: JSX.CSSProperties = {
+  position: 'absolute',
+  top: '0',
+  right: '0',
+  bottom: '0',
+  left: '0',
+  overflow: 'hidden',
+  background: 'linear-gradient(180deg, #0b1026 0, #141033 55%, #090714 100%)',
 }
 
 export interface TwinRevealDoorProps extends Omit<
@@ -56,7 +71,7 @@ export function TwinRevealDoor(props: TwinRevealDoorProps): JSX.Element {
   }
 
   if (untrack(made) === undefined) {
-    own.onState?.('turning')
+    untrack(() => own.onState?.('turning'))
     void untrack(() => own.ahead.take(own.match)).then((ready) => {
       if (ready === null) giveUp()
       else if (!here) ready.prepared.reveal.dispose()
@@ -81,7 +96,7 @@ export function TwinRevealDoor(props: TwinRevealDoorProps): JSX.Element {
           return null
         }}
       >
-        <div {...own.box} class={`${styles.sky} ${own.box?.class ?? ''}`}>
+        <div {...own.box} style={{ ...NIGHT, ...own.box?.style }}>
           <Show when={made()} keyed>
             {({ View, prepared }) => (
               <View

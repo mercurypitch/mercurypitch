@@ -13,6 +13,7 @@ import type { TwinReveal } from '@/lib/twin-reveal/twin-reveal'
 import { createTwinReveal } from '@/lib/twin-reveal/twin-reveal'
 import type { TwinMatch, TwinNotes } from './twin-card'
 import { revealCard, twinNotes } from './twin-card'
+import type { SingerArt } from './twin-picture'
 import { twinMaterials } from './twin-picture'
 
 export interface PreparedReveal {
@@ -39,6 +40,7 @@ function firstStep(): number {
  */
 export function prepareReveal(
   match: TwinMatch,
+  art: SingerArt,
   options: { readonly software?: boolean } = {},
 ): PreparedReveal | null {
   const notes = twinNotes(match)
@@ -48,7 +50,7 @@ export function prepareReveal(
   const text = [...Object.values(words), ...common.map((p) => p.text)].join('')
   const reveal = createTwinReveal({
     card,
-    materials: () => twinMaterials(match.twin, text),
+    materials: () => twinMaterials(art, text),
     isSoftware: (name) =>
       typeof name === 'string' && SOFTWARE_RENDERER.test(name),
     still: prefersReducedMotion(),

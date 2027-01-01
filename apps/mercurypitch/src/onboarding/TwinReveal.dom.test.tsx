@@ -11,7 +11,8 @@
 import type { JSX } from 'solid-js'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
 import { MercView } from '@/components/room-kit/MercView'
-import { createRevealAhead } from '@/features/twin-reveal/reveal-loader'
+import { createRevealAhead } from '@/components/twin-reveal/reveal-loader'
+import { legendSingerArt } from '@/features/mirror/LegendCaricature'
 import type { RangeResult } from '@/lib/mirror/metrics'
 import { singerForRange } from '@/lib/mirror/singer-match'
 import { fakeWorld, pretendCanvas, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
@@ -91,7 +92,7 @@ async function show(on: Shown = {}): Promise<void> {
       <TwinRevealView
         controller={controller}
         range={on.range ?? E2_G4}
-        ahead={createRevealAhead()}
+        ahead={createRevealAhead(legendSingerArt)}
         insets={{ top: 56, bottom: 34 }}
         keeps={on.keeps ?? true}
         onContinue={() => on.onContinue?.()}
@@ -121,7 +122,7 @@ const q = (id: string): HTMLElement | null =>
 
 // Compiled on the first ask, which can take longer than a case waits.
 beforeAll(async () => {
-  await import('@/features/twin-reveal/TwinReveal')
+  await import('@/components/twin-reveal/TwinReveal')
 })
 
 beforeEach(() => {

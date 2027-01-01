@@ -13,9 +13,9 @@
 import type { Component, JSX } from 'solid-js'
 import { createEffect, createSignal, For, onCleanup, onMount, Show, } from 'solid-js'
 import { LegalLinks } from '@/components/LegalLinks'
+import { createRevealAhead } from '@/components/twin-reveal/reveal-loader'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import { saveVoiceprint } from '@/db/services/voiceprint-service'
-import { createRevealAhead, twinMatch, } from '@/features/twin-reveal/reveal-loader'
 import type { ShareStatus } from '@/lib/card-share'
 import { cardToPngBlob, cardToUnfurlBlob, copyCardToClipboard, copyOutcomeStatus, datedFilename, shareCard, shareOutcomeStatus, } from '@/lib/card-share'
 import { runCountIn, waitAbortable } from '@/lib/count-in'
@@ -31,7 +31,7 @@ import type { DemoKind } from '@/lib/mirror/demo-timeline'
 import type { FreeSingResult } from '@/lib/mirror/free-sing'
 import { computeFreeSing } from '@/lib/mirror/free-sing'
 import type { F0Frame, MirrorResult } from '@/lib/mirror/metrics'
-import { summarize } from '@/lib/mirror/metrics'
+import { computeRange, summarize } from '@/lib/mirror/metrics'
 import { hasSeenHowItWorks, markHowItWorksSeen } from '@/lib/mirror/onboarding'
 import type { MirrorEvent, MirrorSessionState } from '@/lib/mirror/session'
 import { initialSessionState, reduceSession } from '@/lib/mirror/session'
@@ -49,14 +49,14 @@ import type { MirrorEntryIntent } from './entry-intent'
 import { isCheckupVisit } from './entry-intent'
 import { trackFunnel } from './funnel'
 import { HowItWorks } from './HowItWorks'
-import { legendArt, legendTierSrc } from './LegendCaricature'
+import { legendArt, legendSingerArt, legendTierSrc } from './LegendCaricature'
 import { LiveViz, MicLevelBar } from './LiveViz'
 import { MIRROR_RESULTS } from './mirror-results.messages'
 import { MIRROR_RUN } from './mirror-run.messages'
 import type { MirrorScreen } from './MirrorBackdrop'
 import { MirrorBackdrop, plateFor } from './MirrorBackdrop'
 import { MirrorLanding } from './MirrorLanding'
-import { FreeResults, loadThenAndNow, Results, } from './MirrorResults'
+import { FreeResults, loadThenAndNow, Results } from './MirrorResults'
 import type { RevealMode } from './RevealCard'
 import { renderSummaryCard } from './shared-voiceprint-card'
 import { SharedVoiceprintWelcome } from './SharedVoiceprintWelcome'
@@ -168,7 +168,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
   )
   const [subPhase, setSubPhase] = createSignal<SubPhase>('brief')
   /** The twin's reveal, printed while the singer reads what the hold is. */
-  const ahead = createRevealAhead()
+  const ahead = createRevealAhead(legendSingerArt)
   /** A checkpoint was restored and the flow has not been re-entered yet, so
    *  the peek's CTA must acquire the mic (inside its tap, for iOS) and jump
    *  to the match phase rather than resolving a gate nobody is awaiting. */
@@ -803,9 +803,9 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     trackFunnel('task_glide_done')
 
     // Task B — hold. Its instructions are the quiet moment the twin's card
-    // is printed in: the range is known, and nothing is being recorded.
-    const match = twinMatch(session().range)
-    if (match !== null) ahead.prepare(match)
+    // is printed in: nothing is being recorded, and the two glides hold the
+    // range the session will say once the hold is done.
+    ahead.prepare(computeRange(session().glides))
     await taskIntro(gen)
     if (!alive()) return
     if (!(await prepare())) return

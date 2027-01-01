@@ -8,13 +8,13 @@
 ---
 
 **Source:** `src/lib/twin-reveal/` (the engine: clock, print, shader, stage,
-frame ladder); `src/features/twin-reveal/` (the screen, its words, the loader
+frame ladder); `src/components/twin-reveal/` (the screen, its words, the loader
 and the door each surface puts it behind);
 `src/features/onboarding/beats/BeatReveal.tsx` (First Light);
 `src/features/mirror/TwinPeek.tsx` (the Voice Mirror, mid-run);
 `apps/mercurypitch/src/onboarding/TwinRevealView.tsx` (the app)
 **Tests:** `src/lib/twin-reveal/*.test.ts`,
-`src/features/twin-reveal/*.test.ts*`,
+`src/components/twin-reveal/*.test.ts*`,
 `src/features/onboarding/FirstLight.reveal.test.tsx`,
 `src/features/mirror/TwinPeek.test.tsx`,
 `apps/mercurypitch/src/onboarding/TwinReveal.dom.test.tsx`

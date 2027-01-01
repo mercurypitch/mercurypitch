@@ -219,8 +219,15 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
   }
 
   const prepare = async (): Promise<RevealKind> => {
-    openRenderer()
-    const painter = await options.materials()
+    const coming = options.materials()
+    // Awaited below; until then a failure is nobody's news.
+    coming.catch(() => undefined)
+    for (const step of [openRenderer, () => renderer?.start()]) {
+      await breath()
+      if (gone) return 'none'
+      step()
+    }
+    const painter = await coming
     if (gone) return 'none'
     paint = painter
     try {
