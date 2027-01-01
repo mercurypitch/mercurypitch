@@ -5,6 +5,35 @@ app, so every entry is one to three short sentences a stranger can follow — no
 PR numbers, no file names, no rationale. The full engineering history, at
 whatever length it needs, is in [`dev-changelog.md`](./dev-changelog.md).
 
+## [0.9.43] - 2027-01-02
+
+Your own songs work in Safari on a Mac again, and an iPhone or iPad says at
+once how your song gets separated.
+
+### Changed
+
+- **On an iPhone or iPad, our servers separate your song.** That uses your
+  credits. If you don't have enough, you see the price first. On a computer,
+  the same page still does it for free.
+
+### Fixed
+
+- **Safari on a Mac separates your song again.** Adding a song to Karaoke
+  Night without credits ended in an error right after the download.
+- **A private window in Safari keeps your song.** One that our servers had
+  separated couldn't be saved there. Now it stays until you close the window.
+- **A song that stops halfway says so.** It used to stay on "Warming up the
+  separator". Now you read what happened, and you can start it again.
+- **Long songs open in Guitar Night and Drum Night on a phone.** Guitar Night
+  used to refuse one of more than about four minutes, Drum Night one of more
+  than about eight. A private window in Safari still has no room for them.
+- **The cookie question makes room for the buttons.** On the welcome screen and
+  at the foot of Karaoke Night you can use them before you answer it.
+- **A page from before an update says so.** From this version on, when you add
+  music on a page that is older than the site, you read that a reload helps.
+- **On a phone, the microphone button no longer lies on the links** at the foot
+  of Karaoke Night.
+
 ## [0.9.42] - 2026-12-31
 
 The welcome screen is a marble hall with a room behind each arch, Home has the
