@@ -29,7 +29,7 @@ import { clampLineEndToVocal, synthesizeLastWordEnd, } from '@/lib/lyric-sung-en
 import type { TimedNote } from '@/lib/lyrics-automap'
 import { automappedLrc } from '@/lib/lyrics-automap'
 import type { LrcLine, LyricsSearchMatch, LyricsSearchResult, } from '@/lib/lyrics-service'
-import { computeActiveWord, extractTitle, fetchLyricsById, parseLrcFile, parseTextLyrics, withoutLrcTags, } from '@/lib/lyrics-service'
+import { computeActiveWord, extractTitle, fetchLyricsById, parseLrcEntries, parseLrcFile, parseLrcWordTimings, parseTextLyrics, withoutLrcTags, } from '@/lib/lyrics-service'
 import type { LyricsVersion, LyricsVersionKind } from '@/lib/lyrics-versions'
 import { findVersion, removeVersion, synthesizeVersions, upsertVersion, } from '@/lib/lyrics-versions'
 import { lyricsfileInputFromCanonical, lyricsfileToStoredLrc, parseLyricsfile, serialiseLyricsfile, } from '@/lib/lyricsfile'
@@ -1180,23 +1180,28 @@ export function useStemMixerLyricsController(
 
   const estimateWordTimings = (): WordTimingsMap => {
     const dur = deps.duration()
-    const hasLrc = lrcLines().length > 0
-    const lines: string[] = hasLrc
-      ? lrcLines().map((l) => l.text)
-      : lyricsLines()
+    const lrc = lrcLines()
+    const hasLrc = lrc.length > 0
+    const lines: string[] = hasLrc ? lrc.map((l) => l.text) : lyricsLines()
     const lineTimes: number[] = hasLrc
-      ? lrcLines().map((l) => l.time)
+      ? lrc.map((l) => l.time)
       : lines.map((_, i) => (dur > 0 ? (i / lines.length) * dur : i * 3))
     const lineEndTimes: number[] = hasLrc
-      ? lrcLines().map((l, i) =>
-          i + 1 < lrcLines().length ? lrcLines()[i + 1].time : l.time + 3,
-        )
+      ? lrc.map((l, i) => (i + 1 < lrc.length ? lrc[i + 1].time : l.time + 3))
       : lines.map((_, i) =>
           dur > 0 ? ((i + 1) / lines.length) * dur : (i + 1) * 3,
         )
 
     const timings: WordTimingsMap = {}
     for (let i = 0; i < lines.length; i++) {
+      if (hasLrc) {
+        if (lines[i] === '~Rest~') continue
+        const parsed = parseLrcWordTimings(lines[i], lineTimes[i])
+        if (parsed !== null) {
+          timings[i] = [...parsed.wordTimes]
+          continue
+        }
+      }
       const words = lines[i].split(/\s+/).filter((w: string) => w.length > 0)
       if (words.length === 0) continue
       const lineDur = Math.max(0.1, lineEndTimes[i] - lineTimes[i])
@@ -1233,24 +1238,41 @@ export function useStemMixerLyricsController(
     setEditPopover(null)
   }
 
+  /** Lines the editor only shows an even spread for, until one is edited. */
+  let guessedLines = new Set<number>()
+
   const toggleEditMode = () => {
     if (editMode()) {
       setEditBuffer({})
       setEditMode(false)
       return
     }
-    const existing = wordTimings()
-    if (Object.keys(existing).length > 0) {
-      setEditBuffer(structuredClone(existing))
-    } else {
-      setEditBuffer(estimateWordTimings())
+    const buffer = {
+      ...estimateWordTimings(),
+      ...structuredClone(wordTimings()),
     }
+    // In a song with word times of its own, the spread a line without any
+    // starts from is not saved as if somebody had timed it.
+    const lrc = lrcLines()
+    const guessed = Object.keys(buffer)
+      .map(Number)
+      .filter(
+        (i) =>
+          wordTimings()[i] === undefined &&
+          (lrc[i] === undefined ||
+            parseLrcWordTimings(lrc[i].text, lrc[i].time) === null),
+      )
+    guessedLines = new Set(
+      guessed.length < Object.keys(buffer).length ? guessed : [],
+    )
+    setEditBuffer(buffer)
     setEditMode(true)
   }
 
   const handleLineTimeEdit = (lineIdx: number, value: string) => {
     const parsed = parseTimeInput(value)
     if (parsed === null) return
+    guessedLines.delete(lineIdx)
     const prev = editBuffer()
     const oldStart = prev[lineIdx]?.[0] ?? 0
     const delta = parsed - oldStart
@@ -1271,6 +1293,7 @@ export function useStemMixerLyricsController(
   ) => {
     const parsed = parseTimeInput(value)
     if (parsed === null) return
+    guessedLines.delete(lineIdx)
     const next: WordTimingsMap = {}
     for (const key of Object.keys(editBuffer()))
       next[+key] = [...editBuffer()[+key]]
@@ -1291,7 +1314,7 @@ export function useStemMixerLyricsController(
 
   const handleSaveEdits = () => {
     const merged = { ...wordTimings(), ...editBuffer() }
-    setWordTimings(merged)
+    for (const lineIdx of guessedLines) delete merged[lineIdx]
     // Start edits invalidate marker-authored ends/curves. The previous mapped
     // version remains available in the version menu.
     setWordEndTimings({})
@@ -1304,7 +1327,7 @@ export function useStemMixerLyricsController(
     let text: string
     if (hasCanonical) {
       const lineTimes = canonical.map((e) => merged[e.lrcIndex]?.[0])
-      text = buildLrcTextFromCanonical(canonical, lineTimes)
+      text = buildLrcTextFromCanonical(canonical, lineTimes, merged)
     } else {
       text = lyricsLines()
         .map((line, i) => {
@@ -1316,12 +1339,45 @@ export function useStemMixerLyricsController(
               : i * 3)
           return `[${formatTimeLrcWord(baseTime)}] ${line}`
         })
+        .filter((line) => line !== '')
         .join('\n')
     }
 
-    persistLyrics(text, 'lrc', filename, merged, undefined, 'edited')
-    const parsed = parseLrcFile(text)
-    setLrcLines(parsed)
+    const { lines: parsedEntries, sourceCount } = parseLrcEntries(text)
+    const reordered =
+      parsedEntries.length !== sourceCount ||
+      parsedEntries.some((entry, idx) => entry.sourceIndex !== idx)
+    let finalText = text
+    let finalWordTimings = merged
+    if (reordered) {
+      const emitted = text.split('\n').filter((line) => line !== '')
+      finalText = parsedEntries
+        .map((entry) => emitted[entry.sourceIndex])
+        .join('\n')
+      const remapped: WordTimingsMap = {}
+      for (let idx = 0; idx < parsedEntries.length; idx++) {
+        const times = merged[parsedEntries[idx].sourceIndex]
+        if (times !== undefined) remapped[idx] = times
+      }
+      finalWordTimings = remapped
+    }
+
+    setWordTimings(finalWordTimings)
+    setRawLyricsText(finalText)
+    persistLyrics(
+      finalText,
+      'lrc',
+      filename,
+      finalWordTimings,
+      undefined,
+      'edited',
+    )
+    setLrcLines(
+      parsedEntries.map(({ time, text: lineText }) => ({
+        time,
+        text: lineText,
+      })),
+    )
     setLyricsLines([])
     setEditMode(false)
     setEditBuffer({})
