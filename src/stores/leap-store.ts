@@ -32,6 +32,7 @@ import { LEAP_BEST_RULES, LEAP_BESTS_KEY, LEAP_DEVICE_BESTS_KEY, } from '@/lib/e
 import type { LevelBestTable } from '@/lib/level-bests'
 import { adoptDeviceBests, isLevelBestTable } from '@/lib/level-bests'
 import { createPersistedSignal } from '@/lib/storage'
+import { bestWasKept } from './best-kept'
 import type { ExerciseLevel } from './exercise-level'
 import { EXERCISE_LEVELS } from './exercise-level'
 
@@ -78,7 +79,7 @@ export function leapBest(level: ExerciseLevel): LeapBest | null {
 export interface LeapBestOutcome {
   /** The best before this run, or null for the level's first. */
   readonly previous: LeapBest | null
-  /** This run beat a previous best (never true on a first). */
+  /** This run beat a previous best (never true on a first), and was kept. */
   readonly improved: boolean
 }
 
@@ -90,7 +91,10 @@ export function recordLeapBest(
   const previous = leapBest(level)
   if (!leapBeats(run, previous)) return { previous, improved: false }
   bests()[1]((current) => ({ ...current, [level]: run }))
-  return { previous, improved: previous !== null }
+  return {
+    previous,
+    improved: bestWasKept(LEAP_BESTS_KEY) && previous !== null,
+  }
 }
 
 let demoSeen: Signal<boolean> | undefined

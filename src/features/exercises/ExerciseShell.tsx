@@ -29,7 +29,9 @@ import { haptics } from '@/lib/haptics'
 import { formatHundredths, formatSigned, percentSign } from '@/lib/i18n/format'
 import { appLocale } from '@/lib/i18n/locale'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { EXERCISE_HISTORY_KEY } from '@/lib/practice-lists'
 import { soundMayStand } from '@/lib/sound-start'
+import { persistedWriteRefused } from '@/lib/storage'
 import { isPhoneStage } from '@/lib/use-viewport'
 import { getExerciseStats } from '@/stores/exercise-history-store'
 import { EXERCISE_HELP } from './exercise-help'
@@ -479,6 +481,9 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
     if (props.guidedPractice !== undefined || stoppedEarly()) return false
     const score = props.resultScore()
     if (score === null) return false
+    // The best is read from the run log: one the device could not write is
+    // gone at the next start, and a notice says so (best-kept.ts).
+    if (persistedWriteRefused(EXERCISE_HISTORY_KEY)) return false
     const best = prevBest()
     return best !== null && score > best
   }

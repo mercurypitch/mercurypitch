@@ -5,7 +5,7 @@
 // The engines and the stores under the rooms say a few things of their own,
 // over whatever screen is open: the sound that would not start, the sound
 // that stopped under an open microphone, the microphone that went away, and
-// the melodies and the imported song the storage would not take. Each is made
+// the melodies, the new best and the imported song the storage would not take. Each is made
 // to happen here, by its own code. The tests of the English and of the words in the
 // pseudo-language both read what is said from here. The run that did not
 // reach the account is held in session-save-failure.test.ts.
@@ -13,6 +13,7 @@
 import { vi } from 'vitest'
 import { AudioEngine } from '@/lib/audio-engine'
 import { PracticeEngine } from '@/lib/practice-engine'
+import { recordLeapBest, resetLeapStoreForTests } from '@/stores/leap-store'
 import { flushLibrarySave, melodyStore } from '@/stores/melody-store'
 import { notifications, resetNotifications } from '@/stores/notifications-store'
 import { deleteMidiSong, saveMidiSong } from '@/stores/saved-midi-songs-store'
@@ -142,6 +143,13 @@ export const HAPPENED = {
     Promise.resolve(saidOver(NO_ROOM, saveMelodies)),
   'melodies over a storage that fails': async () =>
     Promise.resolve(saidOver(new Error('the disk is gone'), saveMelodies)),
+  'a new best over a full storage': async () => {
+    resetLeapStoreForTests()
+    const best = { landed: 5, rounds: 6, seconds: 2, at: 1 }
+    const words = saidOver(NO_ROOM, () => recordLeapBest('singer', best))
+    resetLeapStoreForTests()
+    return Promise.resolve(words)
+  },
   'an imported song over a full storage': async () => {
     let id = ''
     const words = saidOver(NO_ROOM, () => {

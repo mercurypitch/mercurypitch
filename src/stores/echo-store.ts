@@ -24,6 +24,7 @@ import { ECHO_BESTS_KEY, echoBeats, isEchoBestTable, } from '@/lib/sequence/echo
 import type { EchoLevelId } from '@/lib/sequence/sequence-engine'
 import { ECHO_LEVELS } from '@/lib/sequence/sequence-engine'
 import { createPersistedSignal } from '@/lib/storage'
+import { bestWasKept } from './best-kept'
 
 export type { EchoBest } from '@/lib/sequence/echo-bests'
 
@@ -85,7 +86,10 @@ export function recordEchoBest(
   const previous = echoBest(level)
   if (!echoBeats(run, previous)) return { previous, improved: false }
   bests()[1]((current) => ({ ...current, [level]: run }))
-  return { previous, improved: previous !== null }
+  return {
+    previous,
+    improved: bestWasKept(ECHO_BESTS_KEY) && previous !== null,
+  }
 }
 
 /** The root the singer settled on last, MIDI, or null. */

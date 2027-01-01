@@ -12,7 +12,7 @@
 
 import { cleanup, render } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearExerciseHistory, flushExerciseHistoryWrites, recordExerciseResult, } from '@/stores/exercise-history-store'
 import { EXERCISE_RESULT } from './exercise-result.messages'
 import { ExerciseShell } from './ExerciseShell'
@@ -76,6 +76,7 @@ describe('a finished Drone Intonation run in the shell', () => {
   })
 
   afterEach(async () => {
+    vi.restoreAllMocks()
     cleanup()
     await flushExerciseHistoryWrites()
     clearExerciseHistory()
@@ -89,6 +90,24 @@ describe('a finished Drone Intonation run in the shell', () => {
     expect(card.querySelector('.exercise-result-score')?.textContent).toBe(
       '100%New best!',
     )
+  })
+
+  it('grades it without "New best!" when the device could not keep the run', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError')
+    })
+    recordExerciseResult({
+      type: EXERCISE_DRONE_INTONATION,
+      score: 71,
+      metrics: {},
+      completedAt: 2,
+    })
+    const { card } = await finishRun(false)
+    full.mockRestore()
+
+    expect(card.querySelector('.exercise-result-grade')?.textContent).toBe('S')
+    expect(card.querySelector('.exercise-result-best')).toBeNull()
   })
 
   it('says a stopped run was not scored, and keeps what was sung', async () => {
