@@ -7,7 +7,9 @@
 // place the sheet appears, and checks the binding StemMixer hands it: the
 // points land where the song is, B on A is refused with the mixer's own
 // reason, the switch waits for a loop, the bar draws it, and the speed
-// chosen is the speed the mixer plays at.
+// chosen is the speed the mixer plays at. So with the switch for the studio's
+// word times: it changes the timing the song plays by, and stays as it was
+// left.
 
 import { fireEvent, render, screen, waitFor, within, } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -38,6 +40,9 @@ vi.mock('@/lib/audio-unlock', () => ({
 }))
 
 import { StemMixer } from '@/components/StemMixer'
+import { loadLyricsFromDb, saveLyricsToDb, } from '@/db/services/lyrics-db-service'
+import { genProgressKey } from '@/features/stem-mixer/lrc-gen-progress'
+import type { LyricsVersion } from '@/lib/lyrics-versions'
 import { resetNotifications } from '@/stores/notifications-store'
 
 beforeEach(() => {
@@ -70,11 +75,11 @@ afterEach(() => {
 })
 
 /** The mixer at phone width, its song loaded. */
-async function mountPhone(): Promise<HTMLElement> {
+async function mountPhone(sessionId = 'phone-more'): Promise<HTMLElement> {
   render(() => (
     <StemMixer
       stems={{ vocal: 'blob:vocal', instrumental: 'blob:instrumental' }}
-      sessionId="phone-more"
+      sessionId={sessionId}
       songTitle="Consent"
     />
   ))
@@ -164,5 +169,107 @@ describe('the phone stage, More', () => {
         .filter((radio) => radio.getAttribute('aria-checked') === 'true')
         .map((radio) => radio.textContent?.trim()),
     ).toEqual(['0.75x'])
+  })
+})
+
+describe('the switch for word times, in More', () => {
+  const NAME = 'Words follow the vocals'
+  const OLD = '[00:04.00] De bo\n[00:12.00] Mi tra'
+  const NEW = [
+    '[00:03.00] De [00:03.50] bo',
+    '[00:09.00] Mi [00:09.50] tra',
+  ].join('\n')
+  const original: LyricsVersion = { kind: 'imported', text: OLD, createdAt: 1 }
+
+  const studio: LyricsVersion = { kind: 'word-times', text: NEW, createdAt: 2 }
+
+  /** A song whose lyrics have `versions`, the last of them on. */
+  async function songWith(
+    versions: LyricsVersion[],
+    { sessionId = `phone-words-${versions.length}`, ...more } = {} as {
+      sessionId?: string
+      blocks?: unknown[]
+      blockInstances?: Record<string, number[][]>
+    },
+  ): Promise<HTMLElement> {
+    const on = versions[versions.length - 1]
+    await saveLyricsToDb(sessionId, {
+      ...more,
+      text: on.text,
+      format: 'lrc',
+      filename: 'song.lrc',
+      versions,
+      activeVersionKind: on.kind,
+    })
+    const stage = await mountPhone(sessionId)
+    await waitFor(() => secondLine(stage))
+    return stage
+  }
+
+  /** The second line on the stage: one piece until it is sung, then words. */
+  const secondLine = (stage: HTMLElement): HTMLElement => {
+    const line = [...stage.querySelectorAll('p')].find(
+      (p) => p.textContent?.replace(/\s+/g, ' ').trim() === 'Mi tra',
+    )
+    if (line === undefined) throw new Error('the second line is not there')
+    return line
+  }
+
+  /** Taps the second line: the song goes to where the timing has it. */
+  async function tapTakesItTo(stage: HTMLElement, sec: number): Promise<void> {
+    fireEvent.click(secondLine(stage))
+    const bar = within(stage).getByRole('slider', { name: 'Playback position' })
+    await waitFor(() => {
+      expect(Number(bar.getAttribute('aria-valuenow'))).toBe(sec)
+    })
+  }
+
+  it('goes back to the timing the song had, and stays as it was left', async () => {
+    const stage = await songWith([original, studio])
+    await tapTakesItTo(stage, 9)
+
+    openMore(stage)
+    const words = sheet().getByRole('switch', { name: NAME })
+    expect(words.getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(words)
+    expect(words.getAttribute('aria-checked')).toBe('false')
+    closeMore()
+
+    await tapTakesItTo(stage, 12)
+    await waitFor(async () => {
+      expect(await loadLyricsFromDb('phone-words-2')).toMatchObject({
+        text: OLD,
+        activeVersionKind: 'imported',
+      })
+    })
+
+    openMore(stage)
+    fireEvent.click(sheet().getByRole('switch', { name: NAME }))
+    closeMore()
+    await tapTakesItTo(stage, 9)
+  })
+
+  it('is not there for a song without them', async () => {
+    const stage = await songWith([original])
+    openMore(stage)
+    expect(sheet().queryByRole('switch', { name: NAME })).toBeNull()
+  })
+
+  it('is not there for lyrics with repeats marked on them', async () => {
+    const stage = await songWith([original, studio], {
+      sessionId: 'phone-words-repeats',
+      blocks: [{ id: 'a', label: 'A', lineIndices: [1], repeatCount: 2 }],
+      blockInstances: { a: [[1]] },
+    })
+    openMore(stage)
+    expect(sheet().queryByRole('switch', { name: NAME })).toBeNull()
+  })
+
+  it('is not there while a tap-along waits to be finished', async () => {
+    const sessionId = 'phone-words-tapping'
+    localStorage.setItem(genProgressKey(sessionId), '{"lineTimes":[1]}')
+    const stage = await songWith([original, studio], { sessionId })
+    openMore(stage)
+    expect(sheet().queryByRole('switch', { name: NAME })).toBeNull()
   })
 })

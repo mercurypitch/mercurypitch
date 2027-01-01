@@ -68,6 +68,15 @@ export function genProgressKey(sessionId: string): string {
   return `lyrics_gen_v1_${sessionId}`
 }
 
+/** Whether a half-finished mapping of this song waits to be taken up again. */
+export function hasSavedGenProgress(sessionId: string): boolean {
+  try {
+    return localStorage.getItem(genProgressKey(sessionId)) !== null
+  } catch {
+    return false
+  }
+}
+
 /** What ties a blob to the lyrics it was mapped on. */
 export function lyricsIdentity(text: string): string {
   let hash = 2166136261
