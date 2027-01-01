@@ -535,6 +535,10 @@ for (const room of ['guitar', 'drum', 'karaoke']) {
     page,
   }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 })
+    // Karaoke Night asks nobody about a first song who has never chosen.
+    await page.addInitScript(() =>
+      localStorage.setItem('pitchperfect_uvr-processing-mode', 'local'),
+    )
     await page.route('https://**/*', (route) => route.abort())
     const uploads: string[] = []
     page.on('request', (request) => {

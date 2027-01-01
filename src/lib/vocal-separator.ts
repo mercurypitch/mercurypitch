@@ -3,7 +3,7 @@
 // ============================================================
 
 import type { WorkerCancelMessage, WorkerDestroyMessage, WorkerInitMessage, WorkerOutMessage, WorkerSeparateMessage, } from '../workers/vocal-separator.worker'
-import { SPLITTER_NOT_STARTED_MESSAGE } from './splitter-engine'
+import { SPLITTER_NOT_STARTED_MESSAGE } from './splitter-messages'
 
 export interface SeparateOptions {
   /** If true, returns instrumental instead of vocals as primary output. */

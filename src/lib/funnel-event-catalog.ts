@@ -234,10 +234,10 @@ export const KARAOKE_FUNNEL_EVENTS = [
   // was loaded again, and a file that was in the library already.
   'karaoke_upload_done_later',
   'karaoke_upload_already_there',
-  // The same song, brought through the Add music dialog instead.
+  // A song brought through the Add music dialog instead. There, done counts
+  // a song that was in the library already as well.
   'karaoke_add_start',
   'karaoke_add_done',
-  'karaoke_add_already_there',
   'karaoke_add_error',
   'karaoke_add_cancel',
   // Two staging events, deliberately. `karaoke_song_staged` is the one

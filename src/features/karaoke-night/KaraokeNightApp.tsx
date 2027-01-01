@@ -49,6 +49,8 @@ import { chosenView, onPhone, rememberView } from './karaoke-view'
 import type { VerseBack } from './KaraokeHero'
 import { KaraokeHero } from './KaraokeHero'
 import type { KaraokeSong } from './KaraokeRailPanels'
+import { firstCard, ownSongMark, showFirstCard } from './own-song-mark'
+import { OwnSongFloat, OwnSongTime } from './OwnSongMark'
 import { pickedSong } from './picked-song'
 import { SidePanelIcon } from './SidePanelIcon'
 import { askForSignIn } from './sign-up-ask'
@@ -111,6 +113,22 @@ const MercurySingStage = lazy(async () => {
   const m = await import('@/features/mercury-sing/MercurySingStage')
   return { default: m.MercurySingStage }
 })
+
+/** A song brought through Add music, counted under names of its own beside
+ *  those of the panel's button. */
+async function countedAdd(prepare: () => Promise<string>): Promise<string> {
+  trackKaraoke('karaoke_add_start')
+  try {
+    const id = await prepare()
+    trackKaraoke('karaoke_add_done')
+    return id
+  } catch (error) {
+    const cancelled =
+      error instanceof DOMException && error.name === 'AbortError'
+    trackKaraoke(cancelled ? 'karaoke_add_cancel' : 'karaoke_add_error')
+    throw error
+  }
+}
 
 const RAIL_KEY = 'pitchperfect_kn_rail_collapsed'
 
@@ -179,7 +197,9 @@ export function KaraokeNightApp() {
               label: 'Prepare this song for singing',
               detail: '',
               run: async (task) => {
-                const id = await prepareNightMusicAudio(file, task)
+                const id = await countedAdd(() =>
+                  prepareNightMusicAudio(file, task),
+                )
                 const [sessions, runner, playlist] = await Promise.all([
                   import('@/stores/uvr-store'),
                   import('@/features/stem-mixer/karaoke-playlist-runner'),
@@ -222,6 +242,8 @@ export function KaraokeNightApp() {
   })
   const [stageAlpha, setStageAlpha] = createSignal(loadKaraokeStageAlpha())
   const [railCollapsed, setRailCollapsed] = createSignal(loadRailCollapsed())
+  const [railTop, setRailTop] = createSignal<HTMLElement>()
+  const [railSecond, setRailSecond] = createSignal<HTMLElement>()
   const [creditsOpen, setCreditsOpen] = createSignal(false)
   // Merc's tour (karaoke-tour.ts): an ad's `?tour=first` starts it, and a
   // first visit to an empty stage is offered it by a chip under the top bar
@@ -260,6 +282,14 @@ export function KaraokeNightApp() {
     } catch {
       /* localStorage unavailable */
     }
+  }
+
+  /** Open the folded panel, and lead to the song in work if there is one. The
+   *  card comes with the panel's own code, a moment after the panel. */
+  const openRail = (): void => {
+    const toCard = ownSongMark() !== null
+    updateRail(false)
+    if (toCard) setTimeout(showFirstCard, 50)
   }
 
   /** The example a `?song=` in these params names, as a session id.
@@ -939,7 +969,10 @@ export function KaraokeNightApp() {
           'kn-body--rail-min': railCollapsed(),
         }}
       >
-        <Show when={tourOffered()}>
+        {/* Not over a first song's card, which stands where the chip does. */}
+        <Show
+          when={tourOffered() && firstCard() === null && ownSongMark() === null}
+        >
           {/* A chip that cannot load is no loss: the page offers nothing. */}
           <ErrorBoundary fallback={null}>
             <Suspense>
@@ -978,12 +1011,13 @@ export function KaraokeNightApp() {
                 <button
                   class="kn-rail-burger"
                   title="Show panel"
-                  aria-label="Show panel"
+                  aria-label={ownSongMark()?.label ?? 'Show panel'}
                   // The one way to Add a song from here, so Merc's last stop
                   // rings it, and the card once the panel is open.
                   data-tour="karaoke.own-song"
-                  onClick={() => updateRail(false)}
+                  onClick={openRail}
                 >
+                  <OwnSongTime />
                   <svg
                     viewBox="0 0 24 24"
                     width="18"
@@ -1020,15 +1054,23 @@ export function KaraokeNightApp() {
                 <button
                   class="kn-rail-icon"
                   title="Add a song"
+                  aria-label={ownSongMark()?.label}
                   data-tour="karaoke.own-song"
-                  onClick={() => updateRail(false)}
+                  onClick={openRail}
                 >
-                  <svg viewBox="0 0 24 24" width="16" height="16">
-                    <path
-                      fill="currentColor"
-                      d="M12 3l5 5h-3v6h-4V8H7l5-5zM5 19h14v2H5v-2z"
-                    />
-                  </svg>
+                  <Show
+                    when={ownSongMark() !== null}
+                    fallback={
+                      <svg viewBox="0 0 24 24" width="16" height="16">
+                        <path
+                          fill="currentColor"
+                          d="M12 3l5 5h-3v6h-4V8H7l5-5zM5 19h14v2H5v-2z"
+                        />
+                      </svg>
+                    }
+                  >
+                    <OwnSongTime />
+                  </Show>
                 </button>
                 <button
                   class="kn-rail-icon"
@@ -1045,6 +1087,7 @@ export function KaraokeNightApp() {
               </div>
             }
           >
+            <div class="kn-rail-top" ref={setRailTop} />
             <button
               class="kn-rail-hide"
               title="Hide panel"
@@ -1087,6 +1130,7 @@ export function KaraokeNightApp() {
                 </Show>
               </section>
 
+              <div class="kn-rail-top" ref={setRailSecond} />
               <Show when={demos().length > 1}>
                 <section class="kn-card kn-card--demo">
                   <p class="kn-card-kicker">
@@ -1152,6 +1196,8 @@ export function KaraokeNightApp() {
                   onSing={singOwn}
                   stageBusy={() => activeSong() !== null}
                   activeSessionId={() => activeSong()?.sessionId ?? null}
+                  topSlot={railTop}
+                  secondSlot={railSecond}
                   takeScannedSyncCode={() => {
                     const code = scannedSyncCode()
                     setScannedSyncCode(null)
@@ -1208,6 +1254,7 @@ export function KaraokeNightApp() {
           </Show>
         </main>
       </div>
+      <OwnSongFloat />
       <EntryFaq />
       <footer class="kn-footer">
         {/* Credits as a disclosure rather than a row of notices.

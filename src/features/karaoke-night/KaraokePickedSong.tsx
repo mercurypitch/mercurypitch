@@ -7,7 +7,7 @@
 // here: signing in happens on this page, and credits are bought in a tab of
 // its own, after which the balance is read again as this one comes back.
 
-import { createSignal, onCleanup, onMount, Show } from 'solid-js'
+import { batch, createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { MusicNote, X } from '@/components/icons'
 import { PickSongAgain, SongNeedsServer } from '@/components/SongNeedsServer'
 import { audioUploadValidationError, SERVER_MAX_UPLOAD_BYTES, } from '@/lib/audio-upload-contract'
@@ -31,10 +31,7 @@ const [cost, setCost] = createSignal<SongPrice | null>(null)
  * for it. Throws when our servers don't say who is here: "Sign in" would be a
  * guess.
  */
-export async function keptForServer(
-  file: File,
-  signal: AbortSignal,
-): Promise<boolean> {
+export async function keptForServer(file: File): Promise<boolean> {
   setPickedSong(null)
   if (splitsHere()) return false
   nothingToPickAgain()
@@ -56,8 +53,6 @@ export async function keptForServer(
   }
   const { songIsHere } = await import('@/lib/uvr-song-preparation')
   if (await songIsHere(file)) return false
-  // Called off meanwhile: nothing to start, and nothing to ask.
-  if (signal.aborted) return true
   trackKaraoke('karaoke_song_needs_server')
   setPickedSong(file)
   void price.then((known) => {
@@ -139,10 +134,13 @@ export function KaraokePickedSong(props: KaraokePickedSongProps) {
             cost={cost()}
             onSignIn={askForSignIn}
             onGetCredits={buyCredits}
-            onSeparate={() => {
-              setPickedSong(null)
-              props.onSeparate(file)
-            }}
+            onSeparate={() =>
+              // At once, so that no other card stands here in between.
+              batch(() => {
+                setPickedSong(null)
+                props.onSeparate(file)
+              })
+            }
             onExample={props.onExample}
             mainClass="kn-btn kn-btn--primary"
             buttonClass="kn-btn"

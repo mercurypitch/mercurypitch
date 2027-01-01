@@ -8,7 +8,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AutoResumeHooks } from '@/lib/uvr-auto-resume'
 import type { UvrSession } from '@/stores/uvr-store'
 
-const [sessions, setSessions] = createSignal<Partial<UvrSession>[]>([])
+const song = (over: Partial<UvrSession>): UvrSession => ({
+  sessionId: 'song-1',
+  status: 'processing',
+  progress: 0,
+  createdAt: 1,
+  ...over,
+})
+const [sessions, setSessions] = createSignal<UvrSession[]>([])
 vi.mock('@/stores/uvr-store', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   initSessionStore: async () => {},
@@ -50,18 +57,27 @@ describe('leaving Karaoke Night', () => {
   it('asks first while a song is being split on this device, and never otherwise', () => {
     open()
     expect(asksBeforeLeaving()).toBe(false)
-    setSessions([{ status: 'processing', processingMode: 'local' }])
+    setSessions([song({ processingMode: 'local' })])
     expect(asksBeforeLeaving()).toBe(true)
-    setSessions([{ status: 'completed', processingMode: 'local' }])
+    setSessions([song({ status: 'completed', processingMode: 'local' })])
     expect(asksBeforeLeaving()).toBe(false)
   })
 
   it('does not ask for a song that our servers go on with', () => {
     open()
-    setSessions([
-      { status: 'processing', processingMode: 'server', apiSessionId: 'job' },
-    ])
+    setSessions([song({ processingMode: 'server', apiSessionId: 'job' })])
     expect(asksBeforeLeaving()).toBe(false)
+  })
+})
+
+describe('a page that is left while a song is in work', () => {
+  it('is counted, and one without a song is not', () => {
+    open()
+    window.dispatchEvent(new Event('pagehide'))
+    expect(trackKaraoke).not.toHaveBeenCalled()
+    setSessions([song({ processingMode: 'server', apiSessionId: 'job' })])
+    window.dispatchEvent(new Event('pagehide'))
+    expect(trackKaraoke.mock.calls).toEqual([['karaoke_upload_left']])
   })
 })
 

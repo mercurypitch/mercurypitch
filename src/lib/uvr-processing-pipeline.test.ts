@@ -347,3 +347,18 @@ describe('a song deleted while this device separates it', () => {
     expect(song.hooks.onError).not.toHaveBeenCalled()
   })
 })
+
+describe('the screen of a phone', () => {
+  it('stays on while this device splits a song, and no longer', async () => {
+    const lock = { addEventListener: vi.fn(), release: vi.fn(async () => {}) }
+    const request = vi.fn(async () => lock)
+    vi.stubGlobal('navigator', { ...navigator, wakeLock: { request } })
+    const song = await songForThisDevice(async () => {
+      expect(request).toHaveBeenCalledWith('screen')
+      expect(lock.release).not.toHaveBeenCalled()
+    })
+    await song.separateIt()
+    expect(song.hooks.onComplete).toHaveBeenCalled()
+    await vi.waitFor(() => expect(lock.release).toHaveBeenCalledOnce())
+  })
+})

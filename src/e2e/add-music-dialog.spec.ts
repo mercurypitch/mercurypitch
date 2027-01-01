@@ -32,6 +32,11 @@ const SONG = {
 }
 
 async function karaoke(page: Page): Promise<Locator> {
+  // With a first song nobody is asked where to split it, unless they have
+  // chosen before (karaoke-first-song.spec.ts has the others).
+  await page.addInitScript(() =>
+    localStorage.setItem('pitchperfect_uvr-processing-mode', 'local'),
+  )
   await page.route('https://**/*', (route) => route.abort())
   // The separation model never arrives, so a preparation stays under way.
   await page.route('**/*.onnx*', () => {})

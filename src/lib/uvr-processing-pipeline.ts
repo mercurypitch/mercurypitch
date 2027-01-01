@@ -20,6 +20,7 @@ export { audioDurationSecs } from './audio-duration'
 import { UVR_MODEL_PATH } from './defaults'
 import { deviceNoun } from './device-noun'
 import { IS_NATIVE_BUILD } from './native-build'
+import { platform } from './platform'
 import { splitsHere } from './splits-here'
 import type { OutputFile, UploadProgress } from './uvr-api'
 import { DEFAULT_PROCESS_REQUEST, deleteSession, getOutputFile, pollForCompletion, processAudio, TerminalPollError, } from './uvr-api'
@@ -636,6 +637,16 @@ export interface UvrPipelineOptions {
   onUploadProgress?: UploadProgress
 }
 
+/** A phone that locks itself ends the work, so its screen stays on for it. */
+async function withScreenOn(work: () => Promise<void>): Promise<void> {
+  void platform.keepAwake.enable()
+  try {
+    await work()
+  } finally {
+    void platform.keepAwake.disable()
+  }
+}
+
 export async function runUvrPipeline(
   file: File,
   sessionId: string,
@@ -645,7 +656,9 @@ export async function runUvrPipeline(
 ): Promise<void> {
   if (mode === 'local') {
     await holdSplitLock(sessionId, () =>
-      processLocal(file, sessionId, callbacks, options.signal),
+      withScreenOn(() =>
+        processLocal(file, sessionId, callbacks, options.signal),
+      ),
     )
   } else {
     await processServer(

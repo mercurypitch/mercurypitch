@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { downloadModel, MODEL_STALL_MS, MODEL_STALLED_MESSAGE, } from './model-download'
+import { downloadModel, MODEL_STALL_MS } from './model-download'
+import { SPLITTER_NOT_LOADED_MESSAGE } from './splitter-messages'
 
 const fetchArrayBufferWithProgress = vi.hoisted(() => vi.fn())
 vi.mock('./fetch-progress', () => ({ fetchArrayBufferWithProgress }))
@@ -48,7 +49,7 @@ describe("the splitter's model on its way", () => {
   it('ends a download that has stopped moving, and says so', async () => {
     byHand()
     const model = downloadModel('/model', () => {})
-    const refused = expect(model).rejects.toThrow(MODEL_STALLED_MESSAGE)
+    const refused = expect(model).rejects.toThrow(SPLITTER_NOT_LOADED_MESSAGE)
     await vi.advanceTimersByTimeAsync(MODEL_STALL_MS)
     await refused
   })

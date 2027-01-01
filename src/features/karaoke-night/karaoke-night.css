@@ -981,6 +981,151 @@ textarea {
   background: rgba(255, 154, 154, 0.12);
 }
 
+/* ── Somebody's first song (FirstSongCard.tsx) ───────────── */
+
+/* Where its card goes, above the example songs. */
+.kn-rail-top:empty {
+  display: none;
+}
+
+.kn-visit-way {
+  margin-top: 0.7rem;
+}
+
+.kn-visit-way .kn-btn {
+  min-height: 44px;
+}
+
+.kn-visit-way .kn-card-sub {
+  margin-top: 0.4rem;
+}
+
+.kn-first {
+  border-color: rgba(255, 214, 160, 0.35);
+  scroll-margin: 1rem 1rem calc(1rem + var(--consent-banner-space, 0px));
+}
+
+.kn-first:focus {
+  outline: none;
+}
+
+/* The button that folds the panel stands in this card's corner. */
+.kn-first .kn-card-kicker {
+  padding-right: 2.2rem;
+}
+
+.kn-first-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kn-first-state {
+  margin-top: 0.6rem;
+  font-weight: 600;
+  color: #f4ecff;
+  font-variant-numeric: tabular-nums;
+}
+
+.kn-first .kn-first-more {
+  margin-top: 0.1rem;
+}
+
+.kn-first-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.kn-first-actions .kn-btn {
+  margin-top: 0;
+}
+
+.kn-first-no {
+  min-height: 2.5rem;
+  padding: 0 0.8rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #cdbde6;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.kn-first-no:hover {
+  color: #ffffff;
+  background: rgba(183, 154, 224, 0.16);
+}
+
+/* The time left, on the folded panel's button and over the page. */
+.kn-mark-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #f4ecff;
+  font-variant-numeric: tabular-nums;
+}
+
+.kn-mark-time circle {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.kn-mark-track {
+  stroke: rgba(183, 154, 224, 0.3);
+}
+
+.kn-mark-done {
+  stroke: #ffb9b9;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+
+.kn-rail-burger:has(.kn-mark-time) {
+  width: auto;
+  padding: 0 0.75rem;
+  gap: 0.6rem;
+}
+
+/* The strip is 56px wide: the time goes under its ring. */
+.kn-rail-icon:has(.kn-mark-time) {
+  width: 48px;
+  height: auto;
+  padding: 0.4rem 0;
+}
+
+.kn-rail-icon .kn-mark-time {
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.7rem;
+}
+
+.kn-mark-float {
+  position: fixed;
+  z-index: 30;
+  top: calc(0.6rem + env(safe-area-inset-top, 0px));
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid rgba(255, 214, 160, 0.4);
+  border-radius: 999px;
+  background: rgba(24, 12, 40, 0.95);
+  cursor: pointer;
+  transform: translateX(-50%);
+}
+
+.kn-mark-float:focus-visible {
+  outline: 2px solid #e0c9ff;
+  outline-offset: 2px;
+}
+
 .kn-library {
   list-style: none;
   margin-top: 0.3rem;
@@ -1885,6 +2030,45 @@ textarea {
 
   .kn-hero h1 {
     font-size: 1.7rem;
+  }
+}
+
+/* The smallest phones: the account chip keeps its dot and its credits, and
+   its name only for whoever has the page read to them. */
+@media (max-width: 360px) {
+  /* Both ways to a first song above the cookie question, which takes the
+     lowest 192 px of a 640 px screen. */
+  .kn-rail:has(.kn-visit) {
+    gap: 0.6rem;
+  }
+
+  .kn-rail:has(.kn-visit) .kn-card {
+    padding: 0.8rem 1.1rem;
+  }
+
+  .kn-visit .kn-card-kicker {
+    display: none;
+  }
+
+  .kn-visit .kn-visit-way {
+    margin-top: 0.45rem;
+  }
+
+  .kn-visit .kn-visit-way .kn-card-sub {
+    margin-top: 0.25rem;
+    line-height: 1.4;
+  }
+
+  .kn-topbar,
+  .kn-topbar-links {
+    gap: 0.4rem;
+  }
+
+  .kn-account-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
 }
 

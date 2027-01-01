@@ -53,6 +53,7 @@ import { isTerminalUploadQueueStatus, MAX_UVR_UPLOAD_QUEUE_ITEMS, } from '@/lib/
 import type { UvrProcessingMode, UvrSession } from '@/stores/app-store'
 import { addSessionToGroup, cancelUvrSession, clearUvrProcessingMode, completeUvrSession, createGroup, currentUvrSession, deleteAllUvrSessions, getAllUvrSessions, getAllUvrSessionsReactive, getGroupsReactive, getUvrProcessingMode, getUvrSession, isSessionStoreReady, karaokeActiveGroupId, resumableServerSessions, retryUvrSession, saveAllUvrSessions, sessionLostOnLeave, setCurrentUvrSession, setErrorUvrSession, setKaraokeActiveGroupId, setUvrForceWebGpu, setUvrProcessingMode, setUvrSessionResuming, startTour, startUvrSession, STEM_MIXER_TOUR_STEPS, stemMixerTourRunning, updateUvrSessionOutputs, uvrForceWebGpu, uvrModelError, uvrModelStatus, uvrProcessingMode, uvrProcessingModeChoice, uvrProcessingModeKnown, } from '@/stores/app-store'
 import { balanceVersion, refreshBalance } from '@/stores/billing-store'
+import { createFirstSong } from '@/stores/first-song-store'
 import { currentIndex, goesWithStage, isPlaylistActive, jumpTo, madeOnStage, stopPlaylist, } from '@/stores/karaoke-playlist-store'
 import { karaokeAutoIndexShazam, karaokeStemDenoise, } from '@/stores/karaoke-settings-store'
 import { showActionNotification, showNotification, } from '@/stores/notifications-store'
@@ -72,6 +73,7 @@ import { SessionExportDialog } from './SessionExportDialog'
 import type { ExtraStemInput } from './StemMixer'
 import { Tonight } from './tonight/Tonight'
 import { askToEndList } from './tonight/tonight-stage'
+import { useCancelQuestion } from './useCancelQuestion'
 import type { UvrStudioHosting } from './uvr-studio-hosting'
 import type { UvrView } from './uvr-view'
 import { isSongPage } from './uvr-view'
@@ -2343,6 +2345,20 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     openSettingsSection('credits')
   }
 
+  const cancelQuestion = useCancelQuestion()
+  /** The song that the upload queue has in work. */
+  const songInQueue = () => {
+    const item = uploadQueue
+      .items()
+      .find((each) => each.status === 'processing')
+    return item?.sessionId === undefined
+      ? undefined
+      : getUvrSession(item.sessionId)
+  }
+
+  // A first song is not asked where and how it should be split.
+  const firstSong = createFirstSong()
+
   /** The header's processing controls: in the header on a desk, in the
    *  options sheet on a phone. One list, two containers. */
   const headerExtras = (place: 'header' | 'sheet') => (
@@ -2352,131 +2368,137 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
             which stem count and which device are chosen was carried by a
             tint alone, so the ARIA snapshot read the same before and after
             a change. */}
-        <div class="uvr-mode-toggle" role="radiogroup" aria-label="Processing">
-          {/* No choice where the browser can't separate a song. */}
-          <Show when={IS_NATIVE_BUILD || splitsHere()}>
-            <button
-              role="radio"
-              aria-checked={uvrProcessingMode() === 'server'}
-              class={`mode-toggle-btn${uvrProcessingMode() === 'server' ? ' active' : ''}`}
-              title={`Processing: Cloud GPU, studio quality (BS-RoFormer)${songCost() !== undefined ? `, from ${songCost()} credit${songCost() === 1 ? '' : 's'} per song` : ''}`}
-              onClick={() => {
-                if (requireServerAuth()) setUvrProcessingMode('server')
-              }}
-              disabled={uploadQueue.isRunning()}
-              data-testid="uvr-mode-server"
-            >
-              Server
-              <span class="mode-hq-pill">HQ</span>
-            </button>
-            <button
-              role="radio"
-              aria-checked={uvrProcessingMode() === 'local'}
-              class={`mode-toggle-btn${uvrProcessingMode() === 'local' ? ' active' : ''}`}
-              title="Processing: Browser"
-              onClick={() => setUvrProcessingMode('local')}
-              disabled={uploadQueue.isRunning()}
-            >
-              Browser
-            </button>
-          </Show>
-          <Show when={uvrProcessingMode() === 'server'}>
-            <div
-              class="uvr-device-toggle"
-              data-testid="uvr-stem-choice"
-              role="radiogroup"
-              aria-label="Stems"
-            >
-              <button
-                role="radio"
-                aria-checked={!bandSplitChoice()}
-                class="device-toggle-btn"
-                classList={{ active: !bandSplitChoice() }}
-                onClick={() => chooseBandSplit(false)}
-                title="Vocal + instrumental"
-                disabled={uploadQueue.isRunning()}
-                data-testid="uvr-stems-two"
-              >
-                <span>2 stems</span>
-                <Show when={songCost() !== undefined}>
-                  <span class="mode-hq-pill">{songCost()}cr</span>
-                </Show>
-              </button>
-              <button
-                role="radio"
-                aria-checked={bandSplitChoice()}
-                class="device-toggle-btn"
-                classList={{ active: bandSplitChoice() }}
-                onClick={() => chooseBandSplit(true)}
-                title="Vocal, drums, bass, guitar, piano & other: separation plus a band split"
-                disabled={uploadQueue.isRunning()}
-                data-testid="uvr-stems-band"
-              >
-                <span>Full band</span>
-                <Show when={bandCost() !== undefined}>
-                  <span class="mode-hq-pill">{bandCost()}cr</span>
-                </Show>
-              </button>
-            </div>
-          </Show>
-          <Show when={uvrProcessingMode() === 'local'}>
-            <div
-              class="uvr-device-toggle"
-              role="radiogroup"
-              aria-label="Device"
-            >
-              <button
-                role="radio"
-                aria-checked={!uvrForceWebGpu()}
-                class="device-toggle-btn"
-                classList={{ active: !uvrForceWebGpu() }}
-                onClick={() => handleForceWebGpuToggle(false)}
-                title="Use CPU (WASM) for vocal separation"
-                disabled={uploadQueue.isRunning()}
-                data-testid="uvr-device-cpu"
-              >
-                <Cpu />
-                <span>CPU</span>
-              </button>
-              <button
-                role="radio"
-                aria-checked={uvrForceWebGpu()}
-                class="device-toggle-btn"
-                classList={{ active: uvrForceWebGpu() }}
-                onClick={() => handleForceWebGpuToggle(true)}
-                title="Use GPU (WebGPU) for vocal separation"
-                disabled={uploadQueue.isRunning()}
-                data-testid="uvr-device-gpu"
-              >
-                <Zap />
-                <span>GPU</span>
-              </button>
-            </div>
-          </Show>
-          <Show
-            when={
-              uvrProcessingMode() === 'local' && uvrModelStatus() !== 'ready'
-            }
+        <Show when={!firstSong.unasked()}>
+          <div
+            class="uvr-mode-toggle"
+            role="radiogroup"
+            aria-label="Processing"
           >
-            <span
-              class={`model-status-badge model-status-${uvrModelStatus()}`}
-              title={
-                uvrModelStatus() === 'error'
-                  ? uvrModelError()
-                  : uvrModelStatus() === 'loading'
-                    ? 'Loading ONNX model...'
-                    : ''
+            {/* No choice where the browser can't separate a song. */}
+            <Show when={IS_NATIVE_BUILD || splitsHere()}>
+              <button
+                role="radio"
+                aria-checked={uvrProcessingMode() === 'server'}
+                class={`mode-toggle-btn${uvrProcessingMode() === 'server' ? ' active' : ''}`}
+                title={`Processing: Cloud GPU, studio quality (BS-RoFormer)${songCost() !== undefined ? `, from ${songCost()} credit${songCost() === 1 ? '' : 's'} per song` : ''}`}
+                onClick={() => {
+                  if (requireServerAuth()) setUvrProcessingMode('server')
+                }}
+                disabled={uploadQueue.isRunning()}
+                data-testid="uvr-mode-server"
+              >
+                Server
+                <span class="mode-hq-pill">HQ</span>
+              </button>
+              <button
+                role="radio"
+                aria-checked={uvrProcessingMode() === 'local'}
+                class={`mode-toggle-btn${uvrProcessingMode() === 'local' ? ' active' : ''}`}
+                title="Processing: Browser"
+                onClick={() => setUvrProcessingMode('local')}
+                disabled={uploadQueue.isRunning()}
+              >
+                Browser
+              </button>
+            </Show>
+            <Show when={uvrProcessingMode() === 'server'}>
+              <div
+                class="uvr-device-toggle"
+                data-testid="uvr-stem-choice"
+                role="radiogroup"
+                aria-label="Stems"
+              >
+                <button
+                  role="radio"
+                  aria-checked={!bandSplitChoice()}
+                  class="device-toggle-btn"
+                  classList={{ active: !bandSplitChoice() }}
+                  onClick={() => chooseBandSplit(false)}
+                  title="Vocal + instrumental"
+                  disabled={uploadQueue.isRunning()}
+                  data-testid="uvr-stems-two"
+                >
+                  <span>2 stems</span>
+                  <Show when={songCost() !== undefined}>
+                    <span class="mode-hq-pill">{songCost()}cr</span>
+                  </Show>
+                </button>
+                <button
+                  role="radio"
+                  aria-checked={bandSplitChoice()}
+                  class="device-toggle-btn"
+                  classList={{ active: bandSplitChoice() }}
+                  onClick={() => chooseBandSplit(true)}
+                  title="Vocal, drums, bass, guitar, piano & other: separation plus a band split"
+                  disabled={uploadQueue.isRunning()}
+                  data-testid="uvr-stems-band"
+                >
+                  <span>Full band</span>
+                  <Show when={bandCost() !== undefined}>
+                    <span class="mode-hq-pill">{bandCost()}cr</span>
+                  </Show>
+                </button>
+              </div>
+            </Show>
+            <Show when={uvrProcessingMode() === 'local'}>
+              <div
+                class="uvr-device-toggle"
+                role="radiogroup"
+                aria-label="Device"
+              >
+                <button
+                  role="radio"
+                  aria-checked={!uvrForceWebGpu()}
+                  class="device-toggle-btn"
+                  classList={{ active: !uvrForceWebGpu() }}
+                  onClick={() => handleForceWebGpuToggle(false)}
+                  title="Use CPU (WASM) for vocal separation"
+                  disabled={uploadQueue.isRunning()}
+                  data-testid="uvr-device-cpu"
+                >
+                  <Cpu />
+                  <span>CPU</span>
+                </button>
+                <button
+                  role="radio"
+                  aria-checked={uvrForceWebGpu()}
+                  class="device-toggle-btn"
+                  classList={{ active: uvrForceWebGpu() }}
+                  onClick={() => handleForceWebGpuToggle(true)}
+                  title="Use GPU (WebGPU) for vocal separation"
+                  disabled={uploadQueue.isRunning()}
+                  data-testid="uvr-device-gpu"
+                >
+                  <Zap />
+                  <span>GPU</span>
+                </button>
+              </div>
+            </Show>
+            <Show
+              when={
+                uvrProcessingMode() === 'local' && uvrModelStatus() !== 'ready'
               }
             >
-              <Show when={uvrModelStatus() === 'loading'}>
-                <span class="model-loading-dot" />
-              </Show>
-              <Show when={uvrModelStatus() === 'error'}>
-                <span class="model-error-icon">!</span>
-              </Show>
-            </span>
-          </Show>
-        </div>
+              <span
+                class={`model-status-badge model-status-${uvrModelStatus()}`}
+                title={
+                  uvrModelStatus() === 'error'
+                    ? uvrModelError()
+                    : uvrModelStatus() === 'loading'
+                      ? 'Loading ONNX model...'
+                      : ''
+                }
+              >
+                <Show when={uvrModelStatus() === 'loading'}>
+                  <span class="model-loading-dot" />
+                </Show>
+                <Show when={uvrModelStatus() === 'error'}>
+                  <span class="model-error-icon">!</span>
+                </Show>
+              </span>
+            </Show>
+          </div>
+        </Show>
         <Show when={uvrProcessingMode() === 'server'}>
           <button
             class="server-cost-hint"
@@ -2799,7 +2821,12 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                       }}
                       onSkip={uploadQueue.skipQueued}
                       onSkipRemaining={uploadQueue.skipRemaining}
-                      onCancel={uploadQueue.cancelActive}
+                      onCancel={() =>
+                        cancelQuestion.ask(
+                          songInQueue(),
+                          uploadQueue.cancelActive,
+                        )
+                      }
                       onRetryFailed={uploadQueue.requeueFailed}
                       onClear={() => {
                         uploadQueue.clear()
@@ -3118,12 +3145,14 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                           // One upfront read: the calls below mutate the session
                           // signal mid-handler.
                           const s = sess()
-                          cancelUvrPipeline(
-                            s.processingMode ?? 'server',
-                            s.apiSessionId,
-                          )
-                          cancelUvrSession(s.sessionId)
-                          setCurrentView('upload')
+                          cancelQuestion.ask(s, () => {
+                            cancelUvrPipeline(
+                              s.processingMode ?? 'server',
+                              s.apiSessionId,
+                            )
+                            cancelUvrSession(s.sessionId)
+                            setCurrentView('upload')
+                          })
                         }}
                         onRetry={() => {
                           const s = sess()
@@ -3868,6 +3897,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
         </Show>
 
         <Tonight stageUp={() => currentView() === 'mixer'} />
+        {cancelQuestion.dialog()}
       </div>
     </div>
   )

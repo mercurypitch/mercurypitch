@@ -23,6 +23,8 @@ const [account, setAccount] = createSignal<StandaloneAccount | null>(null)
 const [credits, setCredits] = createSignal<number | null>(null)
 /** The launch offer as the last /me said it, read with the credits. */
 const [offer, setOffer] = createSignal<LaunchOffer | null>(null)
+/** Credits the account was given by codes, such as the launch gift. */
+const [giftCredits, setGiftCredits] = createSignal(0)
 /**
  * Whether this page knows who is signed in: the server answered its last
  * read of the account, or there was no token to ask with. False before the
@@ -30,7 +32,7 @@ const [offer, setOffer] = createSignal<LaunchOffer | null>(null)
  */
 const [accountReady, setAccountReady] = createSignal(false)
 
-export { account, accountReady, credits, offer }
+export { account, accountReady, credits, giftCredits, offer }
 
 /** A real (non-anonymous) sign-in — the gate for server-side processing. */
 export function signedIn(): boolean {
@@ -42,6 +44,7 @@ export function signedIn(): boolean {
 function signedOutHere(): void {
   setAccount(null)
   setOffer(null)
+  setGiftCredits(0)
 }
 
 /**
@@ -104,9 +107,13 @@ export async function refreshCredits(): Promise<void> {
     const b = await fetchBillingMe()
     setCredits(b !== null ? b.creditBalance : null)
     setOffer(b?.offer ?? null)
+    setGiftCredits(
+      (b?.promoClaims ?? []).reduce((sum, claim) => sum + claim.credits, 0),
+    )
   } catch {
     setCredits(null)
     setOffer(null)
+    setGiftCredits(0)
   }
 }
 
@@ -115,4 +122,5 @@ export function signOutStandalone(): void {
   setAccount(null)
   setCredits(null)
   setOffer(null)
+  setGiftCredits(0)
 }

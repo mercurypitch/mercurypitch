@@ -1,6 +1,5 @@
 // ============================================================
-// Splitter engine: where ONNX Runtime gets its files, and what a person reads
-// when the splitter could not be set up
+// Splitter engine: where ONNX Runtime gets its files
 // ============================================================
 
 import { configureWasmPaths, getValidatedWasmBase, } from '@irchiinnuss/pitch-engine/assets'
@@ -56,29 +55,4 @@ export async function loadSplitterEngine(
   const full = await import('onnxruntime-web')
   pointEngineAtItsFiles(full, base, isolated)
   return full
-}
-
-export const SPLITTER_NOT_LOADED_MESSAGE =
-  'The download stopped. Check your connection, then try again.'
-
-export const SPLITTER_UNAVAILABLE_MESSAGE =
-  "The download isn't available right now. Try again in a few minutes."
-
-export const SPLITTER_NOT_STARTED_MESSAGE =
-  "The song couldn't be split in this browser. Reload the page and try again, or open it in another browser."
-
-/** The storage host answered, but not with the file (the worker's own words). */
-const REFUSED = /failed to fetch model: \d/i
-
-/** What browsers say of a file that did not come, in the engine's words too. */
-const NOT_LOADED =
-  /network ?error|failed to fetch|load failed|dynamically imported module|importing a module script failed/i
-
-/** Why the splitter could not be set up, for the person who waits for it. */
-export function splitterSetupFailure(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error)
-  if (REFUSED.test(message)) return SPLITTER_UNAVAILABLE_MESSAGE
-  return NOT_LOADED.test(message)
-    ? SPLITTER_NOT_LOADED_MESSAGE
-    : SPLITTER_NOT_STARTED_MESSAGE
 }

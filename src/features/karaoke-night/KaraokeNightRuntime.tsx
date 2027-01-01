@@ -18,6 +18,7 @@ import { demoSessionId } from './demo-song'
 import { exampleSessionFrom } from './examples-library'
 import { trackKaraoke } from './funnel'
 import type { KaraokeSong } from './KaraokeRailPanels'
+import { runOwnSongClock } from './own-song-clock'
 
 interface KaraokeNightRuntimeProps {
   onSong: (song: KaraokeSong) => void
@@ -37,6 +38,8 @@ export function KaraokeNightRuntime(props: KaraokeNightRuntimeProps) {
     onCreditsMaybeChanged: () => void refreshCredits(),
     onSongArrived: () => trackKaraoke('karaoke_upload_done_later'),
   })
+
+  runOwnSongClock()
 
   // A song split on the device lives in this page and goes with it.
   useBeforeUnloadGuard(() =>

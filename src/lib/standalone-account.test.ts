@@ -26,6 +26,7 @@ const {
   accountReady,
   credits,
   ensureAccountKnown,
+  giftCredits,
   offer,
   refreshAccount,
   refreshCredits,
@@ -116,6 +117,19 @@ describe('the launch offer beside the credits', () => {
     mocks.fetchBillingMe.mockRejectedValueOnce(new Error('offline'))
     await refreshCredits()
     expect(offer()).toBeNull()
+  })
+
+  it('adds up what the account was given, and forgets it on sign-out', async () => {
+    const promoClaims = [{ credits: 5 }, { credits: 2 }]
+    mocks.fetchBillingMe.mockResolvedValueOnce(billing({ promoClaims }))
+    await refreshCredits()
+    expect(giftCredits()).toBe(7)
+    signOutStandalone()
+    expect(giftCredits()).toBe(0)
+    // An older server sends no claims.
+    mocks.fetchBillingMe.mockResolvedValueOnce(billing())
+    await refreshCredits()
+    expect(giftCredits()).toBe(0)
   })
 
   it('drops the offer on sign-out', async () => {

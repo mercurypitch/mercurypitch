@@ -1,37 +1,47 @@
 // Store-backed rail panels (upload + library) for the Karaoke Night page.
 // This module owns every db/store dependency of the rail, so the page shell
 // stays in the tiny first-paint chunk and this loads behind it (lazy()).
-import { createMemo, createResource, createSignal, For, onMount, Show, } from 'solid-js'
+import { createMemo, createResource, createSignal, For, onCleanup, onMount, Show, } from 'solid-js'
+import { Portal } from 'solid-js/web'
 import { LaunchOfferProgress } from '@/components/billing/LaunchOfferProgress'
 import { LaunchOfferRewardSheet } from '@/components/billing/LaunchOfferRewardSheet'
 import type { GroupDeleteTarget } from '@/components/GroupDeleteConfirmDialog'
 import { GroupDeleteConfirmDialog } from '@/components/GroupDeleteConfirmDialog'
 import { DeviceSync, Trash2 } from '@/components/icons'
+import { useCancelQuestion } from '@/components/useCancelQuestion'
+import { accountHeld } from '@/db/services/auth-service'
 import { listStemTypes } from '@/db/services/uvr-service'
 import { ensureSessionHydrated } from '@/features/stem-mixer/karaoke-playlist-runner'
 import { AUDIO_UPLOAD_ACCEPT } from '@/lib/audio-upload-contract'
 import { FILE_PICKER_UNAVAILABLE_MESSAGE, openFilePicker, } from '@/lib/file-picker'
 import { CONTENT_POLICY_URL } from '@/lib/legal-links'
 import { CAN_TAKE_PAYMENT } from '@/lib/native-build'
-import { failureText } from '@/lib/no-answer-copy'
 import { leaveFor } from '@/lib/page-leave'
 import { splitsHere } from '@/lib/splits-here'
-import { credits, offer, refreshCredits, signedIn, } from '@/lib/standalone-account'
+import { credits, offer, signedIn } from '@/lib/standalone-account'
+import { createFirstSong } from '@/stores/first-song-store'
 import { getPlaylistsReactive, initKaraokePlaylistStore, isPlaylistActive, startPlaylist, } from '@/stores/karaoke-playlist-store'
 import { showNotification } from '@/stores/notifications-store'
 // sync-ui only, and never sync-store: this rail's first paint must not
 // pull the WebRTC/bundle machinery onto the standalone page. The live
 // session reaches the card as a summary sync-store mirrors here — see
 // the module header there, and vite.config's `sync-ui` pin.
+import { loadFeaturedPromo } from '@/stores/promo-store'
+import { createSongsWaiting, declineFirstSong, } from '@/stores/songs-waiting-store'
 import { openSyncModal, syncSummary, syncSummaryLabel, } from '@/stores/sync-ui-store'
 import type { UvrProcessingMode } from '@/stores/uvr-store'
-import { deleteGroupWithSessions, getAllUvrSessionsReactive, getGroupsReactive, getUvrSession, initGroupStore, initSessionStore, setErrorUvrSession, setUvrProcessingMode, uvrProcessingMode, } from '@/stores/uvr-store'
+import { deleteGroupWithSessions, getAllUvrSessionsReactive, getGroupsReactive, getUvrSession, initGroupStore, initSessionStore, setUvrProcessingMode, uvrProcessingMode, } from '@/stores/uvr-store'
 import { isDemoSessionId } from './demo-song'
 import { isExampleSession } from './examples-library'
+import { FirstSongCard, SONG_COSTS_HREF } from './FirstSongCard'
+import { FirstVisitCard } from './FirstVisitCard'
 import { trackKaraoke } from './funnel'
 import { KaraokeGiftLine } from './KaraokeGiftLine'
-import { KaraokePickedSong, keptForServer } from './KaraokePickedSong'
+import { KaraokePickedSong } from './KaraokePickedSong'
 import { groupLibrarySongs } from './library-grouping'
+import { freeHere, workMore, workState } from './own-song-clock'
+import { showFirstCard } from './own-song-mark'
+import { asking, bringSong, cancelUpload, effectiveMode, startAgain, uploadBusy, uploadError, uploadSession, } from './own-song-upload'
 import { pickedSong } from './picked-song'
 
 export interface KaraokeSong {
@@ -54,6 +64,9 @@ export interface KaraokeSong {
   zenFirst?: boolean
 }
 
+/** A first visit's card comes after this long, whatever is still being read. */
+const KNOWN_WITHIN_MS = 1_500
+
 interface KaraokeRailPanelsProps {
   onSing: (song: KaraokeSong) => void
   /** True while a song is already on stage — so a background separation that
@@ -69,18 +82,12 @@ interface KaraokeRailPanelsProps {
   takeScannedSyncCode?: () => string | null
   /** Starts the page's first example song; left out while there is none. */
   onSingExample?: () => void
+  /** The top of the panel, above the example songs: a first song goes there. */
+  topSlot?: () => HTMLElement | undefined
+  /** Right under the opener: the card of a first visit goes there. */
+  secondSlot?: () => HTMLElement | undefined
 }
 
-// Module scope on purpose: collapsing the rail unmounts this component, and
-// component-local signals would drop a running separation's progress UI (the
-// pipeline itself lives in the store and keeps going). Hoisted, the rail
-// re-attaches to the in-flight upload when it comes back.
-const [uploadSessionId, setUploadSessionId] = createSignal<string | null>(null)
-const [uploadError, setUploadError] = createSignal('')
-// True while a picked file is hashed and checked against the library, before
-// its session exists; the card shows it as busy from the moment of the pick.
-const [uploadChecking, setUploadChecking] = createSignal(false)
-let uploadAbort: AbortController | null = null
 // Session currently being staged from a library pick (hydration can take a
 // second or two) — shows a spinner on its row and locks out further picks.
 // Module scope so a rail collapse mid-stage can't strand the lock UI state.
@@ -114,10 +121,7 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
       .finally(() => setDeletingGroup(false))
   }
 
-  // Server mode is only usable with a signed-in account (billing) and credits.
   const serverReady = () => signedIn() && (credits() ?? 0) > 0
-  const effectiveMode = (): UvrProcessingMode =>
-    !splitsHere() || (mode() === 'server' && serverReady()) ? 'server' : 'local'
 
   const toggleMode = () => {
     const next: UvrProcessingMode = mode() === 'server' ? 'local' : 'server'
@@ -183,56 +187,6 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
     groupLibrarySongs(librarySongs(), getGroupsReactive()),
   )
 
-  const uploadSession = createMemo(() => {
-    const id = uploadSessionId()
-    if (id !== null) return sessions().find((s) => s.sessionId === id) ?? null
-    // After a reload / full-page nav our in-memory id is gone, but a server job
-    // the auto-resume re-attached to may still be in flight. Surface the most
-    // recent one so the rail shows its progress instead of looking idle while a
-    // separation is quietly finishing in the background.
-    return (
-      sessions()
-        .filter(
-          (s) =>
-            !isDemoSessionId(s.sessionId) &&
-            s.processingMode === 'server' &&
-            (s.status === 'processing' || s.status === 'finalizing'),
-        )
-        .sort((a, b) => b.createdAt - a.createdAt)[0] ?? null
-    )
-  })
-
-  // Local runs never leave status 'idle' until they finalize (the studio's
-  // processing screen is view-state-driven, not status-driven) — so "busy"
-  // here means "our session exists and hasn't reached a terminal state".
-  const uploadBusy = () => {
-    if (uploadChecking()) return true
-    const s = uploadSession()
-    return (
-      s !== null &&
-      s.status !== 'completed' &&
-      s.status !== 'error' &&
-      s.status !== 'cancelled' &&
-      s.status !== 'interrupted'
-    )
-  }
-
-  const cancelUpload = async () => {
-    // An upload this page started stops through its workflow, which cancels
-    // the right pipeline and marks the song cancelled.
-    if (uploadAbort !== null) {
-      uploadAbort.abort()
-      setUploadSessionId(null)
-      return
-    }
-    const id = uploadSessionId()
-    if (id === null) return
-    const pipeline = await import('@/lib/uvr-processing-pipeline')
-    pipeline.cancelUvrPipeline('local')
-    setErrorUvrSession(id, 'Cancelled')
-    setUploadSessionId(null)
-  }
-
   // autoPlay only for explicit picks (library click) — the auto-open after a
   // background separation must never start blasting audio unannounced.
   const singSession = async (sessionId: string, autoPlay = false) => {
@@ -287,64 +241,11 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
     }
   }
 
-  // Through the shared file-to-session workflow (uvr-song-preparation.ts),
-  // like every other upload surface: it hashes the file, so the song can be
-  // sent to another device and backed up, reuses a song already separated,
-  // and keeps the original for a retry. Loaded on the first upload, as the
-  // pipeline it carries always was: never on page load.
-  const handleFile = async (file: File | undefined, asked = false) => {
-    if (file === undefined || (!asked && uploadBusy())) return
-    setUploadError('')
-    const runMode = effectiveMode()
-    const abort = new AbortController()
-    uploadAbort = abort
-    setUploadChecking(true)
-    const failed = (message: string) => {
-      trackKaraoke('karaoke_upload_error')
-      setUploadError(message)
-      if (runMode === 'server') void refreshCredits()
-    }
-    try {
-      if (!asked && (await keptForServer(file, abort.signal))) return
-      trackKaraoke('karaoke_upload_start')
-      const { prepareUvrSong } = await import('@/lib/uvr-song-preparation')
-      const result = await prepareUvrSong(file, {
-        mode: runMode,
-        signal: abort.signal,
-        onSessionCreated: (sessionId) => {
-          setUploadSessionId(sessionId)
-          setUploadChecking(false)
-        },
-        onCompleted: () => {
-          trackKaraoke('karaoke_upload_done')
-          // Server separations debit credits server-side: refresh the balance.
-          if (runMode === 'server') void refreshCredits()
-        },
-      })
-      if (result.status === 'error') failed(result.message)
-      else if (result.status === 'in-flight') {
-        setUploadSessionId(result.sessionId)
-      } else if (
-        result.status === 'completed' ||
-        result.status === 'existing'
-      ) {
-        if (result.status === 'existing') {
-          showNotification('That song is already in your library.', 'info')
-        }
-        // Auto-open the finished song only when the stage is idle. If the
-        // visitor is mid-performance (demo or another song), it just lands
-        // in "Your library" for them to pick when they're ready: never
-        // interrupts a take.
-        if (!props.stageBusy()) void singSession(result.sessionId)
-      }
-    } catch (err) {
-      if (import.meta.env.DEV)
-        console.warn('[KaraokeNight] separation failed:', err)
-      failed(failureText(err, 'Separation failed. Try again.'))
-    } finally {
-      setUploadChecking(false)
-      if (uploadAbort === abort) uploadAbort = null
-    }
+  // Open the finished song only when the stage is idle. If the visitor is
+  // mid-performance (demo or another song), it just lands in "Your library"
+  // for them to pick when they're ready: never interrupts a take.
+  const openWhenIdle = (sessionId: string): void => {
+    if (!props.stageBusy()) void singSession(sessionId)
   }
 
   // One library row — shared by the flat list and the grouped hierarchy so a
@@ -442,190 +343,269 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
   const launchOffer = () => (CAN_TAKE_PAYMENT && signedIn() ? offer() : null)
   const seePacks = (): void => leaveFor('/#/settings/credits')
 
+  const balance = () => (
+    <>
+      <span
+        class="kn-credits-pill"
+        classList={{ 'kn-credits-pill--low': (credits() ?? 0) < 1 }}
+        title={`${credits()} credits left`}
+      >
+        {credits()} cr
+      </span>{' '}
+      left ·{' '}
+      {/* ?open=costs: the app opens the cost guide and scrolls to
+          it, instead of landing at the top of Credits. */}
+      <a
+        class="kn-credits-link"
+        href={SONG_COSTS_HREF}
+        data-testid="kn-credit-costs-link"
+      >
+        what a song costs
+      </a>
+    </>
+  )
+
+  // The line under the app's own upload box (UvrUploadControl). Written here
+  // again, not shared from LegalLinks: the Mirror's pages load that file
+  // before their first paint and never draw this.
+  const terms = () => (
+    <p class="kn-upload-legal">
+      By uploading, you accept our{' '}
+      <a href={CONTENT_POLICY_URL} target="_blank" rel="noopener noreferrer">
+        terms
+      </a>
+      .
+    </p>
+  )
+
+  const choose = () =>
+    openFilePicker(fileInputRef, {
+      // Android TV resolves no file-picker intent, so the click returns
+      // silently and the button reads as broken. Say what happened.
+      onUnavailable: () =>
+        showNotification(FILE_PICKER_UNAVAILABLE_MESSAGE, 'warning', {
+          durationMs: 12_000,
+        }),
+    })
+
+  // Said before the load begins: on a phone it may be their mobile data.
+  const loads = (): string | undefined =>
+    first.isFirst() ? freeHere() : undefined
+
+  const cancelQuestion = useCancelQuestion()
+
+  // Somebody's first song has a card of its own, at the top of the panel.
+  const first = createFirstSong()
+  const waiting = createSongsWaiting(first)
+  // Signed out and without a song: nothing is drawn for them until their songs
+  // and the gift are read, so that no button moves under a finger.
+  const [known, setKnown] = createSignal(false)
+  onMount(() => {
+    const late = setTimeout(() => setKnown(true), KNOWN_WITHIN_MS)
+    onCleanup(() => clearTimeout(late))
+    void Promise.allSettled([initSessionStore(), loadFeaturedPromo()]).then(
+      () => setKnown(true),
+    )
+  })
+  const signedOut = (): boolean => !signedIn() && !accountHeld()
+  /** The one card for a song of one's own, or none while that isn't known. */
+  const card = createMemo<'first' | 'visit' | 'own' | 'none'>((was) => {
+    // A picked song stays where it was picked, also through signing in.
+    if (pickedSong() !== null && was !== 'none') return was
+    if (
+      first.isFirst() &&
+      (uploadBusy() || first.brokenOff() !== null || waiting() > 0)
+    )
+      return 'first'
+    if (!signedOut()) return 'own'
+    if (known()) return first.isFirst() ? 'visit' : 'own'
+    return librarySongs().length === 0 ? 'none' : 'own'
+  }, 'none')
+  const bring = (work: Promise<void>): void => {
+    if (card() === 'first') showFirstCard()
+    void work
+  }
+  const pickedOne = () => (
+    <KaraokePickedSong
+      onSeparate={(file) => bring(bringSong(file, openWhenIdle, true))}
+      onExample={props.onSingExample}
+    />
+  )
+  const visitCard = () => (
+    <FirstVisitCard
+      onChoose={choose}
+      picked={pickedOne()}
+      error={uploadError()}
+      terms={terms()}
+    />
+  )
+  const firstCard = () => (
+    <FirstSongCard
+      waiting={waiting()}
+      brokenOff={first.brokenOff()}
+      onChoose={choose}
+      onDecline={declineFirstSong}
+      onStartAgain={(song) => bring(startAgain(song, openWhenIdle))}
+      onForget={first.forget}
+      picked={pickedOne()}
+      terms={terms()}
+    />
+  )
+
   return (
     <>
       <LaunchOfferRewardSheet offer={launchOffer()} onSeePacks={seePacks} />
-      {/* Merc's tour ends here: where your own song goes in, and what it
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={AUDIO_UPLOAD_ACCEPT}
+        class="kn-file-input"
+        onChange={(e) => {
+          bring(bringSong(e.currentTarget.files?.[0], openWhenIdle))
+          e.currentTarget.value = ''
+        }}
+      />
+      <Show when={card() === 'first'}>
+        <Show when={props.topSlot?.()} fallback={firstCard()}>
+          {(slot) => <Portal mount={slot()}>{firstCard()}</Portal>}
+        </Show>
+      </Show>
+      <Show when={card() === 'visit'}>
+        <Show when={props.secondSlot?.()} fallback={visitCard()}>
+          {(slot) => <Portal mount={slot()}>{visitCard()}</Portal>}
+        </Show>
+      </Show>
+      <Show when={card() === 'own'}>
+        {/* Merc's tour ends here: where your own song goes in, and what it
           costs (karaoke-tour.ts). */}
-      <section class="kn-card" data-tour="karaoke.own-song">
-        <p class="kn-card-kicker">
-          Your song
-          <Show
-            when={splitsHere() && signedIn()}
-            fallback={
-              <span class="kn-chip">
-                {splitsHere() ? 'On this device' : 'Studio quality'}
-              </span>
-            }
-          >
-            {/* Label + styling follow the STORED choice, and the chip stays
+        <section class="kn-card" data-tour="karaoke.own-song">
+          <p class="kn-card-kicker">
+            Your song
+            {/* A first song is not asked where it should be split, unless the
+              visitor has chosen that before. */}
+            <Show
+              when={splitsHere() && signedIn() && !first.unasked()}
+              fallback={
+                <span
+                  class="kn-chip"
+                  classList={{
+                    'kn-chip--server': effectiveMode() === 'server',
+                  }}
+                >
+                  {effectiveMode() === 'server'
+                    ? 'Studio quality'
+                    : 'On this device'}
+                </span>
+              }
+            >
+              {/* Label + styling follow the STORED choice, and the chip stays
                 clickable in every state — out of credits used to both show
                 the effective fallback ("On this device") AND disable the
                 chip, trapping the user the warning told to "switch back". */}
-            <button
-              class="kn-chip kn-chip--toggle"
-              classList={{ 'kn-chip--server': mode() === 'server' }}
-              onClick={toggleMode}
-              title="Switch between on-device and studio-quality separation"
-            >
-              {mode() === 'server' ? 'Studio quality' : 'On this device'}
-            </button>
-          </Show>
-        </p>
-        <h3>Add a song</h3>
-        <Show
-          when={effectiveMode() === 'server' && signedIn()}
-          fallback={
-            <Show when={signedIn()} fallback={<KaraokeGiftLine />}>
-              <p class="kn-card-sub">
-                All data stays on your device. Higher-quality separation is
-                available as a paid option.
-              </p>
-            </Show>
-          }
-        >
-          <p class="kn-card-sub">
-            Studio-quality separation, the cleanest vocal lift.
-            <Show when={credits() !== null}>
-              {' '}
-              <span
-                class="kn-credits-pill"
-                classList={{ 'kn-credits-pill--low': (credits() ?? 0) < 1 }}
-                title={`${credits()} credits left`}
+              <button
+                class="kn-chip kn-chip--toggle"
+                classList={{ 'kn-chip--server': mode() === 'server' }}
+                onClick={toggleMode}
+                title="Switch between on-device and studio-quality separation"
               >
-                {credits()} cr
-              </span>{' '}
-              left ·{' '}
-              {/* ?open=costs: the app opens the cost guide and scrolls to
-                  it, instead of landing at the top of Credits. */}
-              <a
-                class="kn-credits-link"
-                href="/#/settings/credits?open=costs"
-                data-testid="kn-credit-costs-link"
-              >
-                what a song costs
-              </a>
+                {mode() === 'server' ? 'Studio quality' : 'On this device'}
+              </button>
             </Show>
           </p>
-        </Show>
-        <Show
-          when={
-            splitsHere() && mode() === 'server' && signedIn() && !serverReady()
-          }
-        >
-          <p class="kn-progress-warn">
-            <Show
-              when={CAN_TAKE_PAYMENT}
-              fallback={
-                <>
-                  You're out of credits. Switch back to on-device to carry on.
-                </>
-              }
-            >
-              You're out of credits.{' '}
-              <a href="/#/settings/credits">Get credits</a> to use studio
-              separation, or switch back to on-device.
-            </Show>
-          </p>
-        </Show>
-        <LaunchOfferProgress offer={launchOffer()} onSeePacks={seePacks} />
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept={AUDIO_UPLOAD_ACCEPT}
-          class="kn-file-input"
-          onChange={(e) => {
-            void handleFile(e.currentTarget.files?.[0])
-            e.currentTarget.value = ''
-          }}
-        />
-        <KaraokePickedSong
-          onSeparate={(file) => void handleFile(file, true)}
-          onExample={props.onSingExample}
-        />
-        <button
-          class="kn-btn"
-          hidden={pickedSong() !== null}
-          onClick={() =>
-            openFilePicker(fileInputRef, {
-              // Android TV resolves no file-picker intent, so the click returns
-              // silently and the button reads as broken. Say what happened.
-              onUnavailable: () =>
-                showNotification(FILE_PICKER_UNAVAILABLE_MESSAGE, 'warning', {
-                  durationMs: 12_000,
-                }),
-            })
-          }
-          disabled={uploadBusy()}
-        >
-          {uploadBusy() ? 'Separating…' : 'Choose a song'}
-        </button>
-        <Show when={uploadBusy()}>
-          <div
-            class="kn-progress"
-            classList={{
-              'kn-progress--indeterminate':
-                (uploadSession()?.progress ?? 0) === 0,
-            }}
-          >
-            <div
-              class="kn-progress-bar"
-              style={{
-                width: `${Math.max(4, uploadSession()?.progress ?? 0)}%`,
-              }}
-            />
-          </div>
-          <p class="kn-progress-note">
-            <Show
-              when={effectiveMode() === 'server'}
-              fallback={
-                <Show
-                  when={(uploadSession()?.progress ?? 0) > 0}
-                  fallback="Warming up the separator. The first run downloads its model…"
-                >
-                  {Math.round(uploadSession()?.progress ?? 0)}% done, separating
-                  on this device.
-                </Show>
-              }
-            >
-              <Show
-                when={uploadSession()?.phase === 'queued'}
-                fallback={`${Math.round(uploadSession()?.progress ?? 0)}% done, separating in studio quality.`}
-              >
-                Warming up the studio. Your song starts in a moment…
+          <h3>Add a song</h3>
+          <Show
+            when={effectiveMode() === 'server' && signedIn()}
+            fallback={
+              <Show when={signedIn()} fallback={<KaraokeGiftLine />}>
+                <p class="kn-card-sub">
+                  {loads() ??
+                    'All data stays on your device. Higher-quality separation is available as a paid option.'}
+                </p>
               </Show>
-            </Show>
-          </p>
-          <Show when={effectiveMode() !== 'server'}>
-            <p class="kn-progress-warn">
-              Separation is an intensive workload. For smooth karaoke, let it
-              finish before you sing.
+            }
+          >
+            <p class="kn-card-sub">
+              Studio-quality separation, the cleanest vocal lift.
+              <Show when={credits() !== null}> {balance()}</Show>
             </p>
           </Show>
-          <button class="kn-cancel" onClick={() => void cancelUpload()}>
-            Cancel
+          <Show
+            when={
+              splitsHere() &&
+              mode() === 'server' &&
+              signedIn() &&
+              !serverReady()
+            }
+          >
+            <p class="kn-progress-warn">
+              <Show
+                when={CAN_TAKE_PAYMENT}
+                fallback={
+                  <>
+                    You're out of credits. Switch back to on-device to carry on.
+                  </>
+                }
+              >
+                You're out of credits.{' '}
+                <a href="/#/settings/credits">Get credits</a> to use studio
+                separation, or switch back to on-device.
+              </Show>
+            </p>
+          </Show>
+          <LaunchOfferProgress offer={launchOffer()} onSeePacks={seePacks} />
+          {pickedOne()}
+          <button
+            class="kn-btn"
+            hidden={pickedSong() !== null}
+            onClick={choose}
+            disabled={uploadBusy() || asking()}
+          >
+            {uploadBusy() ? 'Separating…' : 'Choose a song'}
           </button>
-        </Show>
-        <Show when={uploadError() !== ''}>
-          <p class="kn-error">{uploadError()}</p>
-        </Show>
-        {/* The line under the app's own upload box (UvrUploadControl). Written
-            here again, not shared from LegalLinks: the Mirror's pages load
-            that file before their first paint and never draw this. */}
-        <Show when={!uploadBusy()}>
-          <p class="kn-upload-legal">
-            By uploading, you accept our{' '}
-            <a
-              href={CONTENT_POLICY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+          <Show when={uploadBusy()}>
+            <div
+              class="kn-progress"
+              classList={{
+                'kn-progress--indeterminate':
+                  (uploadSession()?.progress ?? 0) === 0,
+              }}
             >
-              terms
-            </a>
-            .
-          </p>
-        </Show>
-      </section>
+              <div
+                class="kn-progress-bar"
+                style={{
+                  width: `${Math.max(4, uploadSession()?.progress ?? 0)}%`,
+                }}
+              />
+            </div>
+            <p class="kn-progress-note">
+              <Show when={effectiveMode() === 'server'} fallback={workState()}>
+                <Show
+                  when={uploadSession()?.phase === 'queued'}
+                  fallback={`${Math.round(uploadSession()?.progress ?? 0)}% done, separating in studio quality.`}
+                >
+                  Warming up the studio. Your song starts in a moment…
+                </Show>
+              </Show>
+            </p>
+            <Show when={effectiveMode() !== 'server'}>
+              <p class="kn-progress-note">{workMore()}</p>
+            </Show>
+            <button
+              class="kn-cancel"
+              onClick={() =>
+                cancelQuestion.ask(uploadSession(), () => void cancelUpload())
+              }
+            >
+              Cancel
+            </button>
+            {cancelQuestion.dialog()}
+          </Show>
+          <Show when={uploadError() !== ''}>
+            <p class="kn-error">{uploadError()}</p>
+          </Show>
+          <Show when={!uploadBusy()}>{terms()}</Show>
+        </section>
+      </Show>
 
       <Show when={librarySongs().length > 0}>
         <section class="kn-card">

@@ -7,12 +7,10 @@
 // that waits for it without a word looks the same as one that works.
 
 import { fetchArrayBufferWithProgress } from './fetch-progress'
+import { SPLITTER_NOT_LOADED_MESSAGE } from './splitter-messages'
 
 /** How long not a single byte may come. */
 export const MODEL_STALL_MS = 60_000
-
-export const MODEL_STALLED_MESSAGE =
-  'The download stopped. Check your connection, then try again.'
 
 /** Loads the model and reports how much of it has come, from 0 to 1. */
 export async function downloadModel(
@@ -32,7 +30,7 @@ export async function downloadModel(
       },
     })
   } catch (error) {
-    if (control.signal.aborted) throw new Error(MODEL_STALLED_MESSAGE)
+    if (control.signal.aborted) throw new Error(SPLITTER_NOT_LOADED_MESSAGE)
     throw error
   } finally {
     clearTimeout(timer)

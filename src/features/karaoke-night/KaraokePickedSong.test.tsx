@@ -37,15 +37,11 @@ vi.mock('@/lib/uvr-song-preparation', () => ({
 const trackKaraoke = vi.hoisted(() => vi.fn())
 vi.mock('./funnel', () => ({ trackKaraoke }))
 
-import { KaraokePickedSong, keptForServer as kept } from './KaraokePickedSong'
+import { KaraokePickedSong, keptForServer } from './KaraokePickedSong'
 import { pickedSong } from './picked-song'
 import { answerSignUpAsk, formAsked } from './sign-up-ask'
 
 const song = new File(['x'], 'Night Tram.mp3')
-const keptForServer = async (
-  file: File,
-  signal = new AbortController().signal,
-) => kept(file, signal)
 const button = (name: string) => screen.getByRole('button', { name })
 let leave: () => void = () => {}
 
@@ -147,11 +143,6 @@ describe('on an iPhone', () => {
   it('takes no answer for no answer, not for signed out', async () => {
     account.ensureAccountKnown.mockRejectedValueOnce(new Error('No answer.'))
     await expect(keptForServer(song)).rejects.toThrow('No answer.')
-    expect(pickedSong()).toBeNull()
-  })
-
-  it('asks nothing once the song was called off', async () => {
-    expect(await keptForServer(song, AbortSignal.abort())).toBe(true)
     expect(pickedSong()).toBeNull()
   })
 

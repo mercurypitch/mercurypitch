@@ -11,7 +11,8 @@ import { IS_DEV } from '../lib/defaults'
 import { getCachedModel, setCachedModel } from '../lib/model-cache'
 import { downloadModel } from '../lib/model-download'
 import { configurePitchEngineAssetsFromEnv } from '../lib/pitch-engine-assets'
-import { loadSplitterEngine, splitterSetupFailure, } from '../lib/splitter-engine'
+import { loadSplitterEngine } from '../lib/splitter-engine'
+import { splitterSetupFailure } from '../lib/splitter-messages'
 import { stftForward, stftInverse } from '../lib/stft-engine'
 
 // A worker is its own module graph: the configuration the main thread gave
