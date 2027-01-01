@@ -15,6 +15,9 @@ export interface NightAudioFacts {
   vocals: boolean
   instrumental: boolean
   band: boolean
+  /** Set where a saved song loads whole (browserKeepsFiles): the most bytes
+   *  this device can hold at once. */
+  memoryLimit?: number
   issue?: string
 }
 
@@ -23,6 +26,23 @@ export interface NightAudioEligibility {
   message: string
   cost?: number
   recovery?: 'account' | 'credits' | 'retry' | 'cloud'
+}
+
+/** What a room loads for one song: 16-bit stereo at 44.1 kHz in every part. */
+const PART_BYTES_PER_SECOND = 44_100 * 4
+/** Guitar Night plays the voice and five parts, Drum Night the voice, the
+ *  backing and the drums it takes out of it (the policies in song-port.ts). */
+const PARTS_LOADED: Record<NightAudioRequest['target'], number> = {
+  vocals: 2,
+  guitar: 6,
+  drums: 3,
+}
+
+export function nightAudioPartsBytes(
+  seconds: number,
+  target: NightAudioRequest['target'],
+): number {
+  return seconds * PART_BYTES_PER_SECOND * PARTS_LOADED[target]
 }
 
 export function nightAudioEligibility(
@@ -46,6 +66,14 @@ export function nightAudioEligibility(
   if (facts.existing && (!facts.instrumental || (!band && !facts.vocals)))
     return blocked(
       'Saved backing is missing. Prepare it again from the original file in your library.',
+    )
+  if (
+    facts.memoryLimit !== undefined &&
+    facts.duration !== null &&
+    nightAudioPartsBytes(facts.duration, target) > facts.memoryLimit
+  )
+    return blocked(
+      "A private window can't open a song this long. Open this page in a normal window and add it there.",
     )
   if (mode === 'local') {
     if (band) return blocked('Full-band separation needs Cloud.', 'cloud')

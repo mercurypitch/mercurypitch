@@ -138,6 +138,33 @@ describe('night audio eligibility', () => {
       ),
     ).toMatchObject({ available: false, recovery: 'retry' })
   })
+  it.each([
+    // Six parts, three and two of 16-bit stereo against a phone's 256 MB.
+    ['guitar', 253, 254],
+    ['drums', 507, 508],
+    ['vocals', 760, 761],
+  ] as const)(
+    'takes nothing for %s parts that this browser could not open again',
+    (target, opens, tooLong) => {
+      const check = (duration: number, memoryLimit?: number) =>
+        nightAudioEligibility(
+          { ...newSongFacts(), balance: 30, duration, memoryLimit },
+          'server',
+          target,
+        )
+      const phone = 256 * 1024 * 1024
+
+      expect(check(opens, phone).available).toBe(true)
+      expect(check(tooLong, phone)).toEqual({
+        available: false,
+        recovery: undefined,
+        message:
+          "A private window can't open a song this long. Open this page in a normal window and add it there.",
+      })
+      // A browser that keeps files opens any length.
+      expect(check(tooLong).available).toBe(true)
+    },
+  )
   it('enforces the cloud upload limit without blocking local processing', () => {
     const facts = { ...newSongFacts(), bytes: 51 * 1024 * 1024 }
     expect(nightAudioEligibility(facts, 'server', 'vocals').available).toBe(
