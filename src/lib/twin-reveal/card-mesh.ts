@@ -3,13 +3,19 @@
 // ============================================================
 //
 // 320 triangles: two faces with rounded corners, a bevel round each and the
-// gilded edge between them. One unit is the card's height. Every vertex is
+// gilded side between them. One unit is the card's height. Every vertex is
 // seven numbers: position, normal, and which part it belongs to (1 the twin's
-// side, -1 the range side, 0 the edge), which the shader reads as `k`.
+// face, -1 the range's, 0 the side, 2 its glow), which the shader reads as `k`.
+//
+// The side is wound to look inwards, so drawing the card as it is shows the
+// inside of its far side: the line of gold round the resting card. What of the
+// side faces the eye comes in a pass of its own (card-renderer.ts).
 
 /** The card's width, as a part of its height. */
 export const CARD_WIDTH = 0.64
 export const CARD_THICKNESS = 0.036
+/** The eye stands this many card heights away. */
+export const EYE = 2.6
 /** Numbers per vertex: x y z, nx ny nz, part. */
 export const VERTEX_SIZE = 7
 
@@ -45,7 +51,16 @@ const at = (p: Rim, r: number): readonly [number, number] => [
   p[1] + p[3] * r,
 ]
 
-export function cardMesh(): Float32Array<ArrayBuffer> {
+export interface CardMesh {
+  readonly vertices: Float32Array<ArrayBuffer>
+  /** The vertices by number: the two faces come first, the side begins at
+   *  `side`, its glow at `glow`, and there are `count` in all. */
+  readonly side: number
+  readonly glow: number
+  readonly count: number
+}
+
+export function cardMesh(): CardMesh {
   const rim = outline()
   const n = rim.length
   const half = CARD_THICKNESS / 2
@@ -85,10 +100,30 @@ export function cardMesh(): Float32Array<ArrayBuffer> {
       corner(p, r2, z2)
     }
   }
+  const side = v.length / VERTEX_SIZE
   const slope = 0.7071
   band(RADIUS - BEVEL, half, RADIUS, half - BEVEL, slope, slope)
   band(RADIUS, half - BEVEL, RADIUS, -half + BEVEL, 1, 0)
   band(RADIUS, -half + BEVEL, RADIUS - BEVEL, -half, slope, -slope)
 
-  return new Float32Array(v)
+  // The glow is one sheet, laid round the side toward the eye by the shader:
+  // these are only its corners.
+  const glow = v.length / VERTEX_SIZE
+  for (const [x, y] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, -1],
+    [1, 1],
+    [-1, 1],
+  ]) {
+    v.push(x, y, 0, 0, 0, 1, 2)
+  }
+
+  return {
+    vertices: new Float32Array(v),
+    side,
+    glow,
+    count: v.length / VERTEX_SIZE,
+  }
 }

@@ -12,6 +12,8 @@
 // first visit's bar with "Not now"). The card only gives way where it would
 // run under that, so a stage with enough room looks the same with or without.
 
+import type { EdgeLight } from './card-edge'
+import { edgeLight, edgeShine } from './card-edge'
 import { CARD_WIDTH } from './card-mesh'
 import type { RevealLook } from './reveal-clock'
 import { clamp, ease, mix, REVEAL_LAND } from './reveal-clock'
@@ -216,20 +218,28 @@ export interface CardFrame extends CardSpot {
   readonly brightness: number
   /** How much of its reflection on the floor is seen, 0 for none. */
   readonly mirror: number
+  /** The light in the side toward the eye, and how much of it, 0 to 1. */
+  readonly edge: EdgeLight
+  readonly shine: number
 }
 
 export function cardFrame(
   look: RevealLook,
   layout: StageLayout,
   hand: HandTurn = NO_HAND,
+  /** Motion is switched off: no light runs along the card's side. */
+  still = false,
 ): CardFrame {
   const { middle, rest, wide } = layout
   const u = look.settle
+  const x = mix(middle.x, rest.x, u)
+  const height = mix(middle.height, rest.height, u) * look.size
+  const yaw = look.angle + hand.yaw + hand.hoverX * 13
   return {
-    x: mix(middle.x, rest.x, u),
+    x,
     y: mix(middle.y, rest.y, u),
-    height: mix(middle.height, rest.height, u) * look.size,
-    yaw: look.angle + hand.yaw + hand.hoverX * 13,
+    height,
+    yaw,
     pitch: look.tilt + hand.pitch + hand.hoverY * 9,
     roll: look.roll,
     line: look.line,
@@ -243,6 +253,8 @@ export function cardFrame(
     mirror: wide
       ? 1 - 0.35 * ease(0.4, 1, look.size) * (1 - u)
       : 1 - ease(0.45, 0.8, look.size),
+    edge: edgeLight(yaw, (layout.width / 2 - x) / Math.max(1, height), still),
+    shine: edgeShine(height, u),
   }
 }
 

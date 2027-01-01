@@ -7,9 +7,11 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { frameQueue } from '@/lib/merc/fake-gl.test-fixtures'
+import { meetingHeight } from './card-edge'
 import type { RevealCard } from './card-print'
 import type { CardRenderer } from './card-renderer'
 import { lookAt, REVEAL_DONE, REVEAL_END, REVEAL_LAND } from './reveal-clock'
+import type { CardFrame } from './reveal-frame'
 import type { RevealStage, TwinReveal, TwinRevealOptions } from './twin-reveal'
 import { createTwinReveal } from './twin-reveal'
 
@@ -20,6 +22,7 @@ const world = vi.hoisted(() => ({
   paper: true,
   linked: true,
   renderers: [] as {
+    meet: number
     start: ReturnType<typeof vi.fn>
     upload: ReturnType<typeof vi.fn>
     draw: ReturnType<typeof vi.fn>
@@ -32,10 +35,11 @@ const world = vi.hoisted(() => ({
 vi.mock('./card-renderer', () => ({
   createCardRenderer: (
     _canvas: HTMLCanvasElement,
-    options: { onLost: () => void },
+    options: { onLost: () => void; meet: number },
   ): CardRenderer | null => {
     if (!world.gl) return null
     const made = {
+      meet: options.meet,
       start: vi.fn(() => {
         if (!world.shaders) throw new Error('No shader object')
       }),
@@ -156,7 +160,7 @@ const drag = (host: HTMLElement, way: readonly number[]): void => {
 
 const lastDrawn = () => {
   const { calls } = world.renderers[0].draw.mock
-  return calls[calls.length - 1][0] as { yaw: number; pitch: number }
+  return calls[calls.length - 1][0] as CardFrame
 }
 
 /** How far round the card was drawn last, in degrees from the twin's side. */
@@ -209,6 +213,11 @@ describe('the live card', () => {
     const [renderer] = world.renderers
     expect(renderer.start).toHaveBeenCalledTimes(1)
     expect(renderer.upload).toHaveBeenCalledTimes(5)
+    // Whatever the driver makes at its first use is made by now: the floor
+    // and the light in the card's side too.
+    const unseen = renderer.draw.mock.calls.map(([f]) => f as CardFrame)
+    expect(unseen.every((f) => f.mirror > 0)).toBe(true)
+    expect(Math.max(...unseen.map((f) => f.edge.facing))).toBeGreaterThan(0.9)
 
     const { stage, done, host, plays } = stageOf()
     made.mount(stage)
@@ -319,6 +328,20 @@ describe('the live card', () => {
     expect(done).toEqual([true])
   })
 
+  it('has the lights in its side come together as the finger turns it to its edge', async () => {
+    const made = make()
+    await settled(made)
+    expect(world.renderers[0].meet).toBe(meetingHeight(CARD.range, CARD.band))
+    const { stage, host } = stageOf()
+    made.mount(stage)
+    play(16.7)
+    const apart = lastDrawn().edge.gap
+    drag(host, [100, 140, 180])
+    expect(lastDrawn().edge.gap).toBeLessThan(apart)
+    drag(host, [100, 155])
+    expect(lastDrawn().edge.facing).toBeGreaterThan(0.5)
+  })
+
   it('leans to the mouse over it at rest, and straightens as the mouse goes', async () => {
     const made = make()
     await settled(made)
@@ -413,6 +436,29 @@ describe('motion switched off', () => {
     drag(host, [100])
     expect(play(16.7)).toBe(1)
     expect(turned()).toBe(180)
+  })
+
+  it('has the lights in its side stand together, and none runs', async () => {
+    const made = make({ still: true })
+    await settled(made)
+    const { stage, host } = stageOf()
+    made.mount(stage)
+    expect(lastDrawn().edge.gap).toBe(0)
+    drag(host, [100, 140, 180])
+    expect(turned()).toBeGreaterThan(30)
+    expect(lastDrawn().edge.gap).toBe(0)
+  })
+
+  it('brings them together on a resting card as it is switched off', async () => {
+    const made = make()
+    await settled(made)
+    const { stage } = stageOf()
+    made.mount(stage)
+    play(16.7)
+    expect(lastDrawn().edge.gap).toBeGreaterThan(0)
+    made.setStill(true)
+    play(16.7)
+    expect(lastDrawn().edge.gap).toBe(0)
   })
 
   it('does so too when it was switched off after the printing', async () => {
