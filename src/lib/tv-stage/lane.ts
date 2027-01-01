@@ -35,13 +35,16 @@ import type { LaneBand, SortedNotes } from './lane-band'
 import { BAND_MIN_SPAN, LANE_AHEAD_SEC, LANE_BEHIND_SEC, LANE_NOW_RATIO, laneBand, noteAt, noteBand, notesAround, notesInView, sortedNotes, } from './lane-band'
 import type { TrailPoint, Verdict } from './lane-judge'
 import { litSpans, strokesOf, trailPoints } from './lane-judge'
-import { chipSprite, dotSprite, flareSprite, fogSprite, glowSprite, markerSprite, noteSprite, panelSprite, VERDICT_COLORS, } from './lane-paint'
+import { chipSprite, dotSprite, flareSprite, fogSprite, glowSprite, longNoteSprite, markerSprite, panelSprite, VERDICT_COLORS, } from './lane-paint'
 import type { TvStageBox, TvStageLayout } from './layout'
 import { stageFont } from './layout'
 import type { TvStageState } from './model'
 import type { TvStageNote, TvStageReading } from './protocol'
-import type { SpriteCache } from './sprites'
-import { horizontalGradient, stampCapsule } from './sprites'
+import { remembered } from './remembered'
+import type { Sprite, SpriteCache } from './sprites'
+import { horizontalGradient, stampInside, stampLongCapsule } from './sprites'
+import type { StillBox } from './stills'
+import { drawStillText } from './stills'
 import type { Knot } from './trail-spline'
 import { catmullRom, smoothStroke } from './trail-spline'
 
@@ -69,6 +72,13 @@ export interface LaneGeometry {
   readonly top: number
   readonly bottom: number
   readonly unit: number
+  /**
+   * What is stamped on the lane is cut to this, one by one: whole pixels
+   * inside the panel's edge. A clip for all of it costs a frame three more
+   * orders, and cuts little. Nothing reaches the rounded corners, which lie
+   * outside the band, and the ends' fog covers what runs off the sides.
+   */
+  readonly cut: StillBox
 }
 
 export function laneGeometry(layout: TvStageLayout): LaneGeometry {
@@ -76,6 +86,9 @@ export function laneGeometry(layout: TvStageLayout): LaneGeometry {
   const unit = layout.unit
   const bandBottom =
     layout.mode === 'big-lyrics' ? BIG_LYRICS_BAND_BOTTOM : BAND_BOTTOM
+  const edge = Math.ceil(2 * unit)
+  const x = Math.round(panel.x) + edge
+  const y = Math.round(panel.y) + edge
   return {
     panel,
     nowX: panel.x + panel.w * LANE_NOW_RATIO,
@@ -83,8 +96,16 @@ export function laneGeometry(layout: TvStageLayout): LaneGeometry {
     top: panel.y + BAND_TOP * unit,
     bottom: panel.y + panel.h - bandBottom * unit,
     unit,
+    cut: {
+      x,
+      y,
+      w: Math.round(panel.x + panel.w) - edge - x,
+      h: Math.round(panel.y + panel.h) - edge - y,
+    },
   }
 }
+
+const laneOf = remembered(laneGeometry)
 
 /** The x of a moment in the song, with the song at `position`. */
 export function timeX(
@@ -191,50 +212,76 @@ export function drawLane(
   sprites: SpriteCache,
   drawn?: (part: 'lane' | 'curve') => void,
 ): void {
-  const lane = laneGeometry(layout)
+  const lane = laneOf(layout)
   const frame = laneFrame(state, moment.position)
   const band = frame.band
-  ctx.save()
-  // A clip on whole pixels, cut inside the panel's edge: an anti-aliased
-  // rounded clip costs a mask the size of the panel every frame. Nothing
-  // reaches the rounded corners, which lie outside the band, and the ends'
-  // fog covers what runs off the sides.
-  const edge = Math.ceil(2 * lane.unit)
-  const left = Math.round(lane.panel.x) + edge
-  const top = Math.round(lane.panel.y) + edge
-  ctx.beginPath()
-  ctx.rect(
-    left,
-    top,
-    Math.round(lane.panel.x + lane.panel.w) - edge - left,
-    Math.round(lane.panel.y + lane.panel.h) - edge - top,
-  )
-  ctx.clip()
+  const wideLeft = layout.mode !== 'both'
+  const pieces = piecesOf(sprites, lane, wideLeft)
   drawGuideLines(ctx, lane, band)
-  drawNotes(ctx, lane, frame, sprites)
-  drawMarker(ctx, lane, sprites)
+  drawNotes(ctx, lane, frame, pieces)
+  const { marker } = pieces
+  if (marker !== null) ctx.drawImage(marker.image, marker.x, marker.y)
   drawn?.('lane')
+  // The curve keeps to the band, and has faded out where the panel ends.
   const end = drawTrail(ctx, lane, frame)
   const dot = singerDot(lane, frame, { end, silentFor: moment.silentFor })
-  if (dot !== null) drawDot(ctx, lane, dot, sprites)
+  if (dot !== null) drawDot(ctx, lane, dot, pieces)
   drawn?.('curve')
-  ctx.restore()
   // Not cut to the panel: the fog is the panel's own glass, edge and all,
   // and laid whole over its ends it leaves no sliver of a note at the cut.
-  const wideLeft = layout.mode !== 'both'
-  drawFog(ctx, lane, wideLeft, sprites)
-  drawChip(ctx, lane, frame, sprites)
-  drawGuideNames(ctx, lane, band, wideLeft)
+  for (const fog of pieces.fogs) ctx.drawImage(fog.image, fog.x, fog.y)
+  drawChip(ctx, lane, { frame, chip: pieces.chip }, sprites)
+  drawGuideNames(ctx, lane, { band, clampInside: wideLeft }, sprites)
 }
+
+/** A sprite that stays where it is: its corner, in whole pixels. */
+interface PlacedSprite {
+  readonly image: CanvasImageSource
+  readonly x: number
+  readonly y: number
+}
+
+/** All the lane stamps, found once per screen and not in every frame. */
+type LanePieces = ReturnType<typeof lanePieces>
+
+function lanePieces(
+  sprites: SpriteCache,
+  lane: LaneGeometry,
+  wideLeft: boolean,
+) {
+  const { unit, panel, cut } = lane
+  const inset = 10 * unit
+  const marker = markerSprite(sprites, panel.h - inset * 2, unit)
+  return {
+    glass: longNoteSprite(sprites, 'glass', unit, cut.w),
+    past: longNoteSprite(sprites, 'past', unit, cut.w),
+    lit: longNoteSprite(sprites, 'lit', unit, cut.w),
+    marker: marker && {
+      image: marker.image,
+      x: Math.round(lane.nowX - marker.width / 2),
+      y: Math.round(panel.y + inset),
+    },
+    flare: flareSprite(sprites, unit),
+    dots: {
+      hit: dotSprite(sprites, 'hit', unit),
+      off: dotSprite(sprites, 'off', unit),
+      free: dotSprite(sprites, 'free', unit),
+    },
+    fogs: placedFogs(sprites, lane, wideLeft),
+    chip: chipSprite(sprites, unit),
+  }
+}
+
+const piecesOf = remembered(lanePieces)
 
 /**
  * The stage behind everything that moves, painted once per screen size: the
  * background, the soft light around the lane, and the lane's glass panel
- * with its shadow. Without a lane there is neither light nor panel: round a
- * strip at the top, the light would end in a hard edge. Opaque, so a frame begins by stamping it as a plain copy
- * rather than filling the screen and blending the light and the glass over
- * it, which at 4K is millions of pixels a frame. False where no sprite can
- * be made: the caller then fills the screen with the background.
+ * with its shadow. Without a lane there is neither light nor panel. Opaque,
+ * so a frame begins by stamping it as a plain copy rather than filling the
+ * screen and blending the light and the glass over it, which at 4K is
+ * millions of pixels a frame. False where no sprite can be made: the caller
+ * then fills the screen with the background.
  */
 export function drawStageBackdrop(
   ctx: CanvasRenderingContext2D,
@@ -242,41 +289,47 @@ export function drawStageBackdrop(
   sprites: SpriteCache,
   background: string,
 ): boolean {
-  const lane = laneGeometry(layout)
-  const { width, height, safe } = layout
-  const key = `backdrop:${String(width)}x${String(height)}:${layout.mode}:${String(Math.round(safe.x))}:${String(Math.round(safe.y))}:${String(Math.round(lane.panel.y))}:${String(Math.round(lane.panel.h))}:${layout.unit.toFixed(3)}:${background}`
-  const backdrop = sprites.get(
-    key,
-    { width, height, opaque: true },
-    (paint) => {
-      paint.fillStyle = background
-      paint.fillRect(0, 0, width, height)
-      if (layout.noLane === true) return
-      const glow = glowSprite(
-        sprites,
-        { w: safe.w, h: safe.h },
-        { x: lane.nowX - safe.x, y: lane.panel.y + lane.panel.h / 2 - safe.y },
-      )
-      if (glow !== null) {
-        paint.drawImage(glow.image, Math.round(safe.x), Math.round(safe.y))
-      }
-      const panel = panelSprite(
-        sprites,
-        { w: lane.panel.w, h: lane.panel.h, unit: lane.unit },
-        LANE_NOW_RATIO,
-      )
-      if (panel !== null) {
-        paint.drawImage(
-          panel.image,
-          Math.round(lane.panel.x),
-          Math.round(lane.panel.y),
-        )
-      }
-    },
-  )
+  const backdrop = backdropOf(layout, sprites, background)
   if (backdrop === null) return false
   ctx.drawImage(backdrop.image, 0, 0)
   return true
+}
+
+const backdropOf = remembered(stageBackdrop)
+
+function stageBackdrop(
+  layout: TvStageLayout,
+  sprites: SpriteCache,
+  background: string,
+): Sprite | null {
+  const lane = laneOf(layout)
+  const { width, height, safe } = layout
+  const key = `backdrop:${String(width)}x${String(height)}:${layout.mode}:${String(Math.round(safe.x))}:${String(Math.round(safe.y))}:${String(Math.round(lane.panel.y))}:${String(Math.round(lane.panel.h))}:${layout.unit.toFixed(3)}:${background}`
+  return sprites.get(key, { width, height, opaque: true }, (paint) => {
+    paint.fillStyle = background
+    paint.fillRect(0, 0, width, height)
+    if (layout.noLane === true) return
+    const glow = glowSprite(
+      sprites,
+      { w: safe.w, h: safe.h },
+      { x: lane.nowX - safe.x, y: lane.panel.y + lane.panel.h / 2 - safe.y },
+    )
+    if (glow !== null) {
+      paint.drawImage(glow.image, Math.round(safe.x), Math.round(safe.y))
+    }
+    const panel = panelSprite(
+      sprites,
+      { w: lane.panel.w, h: lane.panel.h, unit: lane.unit },
+      LANE_NOW_RATIO,
+    )
+    if (panel !== null) {
+      paint.drawImage(
+        panel.image,
+        Math.round(lane.panel.x),
+        Math.round(lane.panel.y),
+      )
+    }
+  })
 }
 
 /** The C's in the band, from the lowest up. */
@@ -293,15 +346,11 @@ function drawGuideLines(
   lane: LaneGeometry,
   band: LaneBand,
 ): void {
-  const unit = lane.unit
+  const { cut, unit } = lane
   ctx.fillStyle = 'rgba(238, 228, 255, 0.075)'
   for (const c of cs(band)) {
-    ctx.fillRect(
-      lane.panel.x,
-      Math.round(pitchY(lane, band, c)),
-      lane.panel.w,
-      Math.max(1, unit),
-    )
+    const y = Math.round(pitchY(lane, band, c))
+    ctx.fillRect(cut.x, y, cut.w, Math.max(1, unit))
   }
 }
 
@@ -309,20 +358,26 @@ function drawGuideLines(
 function drawGuideNames(
   ctx: CanvasRenderingContext2D,
   lane: LaneGeometry,
-  band: LaneBand,
-  clampInside: boolean,
+  of: { readonly band: LaneBand; readonly clampInside: boolean },
+  sprites: SpriteCache,
 ): void {
   const unit = lane.unit
-  ctx.font = stageFont(600, 32 * unit)
-  ctx.textAlign = 'left'
-  ctx.textBaseline = 'bottom'
-  ctx.fillStyle = 'rgba(238, 228, 255, 0.52)'
   const minY = lane.panel.y + 44 * unit
   const maxY = lane.panel.y + lane.panel.h - 10 * unit
-  for (const c of cs(band)) {
-    const rawY = pitchY(lane, band, c) - 6 * unit
-    const y = clampInside ? Math.min(maxY, Math.max(minY, rawY)) : rawY
-    ctx.fillText(noteName(c), lane.panel.x + 30 * unit, y)
+  for (const c of cs(of.band)) {
+    const rawY = pitchY(lane, of.band, c) - 6 * unit
+    const name = noteName(c)
+    drawStillText(ctx, sprites.stills, {
+      slot: `guide:${name}`,
+      text: name,
+      font: stageFont(600, 32 * unit),
+      px: 32 * unit,
+      color: 'rgba(238, 228, 255, 0.52)',
+      align: 'left',
+      from: 'bottom',
+      x: lane.panel.x + 30 * unit,
+      y: of.clampInside ? Math.min(maxY, Math.max(minY, rawY)) : rawY,
+    })
   }
 }
 
@@ -360,32 +415,16 @@ function drawNotes(
   ctx: CanvasRenderingContext2D,
   lane: LaneGeometry,
   frame: LaneFrame,
-  sprites: SpriteCache,
+  { glass, past, lit }: LanePieces,
 ): void {
-  const glass = noteSprite(sprites, 'glass', lane.unit)
-  const past = noteSprite(sprites, 'past', lane.unit)
-  const lit = noteSprite(sprites, 'lit', lane.unit)
   if (glass === null || past === null || lit === null) return
+  const { cut } = lane
   for (const box of noteBoxes(lane, frame)) {
-    stampCapsule(ctx, box.past ? past : glass, box)
+    stampLongCapsule(ctx, box.past ? past : glass, box, cut)
     // Where it was sung on pitch, it lights up.
-    for (const [x0, x1] of box.lit) stampCapsule(ctx, lit, { x0, x1, y: box.y })
+    for (const [x0, x1] of box.lit)
+      stampLongCapsule(ctx, lit, { x0, x1, y: box.y }, cut)
   }
-}
-
-function drawMarker(
-  ctx: CanvasRenderingContext2D,
-  lane: LaneGeometry,
-  sprites: SpriteCache,
-): void {
-  const inset = 10 * lane.unit
-  const marker = markerSprite(sprites, lane.panel.h - inset * 2, lane.unit)
-  if (marker === null) return
-  ctx.drawImage(
-    marker.image,
-    Math.round(lane.nowX - marker.width / 2),
-    Math.round(lane.panel.y + inset),
-  )
 }
 
 /** A stretch of the singer's curve that went one way: where it starts, and its pieces. */
@@ -460,6 +499,7 @@ function drawTrail(
 ): TrailEnd | null {
   const { runs, end } = trailRuns(lane, frame)
   const unit = lane.unit
+  const layers = layersOf(ctx, lane)
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
   for (const verdict of ['free', 'off', 'hit'] as const) {
@@ -479,24 +519,7 @@ function drawTrail(
         )
       }
     }
-    const color = VERDICT_COLORS[verdict]
-    // On a note, a solid line in the dot's colour with a firm dark edge: the
-    // lit note under it is near white, and stays lit to the lane's end.
-    // Elsewhere a soft glow, a dark edge and the bright core. One glow, not
-    // two: the widest stroke is the costliest thing in the frame (measured at
-    // 4K, 3 ms of a 9 ms frame in headless Chromium for a 28-unit one).
-    const layers =
-      verdict === 'hit'
-        ? ([
-            [fadeBehind(ctx, lane, '22, 12, 48', LATE_FADE), 9.5, 0.9],
-            [fadeBehind(ctx, lane, color.glow, LATE_FADE), 5.5, 1],
-          ] as const)
-        : ([
-            [fadeBehind(ctx, lane, color.glow), 18, 0.28],
-            [fadeBehind(ctx, lane, '10, 6, 22'), 8.5, 0.32],
-            [fadeBehind(ctx, lane, color.core), 5.5, 1],
-          ] as const)
-    for (const [style, width, alpha] of layers) {
+    for (const [style, width, alpha] of layers[verdict]) {
       ctx.strokeStyle = style
       ctx.globalAlpha = alpha
       ctx.lineWidth = width * unit
@@ -520,6 +543,37 @@ const LATE_FADE: Fade = [
   [1, 1],
 ]
 
+type TrailLayer = readonly [style: CanvasGradient, width: number, alpha: number]
+
+/**
+ * The strokes the curve is drawn with. On a note, a solid line in the dot's
+ * colour with a firm dark edge: the lit note under it is near white, and stays
+ * lit to the lane's end. Elsewhere a soft glow, a dark edge and the bright
+ * core. One glow, not two: the widest stroke is the costliest thing in the
+ * frame (measured at 4K, 3 ms of a 9 ms frame in headless Chromium for a
+ * 28-unit one).
+ */
+function trailLayers(
+  ctx: CanvasRenderingContext2D,
+  lane: LaneGeometry,
+): Record<Verdict, readonly TrailLayer[]> {
+  const soft = (verdict: 'off' | 'free'): readonly TrailLayer[] => [
+    [fadeBehind(ctx, lane, VERDICT_COLORS[verdict].glow), 18, 0.28],
+    [fadeBehind(ctx, lane, '10, 6, 22'), 8.5, 0.32],
+    [fadeBehind(ctx, lane, VERDICT_COLORS[verdict].core), 5.5, 1],
+  ]
+  return {
+    free: soft('free'),
+    off: soft('off'),
+    hit: [
+      [fadeBehind(ctx, lane, '22, 12, 48', LATE_FADE), 9.5, 0.9],
+      [fadeBehind(ctx, lane, VERDICT_COLORS.hit.glow, LATE_FADE), 5.5, 1],
+    ],
+  }
+}
+
+const layersOf = remembered(trailLayers)
+
 /** A colour that fades out toward the lane's left end, behind the marker. */
 function fadeBehind(
   ctx: CanvasRenderingContext2D,
@@ -536,18 +590,18 @@ function fadeBehind(
 }
 
 /** The glass fogging over at both ends of the panel, over what runs off them. */
-function drawFog(
-  ctx: CanvasRenderingContext2D,
+function placedFogs(
+  sprites: SpriteCache,
   lane: LaneGeometry,
   wideLeft: boolean,
-  sprites: SpriteCache,
-): void {
+): PlacedSprite[] {
+  const fogs: PlacedSprite[] = []
   const panel = panelSprite(
     sprites,
     { w: lane.panel.w, h: lane.panel.h, unit: lane.unit },
     LANE_NOW_RATIO,
   )
-  if (panel === null) return
+  if (panel === null) return fogs
   const height = Math.round(lane.panel.h)
   const left = Math.round(lane.panel.x)
   const top = Math.round(lane.panel.y)
@@ -566,8 +620,9 @@ function drawFog(
     )
     if (fog === null) continue
     const x = side === 'left' ? left : left + panel.width - fog.width
-    ctx.drawImage(fog.image, x, top)
+    fogs.push({ image: fog.image, x, y: top })
   }
+  return fogs
 }
 
 /**
@@ -604,42 +659,38 @@ function singerDot(
 function drawDot(
   ctx: CanvasRenderingContext2D,
   lane: LaneGeometry,
-  { verdict, at: { x, y }, rest }: Dot,
-  sprites: SpriteCache,
+  { verdict, at, rest }: Dot,
+  { flare, dots }: LanePieces,
 ): void {
-  if (verdict === 'hit') {
-    // On the note: it flares where the singer meets it.
-    const flare = flareSprite(sprites, lane.unit)
-    if (flare !== null) {
-      ctx.drawImage(
-        flare.image,
-        Math.round(x - flare.width / 2),
-        Math.round(y - flare.height / 2),
-      )
-    }
-  }
-  const dot = dotSprite(sprites, verdict, lane.unit)
-  if (dot === null) return
+  // On the note, it flares where the singer meets it.
+  if (verdict === 'hit') stampRound(ctx, flare, at, lane.cut)
   ctx.globalAlpha = 1 - rest * (1 - DOT_REST_ALPHA)
-  ctx.drawImage(
-    dot.image,
-    Math.round(x - dot.width / 2),
-    Math.round(y - dot.height / 2),
-  )
+  stampRound(ctx, dots[verdict], at, lane.cut)
   ctx.globalAlpha = 1
+}
+
+/** Stamps a sprite with its middle at `at`. */
+function stampRound(
+  ctx: CanvasRenderingContext2D,
+  sprite: Sprite | null,
+  at: Knot,
+  cut: StillBox,
+): void {
+  if (sprite === null) return
+  const x = Math.round(at.x - sprite.width / 2)
+  const y = Math.round(at.y - sprite.height / 2)
+  stampInside(ctx, sprite, { x, y }, cut)
 }
 
 /** The name of the note under the marker, in a chip at the marker's top. */
 function drawChip(
   ctx: CanvasRenderingContext2D,
   lane: LaneGeometry,
-  frame: LaneFrame,
+  { frame, chip }: { readonly frame: LaneFrame; readonly chip: Sprite | null },
   sprites: SpriteCache,
 ): void {
   const note = noteAt(frame.sorted, frame.position)
-  if (note === null) return
-  const chip = chipSprite(sprites, lane.unit)
-  if (chip === null) return
+  if (note === null || chip === null) return
   const edge = 0.12
   const share = Math.min(
     1,
@@ -653,10 +704,16 @@ function drawChip(
     Math.round(lane.nowX - chip.width / 2),
     Math.round(y - chip.height / 2),
   )
-  ctx.font = stageFont(700, 32 * lane.unit)
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillStyle = '#ffe7a8'
-  ctx.fillText(noteName(note.midi), lane.nowX, y + 1 * lane.unit)
+  const name = noteName(note.midi)
+  drawStillText(ctx, sprites.stills, {
+    slot: `chip:${name}`,
+    text: name,
+    font: stageFont(700, 32 * lane.unit),
+    px: 32 * lane.unit,
+    color: '#ffe7a8',
+    align: 'center',
+    x: lane.nowX,
+    y: y + 1 * lane.unit,
+  })
   ctx.globalAlpha = 1
 }

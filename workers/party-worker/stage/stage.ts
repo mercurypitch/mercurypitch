@@ -15,6 +15,7 @@ import { tvStagePosition } from '@/lib/tv-stage/model'
 import { hasNoVocals } from '@/lib/tv-stage/no-vocals'
 import type { TvStageFrame } from '@/lib/tv-stage/protocol'
 import { readTvStageValue, TV_STAGE_IDLE } from '@/lib/tv-stage/protocol'
+import { remembered } from '@/lib/tv-stage/remembered'
 import { createTvStageView, drawTvStage } from '@/lib/tv-stage/renderer'
 import { startTvStageLoop } from '@/lib/tv-stage/stage-loop'
 import type { TvStageWords } from '@/lib/tv-stage/stage-words'
@@ -41,6 +42,26 @@ const WORDS: TvStageWords = {
   // bring back the stage's own.
   sing: ' ',
 }
+
+/** The same layout for as long as nothing in it changes: what the stage works
+ * out for one is kept by it. */
+const layoutFor = remembered(
+  (
+    width: number,
+    height: number,
+    mode: TvStageLayoutMode,
+    isAlone: boolean,
+    noLane: boolean,
+    unit: number,
+  ): TvStageLayout =>
+    tvStageLayout(width, height, {
+      mode,
+      noLane,
+      inset: isAlone ? 0.05 : 0.025,
+      hideHeader: !isAlone,
+      unit,
+    }),
+)
 
 /** The page's typeface, plain letters and accented ones. The stage measures a
  * line once, so the type has to be there first; without it, the TV's own. */
@@ -70,7 +91,8 @@ async function start(
   let micLevel = 0
   let micLevelAt = 0
   let layoutMode: TvStageLayoutMode = 'both'
-  const micSign = createMicSign()
+  const view = createTvStageView()
+  const micSign = createMicSign({ sprites: view.sprites })
   /** It is drawn between the singer's name and score, and the count-in. */
   const timedSign: TvMicSign = {
     draw(...args) {
@@ -82,42 +104,35 @@ async function start(
   const stageLag = createStageLag()
   let judge = createVoiceJudge([])
   /** Beside the queue, the card there already names the singer and title, and
-   * the cheers go up over that. */
-  const isAlone = (): boolean => canvas.clientWidth > window.innerWidth * 0.9
+   * the cheers go up over that. Read once per frame, as it begins. */
+  let isAlone = false
   /** Worked out once per frame for both the stage renderer and drawParty. */
   let frameLayout: TvStageLayout | null = null
   /** Nobody sings in the song that is up: no lane, whatever was chosen. */
   let noVocals = false
-  const layoutOf = (size: TvStageSize): TvStageLayout => {
-    const alone = isAlone()
+  const layoutOf = ({ width, height }: TvStageSize): TvStageLayout => {
+    const shown = canvas.clientWidth
+    isAlone = shown > window.innerWidth * 0.9
     // By the window's height, not the stage's own: type stays as large beside
     // the queue, where the stage is smaller.
-    const unit =
-      (window.innerHeight / 1080) *
-      (size.width / Math.max(1, canvas.clientWidth))
-    frameLayout = tvStageLayout(size.width, size.height, {
-      mode: layoutMode,
-      noLane: noVocals,
-      inset: alone ? 0.05 : 0.025,
-      hideHeader: !alone,
-      unit,
-    })
+    const unit = (window.innerHeight / 1080) * (width / Math.max(1, shown))
+    frameLayout = layoutFor(width, height, layoutMode, isAlone, noVocals, unit)
     return frameLayout
   }
   const loop = startTvStageLoop(canvas, {
     view: {
-      ...createTvStageView(),
+      ...view,
       ...(pace !== null && { drawn: pace.drawn }),
       behindWords: (ctx, size, nextWidth) => {
         pace?.drawn('words')
-        if (isAlone()) paintBehind(ctx, size, nextWidth)
+        if (isAlone) paintBehind(ctx, size, nextWidth)
         pace?.drawn('cheers')
       },
-      nextLineShare: () => (isAlone() ? NEXT_LINE_SHARE : 1),
+      nextLineShare: () => (isAlone ? NEXT_LINE_SHARE : 1),
       layoutOf,
       headerRightWidth: (ctx, layout) =>
         partyHeaderRightWidth(ctx, layout, {
-          singer: isAlone() ? singer : '',
+          singer: isAlone ? singer : '',
           listening,
         }),
       stageLag: (nowMs) =>
@@ -149,7 +164,7 @@ async function start(
       const position = Math.max(0, tvStagePosition(state, now) - lag.lyrics)
       const score = judge.score()
       drawParty(ctx, frameLayout ?? layoutOf(size), state, {
-        singer: isAlone() ? singer : '',
+        singer: isAlone ? singer : '',
         ink,
         listening,
         score,
@@ -158,6 +173,7 @@ async function start(
         mic,
         micLevel: liveLevel,
         micSign: timedSign,
+        stills: view.sprites.stills,
       })
       meter.tick(time)
       pace?.drawn('score')

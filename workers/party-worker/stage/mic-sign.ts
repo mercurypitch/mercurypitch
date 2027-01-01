@@ -10,15 +10,24 @@
 //   connecting  -> app's wait   (hollow disc, dimmed teal rim + mic, still)
 //   listening   -> app's sing   (lit disc, filled mic, waves + glow with voice)
 //   lost        -> broken warning ring in party error colour ("Mic lost")
+//
+// What stands still is a picture (src/lib/tv-stage/stills.ts): the label, and
+// the whole mic while nobody is heard. So are the lit disc, whose shadow would
+// be the one blur in a frame, and the glow under it. Only the waves are drawn
+// anew each time.
 
 import type { ColorStop } from '@/components/mic/mic-look'
 import { DEFAULT_MIC_THEME, MIC_GLYPH, MIC_LOOK, micPalette, } from '@/components/mic/mic-look'
 import type { Wave } from '@/components/mic/mic-waves'
 import { createMicWaves, discScale, glowLook, REACH, smoothLevel, STEP_WAVES, stepGlow, stepLook, voiceLevel, waveBox, waveLook, } from '@/components/mic/mic-waves'
 import type { MicState } from '@/components/room-kit/mic-state'
-import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
+import { watchReducedMotion } from '@/components/room-kit/reduced-motion'
 import type { TvStageLayout } from '@/lib/tv-stage/layout'
 import { stageFont } from '@/lib/tv-stage/layout'
+import { remembered } from '@/lib/tv-stage/remembered'
+import type { SpriteCache } from '@/lib/tv-stage/sprites'
+import { createSpriteCache } from '@/lib/tv-stage/sprites'
+import { drawStillText, wholeBox } from '@/lib/tv-stage/stills'
 import type { MicSignState } from '../client/stage-api'
 
 /** Disc diameter at 1080p: 30 px with full app REACH (94/42) keeps the widest
@@ -142,6 +151,7 @@ function drawMicGlyph(
 }
 
 interface CanvasMicFaceOptions {
+  readonly sprites: SpriteCache
   readonly cx: number
   readonly cy: number
   readonly size: number
@@ -171,23 +181,42 @@ function circle(
   ctx.arc(x, y, radius, 0, Math.PI * 2)
 }
 
-function drawGlow(
+function paintGlow(
   ctx: CanvasRenderingContext2D,
-  { cx, cy, size, level, shown, reduced }: CanvasMicFaceOptions,
+  at: { readonly cx: number; readonly cy: number; readonly radius: number },
 ): void {
-  const glow = reduced ? stepGlow(level) : glowLook(level)
-  const alpha = glow.opacity * shown
-  if (alpha <= 0.005) return
-  const radius = (size / 2) * MIC_LOOK.glowRatio * glow.scale
-  ctx.save()
-  ctx.globalAlpha *= alpha
+  const { cx, cy, radius } = at
   ctx.fillStyle = fillStops(
     ctx.createRadialGradient(cx, cy, 0, cx, cy, radius),
     TV_PALETTE.glowStops,
   )
   circle(ctx, cx, cy, radius)
   ctx.fill()
-  ctx.restore()
+}
+
+/** The glow under the disc, painted as large as it gets and stamped to size. */
+function drawGlow(
+  ctx: CanvasRenderingContext2D,
+  { sprites, cx, cy, size, level, shown, reduced }: CanvasMicFaceOptions,
+): void {
+  const glow = reduced ? stepGlow(level) : glowLook(level)
+  const alpha = glow.opacity * shown
+  if (alpha <= 0.005) return
+  const radius = (size / 2) * MIC_LOOK.glowRatio * glow.scale
+  const half = Math.ceil((size / 2) * MIC_LOOK.glowRatio * glowLook(1).scale)
+  const painted = sprites.get(
+    `mic-glow:${String(half)}`,
+    { width: half * 2, height: half * 2 },
+    (to) => paintGlow(to, { cx: half, cy: half, radius: half }),
+  )
+  const base = ctx.globalAlpha
+  ctx.globalAlpha = base * alpha
+  if (painted === null) paintGlow(ctx, { cx, cy, radius })
+  else {
+    const wide = radius * 2
+    ctx.drawImage(painted.image, cx - radius, cy - radius, wide, wide)
+  }
+  ctx.globalAlpha = base
 }
 
 function drawWaves(
@@ -197,6 +226,8 @@ function drawWaves(
   const line = Math.max(0.8, size * MIC_LOOK.waveLineRatio)
   const reach = (size / 2) * waveBox(REACH)
   const count = reduced ? STEP_WAVES : waves.length
+  const base = ctx.globalAlpha
+  ctx.strokeStyle = TV_PALETTE.wave
   for (let i = 0; i < count; i += 1) {
     const look = reduced
       ? stepLook(i, level, REACH)
@@ -204,14 +235,12 @@ function drawWaves(
     const alpha = look.opacity * shown
     if (alpha <= 0.01) continue
     const width = line * look.scale
-    ctx.save()
-    ctx.globalAlpha *= alpha
+    ctx.globalAlpha = base * alpha
     circle(ctx, cx, cy, Math.max(0.5, reach * look.scale - width / 2))
-    ctx.strokeStyle = TV_PALETTE.wave
     ctx.lineWidth = width
     ctx.stroke()
-    ctx.restore()
   }
+  ctx.globalAlpha = base
 }
 
 function drawGlyphAt(
@@ -225,13 +254,50 @@ function drawGlyphAt(
   ctx.restore()
 }
 
-/** Listening: the lit disc with the filled mic, breathing with the voice. */
+/** How many sizes the lit disc is painted in, to a pixel of its radius. */
+const DISC_STEPS = 16
+
+/**
+ * Listening: the lit disc with the filled mic, breathing with the voice. One
+ * picture for each size it has had: a voice swells it by half a pixel, so
+ * there are a handful.
+ */
 function drawLitDisc(
   ctx: CanvasRenderingContext2D,
-  { cx, cy, size, level, openSec, reduced }: CanvasMicFaceOptions,
+  { sprites, cx, cy, size, level, openSec, reduced }: CanvasMicFaceOptions,
 ): void {
   const r = size / 2
-  const scale = reduced ? 1 : discScale(level, openSec)
+  const wanted = reduced ? 1 : discScale(level, openSec)
+  const step = Math.round(r * wanted * DISC_STEPS)
+  const scale = step / DISC_STEPS / r
+  // A canvas shadow reaches one and a half times its blur.
+  const reach = r * scale + size * MIC_LOOK.singShadowBlurRatio * 1.5 + 2
+  const box = wholeBox(cx - reach, cy - reach, reach * 2, reach * 2)
+  // Dimmed, as while the song stands, its layers shine through each other. One
+  // picture of them all would not do that.
+  const isDimmed = ctx.globalAlpha < 1
+  const key = `mic-disc:${String(step)}:${cx.toFixed(2)}:${cy.toFixed(2)}`
+  const painted = isDimmed
+    ? null
+    : sprites.get(key, { width: box.w, height: box.h }, (to) => {
+        const at = { cx: cx - box.x, cy: cy - box.y, size, scale }
+        paintLitDisc(to, at)
+      })
+  if (painted === null) paintLitDisc(ctx, { cx, cy, size, scale: wanted })
+  else ctx.drawImage(painted.image, box.x, box.y)
+}
+
+function paintLitDisc(
+  ctx: CanvasRenderingContext2D,
+  at: {
+    readonly cx: number
+    readonly cy: number
+    readonly size: number
+    readonly scale: number
+  },
+): void {
+  const { cx, cy, size, scale } = at
+  const r = size / 2
   ctx.save()
   ctx.translate(cx, cy)
   ctx.scale(scale, scale)
@@ -318,13 +384,30 @@ function drawMicFaceOnCanvas(
   ctx: CanvasRenderingContext2D,
   face: CanvasMicFaceOptions,
 ): void {
-  ctx.save()
   if (face.shown > 0.005) {
     drawGlow(ctx, face)
     drawWaves(ctx, face)
   }
-  if (face.state === 'sing') drawLitDisc(ctx, face)
-  else if (face.state === 'ready')
+  if (face.state === 'sing') {
+    drawLitDisc(ctx, face)
+    return
+  }
+  const { cx, cy, size, state } = face
+  face.sprites.stills.draw(ctx, {
+    slot: 'mic-face',
+    of: [state, cx, cy, size],
+    box: () => wholeBox(cx - size, cy - size, size * 2, size * 2),
+    draw: (to) => drawQuietFace(to, face),
+  })
+}
+
+/** The mic while nobody is heard: it stands still. */
+function drawQuietFace(
+  ctx: CanvasRenderingContext2D,
+  face: CanvasMicFaceOptions,
+): void {
+  ctx.save()
+  if (face.state === 'ready')
     drawHollowDisc(ctx, face, {
       ground: TV_PALETTE.readyGround,
       rim: readyRim(ctx, face),
@@ -358,11 +441,26 @@ export interface TvMicSign {
   ): void
 }
 
-/** Stateful TV mic sign matching MicFace's wave loop and reduced motion rules. */
+const labelWidth = remembered(
+  (ctx: CanvasRenderingContext2D, label: string, font: string): number => {
+    ctx.font = font
+    return ctx.measureText(label).width
+  },
+)
+
+/**
+ * Stateful TV mic sign matching MicFace's wave loop and reduced motion rules.
+ * Its pictures go where the stage keeps its own; without that it draws all of
+ * it anew each time.
+ */
 export function createMicSign(
-  options: { readonly reduced?: () => boolean } = {},
+  options: {
+    readonly reduced?: () => boolean
+    readonly sprites?: SpriteCache
+  } = {},
 ): TvMicSign {
-  const isReduced = options.reduced ?? prefersReducedMotion
+  const isReduced = options.reduced ?? watchReducedMotion()
+  const sprites = options.sprites ?? createSpriteCache(() => null)
   const air = createMicWaves()
   let level = 0
   let shown = 0
@@ -411,20 +509,23 @@ export function createMicSign(
       step(input, reduced)
 
       const label = LABELS[input.state]
-      ctx.save()
-      if (input.paused !== undefined && input.paused > 0) {
-        ctx.globalAlpha *= 1 - input.paused * 0.45
-      }
-      ctx.font = stageFont(SIGN_TEXT_WEIGHT, SIGN_TEXT_UNITS * layout.unit)
-      ctx.textAlign = 'right'
-      ctx.textBaseline = 'middle'
-      const textWidth = ctx.measureText(label).width
-      const bounds = micSignBounds(layout, textWidth)
-
-      ctx.fillStyle = LABEL_COLORS[input.state]
-      ctx.fillText(label, bounds.right, bounds.cy)
-
+      const px = SIGN_TEXT_UNITS * layout.unit
+      const font = stageFont(SIGN_TEXT_WEIGHT, px)
+      const bounds = micSignBounds(layout, labelWidth(ctx, label, font))
+      const base = ctx.globalAlpha
+      ctx.globalAlpha = base * (1 - (input.paused ?? 0) * 0.45)
+      drawStillText(ctx, sprites.stills, {
+        slot: 'mic-label',
+        text: label,
+        font,
+        px,
+        color: LABEL_COLORS[input.state],
+        align: 'right',
+        x: bounds.right,
+        y: bounds.cy,
+      })
       drawMicFaceOnCanvas(ctx, {
+        sprites,
         cx: bounds.discX,
         cy: bounds.cy,
         size: bounds.discSize,
@@ -435,7 +536,7 @@ export function createMicSign(
         openSec: openMs / 1000,
         reduced,
       })
-      ctx.restore()
+      ctx.globalAlpha = base
     },
   }
 }

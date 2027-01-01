@@ -60,7 +60,8 @@ export function smoothStroke(
     const last = kept.at(-1)
     const isEnd = index === 0 || index === stroke.length - 1
     if (isEnd || last === undefined || point.time - last.time >= stepSec) {
-      kept.push({ ...point, midi: sum / (to - from) })
+      const { time, verdict, note } = point
+      kept.push({ time, verdict, note, midi: sum / (to - from) })
     }
   })
   return kept

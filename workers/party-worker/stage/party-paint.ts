@@ -13,7 +13,10 @@ import type { TvStageState } from '@/lib/tv-stage/model'
 import { tvStagePosition } from '@/lib/tv-stage/model'
 import { pauseScreenOf } from '@/lib/tv-stage/pause-screen'
 import type { TvStageSong } from '@/lib/tv-stage/protocol'
+import { remembered } from '@/lib/tv-stage/remembered'
 import { lyricSpots, segmentAt, TV_STAGE_COLORS } from '@/lib/tv-stage/renderer'
+import type { Stills } from '@/lib/tv-stage/stills'
+import { drawStillText } from '@/lib/tv-stage/stills'
 import type { MicSignState } from '../client/stage-api'
 import type { TvMicSign } from './mic-sign'
 import { micSignBounds } from './mic-sign'
@@ -88,29 +91,61 @@ export interface PartySinger {
   readonly micLevel?: number
   /** Stateful mic sign painter shared across frames. */
   readonly micSign?: TvMicSign
+  /** Where the stage keeps the pictures of what stands still. */
+  readonly stills: Stills
 }
+
+/** The header's score and name, as large as they are. */
+const SCORE_UNITS = 64
+const NAME_UNITS = 44
+
+/** The room three digits take, so the name moves once and then stands still. */
+const scoreRoom = remembered(
+  (ctx: CanvasRenderingContext2D, unit: number): number => {
+    ctx.font = stageFont(700, SCORE_UNITS * unit)
+    return ctx.measureText('100%').width
+  },
+)
+
+/** The singer's name as it fits beside the title, and how wide that is. */
+const fittedName = remembered(
+  (ctx: CanvasRenderingContext2D, layout: TvStageLayout, singer: string) => {
+    const room = layout.header.w * 0.3
+    ctx.font = stageFont(700, NAME_UNITS * layout.unit)
+    const width = Math.min(ctx.measureText(singer).width, room)
+    return { text: fitText(ctx, singer, room), width }
+  },
+)
 
 /** Width used on the right side of the header by singer name + score reserve. */
 export function partyHeaderRightWidth(
   ctx: CanvasRenderingContext2D,
-  { header, unit }: TvStageLayout,
-  party: Pick<PartySinger, 'singer' | 'listening'>,
+  layout: TvStageLayout,
+  { singer, listening }: Pick<PartySinger, 'singer' | 'listening'>,
 ): number {
-  let width = 0
-  if (party.listening) {
-    ctx.font = stageFont(700, 64 * unit)
-    width += ctx.measureText('100%').width
-  }
-  if (party.singer !== '') {
-    ctx.font = stageFont(700, 44 * unit)
-    const nameWidth = Math.min(
-      ctx.measureText(party.singer).width,
-      header.w * 0.3,
-    )
-    width += (width > 0 ? 28 * unit : 0) + nameWidth
-  }
-  return width
+  const width = listening ? scoreRoom(ctx, layout.unit) : 0
+  if (singer === '') return width
+  const gap = listening ? 28 * layout.unit : 0
+  return width + gap + fittedName(ctx, layout, singer).width
 }
+
+/** Where the percentage ends inside the pitch panel, left of the mic sign. */
+const compactScoreAt = remembered(
+  (
+    ctx: CanvasRenderingContext2D,
+    layout: TvStageLayout,
+    mic: MicSignState | null | undefined,
+  ) => {
+    const { lane, unit } = layout
+    ctx.font = stageFont(600, 32 * unit)
+    const micWidth =
+      mic === 'listening' ? ctx.measureText('Listening').width : 0
+    const bounds = micSignBounds(layout, micWidth)
+    const hasSign = mic !== undefined && mic !== null
+    const x = hasSign ? bounds.left - 18 * unit : lane.x + lane.w - 30 * unit
+    return { x, y: bounds.cy }
+  },
+)
 
 function drawSinger(
   ctx: CanvasRenderingContext2D,
@@ -118,44 +153,45 @@ function drawSinger(
   party: PartySinger,
 ): void {
   const { header, unit } = layout
-  const { singer, ink, listening, score } = party
+  const { singer, ink, listening, score, stills } = party
+  const write = (
+    slot: string,
+    line: { text: string; units: number; color: string; x: number; y: number },
+  ): void => {
+    const { text, color, x, y } = line
+    const px = line.units * unit
+    const font = stageFont(700, px)
+    drawStillText(ctx, stills, {
+      slot,
+      text,
+      font,
+      px,
+      color,
+      align: 'right',
+      x,
+      y,
+    })
+  }
+  const color = TV_STAGE_COLORS.sung
+  const text = `${score}%`
   if (header.h <= 0) {
     // Queue-open compact stage: title & singer live in the sidebar; place live
     // percentage cleanly inside the pitch panel bar left of the mic sign.
     if (!listening || score === null) return
-    ctx.save()
-    ctx.font = stageFont(600, 32 * unit)
-    const micText = party.mic === 'listening' ? 'Listening' : ''
-    const micWidth = micText === '' ? 0 : ctx.measureText(micText).width
-    const bounds = micSignBounds(layout, micWidth)
-    const right =
-      party.mic !== undefined && party.mic !== null
-        ? bounds.left - 18 * unit
-        : layout.lane.x + layout.lane.w - 30 * unit
-    ctx.textAlign = 'right'
-    ctx.textBaseline = 'middle'
-    ctx.fillStyle = TV_STAGE_COLORS.sung
-    ctx.font = stageFont(700, 34 * unit)
-    ctx.fillText(`${score}%`, right, bounds.cy)
-    ctx.restore()
+    const at = compactScoreAt(ctx, layout, party.mic)
+    write('party-score', { text, units: 34, color, ...at })
     return
   }
-  const middle = header.y + header.h / 2
-  let right = header.x + header.w
-  ctx.textAlign = 'right'
-  ctx.textBaseline = 'middle'
-  // The name moves once, for the first score, and then stands still: there is
-  // room for three digits.
+  const y = header.y + header.h / 2
+  let x = header.x + header.w
+  // The name moves once, for the first score, and then stands still.
   if (listening && score !== null) {
-    ctx.fillStyle = TV_STAGE_COLORS.sung
-    ctx.font = stageFont(700, 64 * unit)
-    ctx.fillText(`${score}%`, right, middle)
-    right -= ctx.measureText('100%').width + 28 * unit
+    write('party-score', { text, units: SCORE_UNITS, color, x, y })
+    x -= scoreRoom(ctx, unit) + 28 * unit
   }
   if (singer === '') return
-  ctx.fillStyle = ink
-  ctx.font = stageFont(700, 44 * unit)
-  ctx.fillText(fitText(ctx, singer, header.w * 0.3), right, middle)
+  const name = fittedName(ctx, layout, singer).text
+  write('singer', { text: name, units: NAME_UNITS, color: ink, x, y })
 }
 
 export function drawParty(

@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest'
 import { laneGeometry } from '@/lib/tv-stage/lane'
 import { tvStageLayout } from '@/lib/tv-stage/layout'
 import { drawNoVocals } from '@/lib/tv-stage/no-vocals'
-import { recordingContext } from '@/lib/tv-stage/recording-context.fixture'
+import { recordingContext, recordingSprites, } from '@/lib/tv-stage/recording-context.fixture'
+import { createSpriteCache } from '@/lib/tv-stage/sprites'
 import { createMicSign, micSignBounds } from './mic-sign'
 
 const RESOLUTIONS = [
@@ -138,5 +139,52 @@ describe('TV mic sign states and motion', () => {
     expect(reducedArcs).toBeGreaterThan(offArcs)
     expect(connArcs).toBe(offArcs)
     expect(lostArcs).toBe(offArcs)
+  })
+})
+
+describe('what the sign costs a picture', () => {
+  const layout = tvStageLayout(1920, 1080)
+
+  /** A sign that keeps its pictures, drawn for `frames` at a changing voice. */
+  function drawn(state: 'off' | 'listening', frames: number, paused = 0) {
+    const { factory, painted } = recordingSprites()
+    const sprites = createSpriteCache(factory)
+    const sign = createMicSign({ reduced: () => false, sprites })
+    const screen = recordingContext()
+    let cost = 0
+    for (let at = 0; at < frames; at += 1) {
+      sprites.screen(1920, 1080)
+      const before = screen.orders()
+      const level = 0.5 + 0.5 * Math.sin(at / 7)
+      const nowMs = 1000 + at * 16.7
+      sign.draw(screen.ctx, layout, { state, level, nowMs, paused })
+      cost = screen.orders() - before
+    }
+    return { painted, cost, blurs: screen.blurs, texts: screen.texts.length }
+  }
+
+  it('is two stamps while nobody is heard', () => {
+    const { cost, painted } = drawn('off', 10)
+
+    expect(cost).toBe(2)
+    expect(painted).toEqual(['still:mic-label', 'still:mic-face'])
+  })
+
+  it('paints the lit disc once for each size it has, and asks the screen for no blur', () => {
+    const { painted, cost, blurs, texts } = drawn('listening', 1200)
+
+    expect(blurs).toEqual([])
+    expect(texts).toBe(1)
+    // The label, the glow, the disc, and up to seven waves on their way out.
+    expect(cost).toBeLessThanOrEqual(10)
+    const sizes = painted.filter((key) => key.startsWith('mic-disc:'))
+    expect(new Set(sizes).size).toBe(sizes.length)
+    expect(sizes.length).toBeLessThan(40)
+  })
+
+  it('draws the lit disc itself while the song stands: dimmed, its layers shine through each other', () => {
+    const { painted } = drawn('listening', 30, 1)
+
+    expect(painted.filter((key) => key.startsWith('mic-disc:'))).toEqual([])
   })
 })

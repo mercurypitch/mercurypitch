@@ -72,6 +72,22 @@ function stampedBox(image: FakeImage, args: readonly number[]): Box {
   }
 }
 
+/** What a browser notes down for a picture, one by one: a path's pieces aren't. */
+const ORDERS = [
+  'clearRect',
+  'clip',
+  'drawImage',
+  'fill',
+  'fillRect',
+  'fillText',
+  'restore',
+  'save',
+  'scale',
+  'setTransform',
+  'stroke',
+  'translate',
+] as const
+
 /** The calls the renderer makes, recorded, with text measured as a font would. */
 export function recordingContext() {
   const texts: Written[] = []
@@ -96,6 +112,7 @@ export function recordingContext() {
   }
   let measured = 0
   const noop = (): void => undefined
+  let orders = 0
   const context = {
     fillStyle: '',
     strokeStyle: '',
@@ -116,6 +133,7 @@ export function recordingContext() {
     set shadowBlur(value: number) {
       blurs.push(value)
     },
+    clearRect: noop,
     fillRect: noop,
     fillText(this: Pen, text: string, x: number, y: number) {
       texts.push({ text, x, y, px: fontPx(this.font), color: this.fillStyle })
@@ -178,6 +196,14 @@ export function recordingContext() {
     createLinearGradient: gradient,
     createRadialGradient: gradient,
   }
+  for (const name of ORDERS) {
+    const order = context[name] as (...args: unknown[]) => void
+    const counted = function (this: unknown, ...args: unknown[]): void {
+      orders += 1
+      order.apply(this, args)
+    }
+    Object.assign(context, { [name]: counted })
+  }
   return {
     ctx: context as unknown as CanvasRenderingContext2D,
     texts,
@@ -190,6 +216,8 @@ export function recordingContext() {
     curves: () => curves,
     lines: () => lines,
     measured: () => measured,
+    /** All it was told that a browser notes down and then plays back. */
+    orders: () => orders,
   }
 }
 

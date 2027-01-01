@@ -12,7 +12,8 @@ import type { TvStageState } from '@/lib/tv-stage/model'
 import { LONG_AGO } from '@/lib/tv-stage/model'
 import { recordingContext, recordingSprites, } from '@/lib/tv-stage/recording-context.fixture'
 import { createTvStageView, drawTvStage } from '@/lib/tv-stage/renderer'
-import { createSpriteCache } from '@/lib/tv-stage/sprites'
+import type { CapsuleSprite } from '@/lib/tv-stage/sprites'
+import { createSpriteCache, longCapsule, stampCapsule, stampLongCapsule, } from '@/lib/tv-stage/sprites'
 
 const SIZE = { width: 40, height: 20 }
 
@@ -77,6 +78,85 @@ describe('the sprite cache', () => {
   })
 })
 
+/** Which column of the short capsule each column of a canvas shows, by x, and
+ * how far down its picture sits. Its middle is the same all along. */
+type Columns = Map<number, string>
+const SHORT = 'short'
+
+function columnCanvas() {
+  const columns: Columns = new Map()
+  const rows = new Set<string>()
+  const drawImage = (image: unknown, ...at: number[]): void => {
+    const [sx, sy, sw, , x, y, w, h] = at
+    rows.add(`${String(y - sy)}: ${String(y)} to ${String(y + h)}`)
+    for (let n = 0; n < w; n += 1) {
+      const from = sw === w ? String(sx + n) : 'middle'
+      const shows = image === SHORT ? from : (image as Columns).get(sx + n)
+      columns.set(x + n, shows ?? 'nothing')
+    }
+  }
+  const ctx = { drawImage } as unknown as CanvasRenderingContext2D
+  return { ctx, columns, rows }
+}
+
+describe('a capsule stretched ahead', () => {
+  const CAPSULE: CapsuleSprite = {
+    sprite: {
+      image: SHORT as unknown as CanvasImageSource,
+      width: 82,
+      height: 78,
+    },
+    height: 30,
+    pad: 24,
+  }
+  const CUT = { x: 96, y: 40, w: 1728, h: 400 }
+  const sprites = createSpriteCache(() => {
+    const { ctx, columns } = columnCanvas()
+    return { ctx, done: () => columns as unknown as CanvasImageSource }
+  })
+  const long = longCapsule(sprites, 'long', CAPSULE, CUT.w)!
+
+  it.each([
+    ['a short note', { x0: 300.4, x1: 360.2, y: 200.3 }],
+    ['a bead', { x0: 300, x1: 309, y: 200 }],
+    ['one exactly as long as it is tall', { x0: 300, x1: 330, y: 200 }],
+    ['a long note', { x0: 200, x1: 1700, y: 200 }],
+    ['one that runs off the left', { x0: -900, x1: 300, y: 200 }],
+    ['one whose end just leaves', { x0: -900, x1: 101, y: 200 }],
+    ['one that comes in from the right', { x0: 1700, x1: 2600, y: 200 }],
+    ['one longer than the screen', { x0: -3000, x1: 5000, y: 200 }],
+    ['one at the top of the lane', { x0: 300, x1: 500, y: 60 }],
+  ])('looks as if it was stretched now: %s', (_, at) => {
+    const now = columnCanvas()
+    const ahead = columnCanvas()
+    stampCapsule(now.ctx, CAPSULE, at)
+    stampLongCapsule(ahead.ctx, long, at, CUT)
+
+    const inside = (x: number): boolean => x >= CUT.x && x < CUT.x + CUT.w
+    const seen = [...now.columns].filter(([x]) => inside(x))
+    expect([...ahead.columns].sort(([a], [b]) => a - b)).toEqual(
+      seen.sort(([a], [b]) => a - b),
+    )
+    const top = Math.round(at.y - 39)
+    const from = Math.max(top, CUT.y)
+    expect([...ahead.rows]).toEqual([
+      `${String(top)}: ${String(from)} to ${String(top + 78)}`,
+    ])
+  })
+
+  it('takes two stamps, and none where nothing of it shows', () => {
+    const stamps = (x0: number, x1: number): number => {
+      const { ctx, images } = recordingContext()
+      stampLongCapsule(ctx, long, { x0, x1, y: 200 }, CUT)
+      return images.length
+    }
+
+    expect(stamps(300, 500)).toBe(2)
+    expect(stamps(-500, -100)).toBe(0)
+    expect(stamps(2000, 2300)).toBe(0)
+  })
+})
+
 describe('a frame of the stage', () => {
   const state: TvStageState = {
     song: {
@@ -106,15 +186,32 @@ describe('a frame of the stage', () => {
     const { factory, painted } = recordingSprites()
     const view = createTvStageView(factory)
     const size = { width: 1920, height: 1080 }
+    const sprites = (): number =>
+      painted.filter((key) => !key.startsWith('still:')).length
 
     drawTvStage(recordingContext().ctx, state, 0, size, view)
-    const first = painted.length
+    const first = sprites()
     const second = recordingContext()
     drawTvStage(second.ctx, state, 0, size, view)
 
     expect(first).toBeGreaterThan(4)
-    expect(painted).toHaveLength(first)
+    expect(sprites()).toBe(first)
     expect(second.images.length).toBeGreaterThan(4)
+  })
+
+  it('writes no text and measures none once everything in it stands still', () => {
+    const view = createTvStageView(recordingSprites().factory)
+    const playing = { ...state, clock: { ...state.clock!, playing: true } }
+    const size = { width: 1920, height: 1080 }
+    const { ctx, texts, images, measured } = recordingContext()
+    for (let at = 0; at < 8; at += 1) drawTvStage(ctx, playing, 0, size, view)
+    const before = { texts: texts.length, measured: measured() }
+    images.length = 0
+
+    drawTvStage(ctx, playing, 0, size, view)
+
+    expect({ texts: texts.length, measured: measured() }).toEqual(before)
+    expect(images.some(({ key }) => key === 'still:title')).toBe(true)
   })
 
   it('asks the screen’s canvas for no blur at all', () => {
