@@ -64,14 +64,14 @@ test('each site’s party asks that site’s own server', () => {
     )
 })
 
-test('the phone app joins parties on dev, and not on the live site yet', () => {
+test('the phone app joins parties on every site, and nobody else does', () => {
   const source = read('src/lib/native-app-cors.ts')
   const list = /NATIVE_APP_ORIGINS[^=]*= \[([^\]]*)\]/.exec(source)[1]
   const origins = [...list.matchAll(/'([^']+)'/g)].map(([, origin]) => origin)
   assert.equal(origins.length, 2)
   assert.deepEqual(party.vars.APP_ORIGINS, origins)
   assert.deepEqual(party.env.dev.vars.APP_ORIGINS, origins)
-  assert.deepEqual(party.env.prod.vars.APP_ORIGINS, [])
+  assert.deepEqual(party.env.prod.vars.APP_ORIGINS, origins)
 })
 
 test('the two sites’ parties are two Workers, and a home’s is neither', () => {

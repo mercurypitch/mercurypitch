@@ -138,6 +138,27 @@ describe('party routes', () => {
       }
     })
 
+    it("is counted by address as the website's phones are, before a room is asked", async () => {
+      for (const Origin of ['https://party.example', ...NATIVE_APP_ORIGINS]) {
+        for (const path of ['/api/party/ABCD2345', '/api/party/ABCD2345/ws']) {
+          const { fetch, PARTY_ROOM } = room(200)
+          const limit = limiter(false)
+          const response = await ask(
+            path,
+            { headers: { Origin, 'CF-Connecting-IP': '192.0.2.7' } },
+            env({
+              APP_ORIGINS: NATIVE_APP_ORIGINS,
+              PARTY_JOIN_LIMIT: limit,
+              PARTY_ROOM,
+            }),
+          )
+          expect(response.status, `${Origin} ${path}`).toBe(429)
+          expect(limit.limit).toHaveBeenCalledWith({ key: '192.0.2.7' })
+          expect(fetch).not.toHaveBeenCalled()
+        }
+      }
+    })
+
     it('starts no party: a TV does that', async () => {
       for (const Origin of NATIVE_APP_ORIGINS) {
         const response = await ask(
