@@ -79,7 +79,7 @@ These are the rules that break things when ignored.
 | `guitar-night` | [guitar-night-score-voice-commands.ts](../../src/features/guitar-night/guitar-night-score-voice-commands.ts) | 44.2k | Guitar Night score voice commands — hands-free Rehearse controls The score room and its command overlay share this one capability-shaped... |
 | `studio` | [StudioTimeline.tsx](../../src/features/studio/timeline/StudioTimeline.tsx) | 39.7k | Studio timeline — one aligned scroll surface for real audio clips, track headers and silent seeking. |
 | `drum-night` | [index.ts](../../src/features/drum-night/session/index.ts) | 32.6k | Drum Night session boundary — import, score, kit, and evidence coaching. |
-| `exercises` | [ExerciseShell.tsx](../../src/features/exercises/ExerciseShell.tsx) | 26.2k | ExerciseShell — shared chrome for every exercise runner Owns the layout that used to be duplicated across all 18 exercise components: the... |
+| `exercises` | [ExerciseShell.tsx](../../src/features/exercises/ExerciseShell.tsx) | 26.1k | ExerciseShell — shared chrome for every exercise runner Owns the layout that used to be duplicated across all 18 exercise components: the... |
 | `stem-mixer` | [stem-mixer-voice-commands.ts](../../src/features/stem-mixer/stem-mixer-voice-commands.ts) | 20.9k | StemMixer voice commands — the karaoke tab's own spoken set Registered by StemMixer for exactly its mount lifetime, which ends the global... |
 | `admin` | [AdminPremiumPerksPage.tsx](../../src/features/admin/AdminPremiumPerksPage.tsx) | 18.5k | AdminPremiumPerksPage — protected art and supporter access console THESIS: a premium background is not live until its exact art revision... |
 | `karaoke-room` | [karaoke-room-find.ts](../../src/features/karaoke-room/karaoke-room-find.ts) | 13.9k | Find a song by singing it, in the Karaoke room The web's Mercury Sing listens for every separated song and opens Karaoke Night by its add... |
@@ -114,7 +114,7 @@ These are the rules that break things when ignored.
 | `piano-project` | [piano-project.ts](../../src/features/piano-project/piano-project.ts) | 3.2k | PianoProject — lossless-enough, tick-native Standard MIDI authority Source-track order and absolute ticks stay authoritative. |
 | `guitar-practice` | [useGuitarPracticeController.ts](../../src/features/guitar-practice/useGuitarPracticeController.ts) | 3.1k | useGuitarPracticeController — Guitar Hero-style game logic |
 | `mic-check` | [useMicCheckController.ts](../../src/features/mic-check/useMicCheckController.ts) | 3.1k | useMicCheckController — one mic check, from Start to cleanup Owns the check's capture and everything it watches. |
-| `routines` | [use-daily-routine.ts](../../src/features/routines/use-daily-routine.ts) | 2.5k | Runs banked against the segment now in progress, cleared when it ticks off. |
+| `routines` | [use-daily-routine.ts](../../src/features/routines/use-daily-routine.ts) | 2.4k | Runs banked against the segment now in progress, cleared when it ticks off. |
 | `practice-intelligence` | [RunCards.tsx](../../src/features/practice-intelligence/components/RunCards.tsx) | 2.3k | The cards a run ends with: its result, and a whole session's The website's alone. |
 | `path` | [PathWeekGuide.tsx](../../src/features/path/PathWeekGuide.tsx) | 2.2k | PathWeekGuide: the card a week of the Ascent opens into The guided path, week by week: what a week is for, the drills that serve it, and... |
 | `premium-exercises` | [catalogue.ts](../../src/features/premium-exercises/catalogue.ts) | 2.2k | The premium exercises the Sing screen offers, one entry each The exercise row and the picker read only this list: a name, one line about... |
@@ -282,6 +282,7 @@ These are the rules that break things when ignored.
 | [sync-ui-store.ts](../../src/stores/sync-ui-store.ts) | 150 | ── Sync UI state Whether the sync dialog is showing, whether a session is alive behind it, and — in the words the surfaces say out loud —... |
 | [console-store.ts](../../src/stores/console-store.ts) | 100 | Console Store — in-app console log capture for the debug overlay Mirrors console output into a ring buffer the ConsoleLog panel renders,... |
 | [exercise-level.ts](../../src/stores/exercise-level.ts) | 100 | Exercise level — how strictly the premium exercises hear a voice The level is the accuracy tier Settings already has: Learning, Singer or... |
+| [exercise-titles.messages.ts](../../src/stores/exercise-titles.messages.ts) | 100 | The names of the website's singing drills, the messages TRANSLATOR NOTE. |
 | [index.ts](../../src/stores/index.ts) | 100 | Stores barrel export |
 | [mic-latency-path-store.ts](../../src/stores/mic-latency-path-store.ts) | 100 | Mic latency path store — the output path of the clock each round trip was measured on, kept beside the measurement The latency wizard mea... |
 | [mic-store.ts](../../src/stores/mic-store.ts) | 100 | Mic Store — page-facing mic indicator (NOT the device owner) Device ownership lives in src/lib/mic-manager.ts. |
@@ -292,6 +293,7 @@ These are the rules that break things when ignored.
 | [background-store.ts](../../src/stores/background-store.ts) | 50 | Premium background store compatibility facade The account-safe catalog store is route-neutral so standalone surfaces can use it without i... |
 | [billing-store.ts](../../src/stores/billing-store.ts) | 50 | Billing store — credit-balance refresh signal The balance is displayed by PricingPanel (Settings → Account) via /api/billing/me. |
 | [developer-console-store.ts](../../src/stores/developer-console-store.ts) | 50 | Developer console store — whether the floating console is switched on The switch, kept apart from the log it shows (console-store.ts). |
+| [drill-name.ts](../../src/stores/drill-name.ts) | 50 | What a drill is called, wherever a screen names one By the name on its own card of the Exercises page, so that a daily routine, a week of... |
 | [exercise-level.messages.de.ts](../../src/stores/exercise-level.messages.de.ts) | 50 | The exercise levels' names, in German (de-DE): Einstieg, Mittel, Profi The words and the rules are the glossary's (docs/i18n/glossary-de.... |
 | [exercise-level.messages.es.ts](../../src/stores/exercise-level.messages.es.ts) | 50 | The exercises' levels, in Spanish (es-ES) Each has one form for every singer (docs/i18n/glossary-es.md). |
 | [exercise-level.messages.fr.ts](../../src/stores/exercise-level.messages.fr.ts) | 50 | The exercise levels' names, in French (fr-FR) The words and the rules are the glossary's (docs/i18n/glossary-fr.md). |

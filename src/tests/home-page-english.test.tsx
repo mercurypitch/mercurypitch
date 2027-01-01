@@ -9,6 +9,8 @@
 // move.
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { IconCheck } from '@/components/exercise-icons'
+import { confirmButton, drawingOf } from './helpers/confirm-button'
 import { saidIn } from './helpers/said-in'
 import type { Screen } from './home-page.fixture'
 import { clearAway, NOTICES, raised, SCREENS, tagsOf, } from './home-page.fixture'
@@ -580,6 +582,13 @@ const FEATS = [
 const LEVELS = ['beginner', 'intermediate', 'advanced', 'expert']
 
 describe('Home, in English', () => {
+  // Nothing is thrown away here: no red button, and no trash can on it.
+  it("puts a tick on the button that marks a step of today's session done", async () => {
+    const tick = drawingOf(() => <IconCheck />)
+    const question = await SCREENS['the question before a tick by hand']()
+    expect(confirmButton(question)).toEqual({ red: false, icon: tick })
+  })
+
   it.each(Object.keys(SCREENS) as Screen[])('says it in %s', async (name) => {
     expect(saidIn(await SCREENS[name]())).toEqual(SAID[name])
   })

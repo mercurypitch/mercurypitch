@@ -66,7 +66,7 @@ const EN = {
   minutes: plural({ other: '{n}m' }),
   // Tips over the round button that starts the segment in hand. The first is
   // for a run up to a challenge, and opens the Challenges page. A drill's name
-  // is `exerciseInLine` in segment-labels.messages.ts.
+  // comes from src/features/exercises/drill-name.ts.
   toChallenges: 'Go to Challenges',
   startWarmup: 'Start guided warmup',
   startCooldown: 'Start guided cool-down',

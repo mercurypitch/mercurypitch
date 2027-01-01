@@ -25,7 +25,7 @@ import { AscentCard } from '@/features/path/AscentCard'
 import { DAILY_ROUTINE } from '@/features/routines/daily-routine.messages'
 import { manualCompletePrompt, segmentSelfReports, } from '@/features/routines/manual-complete'
 import { MANUAL_COMPLETE } from '@/features/routines/manual-complete.messages'
-import { exerciseLabel, segmentVariantLabel, } from '@/features/routines/segment-labels'
+import { segmentVariantLabel } from '@/features/routines/segment-labels'
 import type { RoutineSegment } from '@/features/routines/types'
 import type { RoutineLength } from '@/features/routines/use-daily-routine'
 import { launchRoutineSegment, routinePrefs, setRoutinePrefs, useDailyRoutine, } from '@/features/routines/use-daily-routine'
@@ -37,6 +37,7 @@ import { formatDate, percentSign } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { copyShareUrl, encodeRoutineForShare } from '@/lib/share-codec'
+import { drillName } from '@/stores/drill-name'
 import { exerciseHistory } from '@/stores/exercise-history-store'
 import { showNotification } from '@/stores/notifications-store'
 import { openMuseumHall } from '@/stores/onboarding-store'
@@ -579,7 +580,7 @@ const HomePage: Component = () => {
                             {(exercise) => (
                               <span class={styles.segExercise}>
                                 {' · '}
-                                {exerciseLabel(exercise())}
+                                {drillName(exercise())}
                               </span>
                             )}
                           </Show>
@@ -759,6 +760,8 @@ const HomePage: Component = () => {
         title={manualCompletePrompt(confirmSeg() ?? undefined).title}
         message={manualCompletePrompt(confirmSeg() ?? undefined).message}
         confirmLabel={MANUAL_COMPLETE.yes}
+        confirmIcon={<IconCheck size={14} />}
+        tone="primary"
         onConfirm={() => {
           routine.completeSegment()
           setConfirmSeg(null)

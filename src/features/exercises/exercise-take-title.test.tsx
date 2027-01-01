@@ -15,7 +15,7 @@ import type { ExerciseSessionVoiceTake } from '@/lib/domain/exercise-voice-captu
 import { setAppLocale } from '@/lib/i18n/locale'
 import { resetLocaleForTests } from '@/lib/i18n/testing'
 import { encodeVoiceAtlasContour } from '@/lib/voice-contour'
-import { EXERCISE_TITLES } from './exercise-titles.messages'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { ExerciseShell } from './ExerciseShell'
 import { EXERCISE_PITCH_HOLD } from './types'
 

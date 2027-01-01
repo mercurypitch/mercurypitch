@@ -12,12 +12,15 @@
 // move.
 
 import { afterEach, describe, expect, it } from 'vitest'
+import { IconCheck } from '@/components/exercise-icons'
 import type { WarmupPattern } from '@/features/exercises/warmup/warmup-steps'
 import { manualCompletePrompt } from '@/features/routines/manual-complete'
 import type { ExerciseType } from '@/lib/domain/exercise-contracts'
 import { exerciseSessionPayload } from '@/stores/exercise-history-store'
 import type { Screen } from './daily-routine.fixture'
 import { clearAway, named, NOTICES, patternRowOf, raised, rowOf, SCREENS, } from './daily-routine.fixture'
+import { confirmButton, drawingOf } from './helpers/confirm-button'
+import { DRILL_NAMES } from './helpers/drill-names'
 import { saidIn } from './helpers/said-in'
 
 afterEach(clearAway)
@@ -48,8 +51,8 @@ const panel = (
   ...ACTIONS,
 ]
 
-const START_DRILL = (id: string): string[] => [
-  `tip: Start ${id}`,
+const START_DRILL = (name: string): string[] => [
+  `tip: Start ${name}`,
   '▶',
   'tip: Mark complete without singing',
 ]
@@ -68,7 +71,11 @@ const oneOfEach = (at: number, buttons: string[]): string[] =>
     ['Cool-down', 'Cool-down', '2m'],
   ].flatMap((row, index) => (index === at ? [...row, ...buttons] : row))
 
-const SIREN = ['Exercise: Siren', '3m', ...START_DRILL('siren')]
+const SIREN = [
+  'Exercise: Siren / Range Explorer',
+  '3m',
+  ...START_DRILL('Siren / Range Explorer'),
+]
 
 // ── The ribbon ─────────────────────────────────────────────────────────
 
@@ -124,7 +131,7 @@ const SAID: Record<Screen, string[]> = {
     'Exercise: Dynamic Swell',
     '5 x',
     '3m',
-    'Exercise: Sight Singing',
+    'Exercise: Sight-Singing',
     '2 x',
     '2m',
     ...ACTIONS,
@@ -137,7 +144,7 @@ const SAID: Record<Screen, string[]> = {
   'the panel with a drill in hand': panel(
     '1/4',
     '~8 min',
-    oneOfEach(1, START_DRILL('long-note')),
+    oneOfEach(1, START_DRILL('Long Note')),
   ),
   'the panel with a challenge in hand': panel(
     '2/4',
@@ -153,7 +160,7 @@ const SAID: Record<Screen, string[]> = {
     'Exercise: Long Note',
     '1 of 3',
     '3m',
-    ...START_DRILL('long-note'),
+    ...START_DRILL('Long Note'),
     'Exercise: Scale Runner',
     '2 x',
     '2m',
@@ -217,14 +224,14 @@ const SAID: Record<Screen, string[]> = {
     'Scales with Marta',
     '1 of 1',
     'Back to routine',
-    'Siren',
+    'Siren / Range Explorer',
     'That was the last one — today’s session is complete.',
   ],
   'the ribbon beside a segment that names no drill': [
     'Scales with Marta',
     '1 of 2',
     'Back to routine',
-    'Siren',
+    'Siren / Range Explorer',
     'Practice',
   ],
 }
@@ -235,8 +242,9 @@ const RAISED: Record<keyof typeof NOTICES, string> = {
 
 // ── The names ──────────────────────────────────────────────────────────
 
-/** Each drill as a session names it; its tip says the id. */
-const DRILLS: Record<ExerciseType, string> = {
+/** What a run of each drill is saved as. Data, the same for good, whatever a
+ *  screen calls the drill. */
+const SAVED_AS: Record<ExerciseType, string> = {
   vibrato: 'Vibrato',
   slide: 'Slide',
   'long-note': 'Long Note',
@@ -292,7 +300,7 @@ const ROUTINES = [
   'Complete Warm-Up',
 ]
 
-const EVERY_DRILL = Object.entries(DRILLS) as [ExerciseType, string][]
+const EVERY_DRILL = Object.entries(DRILL_NAMES) as [ExerciseType, string][]
 
 describe('the daily routine, in English', () => {
   it.each(Object.keys(SCREENS) as Screen[])('says it in %s', async (name) => {
@@ -302,12 +310,27 @@ describe('the daily routine, in English', () => {
   it.each(Object.keys(NOTICES) as (keyof typeof NOTICES)[])(
     'says that %s',
     async (name) => {
-      const press = await NOTICES[name]()
+      const press = NOTICES[name]()
       expect(raised()).toEqual([])
-      press()
+      await press()
       expect(raised()).toEqual([RAISED[name]])
     },
   )
+
+  // Nothing is thrown away here: no red button, and no trash can on it.
+  it('puts a tick on the button that marks a segment done', async () => {
+    const tick = drawingOf(() => <IconCheck />)
+    const question = await SCREENS['the question before a tick by hand']()
+    expect(confirmButton(question)).toEqual({ red: false, icon: tick })
+  })
+
+  it('never says that a link was copied when it was not', async () => {
+    const press = NOTICES['the link was not copied']()
+    expect(document.body.textContent).toContain('Generating Link...')
+    await press()
+    expect(document.body.textContent).not.toContain('Copied to clipboard!')
+    expect(document.body.textContent).not.toContain('Generating Link...')
+  })
 
   it.each(EVERY_DRILL)('names the drill %s', (id, name) => {
     // The warm-up, booked as a drill, says which of its patterns it runs.
@@ -317,7 +340,7 @@ describe('the daily routine, in English', () => {
         `Exercise: ${name}`,
         ...pattern,
         '3m',
-        ...START_DRILL(id),
+        ...START_DRILL(name),
       ]),
     )
   })
@@ -328,7 +351,7 @@ describe('the daily routine, in English', () => {
       panel('0/1', '~3 min', [
         'Exercise: Moon Walk',
         '3m',
-        ...START_DRILL('moon-walk'),
+        ...START_DRILL('Moon Walk'),
       ]),
     )
   })
@@ -356,10 +379,13 @@ describe('the daily routine, in English', () => {
     })
   })
 
-  it.each(EVERY_DRILL)('saves a run of %s under its name', (type, name) => {
-    const entry = { type, score: 80, metrics: {}, completedAt: 1 }
-    expect(exerciseSessionPayload(entry, 1000).melodyName).toBe(
-      `Exercise: ${name}`,
-    )
-  })
+  it.each(Object.entries(SAVED_AS) as [ExerciseType, string][])(
+    'saves a run of %s as it always did',
+    (type, name) => {
+      const entry = { type, score: 80, metrics: {}, completedAt: 1 }
+      expect(exerciseSessionPayload(entry, 1000).melodyName).toBe(
+        `Exercise: ${name}`,
+      )
+    },
+  )
 })

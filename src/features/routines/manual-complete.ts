@@ -15,8 +15,8 @@
 // tick stays and asks first, and only for segments that would otherwise
 // have recorded themselves.
 
+import { drillName } from '@/stores/drill-name'
 import { MANUAL_COMPLETE } from './manual-complete.messages'
-import { exerciseLabel } from './segment-labels'
 import type { RoutineSegment } from './types'
 
 /**
@@ -40,7 +40,7 @@ export function manualCompletePrompt(seg: RoutineSegment | undefined): {
   const exercise = seg?.config?.exercise
   // Its name as the segment's row draws it, and not its id.
   const drill =
-    exercise === undefined ? MANUAL_COMPLETE.thisDrill : exerciseLabel(exercise)
+    exercise === undefined ? MANUAL_COMPLETE.thisDrill : drillName(exercise)
   return {
     title: MANUAL_COMPLETE.title,
     message: MANUAL_COMPLETE.message({ drill }),

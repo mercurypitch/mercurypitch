@@ -403,11 +403,16 @@ function countReader(
   }
 }
 
+// A name can come out of a link or of storage, and "constructor" is no case.
+const caseOf = (cases: SelectCases, name: string): string | undefined =>
+  Object.hasOwn(cases, name) ? cases[name] : undefined
+
 function selectReader(id: string, key: string, english: SelectMessage) {
   return (name: string, values: Filling = {}): string => {
     const locale = appLocale()
     const { cases } = current(id, key, english, locale)
-    return fill(shown(cases[name] ?? english.cases[name] ?? '', locale), values)
+    const text = caseOf(cases, name) ?? caseOf(english.cases, name) ?? ''
+    return fill(shown(text, locale), values)
   }
 }
 

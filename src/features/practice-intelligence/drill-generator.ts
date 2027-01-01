@@ -14,6 +14,7 @@
 import type { ExerciseConfig, ExerciseType } from '@/features/exercises/types'
 import { EXERCISE_INTERVAL_TRAINER, EXERCISE_LONG_NOTE, EXERCISE_SCALE_RUNNER, } from '@/features/exercises/types'
 import { centSign, formatHundredths, formatPlain } from '@/lib/i18n/format'
+import { drillName } from '@/stores/drill-name'
 import { getDifficulty } from './difficulty-store'
 import { PRACTICE_SUGGESTIONS } from './practice-suggestions.messages'
 import type { WeakExercise, WeakInterval, WeakPitch } from './weakness-analyzer'
@@ -40,7 +41,7 @@ export function generatePrecisionDrill(
 
   return {
     id: `precision-${exercise.type}`,
-    title: PRACTICE_SUGGESTIONS.focus(exercise.type),
+    title: PRACTICE_SUGGESTIONS.focus({ exercise: drillName(exercise.type) }),
     description: PRACTICE_SUGGESTIONS.focusAbout,
     exerciseType: exercise.type,
     config: {
@@ -61,6 +62,7 @@ export function generateRangeDrill(
 
   const top = weakPitches.slice(0, 3)
   const targetNotes = top.map((p) => p.noteName)
+  const byPitch = [...top].sort((a, b) => a.midi - b.midi)
   const worst = {
     cents: inCents(Math.round(top[0].avgDeviation)),
     note: top[0].noteName,
@@ -82,8 +84,8 @@ export function generateRangeDrill(
       targetNotes.length > 1
         ? PRACTICE_SUGGESTIONS.notesWhyRange({
             ...worst,
-            from: targetNotes[targetNotes.length - 1],
-            to: targetNotes[0],
+            from: byPitch[0].noteName,
+            to: byPitch[byPitch.length - 1].noteName,
           })
         : PRACTICE_SUGGESTIONS.notesWhy(worst),
     icon: 'scale',

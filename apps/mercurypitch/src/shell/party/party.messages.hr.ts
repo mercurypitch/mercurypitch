@@ -47,7 +47,7 @@ export const MESSAGES = registerCatalog('i18n:party.hr', {
   micNone: 'Mikrofon nije pronađen.',
   micAway: 'Mikrofon se isključio dok je bila otvorena druga aplikacija.',
   micFailed: 'Mikrofon se nije uključio. Pokušaj ponovo.',
-  micNoTv: 'Televizor ne čuje ovaj mikrofon. Poveži oboje na isti Wi-Fi.',
+  micNoTv: 'Televizor ne čuje ovaj mikrofon. Poveži oba uređaja na isti Wi-Fi.',
   upNext: 'Na redu',
   noSongsWaiting: 'Nema pjesama na čekanju',
   addSong: 'Dodaj pjesmu',
@@ -62,11 +62,12 @@ export const MESSAGES = registerCatalog('i18n:party.hr', {
   tvIsFull: 'Televizor je pun. Primit će ovu pjesmu čim bude mjesta.',
   songGone: 'Više nije među tvojim pjesmama',
   tvQuiet: 'Televizor nije odgovorio.',
-  tvApart: 'Televizor je na drugoj mreži. Poveži oboje na istu, bez VPN-a.',
+  tvApart:
+    'Televizor je na drugoj mreži. Poveži oba uređaja na istu, bez VPN-a.',
   tvFenced:
     'Ovaj Wi-Fi razdvaja uređaje, kao i mnoge mreže za goste. Probaj drugi.',
   tvUnreached:
-    'Televizor nije dostupan. Poveži oboje na isti Wi-Fi, bez VPN-a.',
+    'Televizor nije dostupan. Poveži oba uređaja na isti Wi-Fi, bez VPN-a.',
   songBroke: 'Slanje pjesme se prekinulo. Ostavi aplikaciju otvorenom.',
   tryAgain: 'Ponovo',
   yourSongs: 'Tvoje pjesme',

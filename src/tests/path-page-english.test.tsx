@@ -9,6 +9,8 @@
 // move.
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ExerciseType } from '@/lib/domain/exercise-contracts'
+import { DRILL_NAMES } from './helpers/drill-names'
 import { saidIn } from './helpers/said-in'
 import type { Screen } from './path-page.fixture'
 import { clearAway, NOTICES, raised, SCREENS } from './path-page.fixture'
@@ -35,7 +37,10 @@ interface Week {
   deeper: string[]
 }
 
-const drill = (id: string): string[] => [`tip: Practice ${id} now`, id]
+const drill = (id: ExerciseType): string[] => [
+  `tip: Practice ${DRILL_NAMES[id]} now`,
+  DRILL_NAMES[id],
+]
 const ear = (name: string): string[] => [
   `tip: Measure this in the Ear Lab: ${name}`,
   `Ear Lab · ${name}`,
@@ -78,7 +83,7 @@ const WEEKS: Record<number, Week> = {
       'Power comes from steady air, never from squeezing the throat. Think of leaning on the breath, not pushing it out.',
       'Swell a note soft-loud-soft in one breath',
       'Keep pitch steady while volume changes',
-      'Longer, calmer exhales day by day',
+      'Longer, steadier exhales day by day',
     ],
     drills: [
       ...drill('dynamic-swell'),

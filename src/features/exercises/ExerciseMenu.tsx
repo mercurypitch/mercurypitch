@@ -8,10 +8,11 @@ import { WeaknessPanel } from '@/features/practice-intelligence/components/Weakn
 import { percentSign } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { WEB_ROOMS } from '@/lib/native-build'
+import { drillName } from '@/stores/drill-name'
 import { exerciseHistory, getExerciseStats, } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { EXERCISE_MENU } from './exercise-menu.messages'
 import { EXERCISE_SHELL } from './exercise-shell.messages'
-import { EXERCISE_TITLES } from './exercise-titles.messages'
 import type { ExerciseConfig, ExerciseType } from './types'
 import { EXERCISE_ARPEGGIO_JUMPER, EXERCISE_CADENCE, EXERCISE_CALL_RESPONSE, EXERCISE_CHORD_STACKER, EXERCISE_DRONE_INTONATION, EXERCISE_DYNAMIC_SWELL, EXERCISE_ECHO_STARS, EXERCISE_FIRST_NOTE_STAGE, EXERCISE_HARMONY_LAKE, EXERCISE_HOME_NOTE_LIGHTHOUSE, EXERCISE_INTERVAL_TRAINER, EXERCISE_LEAP_CLIFFS, EXERCISE_LIP_ROLL_BAY, EXERCISE_LONG_NOTE, EXERCISE_LONG_NOTE_LANTERN, EXERCISE_MIRROR_MELODY, EXERCISE_NG_SLIDES_BRIDGE, EXERCISE_NOTE_READING, EXERCISE_PITCH_HOLD, EXERCISE_PITCH_PURSUIT, EXERCISE_ROUTINE_RUNNER, EXERCISE_SCALE_RUNNER, EXERCISE_SIGHT_SINGING, EXERCISE_SING_IN_TIME, EXERCISE_SIREN, EXERCISE_SLIDE, EXERCISE_STACCATO, EXERCISE_VIBRATO, EXERCISE_WARM_UP_PATH, EXERCISE_WARMUP, runStoppedEarly, } from './types'
 
@@ -398,7 +399,7 @@ const ExerciseMenu: Component<ExerciseMenuProps> = (props) => {
               {(entry) => (
                 <div class="exercise-recent-item">
                   <span class="exercise-recent-type">
-                    {EXERCISE_MENU.ran(entry.type)}
+                    {drillName(entry.type)}
                   </span>
                   {/* A stopped run was not scored: its percentage covers
                       only the rounds it reached. A Manual hold under five
