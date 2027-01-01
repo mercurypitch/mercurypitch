@@ -37,6 +37,10 @@ export interface ProcessingCallbacks {
   onError: (message: string) => void
 }
 
+/** MONEY: the song is separated and paid for; another try only fetches it. */
+export const STEMS_NOT_DOWNLOADED_MESSAGE =
+  'Your song is ready, but its download stopped. Try again: it uses no second credit.'
+
 export interface ProcessingResult {
   outputs: UvrSession['outputs']
   stemMeta: Record<string, { duration?: number; size?: number }>
@@ -384,6 +388,60 @@ export function isServerPollActive(apiSessionId: string): boolean {
   return true
 }
 
+/** Pauses before a stem's second and third download. */
+const STEM_RETRY_MS = [1_000, 3_000]
+/** A download that brought nothing for this long has stalled. */
+const STEM_SILENCE_MS = 120_000
+
+/** A file's bytes as they come, with a word about each piece. */
+async function readStem(resp: Response, onPiece: () => void): Promise<Blob> {
+  // Where the answer can't be read in pieces, it is read whole.
+  if (!resp.body) return resp.blob()
+  const reader = resp.body.getReader()
+  const pieces: BlobPart[] = []
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    pieces.push(value)
+    onPiece()
+  }
+  return new Blob(pieces, { type: resp.headers.get('content-type') ?? '' })
+}
+
+/**
+ * One stem from the server. The connection is often only just back when the
+ * song is ready, and the song is paid for, so one that breaks off is asked
+ * for again. A slow line may take as long as it needs; only silence ends a
+ * download, which would otherwise hold the song at "saving" until a reload.
+ *
+ * MONEY. No answer here ends the paid job, a 404 included: our server also
+ * sends one while its storage is away for a moment. Whether a song has expired
+ * is for its status to say, which the next try asks first.
+ */
+async function downloadStem(apiSessionId: string, path: string): Promise<Blob> {
+  for (let attempt = 0; ; attempt += 1) {
+    const ctrl = new AbortController()
+    const giveUp = () => ctrl.abort()
+    let silence = setTimeout(giveUp, STEM_SILENCE_MS)
+    try {
+      const resp = await getOutputFile(apiSessionId, path, ctrl.signal)
+      if (!resp.ok) throw new Error(`stem download: ${resp.status}`)
+      return await readStem(resp, () => {
+        clearTimeout(silence)
+        silence = setTimeout(giveUp, STEM_SILENCE_MS)
+        renewServerPoll(apiSessionId)
+      })
+    } catch (err) {
+      // One that stalled for two minutes is not worth two more.
+      if (ctrl.signal.aborted || attempt >= STEM_RETRY_MS.length) throw err
+      renewServerPoll(apiSessionId)
+      await new Promise((again) => setTimeout(again, STEM_RETRY_MS[attempt]))
+    } finally {
+      clearTimeout(silence)
+    }
+  }
+}
+
 /**
  * Poll a submitted RunPod job to completion, then download + durably persist
  * its stems. Shared by a fresh submit (processServer) and a reload/foreground
@@ -402,6 +460,8 @@ async function pollAndPersistServer(
   renewServerPoll(apiSessionId)
 
   const startTime = Date.now()
+  // Deleted, or cancelled while an answer or the stems were on their way.
+  const unwanted = () => isDeleted(sessionId) || signal?.aborted === true
 
   try {
     await pollForCompletion(
@@ -419,7 +479,7 @@ async function pollAndPersistServer(
         callbacks.onProgress(progress)
       },
       async (files: OutputFile[], wordTimes) => {
-        if (isDeleted(sessionId)) return
+        if (unwanted()) return
         // The completed status arrives without a progress tick, and the stem
         // downloads below can legitimately run toward their 120s deadlines —
         // renew ownership here so a foreground re-kick can't start a second
@@ -436,22 +496,13 @@ async function pollAndPersistServer(
         setFinalizingUvrSession(sessionId)
         const saved = new Map<string, string | undefined>()
         let quotaHit = false
+        let arrived = true
         await Promise.all(
           files.map(async (f) => {
             if (f.stem !== 'vocal' && f.stem !== 'instrumental') return
             meta[f.stem] = { duration: f.duration, size: f.size }
-            // Hard-bound the WHOLE download (headers + multi-MB body read) —
-            // a stalled connection here would otherwise hang the poll promise
-            // forever, freezing the session at "finalizing" until a reload.
-            const ctrl = new AbortController()
-            const deadline = setTimeout(() => ctrl.abort(), 120_000)
             try {
-              const resp = await getOutputFile(
-                apiSessionId,
-                f.path,
-                ctrl.signal,
-              )
-              const blob = await resp.blob()
+              const blob = await downloadStem(apiSessionId, f.path)
               renewServerPoll(apiSessionId)
               const res = await saveStemBlobDurable(
                 sessionId,
@@ -468,15 +519,14 @@ async function pollAndPersistServer(
               }
             } catch (err) {
               console.error('[uvr] stem download/persist failed:', f.stem, err)
+              arrived = false
               outputs[f.stem] = f.path
-            } finally {
-              clearTimeout(deadline)
             }
           }),
         )
 
-        const deleted = isDeleted(sessionId)
-        if (deleted || !saved.has('vocal') || !saved.has('instrumental')) {
+        const dropped = unwanted()
+        if (dropped || !saved.has('vocal') || !saved.has('instrumental')) {
           // A song is both stems. With either one missing on this device a
           // "completed" session is a ready song that cannot play once the
           // server URL expires, and a failed save keeps the job: the import
@@ -484,11 +534,13 @@ async function pollAndPersistServer(
           // too, or the next try would save it a second time, on a device
           // that may be full.
           await dropStems([...saved.values()])
-          if (deleted) return
+          if (dropped) return
           callbacks.onError(
             quotaHit
               ? 'Storage is full. Free up space and try again.'
-              : 'Could not save the separated stems locally. Please try again.',
+              : arrived
+                ? 'Could not save the separated stems locally. Please try again.'
+                : STEMS_NOT_DOWNLOADED_MESSAGE,
           )
           return
         }
@@ -604,11 +656,18 @@ export async function resumeServerSession(
   sessionId: string,
   apiSessionId: string,
   callbacks: ProcessingCallbacks,
+  signal?: AbortSignal,
 ): Promise<void> {
   // Liveness-aware (NOT a bare .has): a poll loop that stopped ticking must
   // not block the re-attach — that was the stuck-until-reload state.
   if (isServerPollActive(apiSessionId)) return
-  await pollAndPersistServer(sessionId, apiSessionId, callbacks)
+  await pollAndPersistServer(
+    sessionId,
+    apiSessionId,
+    callbacks,
+    undefined,
+    signal,
+  )
 }
 
 // ---------------------------------------------------------------------------

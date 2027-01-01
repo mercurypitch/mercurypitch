@@ -118,6 +118,7 @@ describe('server poll recovery', () => {
     // rejects when the pipeline's download deadline aborts the signal.
     mockedGetOutput.mockImplementation((_s, _p, signal) => {
       return Promise.resolve({
+        ok: true,
         blob: () =>
           new Promise((_res, rej) => {
             signal?.addEventListener('abort', () =>
@@ -135,9 +136,50 @@ describe('server poll recovery', () => {
     await vi.advanceTimersByTimeAsync(121_000)
     await run
     expect(callbacks.onError).toHaveBeenCalledWith(
-      expect.stringContaining('Could not save'),
+      expect.stringContaining('its download stopped'),
     )
     expect(isServerPollActive('rp_gpu_c')).toBe(false)
+  })
+
+  it('lets a slow line take its time, as long as something comes', async () => {
+    seedSession('slow', 'rp_gpu_slow')
+    mockedPoll.mockImplementation(async (_id, _p, onComplete) => {
+      await onComplete([
+        { stem: 'vocal', path: '/out/v', filename: 'v.wav' },
+        { stem: 'instrumental', path: '/out/i', filename: 'i.wav' },
+      ] as never)
+    })
+    // Five pieces, one every 100 seconds: more than eight minutes a stem.
+    mockedGetOutput.mockImplementation(async (_s, _p, signal) => {
+      let pieces = 0
+      const read = async () => {
+        await new Promise((next) => setTimeout(next, 100_000))
+        signal?.throwIfAborted()
+        pieces += 1
+        return { done: pieces > 5, value: new Uint8Array([pieces]) }
+      }
+      return Promise.resolve({
+        ok: true,
+        headers: new Headers({ 'content-type': 'audio/wav' }),
+        body: { getReader: () => ({ read }) },
+      } as unknown as Response)
+    })
+    mockedSave.mockResolvedValue({ ok: true, quotaExceeded: false })
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: () => 'blob:minted',
+      revokeObjectURL: () => {},
+    })
+
+    const callbacks = noopCallbacks()
+    const run = resumeServerSession('slow', 'rp_gpu_slow', callbacks)
+    await vi.advanceTimersByTimeAsync(601_000)
+    await run
+
+    expect(callbacks.onError).not.toHaveBeenCalled()
+    expect(callbacks.onComplete).toHaveBeenCalledTimes(1)
+    const saved = mockedSave.mock.calls[0]?.[2] as Blob
+    expect([saved.size, saved.type]).toEqual([5, 'audio/wav'])
   })
 
   it('persists downloaded stems and reports completion when downloads succeed', async () => {
@@ -149,6 +191,7 @@ describe('server poll recovery', () => {
       ] as never)
     })
     mockedGetOutput.mockResolvedValue({
+      ok: true,
       blob: () => Promise.resolve(new Blob(['x'])),
     } as unknown as Response)
     mockedSave.mockResolvedValue({ ok: true, quotaExceeded: false })
