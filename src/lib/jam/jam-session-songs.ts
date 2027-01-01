@@ -46,6 +46,8 @@ export async function sessionLyricChoices(
 ): Promise<JamLyricChoice[]> {
   try {
     const lyrics = await loadLyricsFromDb(sessionId)
+    // A song the mixer hasn't opened since rests became rows still counts its
+    // word ends without them.
     return lyrics === null ? [] : lyricChoicesOf(lyrics)
   } catch {
     return []

@@ -72,6 +72,7 @@ export function cleanVideoSearchNames(title: string, by: string): string[] {
 
 function parseTimedLrcLines(raw: string): TimedLyricLine[] {
   return parseLrcFile(raw)
+    .filter((l) => l.text !== '~Rest~')
     .map((l): TimedLyricLine => {
       const wt = parseLrcWordTimings(l.text, l.time)
       const text = wt ? wt.words.join(' ') : stripWordTimings(l.text)

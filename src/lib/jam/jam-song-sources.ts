@@ -75,18 +75,29 @@ export function lrcToSongLines(
 ): LyricsLineTiming[] {
   return lrc
     .map((l, lrcIndex) => {
-      const timed = parseLrcWordTimings(l.text, l.time)
+      const isRest = l.text === '~Rest~'
+      const timed = isRest ? null : parseLrcWordTimings(l.text, l.time)
       // The text a singer reads is the words, joined: the same string the
       // word spans add up to, so a line never reflows as it becomes current.
-      const text =
-        timed !== null ? timed.words.join(' ') : stripWordTimings(l.text)
-      return { time: l.time, text, timed, ends: wordEnds?.[lrcIndex] }
+      const text = isRest
+        ? ''
+        : timed !== null
+          ? timed.words.join(' ')
+          : stripWordTimings(l.text)
+      const nextTime = lrc[lrcIndex + 1]?.time
+      return {
+        time: l.time,
+        nextTime,
+        text,
+        timed,
+        ends: wordEnds?.[lrcIndex],
+      }
     })
     .filter((l) => l.text !== '')
-    .map((l, i, arr) => ({
+    .map((l) => ({
       text: l.text,
       startSec: l.time,
-      ...(arr[i + 1] === undefined ? {} : { endSec: arr[i + 1]!.time }),
+      ...(l.nextTime === undefined ? {} : { endSec: l.nextTime }),
       ...(l.timed === null
         ? {}
         : { words: l.timed.words, wordStartsSec: l.timed.wordTimes }),

@@ -20,6 +20,7 @@ import { stripAudioExtension } from '@/lib/audio-file-name'
 import type { RepeatRange } from '@/lib/canonical-lrc'
 import { applyRepeatBlocks, buildCanonicalEntries } from '@/lib/canonical-lrc'
 import { buildEnhancedLrc, buildLrcTextFromCanonical, buildWordLevelLrc, enhancedLrcEntriesFromPlainLines, formatTimeLrc, } from '@/lib/lrc-generator'
+import { withRowsWrittenOut, writeOutRows } from '@/lib/lrc-saved-rows'
 import { parseLrcTimingMetadata, withLrcTimingMetadata, } from '@/lib/lrc-timing-metadata'
 import { fetchLyricsByIdOutcome, lyricsFromMatch, lyricsPickFailureMessage, } from '@/lib/lrclib-record'
 import { lyricLineAt } from '@/lib/lyric-line-at'
@@ -28,7 +29,7 @@ import { clampLineEndToVocal, synthesizeLastWordEnd, } from '@/lib/lyric-sung-en
 import type { TimedNote } from '@/lib/lyrics-automap'
 import { automappedLrc } from '@/lib/lyrics-automap'
 import type { LrcLine, LyricsSearchMatch, LyricsSearchResult, } from '@/lib/lyrics-service'
-import { computeActiveWord, extractTitle, fetchLyricsById, parseLrcFile, parseTextLyrics, } from '@/lib/lyrics-service'
+import { computeActiveWord, extractTitle, fetchLyricsById, parseLrcFile, parseTextLyrics, withoutLrcTags, } from '@/lib/lyrics-service'
 import type { LyricsVersion, LyricsVersionKind } from '@/lib/lyrics-versions'
 import { findVersion, removeVersion, synthesizeVersions, upsertVersion, } from '@/lib/lyrics-versions'
 import { lyricsfileInputFromCanonical, lyricsfileToStoredLrc, parseLyricsfile, serialiseLyricsfile, } from '@/lib/lyricsfile'
@@ -555,19 +556,29 @@ export function useStemMixerLyricsController(
   const isTimed = (version: LyricsVersion): boolean =>
     LRC_LINE_RE.test(version.text) ||
     Object.keys(version.wordTimings ?? {}).length > 0
+  /**
+   * Put `text` up: as timed lines when it has any, else as plain text, and
+   * then an .lrc loses the tags about the file. Returns what went up, which is
+   * what gets saved.
+   */
+  const showLyricsText = (
+    text: string,
+    preferLrc: boolean,
+  ): { text: string; format: 'lrc' | 'txt' } => {
+    const parsed = preferLrc ? parseLrcFile(text) : []
+    const timed = parsed.length > 0
+    const shown = preferLrc && !timed ? withoutLrcTags(text) : text
+    setRawLyricsText(shown)
+    setLrcLines(parsed)
+    setLyricsLines(timed ? [] : parseTextLyrics(shown))
+    return { text: shown, format: timed ? 'lrc' : 'txt' }
+  }
+
   /** Load a saved version's text + timings into the live lyric state. */
   const applyVersionToLive = (version: LyricsVersion) => {
     // Picked, written or heard: a search must not put others over it.
     endSearch()
-    const isLrc = LRC_LINE_RE.test(version.text)
-    setRawLyricsText(version.text)
-    if (isLrc) {
-      setLrcLines(parseLrcFile(version.text))
-      setLyricsLines([])
-    } else {
-      setLyricsLines(parseTextLyrics(version.text))
-      setLrcLines([])
-    }
+    showLyricsText(version.text, true)
     setWordTimings(version.wordTimings ?? {})
     setWordEndTimings(version.wordEndTimings ?? {})
     setWordSweepTimings(version.wordSweepTimings ?? {})
@@ -752,18 +763,15 @@ export function useStemMixerLyricsController(
     setWordTimings({})
     setWordEndTimings({})
     setWordSweepTimings({})
-    setRawLyricsText(result.text)
-    if (result.format === 'lrc') {
-      setLrcLines(parseLrcFile(result.text))
-      setLyricsLines([])
-    } else {
-      setLyricsLines(parseTextLyrics(result.text))
-      setLrcLines([])
-    }
+    const isLrc = result.format === 'lrc'
+    const { text, format } = showLyricsText(
+      isLrc ? writeOutRows(result.text) : result.text,
+      isLrc,
+    )
     persistLyrics(
-      result.text,
-      result.format,
-      `${title}.${result.format}`,
+      text,
+      format,
+      `${title}.${format}`,
       undefined,
       undefined,
       'imported',
@@ -960,20 +968,17 @@ export function useStemMixerLyricsController(
         setLyricsLoading(false)
       }
       if (dbData !== null) {
-        _setLyricsCache(dbData as CachedLyricsPayload)
+        // Saved before rests were written out: its word times and blocks move
+        // to the rows they mean now, and it is saved so, once.
+        const moved = withRowsWrittenOut(dbData)
+        _setLyricsCache(moved as CachedLyricsPayload)
+        if (moved !== dbData) void saveLyricsToDb(deps.sessionId, moved)
       }
     }
 
     const persisted = loadPersistedLyrics()
     if (persisted) {
-      setRawLyricsText(persisted.text)
-      if (persisted.format === 'lrc') {
-        setLrcLines(parseLrcFile(persisted.text))
-        setLyricsLines([])
-      } else {
-        setLyricsLines(parseTextLyrics(persisted.text))
-        setLrcLines([])
-      }
+      showLyricsText(persisted.text, persisted.format === 'lrc')
       if (persisted.wordTimings) setWordTimings(persisted.wordTimings)
       // Build the version list from the stored payload (migrating a legacy
       // single-slot record once). Persist the migration so it sticks.
@@ -1042,28 +1047,25 @@ export function useStemMixerLyricsController(
     clearLrcGenProgress()
     setBlocks([])
     setBlockInstances({})
+    const isLrc = result.format === 'lrc'
+    const { text, format } = showLyricsText(
+      isLrc ? writeOutRows(result.text) : result.text,
+      isLrc,
+    )
     const timingExtension =
-      result.format === 'lrc' ? parseLrcTimingMetadata(result.text) : null
+      format === 'lrc' ? parseLrcTimingMetadata(result.text) : null
     setWordTimings({})
     setWordEndTimings(timingExtension?.wordEndTimings ?? {})
     setWordSweepTimings(timingExtension?.wordSweepTimings ?? {})
-    setRawLyricsText(result.text)
     persistLyrics(
-      result.text,
-      result.format,
+      text,
+      format,
       result.filename,
       undefined,
       undefined,
       'imported',
       timingExtension ?? undefined,
     )
-    if (result.format === 'lrc') {
-      setLrcLines(parseLrcFile(result.text))
-      setLyricsLines([])
-    } else {
-      setLyricsLines(parseTextLyrics(result.text))
-      setLrcLines([])
-    }
     setLyricsSource('upload')
     setShowSongPicker(false)
   }

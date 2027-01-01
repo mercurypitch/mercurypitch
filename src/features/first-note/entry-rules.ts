@@ -181,7 +181,7 @@ export interface FoundEntry {
 }
 
 const TIME_TAG = /\[(\d+):(\d+(?:\.\d+)?)\]/gu
-const WORD_TAG = /<\d+:\d+(?:\.\d+)?>/gu
+const WORD_TAG = /<\d+:\d+(?:\.\d+)?>|~Rest~/gu // a rest has no words
 
 /**
  * Each synced line of `lyricsText`: its start, s, and its words with the

@@ -26,6 +26,32 @@ describe('a song file', () => {
     expect([...new Uint8Array(voice!.audio)]).toEqual([...bytes(300, 1)])
   })
 
+  it('keeps the word ends on their lines in a song saved before rests were rows', () => {
+    const text =
+      '[00:10.00]Copper [00:10.50]kites\n[00:12.00]\n[00:14.00]Velvet [00:14.50]moth\n[00:20.00]Tin [00:20.50]parade'
+    const { lines } = prepared(
+      {
+        text,
+        format: 'lrc',
+        activeVersionKind: 'lrc-gen',
+        versions: [
+          {
+            kind: 'lrc-gen',
+            text,
+            createdAt: 1,
+            wordEndTimings: { 0: [10.5, 11], 1: [14.5, 15], 2: [20.5, 21] },
+          },
+        ],
+      },
+      null,
+    )
+    expect(lines.map((line) => [line.text, line.wordEndsSec])).toEqual([
+      ['Copper kites', [10.5, 11]],
+      ['Velvet moth', [14.5, 15]],
+      ['Tin parade', [20.5, 21]],
+    ])
+  })
+
   it('brings the raw pitches along, unless the notes were corrected by hand', () => {
     const note = (midi: number, startSec: number) => ({
       midi,

@@ -43,6 +43,31 @@ describe('sessionLyricChoices', () => {
     expect(choices.find((c) => c.kind === 'edited')?.active).toBe(true)
   })
 
+  it('keeps word ends on their lines in lyrics saved before rests were written out', async () => {
+    // Saved when a bare stamp was not a row: line 1 is the second sung one.
+    const text =
+      '[00:01.00] Copper [00:01.50] kites\n[00:03.00]\n[00:09.00] Velvet [00:09.50] moth'
+    loadLyricsFromDb.mockResolvedValue({
+      text,
+      format: 'lrc',
+      filename: 'x.lrc',
+      activeVersionKind: 'lrc-gen',
+      versions: [
+        {
+          kind: 'lrc-gen',
+          text,
+          createdAt: 1,
+          wordEndTimings: { 0: [1.4, 2.1], 1: [9.4, 10.2] },
+        },
+      ],
+    })
+    const [choice] = await sessionLyricChoices('s1')
+    expect(choice.lines.map((l) => [l.text, l.wordEndsSec])).toEqual([
+      ['Copper kites', [1.4, 2.1]],
+      ['Velvet moth', [9.4, 10.2]],
+    ])
+  })
+
   it('drops versions with no timings, which cannot scroll', async () => {
     loadLyricsFromDb.mockResolvedValue({
       text: IMPORTED,
