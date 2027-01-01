@@ -61,7 +61,7 @@ describe('Keep on a phone on its side', () => {
     // The voiceprint, the rows and the fact in German, 720 px wide.
     const german = 309
     const [, least] =
-      /^max\((\d+)px, 8px \+ var\(--safe-bottom, 0px\)\)$/u.exec(
+      /^max\((\d+)px, 13px \+ var\(--safe-bottom, 0px\)\)$/u.exec(
         declared(SHEET, '--sheet-gutter-bottom'),
       ) ?? ['', 'NaN']
 

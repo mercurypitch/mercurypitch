@@ -57,7 +57,7 @@ function NoAccount(): JSX.Element {
     return needsSignIn() ? ACCOUNT_SIGNED_OUT_HERE : ACCOUNT_SIGNED_OUT
   }
   return (
-    <>
+    <div class="mp-account-none">
       <div class="mp-set-card" data-account-card="none">
         <div class="mp-set-card__row">
           <span class="mp-set-avatar">
@@ -79,7 +79,7 @@ function NoAccount(): JSX.Element {
       >
         {ACCOUNT.signInOrCreate}
       </button>
-    </>
+    </div>
   )
 }
 
