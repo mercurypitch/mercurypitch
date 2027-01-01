@@ -4,14 +4,13 @@
 // Handles: init (load model), separate (process audio), cancel.
 // ============================================================
 
-import { getValidatedWasmBase } from '@irchiinnuss/pitch-engine/assets'
 import type * as OrtModule from 'onnxruntime-web'
 import type { InferenceSession, Tensor } from 'onnxruntime-web'
 import { computeChunkRanges, overlapAdd, UVR_CHUNK_CONFIG, } from '../lib/audio-chunker'
 import { IS_DEV } from '../lib/defaults'
 import { getCachedModel, setCachedModel } from '../lib/model-cache'
 import { configurePitchEngineAssetsFromEnv } from '../lib/pitch-engine-assets'
-import { pointEngineAtItsFiles, splitterSetupFailure, } from '../lib/splitter-engine'
+import { loadSplitterEngine, splitterSetupFailure, } from '../lib/splitter-engine'
 import { stftForward, stftInverse } from '../lib/stft-engine'
 
 // A worker is its own module graph: the configuration the main thread gave
@@ -214,11 +213,9 @@ async function loadModel(
     }
   }
 
-  if (!ort) {
-    const validatedBase = await getValidatedWasmBase()
-    ort = await import('onnxruntime-web')
-    pointEngineAtItsFiles(ort, validatedBase)
-  }
+  // Asked for at every setup: a song whose graphics card fails goes on with
+  // the processor, in this worker, and then the smaller engine will do.
+  ort = await loadSplitterEngine(forceWebGpu === true && 'gpu' in navigator)
 
   // If activeProviders is already set to wasm (due to fallback), don't reset it
   if (activeProviders.length === 0 || activeProviders[0] !== 'wasm') {

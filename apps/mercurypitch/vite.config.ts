@@ -297,6 +297,16 @@ export default defineConfig(({ mode, command }) => {
       // assert-bundle.mjs LANGUAGES).
       i18nLanguages(),
       solid(),
+      {
+        // The engine's own script names this file by address, and Vite copies
+        // what is named so. The app has it already (the alias below).
+        name: 'mercurypitch:one-plain-engine',
+        generateBundle(_options, bundle) {
+          for (const file in bundle)
+            if (/^assets\/ort-wasm-simd-threaded-[\w-]+\.wasm$/u.test(file))
+              delete bundle[file]
+        },
+      },
       // The licences of what this bundle ships: dist/third-party-notices.json.
       thirdPartyNotices(),
       {
@@ -344,6 +354,11 @@ export default defineConfig(({ mode, command }) => {
     resolve: {
       alias: {
         '@': ROOT_SRC,
+        // Already in the app, where sync-ort-assets.mjs puts it: an import by
+        // address adds a second copy, 13 MB.
+        'onnxruntime-web/ort-wasm-simd-threaded.wasm?url': fileURLToPath(
+          new URL('./src/vendored-engine-url.ts', import.meta.url),
+        ),
       },
       // The root app, this shell and the workspace packages must agree on one
       // copy of Solid, or reactivity silently stops crossing the boundary.

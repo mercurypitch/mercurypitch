@@ -235,6 +235,7 @@ These are the rules that break things when ignored.
 | [stage-controls-hider.ts](../../src/lib/stage-controls-hider.ts) | 450 | Stage controls hider: one place that decides when controls hide or stay Shared by Karaoke Night's web zen stage and the native app's run... |
 | [transcription-alignment-utils.ts](../../src/lib/transcription-alignment-utils.ts) | 450 | Shared transcription + alignment utilities. |
 | [uvr-song-preparation.ts](../../src/lib/uvr-song-preparation.ts) | 450 | UVR song preparation — durable file-to-session orchestration shared by every upload surface UI remains outside this module. |
+| [vocal-separator.ts](../../src/lib/vocal-separator.ts) | 400 | Vocal Separator — Main-thread API wrapping the Web Worker |
 
 #### Stores (`src/stores/`) — global reactive state
 
