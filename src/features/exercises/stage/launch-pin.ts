@@ -27,6 +27,15 @@
 // lays that sheet out as a phone's, the button pinned and its scrim with
 // it. A sheet that shows its launch is never marked, so every setup that
 // fits its window is as it was.
+//
+// That row goes by the window's width, and the sheet has what the rail
+// leaves of it: 480 px on an upright tablet of 820. Twelve drills were cut
+// there at both sides (half the dial gone, or the end of Start), and the
+// five with a picker beside their dial drew the dial 0 to 68 px wide
+// (January 2027). So the sheet is asked about its width as well. One that
+// cuts what it holds is stacked; one that only crowds it, its dial drawn
+// small or the dial's frame cut, is stacked where the stack needs no scroll.
+// A window with no height to spend keeps the small dial, and Start beside it.
 
 /** The gap the style sheet keeps between the pinned button and the sheet's edge, px. */
 export const LAUNCH_PIN_OFFSET_PX = 10
@@ -82,11 +91,43 @@ export function launchFits(measure: LaunchFitMeasure): boolean {
   return measure.launchBottom <= measure.sheetHeight + 1
 }
 
+export interface WidthFitMeasure {
+  /** The sheet's visible box, left and right, in viewport px. */
+  sheetLeft: number
+  sheetRight: number
+  /** The sides of what the setup and the launch draw, in viewport px. */
+  parts: readonly { left: number; right: number }[]
+}
+
+/**
+ * Whether all of it stands between the sheet's sides. The sheet clips them,
+ * so what is past one is gone: no scroll brings back the left half of a
+ * dial.
+ */
+export function widthFits(measure: WidthFitMeasure): boolean {
+  return measure.parts.every(
+    (part) =>
+      part.left >= measure.sheetLeft - 1 &&
+      part.right <= measure.sheetRight + 1,
+  )
+}
+
 const BUTTON = '.exercise-idle-start'
 const GROUP = '.exercise-idle-launch'
+const SETUP = '.exercise-idle-setup'
+/** What a singer reads or presses: a sheet that cuts one has lost it. */
+const DRAWN = [SETUP, GROUP]
+  .flatMap((group) => [`${group} svg`, `${group} button`, `${group} select`])
+  .join(', ')
+/** What stands around it: a dial's frame, with the heading at its corner. */
+const FRAMES = `${SETUP} > *`
+/** A note dial's face, by the name its module gives it. */
+const FACE = `${SETUP} svg[class*='face']`
+/** The least a dial's own rule draws its face, px (NoteDial.module.css). */
+const FACE_FLOOR_PX = 200
 const RESULT = '.exercise-result-card'
 const SCRIM = '.exercise-launch-scrim'
-/** The sheet is laid out as a phone's: its own layout hid the launch. */
+/** The sheet is laid out as a phone's: its own layout does not serve it. */
 const STACKED = 'data-stacked'
 /** The sheet is being measured: nothing in it may animate the change. */
 const MEASURING = 'data-measuring'
@@ -124,16 +165,55 @@ function showsLaunch(sheet: HTMLElement): boolean {
   })
 }
 
+/** Whether the sheet, laid out as it is now, cuts none of these at a side. */
+function holdsSides(sheet: HTMLElement, selector: string): boolean {
+  const box = sheet.getBoundingClientRect()
+  return widthFits({
+    sheetLeft: box.left,
+    sheetRight: box.right,
+    parts: [...sheet.querySelectorAll(selector)]
+      .map((part) => part.getBoundingClientRect())
+      .filter((part) => part.width > 0),
+  })
+}
+
+/** Whether the sheet, laid out as it is now, draws a dial under its floor. */
+function squeezesDial(sheet: HTMLElement): boolean {
+  // A sheet with no width has not been laid out: nothing in it has a size.
+  if (sheet.clientWidth === 0) return false
+  return [...sheet.querySelectorAll(FACE)].some(
+    (face) => face.getBoundingClientRect().width < FACE_FLOOR_PX,
+  )
+}
+
+/**
+ * What the sheet's own layout does to what it holds: fits it, crowds it (a
+ * dial drawn small, or its frame cut) or hides some of it.
+ */
+type OwnLayout = 'fits' | 'crowds' | 'hides'
+
+/** Ask the sheet, in its own layout. */
+function ownLayout(sheet: HTMLElement): OwnLayout {
+  if (!showsLaunch(sheet) || !holdsSides(sheet, DRAWN)) return 'hides'
+  return squeezesDial(sheet) || !holdsSides(sheet, FRAMES) ? 'crowds' : 'fits'
+}
+
 /**
  * Mark the sheet stacked, or not, with nothing in it animating the change:
  * the two layouts differ in sizes that some of its buttons animate.
- * `decide` is asked with the sheet in its own layout.
+ * `ask` is asked with the sheet in its own layout. What that layout hides
+ * stacks the sheet; what it only crowds does so where the whole stack is in
+ * sight.
  */
-function layOut(sheet: HTMLElement, decide: () => boolean): void {
+function layOut(sheet: HTMLElement, ask: () => OwnLayout): void {
   const scrolled = sheet.scrollTop
   sheet.setAttribute(MEASURING, '')
   sheet.removeAttribute(STACKED)
-  if (!decide()) sheet.setAttribute(STACKED, '')
+  const own = ask()
+  if (own !== 'fits') sheet.setAttribute(STACKED, '')
+  if (own === 'crowds' && sheet.scrollHeight - sheet.clientHeight > 1) {
+    sheet.removeAttribute(STACKED)
+  }
   // Read the layout once more, so that the new one is the style's starting
   // point before anything may animate again.
   void sheet.offsetHeight
@@ -144,7 +224,8 @@ function layOut(sheet: HTMLElement, decide: () => boolean): void {
 /**
  * Keeps the sheet's marks true as it scrolls, changes size or changes what
  * it holds: `data-stacked` on a sheet whose own layout would hide the
- * launch (off a phone; a phone's sheet is stacked by the style sheet), and
+ * launch, cut a side off what it holds or squeeze its dial (off a phone; a
+ * phone's sheet is stacked by the style sheet), and
  * `data-pinned` (`top` or `bottom`) on its scrim while the button is
  * pinned. The button is pinned only where the style sheet makes it sticky,
  * so in a sheet that shows its launch nothing is ever marked. Returns the
@@ -161,7 +242,7 @@ export function watchLaunchPin(sheet: HTMLElement): () => void {
       ? window.matchMedia(PHONE_QUERY)
       : null
 
-  /** Stack the sheet where its own layout hides the launch. */
+  /** Stack the sheet where its own layout does not serve what it holds. */
   const stack = (scrim: HTMLElement): void => {
     if (phone === null || phone.matches) {
       sheet.removeAttribute(STACKED)
@@ -177,11 +258,16 @@ export function watchLaunchPin(sheet: HTMLElement): () => void {
     decided = { scrim, result }
     if (!sheet.hasAttribute(STACKED)) {
       // In its own layout: a look costs nothing, so every change gets one.
-      if (!showsLaunch(sheet)) layOut(sheet, () => false)
+      // A crowded setup has the stack tried on the sheet, so it gets one
+      // only where a stacked sheet does.
+      const own = ownLayout(sheet)
+      if (own === 'hides' || (own === 'crowds' && changed)) {
+        layOut(sheet, () => own)
+      }
     } else if (changed) {
       // Stacked: its own layout has to be put back to be asked, so only
       // for a new size, a new column, or a result come or gone.
-      layOut(sheet, () => showsLaunch(sheet))
+      layOut(sheet, () => ownLayout(sheet))
     }
   }
 

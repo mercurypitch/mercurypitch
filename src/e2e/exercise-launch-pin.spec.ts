@@ -18,6 +18,9 @@
 // layout would hide its launch is now laid out as a phone's, and one that
 // shows it is left as it was. This runs the drill at both sizes and looks
 // for the button where a singer would.
+//
+// A sheet too narrow for its row is laid out as a phone's too, which
+// `exercise-idle-layout.spec.ts` asks of every drill on an upright tablet.
 
 import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
@@ -206,7 +209,8 @@ interface Edges {
 }
 
 interface WideSheet {
-  /** The sheet is laid out as a phone's: its own layout hid the launch. */
+  /** The sheet is laid out as a phone's: its own layout hid the launch, or
+   *  was wider than the sheet. */
   stacked: boolean
   sheet: Edges
   button: Edges
