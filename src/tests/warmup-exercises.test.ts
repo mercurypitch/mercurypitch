@@ -16,9 +16,9 @@
 // loudly, so it is pinned here.
 
 import { describe, expect, it } from 'vitest'
-import { WARMUP_EXERCISES, WARMUP_PATTERN_EXERCISES, warmupPatternExercises, warmupStepFromExercise, } from '@/features/exercises/warmup/warmup-exercises'
+import { buildWarmupSteps, WARMUP_EXERCISES, WARMUP_PATTERN_EXERCISES, warmupPatternExercises, warmupStepFromExercise, } from '@/features/exercises/warmup/warmup-exercises'
 import type { WarmupPattern } from '@/features/exercises/warmup/warmup-steps'
-import { buildWarmupSteps, normalizeWarmupPattern, WARMUP_PATTERN_LABELS, warmupTotalSeconds, } from '@/features/exercises/warmup/warmup-steps'
+import { normalizeWarmupPattern, WARMUP_PATTERN_LABELS, warmupTotalSeconds, } from '@/features/exercises/warmup/warmup-steps'
 import { validateZenExercise } from '@/features/zen/validate-exercise'
 
 const PATTERNS = Object.keys(WARMUP_PATTERN_LABELS) as WarmupPattern[]

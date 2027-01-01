@@ -22,10 +22,21 @@
 // Every exercise runs at 60 BPM so that one beat is one second. The warm-up
 // speaks in seconds ("hold for four"), and a tempo that makes the two the same
 // number keeps the authored file readable next to the coaching it encodes.
+//
+// The words here are data, in English. What the screen says of a step is found
+// by the step's id, in the page's language (warmup-words.ts), and a test holds
+// the two to each other.
+//
+// A build has to be able to drop this file. The phone app compiles it in behind
+// the website's Exercises page, which it folds, and one call at the top here
+// that might do more than return a value keeps the whole warm-up in the app.
+// So melodyTargets carries a mark that it does nothing else, and a step is
+// looked for when it is asked for (warmup-exercises.native.test.ts).
 
 import type { ZenExerciseDefinition, ZenExerciseTarget, } from '@/features/zen/types'
 import { leadInSeconds } from './warmup-lead-in'
 import type { WarmupPattern, WarmupStep } from './warmup-steps'
+import { stepInstruction, stepName } from './warmup-words'
 
 /** One beat, one second. See the note above. */
 const WARMUP_BPM = 60
@@ -72,6 +83,7 @@ const BASE = {
  * this tempo, and stating it in beats keeps the authored file readable next
  * to the coaching it encodes.
  */
+/* @__NO_SIDE_EFFECTS__ */
 function melodyTargets(
   offsets: readonly number[],
   cue: string,
@@ -331,10 +343,6 @@ export const WARMUP_EXERCISES: readonly ZenExerciseDefinition[] = [
   },
 ]
 
-const BY_ID = new Map(
-  WARMUP_EXERCISES.map((exercise) => [exercise.id, exercise]),
-)
-
 /**
  * The six patterns, as ordered lists of exercise ids.
  *
@@ -388,7 +396,7 @@ export function warmupPatternExercises(
   pattern: WarmupPattern,
 ): ZenExerciseDefinition[] {
   return WARMUP_PATTERN_EXERCISES[pattern].flatMap((id) => {
-    const exercise = BY_ID.get(id)
+    const exercise = WARMUP_EXERCISES.find((one) => one.id === id)
     return exercise === undefined ? [] : [exercise]
   })
 }
@@ -429,17 +437,29 @@ function referenceMelody(exercise: ZenExerciseDefinition): number[] {
  * A step is sung when there is something for the pitch tracker to follow.
  * Everything else — a breath, a hiss, the two together — is a timed step, the
  * same treatment the hardcoded list always gave them.
+ *
+ * Its name and its instruction are read where they are drawn, so that they
+ * follow the page's language.
  */
 export function warmupStepFromExercise(
   exercise: ZenExerciseDefinition,
 ): WarmupStep {
   const offsets = referenceMelody(exercise)
   return {
-    name: exercise.title,
+    get name() {
+      return stepName(exercise)
+    },
     kind: offsets.length > 0 ? 'sing' : 'breath',
-    instruction: exercise.instructions,
+    get instruction() {
+      return stepInstruction(exercise)
+    },
     seconds: Math.round((exercise.loopBeats * 60) / exercise.bpm),
     leadInSeconds: leadInSeconds(exercise),
     ...(offsets.length > 0 ? { offsets } : {}),
   }
+}
+
+/** The steps a pattern walks, in order. */
+export function buildWarmupSteps(pattern: WarmupPattern): WarmupStep[] {
+  return warmupPatternExercises(pattern).map(warmupStepFromExercise)
 }

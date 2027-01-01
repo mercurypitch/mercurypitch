@@ -9,13 +9,18 @@ import { freqToExactMidi, noteDeviationCents, scoreNoteAccuracy, trailingSamples
 import type { ExerciseResult } from '../types'
 import { EXERCISE_ROUTINE_RUNNER, stoppedEarlyMark } from '../types'
 import type { BaseExerciseController } from '../use-base-exercise'
+import type { ROUTINE_RUNNER } from './routine-runner.messages'
 
-const PHASES: Array<{ name: string; notes: number[] }> = [
-  { name: 'Warm-up', notes: [0, 2, 4, 2, 0] }, // gentle ascending/descending
-  { name: 'Scale Up', notes: [0, 2, 4, 5, 7, 9, 11, 12] }, // full major scale up
-  { name: 'Scale Down', notes: [12, 11, 9, 7, 5, 4, 2, 0] }, // full major scale down
-  { name: 'Arpeggio', notes: [0, 4, 7, 12, 7, 4, 0] }, // major triad arpeggio
-  { name: 'Cool Down', notes: [5, 4, 2, 0] }, // gentle descent
+/** The routine's parts in their order, each by the id its name is read by. */
+const PHASES: Array<{
+  id: Parameters<typeof ROUTINE_RUNNER.phase>[0]
+  notes: number[]
+}> = [
+  { id: 'warmUp', notes: [0, 2, 4, 2, 0] }, // gentle ascending/descending
+  { id: 'scaleUp', notes: [0, 2, 4, 5, 7, 9, 11, 12] }, // full major scale up
+  { id: 'scaleDown', notes: [12, 11, 9, 7, 5, 4, 2, 0] }, // full major scale down
+  { id: 'arpeggio', notes: [0, 4, 7, 12, 7, 4, 0] }, // major triad arpeggio
+  { id: 'coolDown', notes: [5, 4, 2, 0] }, // gentle descent
 ]
 
 /** Notes a whole routine asks for, across all its phases. */

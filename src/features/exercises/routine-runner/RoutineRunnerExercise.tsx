@@ -1,18 +1,23 @@
 import type { Component } from 'solid-js'
-import { createEffect, createMemo, createSignal, onCleanup, onMount, untrack, } from 'solid-js'
+import { createEffect, createSignal, onCleanup, onMount, untrack, } from 'solid-js'
 import { For } from 'solid-js'
 import { IconList, IconMic, IconMusic } from '@/components/exercise-icons'
 import { NoteDial } from '@/components/NoteDial'
 import { updateDifficultyFromEma } from '@/features/practice-intelligence/difficulty-store'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
+import { percentSign } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
 import { EXERCISE_ROUTINE_RUNNER, runStoppedEarly } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
+import { ROUTINE_RUNNER } from './routine-runner.messages'
 import { useRoutineRunnerController } from './use-routine-runner-controller'
 
 interface RoutineRunnerExerciseProps {
@@ -21,14 +26,6 @@ interface RoutineRunnerExerciseProps {
   onBack: () => void
   autoStart?: boolean
 }
-
-const PHASE_NAMES = [
-  'Warm-up',
-  'Scale Up',
-  'Scale Down',
-  'Arpeggio',
-  'Cool Down',
-]
 
 const RoutineRunnerExercise: Component<RoutineRunnerExerciseProps> = (
   props,
@@ -92,7 +89,8 @@ const RoutineRunnerExercise: Component<RoutineRunnerExerciseProps> = (
     base.state().metrics.totalNotesCompleted ?? 0
   const lastNoteScore = () => base.state().metrics.lastNoteScore ?? 0
 
-  const currentPhaseName = createMemo(() => PHASE_NAMES[phaseIndex()] ?? '...')
+  const phaseName = () =>
+    ROUTINE_RUNNER.phase(controller.PHASES[phaseIndex()].id)
 
   const pitch = () => base.currentPitch()
   const currentCents = () => {
@@ -107,7 +105,8 @@ const RoutineRunnerExercise: Component<RoutineRunnerExerciseProps> = (
   return (
     <ExerciseShell
       type={EXERCISE_ROUTINE_RUNNER}
-      title="Routine Runner"
+      title={EXERCISE_TITLES.title(EXERCISE_ROUTINE_RUNNER)}
+      takeTitle="Routine Runner"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => base.result()?.score ?? null}
@@ -118,24 +117,31 @@ const RoutineRunnerExercise: Component<RoutineRunnerExerciseProps> = (
       icon={<IconList size={20} />}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
-          <p>
-            Complete a full warm-up routine: gentle scales, arpeggios, and
-            cool-down phrases.
-          </p>
-          <span class="idle-hint">5 phases · {PHASE_NAMES.join(' → ')}</span>
+          <p>{ROUTINE_RUNNER.brief}</p>
+          <span class="idle-hint">
+            {withSlots(
+              ROUTINE_RUNNER.plan(controller.PHASES.length, slots('phases')),
+              {
+                phases: () =>
+                  controller.PHASES.map(({ id }) =>
+                    ROUTINE_RUNNER.phase(id),
+                  ).join(' → '),
+              },
+            )}
+          </span>
         </div>
       }
       idleSettings={
         <NoteDial
-          label="Key"
+          label={ROUTINE_RUNNER.key}
           notes={getNoteOptions(vocalRangePreset())}
           selected={startNote()}
           onChange={setStartNote}
         />
       }
       onStart={() => void handleStart()}
-      startLabel="Start Routine"
-      stopLabel="Stop"
+      startLabel={ROUTINE_RUNNER.start}
+      stopLabel={EXERCISE_SHELL.stop}
       onStop={handleStop}
       tracker={{
         pitchHistory: base.pitchHistory,
@@ -146,17 +152,26 @@ const RoutineRunnerExercise: Component<RoutineRunnerExerciseProps> = (
           <span classList={{ listen: phase() === 1, sing: phase() === 2 }}>
             {phase() === 1 ? (
               <>
-                <IconMusic size={16} /> {currentPhaseName()}: Listen...
+                <IconMusic size={16} />{' '}
+                {withSlots(ROUTINE_RUNNER.listen(slots('phase')), {
+                  phase: phaseName,
+                })}
               </>
             ) : (
               <>
-                <IconMic size={16} /> {currentPhaseName()}: Sing{' '}
-                {midiToNoteName(currentMidi())}
+                <IconMic size={16} />{' '}
+                {withSlots(ROUTINE_RUNNER.sing(slots('phase', 'note')), {
+                  phase: phaseName,
+                  note: () => midiToNoteName(currentMidi()),
+                })}
               </>
             )}
           </span>
           <span class="exercise-phase-counter">
-            Note {noteIndex() + 1}/{phaseLength()}
+            {withSlots(
+              ROUTINE_RUNNER.noteOf(phaseLength(), slots('place', 'n')),
+              { place: () => noteIndex() + 1, n: phaseLength },
+            )}
           </span>
         </div>
       }
@@ -206,16 +221,28 @@ const RoutineRunnerExercise: Component<RoutineRunnerExerciseProps> = (
 
           {totalNotesCompleted() > 0 && lastNoteScore() > 0 && (
             <div class="mirror-melody-note-feedback">
-              Last note: <span>{lastNoteScore()}%</span>
+              {withSlots(ROUTINE_RUNNER.lastNote(slots('score')), {
+                score: () => (
+                  <span>
+                    {lastNoteScore()}
+                    {percentSign()}
+                  </span>
+                ),
+              })}
             </div>
           )}
         </>
       }
       resultSummary={
         <>
-          Avg Accuracy: {base.result()?.metrics.avgAccuracy}% · Best Note:{' '}
-          {base.result()?.metrics.bestNote}% · Notes:{' '}
-          {base.result()?.metrics.totalNotes}
+          {withSlots(
+            ROUTINE_RUNNER.summary(slots('average', 'best', 'notes')),
+            {
+              average: () => base.result()?.metrics.avgAccuracy,
+              best: () => base.result()?.metrics.bestNote,
+              notes: () => base.result()?.metrics.totalNotes,
+            },
+          )}
         </>
       }
       onTryAgain={() => {
@@ -223,7 +250,6 @@ const RoutineRunnerExercise: Component<RoutineRunnerExerciseProps> = (
         void handleStart()
       }}
       onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change Key"
     />
   )
 }

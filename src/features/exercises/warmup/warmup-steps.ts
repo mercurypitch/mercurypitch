@@ -13,8 +13,10 @@
 // is what makes a warm-up changeable without a deploy. This module keeps the
 // pattern vocabulary, because six pattern ids are written into stored routine
 // segments and into `segmentVariantLabel`, and those cannot move.
-
-import { warmupPatternExercises, warmupStepFromExercise, } from './warmup-exercises'
+//
+// It imports nothing, so that whoever needs a pattern's id or name gets that
+// alone: a kept take (exercise-voice-take.ts), and a routine's chips
+// (segment-labels.ts), which the phone draws without the warm-up itself.
 
 export type WarmupStepKind = 'breath' | 'sing'
 
@@ -46,6 +48,11 @@ export type WarmupPattern =
   | 'ascending-scale'
   | 'cooldown'
 
+/**
+ * What a kept take says of the routine it was (exercise-voice-take.ts). These
+ * words are stored, and English for good. The warm-up's own picker says
+ * `GUIDED_WARMUP.routines`, in the page's language.
+ */
 export const WARMUP_PATTERN_LABELS: Record<WarmupPattern, string> = {
   full: 'Full warmup',
   gentle: 'Gentle (breath + hums)',
@@ -72,10 +79,6 @@ export function normalizeWarmupPattern(
     default:
       return 'full'
   }
-}
-
-export function buildWarmupSteps(pattern: WarmupPattern): WarmupStep[] {
-  return warmupPatternExercises(pattern).map(warmupStepFromExercise)
 }
 
 /**

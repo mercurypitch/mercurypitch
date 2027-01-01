@@ -11,21 +11,25 @@ import type { ZenCanvasRenderModel } from '@/features/zen/zen-canvas-renderer'
 import { ZenPitchCanvas } from '@/features/zen/ZenPitchCanvas'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToFrequency, noteToMidi } from '@/lib/frequency-to-note'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { midiToNote } from '@/lib/scale-data'
 import { createPersistedSignal } from '@/lib/storage'
 import { isPhoneStage } from '@/lib/use-viewport'
 import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
 import { ExerciseShell } from '../ExerciseShell'
 import type { ExerciseResult } from '../types'
 import { EXERCISE_WARMUP, stoppedEarlyMark } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
-import { WARMUP_EXERCISES, warmupPatternExercises } from './warmup-exercises'
+import { GUIDED_WARMUP } from './guided-warmup.messages'
+import { buildWarmupSteps, WARMUP_EXERCISES, warmupPatternExercises, } from './warmup-exercises'
 import { applyLeadIn, createLeadInTicker, leadInSeconds, } from './warmup-lead-in'
 import type { WarmupPattern } from './warmup-steps'
-import { buildWarmupSteps, normalizeWarmupPattern, WARMUP_PATTERN_LABELS, WARMUP_STEP_GAP_SECONDS, warmupStepScore, warmupTotalSeconds, } from './warmup-steps'
+import { normalizeWarmupPattern, WARMUP_STEP_GAP_SECONDS, warmupStepScore, warmupTotalSeconds, } from './warmup-steps'
+import { stepCue } from './warmup-words'
 
 interface WarmupExerciseProps {
   audioEngine: AudioEngine
@@ -81,11 +85,14 @@ const WarmupExercise: Component<WarmupExerciseProps> = (props) => {
   const [stepIndex, setStepIndex] = createSignal(0)
   const currentStep = () => steps()[stepIndex()]
   const currentExercise = () => stepExercises()[stepIndex()]
+  /** How long the routine lasts, to the minute. */
+  const minutes = () => Math.round(warmupTotalSeconds(steps()) / 60)
   let scores: number[] = []
   let running = false
 
-  /** Between steps: the finished loop settles and the next name shows. */
-  const [nextStepName, setNextStepName] = createSignal<string | null>(null)
+  /** Between steps: the finished loop settles and the next one's name shows.
+   *  The step by its place, since its name follows the page's language. */
+  const [nextStep, setNextStep] = createSignal<number | null>(null)
   let stepGapTimer: ReturnType<typeof setTimeout> | undefined
 
   /**
@@ -237,11 +244,11 @@ const WarmupExercise: Component<WarmupExerciseProps> = (props) => {
       // next step's name is announced, and only then does its own count-in
       // begin. This gap plus the lead-in is what un-collides the breathing
       // step from the first sung note.
-      setNextStepName(stepExercises()[next]?.title ?? null)
+      setNextStep(next)
       clearTimeout(stepGapTimer)
       stepGapTimer = setTimeout(() => {
         if (!running) return
-        setNextStepName(null)
+        setNextStep(null)
         startStep(next)
       }, WARMUP_STEP_GAP_SECONDS * 1000)
       return
@@ -280,7 +287,7 @@ const WarmupExercise: Component<WarmupExerciseProps> = (props) => {
     if (running) return
     scores = []
     clearTimeout(stepGapTimer)
-    setNextStepName(null)
+    setNextStep(null)
     setStepIndex(0)
     if (!(await base.start())) return
     running = true
@@ -330,11 +337,29 @@ const WarmupExercise: Component<WarmupExerciseProps> = (props) => {
   const resultTitle = (): string => {
     const metrics = base.result()?.metrics
     return (metrics?.stepsCompleted ?? 0) >= (metrics?.totalSteps ?? Infinity)
-      ? 'Warmup complete'
-      : 'Warmup ended'
+      ? GUIDED_WARMUP.complete
+      : GUIDED_WARMUP.ended
+  }
+
+  /** What stands over the canvas between two steps and before one begins. */
+  const phaseLine = (): string | null => {
+    const next = nextStep()
+    if (next !== null) {
+      return GUIDED_WARMUP.next({ name: steps()[next]?.name ?? '' })
+    }
+    return inLeadIn() ? GUIDED_WARMUP.getReady : null
   }
 
   // ── The canvas ──────────────────────────────────────────────
+  // The step's targets with what stands on them in the page's language. Only
+  // the canvas gets these: the session and the guide keep the authored ones.
+  const drawnTargets = createMemo(() => {
+    const stepId = currentExercise()?.id ?? ''
+    return session
+      .targets()
+      .map((target) => ({ ...target, cue: stepCue(stepId, target) }))
+  })
+
   // The live pass only. Reviewing takes is what the Zen stage is for; a
   // warm-up is a thing you get through, and a strip of finished passes in the
   // middle of one is an invitation to stop and study a hum.
@@ -342,30 +367,32 @@ const WarmupExercise: Component<WarmupExerciseProps> = (props) => {
     durationSec: session.loopDurationSec(),
     elapsedSec: session.elapsedSec(),
     viewport: session.viewport(),
-    targets: session.targets(),
+    targets: drawnTargets(),
     targetVisibility: session.targetVisibility(),
     showPlayhead: session.progressCue() === 'playhead',
     points: session.activePoints(),
   }))
 
   const canvasSummary = createMemo(() => {
-    const heading = `${currentStep()?.name ?? 'Warm-up'}, step ${
-      stepIndex() + 1
-    } of ${steps().length}`
+    const place = { name: currentStep()?.name ?? '', step: stepIndex() + 1 }
     const voiced = [...session.activePoints()]
       .reverse()
       .find((point) => point.midi !== null)
     if (voiced?.midi === null || voiced === undefined) {
-      return `${heading}; waiting for your voice.`
+      return GUIDED_WARMUP.waiting(steps().length, place)
     }
     const note = midiToNote(Math.round(voiced.midi))
-    return `${heading}; current pitch ${note.name}${note.octave}.`
+    return GUIDED_WARMUP.singing(steps().length, {
+      ...place,
+      note: `${note.name}${note.octave}`,
+    })
   })
 
   return (
     <ExerciseShell
       type={EXERCISE_WARMUP}
-      title="Guided Warmup"
+      title={EXERCISE_TITLES.title(EXERCISE_WARMUP)}
+      takeTitle="Guided Warmup"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => base.result()?.score ?? null}
@@ -376,24 +403,26 @@ const WarmupExercise: Component<WarmupExerciseProps> = (props) => {
       icon={<IconFire size={20} />}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
-          <p>
-            A coached warmup: breathing, hums, lip trills, sirens, a light
-            scale. No grades, just get the voice moving.
-          </p>
+          <p>{GUIDED_WARMUP.brief}</p>
           {/* Only where the settings are behind the sheet button
               (ExerciseShell's useSettingsSheet). Beside a routine picker
               and a dial that both say the same thing, this line was a row
               spent restating the two rows under it. */}
           <Show when={isPhoneStage()}>
             <p class="exercise-idle-target-note">
-              {WARMUP_PATTERN_LABELS[pattern()]} · ~
-              {Math.round(warmupTotalSeconds(steps()) / 60)} min · around{' '}
-              <strong>{comfortNote()}</strong>
+              {withSlots(
+                GUIDED_WARMUP.setTo(minutes(), slots('routine', 'n', 'note')),
+                {
+                  routine: () => GUIDED_WARMUP.routines(pattern()),
+                  n: () => minutes(),
+                  note: () => <strong>{comfortNote()}</strong>,
+                },
+              )}
             </p>
           </Show>
         </div>
       }
-      settingsSheetLabel="Routine & comfort note"
+      settingsSheetLabel={GUIDED_WARMUP.settings}
       idleSettings={
         <>
           {/* Six routines were six pills wrapping to three rows of a panel
@@ -401,7 +430,7 @@ const WarmupExercise: Component<WarmupExerciseProps> = (props) => {
               drills drawn as pills. A select is one row and the same control
               the scale and arpeggio drills already use. */}
           <label class="exercise-target-selector">
-            <span class="routine-picker-label">Routine</span>
+            <span class="routine-picker-label">{GUIDED_WARMUP.routine}</span>
             <select
               value={pattern()}
               onChange={(e) =>
@@ -409,13 +438,13 @@ const WarmupExercise: Component<WarmupExerciseProps> = (props) => {
               }
             >
               <For each={PATTERN_ORDER}>
-                {(p) => <option value={p}>{WARMUP_PATTERN_LABELS[p]}</option>}
+                {(p) => <option value={p}>{GUIDED_WARMUP.routines(p)}</option>}
               </For>
             </select>
           </label>
           <NoteDial
             class="warmup-comfort-note"
-            label="Comfort note"
+            label={GUIDED_WARMUP.comfortNote}
             notes={getNoteOptions(vocalRangePreset())}
             selected={comfortNote()}
             onChange={setComfortNote}
@@ -423,14 +452,17 @@ const WarmupExercise: Component<WarmupExerciseProps> = (props) => {
         </>
       }
       onStart={() => void handleStart()}
-      startLabel="Start Warmup"
-      stopLabel="End Warmup"
+      startLabel={GUIDED_WARMUP.start}
+      stopLabel={GUIDED_WARMUP.end}
       onStop={handleStop}
       activeContent={
         <div class="warmup-stage">
           <div class="warmup-step-display">
             <div class="warmup-step-progress">
-              Step {stepIndex() + 1} of {steps().length}
+              {withSlots(
+                GUIDED_WARMUP.stepOf(steps().length, slots('step', 'n')),
+                { step: () => stepIndex() + 1, n: () => steps().length },
+              )}
             </div>
             <h3 class="warmup-step-name">{currentStep()?.name}</h3>
             <p class="warmup-step-instruction">{currentStep()?.instruction}</p>
@@ -443,12 +475,8 @@ const WarmupExercise: Component<WarmupExerciseProps> = (props) => {
               canvas down, and on a short screen the two rows it replaces
               were the difference between the step fitting and not. */}
           <div class="warmup-caption-row">
-            <Show when={nextStepName() !== null || inLeadIn()}>
-              <span class="warmup-phase-line">
-                {nextStepName() !== null
-                  ? `Nice. Next: ${nextStepName()}`
-                  : 'Get ready\u2026'}
-              </span>
+            <Show when={phaseLine()}>
+              {(line) => <span class="warmup-phase-line">{line()}</span>}
             </Show>
             <button
               type="button"
@@ -456,12 +484,18 @@ const WarmupExercise: Component<WarmupExerciseProps> = (props) => {
               data-testid="warmup-guide-mute"
               aria-pressed={guideMuted()}
               aria-label={
-                guideMuted() ? 'Unmute guide sounds' : 'Mute guide sounds'
+                guideMuted()
+                  ? GUIDED_WARMUP.unmuteGuide
+                  : GUIDED_WARMUP.muteGuide
               }
               onClick={() => setGuideMuted((muted) => !muted)}
             >
               {guideMuted() ? <VolumeX /> : <Volume2 />}
-              <span>{guideMuted() ? 'Guide muted' : 'Guide on'}</span>
+              <span>
+                {guideMuted()
+                  ? GUIDED_WARMUP.guideMuted
+                  : GUIDED_WARMUP.guideOn}
+              </span>
             </button>
           </div>
           {/* The same canvas the Zen stage draws on: targets ahead of the
@@ -475,8 +509,16 @@ const WarmupExercise: Component<WarmupExerciseProps> = (props) => {
       }
       resultSummary={
         <>
-          Steps: {base.result()?.metrics.stepsCompleted}/
-          {base.result()?.metrics.totalSteps}
+          {withSlots(
+            GUIDED_WARMUP.stepsDone(
+              base.result()?.metrics.totalSteps ?? 0,
+              slots('done', 'n'),
+            ),
+            {
+              done: () => base.result()?.metrics.stepsCompleted,
+              n: () => base.result()?.metrics.totalSteps,
+            },
+          )}
         </>
       }
       onTryAgain={() => {
@@ -484,7 +526,6 @@ const WarmupExercise: Component<WarmupExerciseProps> = (props) => {
         void handleStart()
       }}
       onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change Routine"
     />
   )
 }
