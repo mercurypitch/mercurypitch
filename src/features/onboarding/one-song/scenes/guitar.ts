@@ -62,6 +62,7 @@ function drawString(d: Drawing, strings: Strings, index: number): void {
 function drawChords(d: Drawing, strings: Strings): void {
   const { ctx } = d
   const size = strings.chordSize
+  if (size === 0) return
   const index = chordAt(d.now)
   const chord = CHORDS[index]
   const next = CHORDS[(index + 1) % CHORDS.length]

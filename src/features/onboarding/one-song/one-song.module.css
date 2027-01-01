@@ -18,8 +18,11 @@
   --display: 'Outfit', 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   --room: #8fd0ff;
 
+  /* Above the cookie question while it is open, which says what it takes of
+     the window's foot (lib/foot-space.ts): every control stays in reach, and
+     what is smaller then is the picture. */
   position: fixed;
-  inset: 0;
+  inset: 0 0 var(--consent-banner-space, 0px);
   z-index: 2;
   overflow: hidden;
   overflow: clip;
@@ -125,8 +128,12 @@
 /* The part of the screen the phone leaves free. */
 .inner {
   position: absolute;
-  inset: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0)
-    env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+  inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    max(
+      0px,
+      env(safe-area-inset-bottom, 0px) - var(--consent-banner-space, 0px)
+    )
+    env(safe-area-inset-left, 0px);
 }
 
 .canvas {
@@ -405,14 +412,20 @@
   transform: translateY(-50%);
 }
 
+/* No wider than what stands beside it allows: a long word goes past it. */
 .root .mic {
   display: flex;
+  width: 116px;
   flex-direction: column;
   align-items: center;
   gap: 10px;
   border-radius: 20px;
   font: 500 16px/1 var(--display);
   touch-action: none;
+}
+
+.micLabel {
+  white-space: nowrap;
 }
 
 .micDisc {
@@ -767,6 +780,12 @@
 
 [data-shape='low'] .mic {
   flex-direction: row;
+  width: auto;
+}
+
+/* The line about the microphone stands over the way to it. */
+[data-shape='low']:not([data-squeezed]) .sing:has(.ownVoice) .note {
+  bottom: calc(100% + 44px);
 }
 
 [data-shape='low'] .note {
@@ -807,6 +826,161 @@
   bottom: 16px;
   min-width: 190px;
   height: 50px;
+}
+
+/* ── A window with hardly any height (geometry.ts, `squeezed`) ── */
+
+[data-squeezed][data-shape='tall'] .bar {
+  height: 48px;
+}
+
+[data-squeezed][data-shape='tall'] .rooms {
+  top: 46px;
+}
+
+[data-squeezed][data-shape='tall'] .head {
+  top: 102px;
+}
+
+[data-squeezed][data-shape='tall'] .head h1 {
+  margin-top: 1px;
+  font-size: 25px;
+  line-height: 1.1;
+}
+
+[data-squeezed][data-shape='tall'] .kick:has(.pick) {
+  margin-top: -2px;
+}
+
+[data-squeezed][data-shape='tall'] .kick:has(.pick) + h1 {
+  margin-top: 3px;
+}
+
+[data-squeezed][data-shape='tall'] .control {
+  bottom: 68px;
+}
+
+[data-squeezed][data-shape='tall'] .next {
+  bottom: 10px;
+  height: 48px;
+}
+
+[data-squeezed] .sing {
+  justify-content: flex-start;
+}
+
+[data-squeezed] .mic {
+  flex-direction: row;
+  width: auto;
+  text-align: left;
+}
+
+[data-squeezed] .micLabel {
+  max-width: 104px;
+  font-size: 15px;
+  line-height: 1.15;
+  white-space: normal;
+}
+
+[data-squeezed] .micDisc {
+  width: 56px;
+  height: 56px;
+}
+
+[data-squeezed] .micDisc svg {
+  width: 28px;
+  height: 28px;
+}
+
+[data-squeezed] .ownVoice {
+  top: 28px;
+  bottom: auto;
+  left: 184px;
+  max-width: calc(100% - 184px);
+  font-size: 14px;
+  transform: translateY(-50%);
+  white-space: normal;
+}
+
+[data-squeezed] .note {
+  bottom: calc(100% + 3px);
+  left: 0;
+  padding: 3px 9px;
+  font-size: 12px;
+  transform: none;
+}
+
+/* Without a title it takes the place of the room's name, in one line. */
+[data-untitled] .note {
+  max-width: none;
+  white-space: nowrap;
+}
+
+[data-squeezed] .guests button {
+  gap: 4px;
+  height: 58px;
+}
+
+[data-squeezed] .guests svg {
+  width: 20px;
+  height: 20px;
+}
+
+[data-squeezed][data-shape='low'] .next {
+  bottom: 12px;
+  padding: 0 16px;
+  font-size: 16px;
+}
+
+[data-squeezed][data-shape='low'] .control {
+  width: calc(100% - 320px);
+}
+
+[data-flat][data-shape='low'] .bar,
+[data-flat][data-shape='low'] .rooms button,
+[data-flat][data-shape='low'] .pick button {
+  height: 40px;
+}
+
+[data-flat][data-shape='low'] .sound,
+[data-flat][data-shape='low'] .notNow {
+  height: 40px;
+}
+
+[data-flat][data-shape='low'] .head {
+  top: 38px;
+}
+
+[data-flat][data-shape='low'] .control {
+  bottom: 2px;
+}
+
+[data-flat][data-shape='low'] .micDisc {
+  width: 48px;
+  height: 48px;
+}
+
+[data-flat][data-shape='low'] .guests button {
+  height: 48px;
+}
+
+[data-flat][data-shape='low'] .fader input {
+  height: 48px;
+}
+
+[data-flat][data-squeezed][data-shape='low'] .next {
+  bottom: 4px;
+  height: 46px;
+}
+
+/* No room for the title: it is still read out. */
+[data-untitled] .head h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

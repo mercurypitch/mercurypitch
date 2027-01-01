@@ -62,6 +62,12 @@ export interface Layout {
   /** A phone with little height, and one with little width. */
   short: boolean
   thin: boolean
+  /** So little height that the title is one line and the controls lie flat:
+   *  a small phone while the page asks about cookies at its foot. */
+  squeezed: boolean
+  /** Whether there is room for the picture between the title and the control.
+   *  Where there is not, the picture gives way, and the control stays. */
+  shows: { sing: boolean; karaoke: boolean; party: boolean }
   insets: Insets
   lane: Lane
   lyrics: Lyrics
@@ -214,6 +220,16 @@ function stringsBox(w: number, h: number, foot: number, by: ByShape): Strings {
   }
 }
 
+const tvLaneIn = (tv: Box, noteH: number): Lane => ({
+  x: tv.x + tv.w * 0.03,
+  y: tv.y + tv.h * 0.24,
+  w: tv.w * 0.94,
+  h: tv.h * 0.44,
+  nowX: tv.w * 0.3,
+  perSec: tv.w / 4.6,
+  noteH,
+})
+
 function tvBoxes(
   w: number,
   h: number,
@@ -236,15 +252,7 @@ function tvBoxes(
   const edge = by(8, 16, 0)
   return {
     tv,
-    tvLane: {
-      x: tv.x + tv.w * 0.03,
-      y: tv.y + tv.h * 0.24,
-      w: tv.w * 0.94,
-      h: tv.h * 0.44,
-      nowX: tv.w * 0.3,
-      perSec: tv.w / 4.6,
-      noteH: by(9, 17, 8),
-    },
+    tvLane: tvLaneIn(tv, by(9, 17, 8)),
     code:
       size === 0
         ? null
@@ -310,6 +318,120 @@ function stageBoxes(
 /** The drum kit's pictures, and where each drum is in them. */
 export const KIT_RATIO = { tall: 941 / 1672, wide: 1672 / 941 } as const
 
+/** What the title and the controls leave of a squeezed window. */
+interface Gap {
+  /** Under a room's title, and under the instruments and theirs. */
+  top: number
+  playedTop: number
+  /** Over a room's control, and where what is played ends. */
+  bottom: number
+  foot: number
+  /** How far to the right what is played may go. */
+  end: number
+}
+
+/** The least that still says something: a lane, and a TV. */
+const LEAST_LANE = 34
+const LEAST_TV = 52
+
+/** Lower than these, a phone on its side has no room for the title: over the
+ *  instruments and their row of names, and at all. It is still read out. */
+export const TITLE_OVER_INSTRUMENT = 262
+export const TITLE_AT_ALL = 200
+/** And lower than this, the bar and the rows are flatter than a finger likes:
+ *  the cookie question is longest in German, and leaves 111 pixels there. */
+export const FLATTEST = 140
+
+function playedTopOf(h: number): number {
+  if (h < FLATTEST) return 78
+  return h < TITLE_OVER_INSTRUMENT ? 97 : 136
+}
+
+/**
+ * Upright, what is played stands over the way on. On its side it stands beside
+ * it: 148 pixels are left of the smallest phone, and the bar and the row of
+ * instruments take 96 of them.
+ */
+function gapOf(w: number, h: number, tall: boolean): Gap {
+  if (tall) {
+    return { top: 152, playedTop: 178, bottom: h - 132, foot: h - 66, end: w }
+  }
+  return {
+    top: h < TITLE_AT_ALL ? 68 : 100,
+    playedTop: playedTopOf(h),
+    bottom: h - 78,
+    foot: h - 6,
+    end: w - 280,
+  }
+}
+
+type Boxes = Pick<
+  Layout,
+  'lane' | 'lyrics' | 'keys' | 'strings' | 'tv' | 'tvLane' | 'code'
+>
+
+function squeezedBoxes(w: number, h: number, tall: boolean): Boxes {
+  const { top, playedTop, bottom, foot, end } = gapOf(w, h, tall)
+  const played = foot - playedTop
+  const keysHigh = within(played * 0.62, Math.min(44, played), 120)
+  // Keys a finger can tell apart: both hands' only where they are wide enough.
+  const bothHands = !tall && end > 500
+  const tvRoom = Math.max(0, bottom - 15 - top)
+  const tvWide = Math.min(tall ? w - 28 : w * 0.5, tvRoom / 0.5625)
+  const tv: Box = {
+    x: tall ? (w - tvWide) / 2 : Math.max((w - tvWide) / 2, 250),
+    y: top + 7,
+    w: tvWide,
+    h: tvWide * 0.5625,
+  }
+  return {
+    lane: {
+      x: 0,
+      y: top + 6,
+      w,
+      // The word under the lowest note, and the button under that.
+      h: Math.max(0, bottom - top - 30),
+      nowX: w * 0.38,
+      perSec: tall ? 84 : 110,
+      noteH: 12,
+    },
+    lyrics: {
+      x: tall ? 20 : 28,
+      y: top + 28,
+      size: 25,
+      row: 34,
+      maxW: w - 56,
+      rows: within(Math.floor((bottom - 14 - (top + 28)) / 34) + 1, 0, 3),
+    },
+    keys: {
+      x: tall ? 0 : 20,
+      y: foot - keysHigh,
+      w: tall ? w : end - 20,
+      h: keysHigh,
+      lowest: bothHands ? 48 : 60,
+      highest: bothHands ? 83 : 76,
+      top: playedTop,
+      perSec: 80,
+      leftHand: bothHands,
+    },
+    strings: {
+      x: 0,
+      y: playedTop + 8,
+      w: end,
+      gap: within((played - 16) / 5, 3, 30),
+      nowX: end * 0.35,
+      perSec: 110,
+      disc: within(played / 7, 12, 30),
+      // Beside the title, and gone with it.
+      chordSize: !tall && h < TITLE_AT_ALL ? 0 : 28,
+      chordX: tall ? w * 0.62 : 400,
+    },
+    tv,
+    tvLane: tvLaneIn(tv, 8),
+    code: null,
+  }
+}
+
 /** Everything, for the free part of the screen: `w` by `h` inside `insets`. */
 export function layoutFor(
   w: number,
@@ -320,22 +442,34 @@ export function layoutFor(
   const tall = shape === 'tall'
   const by = byShape(shape)
   const foot = h - by(92, 130, 84)
+  const squeezed = by(h < 560, false, h < 330)
+  const boxes: Boxes = squeezed
+    ? squeezedBoxes(w, h, tall)
+    : {
+        lane: laneBox(w, h, foot, by),
+        lyrics: lyricsBox(w, h, foot, by),
+        keys: keysBox(w, h, foot, by),
+        strings: stringsBox(w, h, foot, by),
+        ...tvBoxes(w, h, by),
+      }
   return {
     w,
     h,
     shape,
     short: tall && h < 700,
     thin: w < 350,
+    squeezed,
+    shows: {
+      sing: boxes.lane.h >= LEAST_LANE,
+      karaoke: boxes.lyrics.rows > 0,
+      party: boxes.tv.h >= LEAST_TV,
+    },
     insets,
-    lane: laneBox(w, h, foot, by),
-    lyrics: lyricsBox(w, h, foot, by),
-    keys: keysBox(w, h, foot, by),
-    strings: stringsBox(w, h, foot, by),
     kit: tall
       ? coverScreen(KIT_RATIO.tall, w, h, insets, 0.48, 0.5)
       : coverScreen(KIT_RATIO.wide, w, h, insets, 0.5, 0.62),
-    ...tvBoxes(w, h, by),
-    ...stageBoxes(w, h, foot, shape, insets),
+    ...boxes,
+    ...stageBoxes(w, h, squeezed && tall ? h - 40 : foot, shape, insets),
   }
 }
 

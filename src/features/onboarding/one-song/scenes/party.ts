@@ -17,6 +17,7 @@ import { drawLaneLines, lineSpan, placeOnLane, voicePoints } from './sing'
 /** The guests' lines are thinner than one voice alone. */
 const LINE = 0.62 * 0.75
 const SPARK_SEC = 0.75
+const ROOM_FOR_NAMES = 240
 
 const textSize = (d: Drawing): number =>
   ({ tall: 14, wide: 22, low: 12 })[d.layout.shape]
@@ -64,6 +65,8 @@ function drawNames(d: Drawing): void {
   setFont(ctx, 600, size)
   ctx.fillStyle = '#fff'
   ctx.fillText(d.words.title, tv.x + size, y)
+  // A TV in a squeezed window has room for the one or the others.
+  if (tv.w < ROOM_FOR_NAMES) return
   ctx.textAlign = 'right'
   let x = tv.x + tv.w - size
   for (const guest of GUESTS.slice(0, Math.max(1, d.play.guests)).reverse()) {

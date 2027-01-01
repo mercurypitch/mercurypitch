@@ -145,4 +145,41 @@ test.describe('One song with a finger', () => {
       await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0),
     ).toBe(0)
   })
+
+  test('keeps every control above the cookie question while it is open', async ({
+    page,
+  }) => {
+    test.slow()
+    const song = await enter(page)
+    // This build asks no cookie question. What the real one does to a page is
+    // this: it lies over the foot and says how much of it that is.
+    const TAKEN = 228
+    await page.evaluate((taken) => {
+      document.documentElement.style.setProperty(
+        '--consent-banner-space',
+        `${taken}px`,
+      )
+    }, TAKEN)
+    const foot = 844 - TAKEN
+    await expect
+      .poll(async () => {
+        const box = await song.boundingBox()
+        return box === null ? 0 : Math.round(box.y + box.height)
+      })
+      .toBe(foot)
+
+    for (const room of ['Sing', 'Karaoke', 'Piano', 'Party']) {
+      await song.getByRole('button', { name: room, exact: true }).tap()
+      const reached = await song.evaluate((root, limit) => {
+        const controls = [...root.querySelectorAll('button, input')]
+        return controls.map((control) => {
+          const box = control.getBoundingClientRect()
+          const name = control.getAttribute('aria-label') ?? control.textContent
+          return { name, inSight: box.top >= 0 && box.bottom <= limit }
+        })
+      }, foot)
+      expect(reached.length).toBeGreaterThan(6)
+      expect(reached.filter((control) => !control.inSight)).toEqual([])
+    }
+  })
 })

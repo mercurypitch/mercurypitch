@@ -136,7 +136,11 @@ export function SongCanvas(props: SongCanvasProps) {
     <>
       <div
         class={styles.merc}
-        data-on={props.song.room() === 'karaoke' ? '' : undefined}
+        data-on={
+          props.song.room() === 'karaoke' && props.layout.shows.karaoke
+            ? ''
+            : undefined
+        }
         style={{
           left: px(props.layout.merc.x),
           top: px(props.layout.merc.y),

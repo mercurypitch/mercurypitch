@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { drumSpot, drumUnder, offTheBeat, timingOf } from './drum-kit'
 import type { Box, Layout } from './geometry'
-import { isBlack, keyBox, keyUnder, laneY, layoutFor, shapeOf, } from './geometry'
+import { FLATTEST, isBlack, keyBox, keyUnder, laneY, layoutFor, shapeOf, } from './geometry'
 import { DRUM_HITS, DRUMS, NOTES } from './song'
 
 const WINDOWS = [
@@ -83,6 +83,59 @@ describe('the canvas and the controls', () => {
       const left = merc.x + merc.aside + merc.w * 0.07
       expect(left).toBeGreaterThan(FADER_LOW_RIGHT)
     }
+  })
+})
+
+/** The same phones and a small computer while the page asks about cookies at
+ *  its foot, which leaves them this much. */
+const SQUEEZED = [
+  [320, 322],
+  [360, 512],
+  [390, 616],
+  [568, 148],
+  [568, 111],
+  [844, 291],
+  [1024, 501],
+] as const
+
+describe.each(SQUEEZED)('a window squeezed to %i by %i', (w, h) => {
+  const layout = layoutFor(w, h)
+  /** Where the way on begins, and a room's own control over it. */
+  const tall = layout.shape === 'tall'
+  const flat = layout.squeezed && !tall
+  const over = layout.squeezed ? 58 : tall ? 92 : 66
+  const next = h - over
+  /** On its side a squeezed phone has the way on beside what is played. */
+  const foot = flat ? h : next
+
+  it('has the keys and the strings over the way on, big enough to play', () => {
+    const { keys, strings } = layout
+    const flattest = h < FLATTEST
+    expect(keys.h).toBeGreaterThanOrEqual(flattest ? 24 : 42)
+    expect(keys.y + keys.h).toBeLessThanOrEqual(foot)
+    expect(keys.y).toBeGreaterThanOrEqual(flattest ? 76 : 96)
+    const wide = keyBox(keys, 62).w
+    expect(wide).toBeGreaterThanOrEqual(25)
+    expect(strings.gap).toBeGreaterThanOrEqual(flattest ? 3 : 5)
+    expect(strings.y + 5 * strings.gap).toBeLessThanOrEqual(foot)
+    expect(strings.y).toBeGreaterThan(flattest ? 76 : 96)
+    if (flat) {
+      expect(keys.x + keys.w).toBeLessThanOrEqual(w - 270)
+      expect(strings.w).toBeLessThanOrEqual(w - 270)
+    }
+  })
+
+  it('draws a picture only where it stands clear of title and control', () => {
+    const { lane, tv, lyrics, shows } = layout
+    const control = layout.squeezed && tall ? next - 68 : next
+    if (shows.sing) expect(lane.y + lane.h).toBeLessThan(control)
+    if (shows.party) expect(tv.y + tv.h).toBeLessThan(control)
+    if (shows.karaoke) {
+      const last = lyrics.y + (lyrics.rows - 1) * lyrics.row
+      expect(last).toBeLessThan(control)
+    }
+    if (h > 450)
+      expect(shows).toEqual({ sing: true, karaoke: true, party: true })
   })
 })
 
