@@ -11859,3 +11859,24 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 ## 01 Jan 09:04 UTC
 - PART 14 as ONE commit a3f6ba0c2eba650cab61c05f9d5e85fbdd36f29e on part 7's head 0bcd8a890 (refs/keep/web-14-coming; handed: refs/keep/web-14-handed), with long-dashes-after.patch in it (13 sentences, table in web-14/PR-BODY-2.md; 175 messages now); part-7-walk-after-both.patch NOT needed (part 7's last form allows for it). Texts: web-14/COMMIT-2.txt, PR-BODY-2.md. Both parts' tests together: 1,256 of 1,256 in 78 files. Gates: web-gates/mic-check (lanes a, c: tasks bnftlb97j, b2s5nfhcw), lint blx7xstuw. After #1952's merge: rebase-onto.sh /home/user/wt/web-14 <main full> 0bcd8a890bd21b32c48bc16bb7e1fda5c642c043, push feat/web-i18n-mic-and-range, pull request "feat(i18n): The mic check and voice tests read their English from messages".
 - next-copy-fix.md section 20: what parts 7 and 14 left for the next copy pass, and dead code for one clean-up.
+
+## 01 Jan 09:17 UTC
+- PART 7 (First Light) MERGED as #1952: f2100cd18e3d51f948d2f436e0088b80fa03a326. Worktree web-7 and its branch removed.
+- Part 14 (a3f6ba0c2): types 0, lint 0; related, app check and lane c run. Move it with: rebase-onto.sh /home/user/wt/web-14 f2100cd18e3d51f948d2f436e0088b80fa03a326 0bcd8a890bd21b32c48bc16bb7e1fda5c642c043.
+
+## 01 Jan 09:25 UTC
+- PART 14 = #1953 OPEN, head b9c2a958dcc52c7a0d098a165134edf01a84de4f on main 951608bc5 (refs/keep/web-14-pushed), subscribed, wait-checks runs. Gates on the same change: types 0, lint 0, related 3,503 of 3,503 in 246 files, app check 0, 98 browser tests pass, first paint 0, code health none worse. Merge with its title and web-14/merge-message-2.txt. Worktree web-14 removed.
+- Main moved on to 951608bc5 (another session's party scoreboard, merged as single commits). The three drafts looked at on it.
+
+## 01 Jan 09:44 UTC
+- PART 14 (mic check, voice tests) MERGED as #1953: f34dc0398eb9e4464984b92bb4765e0e3cafe4f0. Its branch removed (worktree was gone already).
+
+## 01 Jan 09:52 UTC
+- PART 8 (the plan) HANDED BACK: d08f898f8ac... on f3f542ee61d0df87fa01c1a89823f09cb1cbf1c7, worktree web-8 is mine now (agent (builder) finished, never resume). Needs web-8/on-main.patch after the move onto main (the moved exercise-titles module: one import, one test rule). Papers web-8/.
+- PART 11 (exercises on notes) STARTED: worktree web-11, branch feat/web-i18n-exercises-notes, base f34dc0398eb9e4464984b92bb4765e0e3cafe4f0, ports 5645-5649, sent-web-11.txt (with the lines on the two text rules, the 623 imports, type check = heavy).
+- MY OWN SMALL PASS (batch 6): worktree copy-6, branch feat/web-copy-small-finds-6 on f34dc0398: capital letters of lines without an input's name, "the input you picked", 1 semitone, "quieten" gone (rule extended), one voiceprint, "Claim my gift", the lesson's real number, names of microphone users without "#1", the gift's tag under the cover below 358 px. Scripts copy-6/edit*.py, tests.py (applied: never again). Vite server of it on 5720.
+
+## 01 Jan 09:56 UTC
+- PART 8 in its final form: 16b416dbb3c241bcc777620d396b5287ea9fc823 on f34dc0398 (refs/keep/web-8-coming; handed refs/keep/web-8-handed = d08f898f8dba4f7b0be9232d35a9a9f713d278d7), on-main.patch is IN it. Lanes a (b4qbmeotf) and c (b52pyfg2k) run, log folder web-gates/plan; then lane b (the app's suite too), then pull request "feat(i18n): The plan reads its English from messages" with web-8/PR-BODY.md (its numbers brought up to date).
+- SMALL PASS 6: c9584c760 on f34dc0398 in copy-6 (branch feat/web-copy-small-finds-6), texts copy-6/COMMIT.txt and PR-BODY.md (the "How it was checked" part is still empty). English diff: copy-6/english-diff.txt (14 static only at the fork, 15 only at the head; before the map's "Singing"). Gates to run: lanes a, b, c (specs onboarding, onboarding-map-doors, settings, mic-hint-fits).
+- Decided by me: the map's card says "Singing" (the menu's name); "Sing" on Home and on the plan's card stays, translators give it the page's name.
