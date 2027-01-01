@@ -189,14 +189,11 @@ describe('the stage of a song without vocals', () => {
 
   it('has neither the lane’s light nor its panel behind it', () => {
     const painted = (noLane: boolean): number => {
-      let made = 0
-      const sprites = createSpriteCache((width, height) => {
-        made += 1
-        return recordingSprites().factory(width, height)
-      })
+      const { factory, painted: made } = recordingSprites()
+      const sprites = createSpriteCache(factory)
       const layout = tvStageLayout(1920, 1080, { noLane })
       drawStageBackdrop(recordingContext().ctx, layout, sprites, '#0b0d12')
-      return made
+      return made.length
     }
     // The ground alone; with a lane its light and its panel too.
     expect(painted(true)).toBe(1)

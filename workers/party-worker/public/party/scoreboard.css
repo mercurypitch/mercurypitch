@@ -314,8 +314,12 @@
 .board-song {
   margin-top: calc(3 * var(--u));
   /* A file's name can be one long word. */
+  display: -webkit-box;
+  overflow: hidden;
   overflow-wrap: break-word;
   color: #ffe4ab;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .board-bar {
   width: calc(244 * var(--u));
