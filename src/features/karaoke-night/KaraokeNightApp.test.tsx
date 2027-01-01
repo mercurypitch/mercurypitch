@@ -9,10 +9,12 @@ import { activeVoiceCommands } from '@/features/voice-control/voice-command-regi
 import type * as GuideFunnelModule from '@/lib/guide-funnel'
 import type * as ViewportModule from '@/lib/use-viewport'
 import { karaokeZen, setKaraokeZen } from '@/stores/ui-store'
+import { actAsIphone } from '@/tests/helpers/iphone-navigator'
 import { KARAOKE_TOUR_OFFER_KEY } from './karaoke-tour-offer'
 import { KaraokeNightApp } from './KaraokeNightApp'
 import type { KaraokeSong } from './KaraokeRailPanels'
 import { setPickedSong } from './picked-song'
+import { answerSignUpAsk, formAsked } from './sign-up-ask'
 import type { KaraokeTourAsk } from './start-karaoke-tour'
 import { forgetVerses, keepVerse } from './verse-best'
 
@@ -67,6 +69,10 @@ vi.mock('./funnel', () => ({
   trackKaraoke: counted.every,
   trackKaraokeSessionOnce: counted.once,
   sentThisSession: (event: string) => counted.before.has(event),
+}))
+// jsdom loads no audio, so it never knows how long a song is.
+vi.mock('@/lib/audio-duration', () => ({
+  audioDurationSecs: async () => Promise.resolve(180),
 }))
 vi.mock('./KaraokeAccount', () => ({ KaraokeAccount: () => null }))
 vi.mock('./KaraokeNightRuntime', () => ({ KaraokeNightRuntime: () => null }))
@@ -174,6 +180,29 @@ describe('KaraokeNightApp voice navigation', () => {
 // ============================================================
 // Link parameters: zen=1 and an unknown song (REQ-SKL-012, REQ-SKL-013)
 // ============================================================
+
+describe('a song added with the plus, on an iPhone', () => {
+  it('signs in on the page, where the song stays', async () => {
+    const leave = actAsIphone()
+    const song = new File(['x'], 'Night Tram.mp3', { type: 'audio/mpeg' })
+    // jsdom has none, and the dialog reads the song to know it again.
+    song.arrayBuffer = async () => Promise.resolve(new ArrayBuffer(1))
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    render(() => <KaraokeNightApp />)
+    fireEvent.click(screen.getAllByTestId('night-add-music')[0])
+    fireEvent.change(await screen.findByTestId('night-music-file'), {
+      target: { files: [song] },
+    })
+    await screen.findByTestId('song-needs-server')
+    const dialog = within(screen.getByRole('dialog'))
+    fireEvent.click(dialog.getByRole('button', { name: 'Sign in' }))
+    expect(formAsked()).toBe('login')
+    expect(open).not.toHaveBeenCalled()
+    answerSignUpAsk()
+    open.mockRestore()
+    leave()
+  })
+})
 
 describe('KaraokeNightApp link parameters', () => {
   it('opens the zen stage on a desktop for zen=1', () => {

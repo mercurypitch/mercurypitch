@@ -13,6 +13,7 @@
 // A and B loop, no lyrics panel, no playlists and no Karaoke Night.
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { actAsIphone } from '@/tests/helpers/iphone-navigator'
 import { UvrGuide } from '../UvrGuide'
 
 /** The build: the web's, until a case makes it a native one. */
@@ -81,6 +82,14 @@ const WHAT_IT_DOES =
   'It turns | a song file you own | into a karaoke track: the vocals and the backing are split into separate stems, so you can mute the original singer, keep the band, and have the app score your pitch against the real melody. | Bring your own MP3, WAV or FLAC | Vocals and backing split apart | Lyrics, pitch trail and a score | Nothing is streamed or downloaded for you. | You supply the audio; separation happens on your own device unless you choose the studio GPU.'
 const ADD_A_SONG =
   "Upload tab | 1 | Open Upload | The second tab in this panel's header, beside | Sing | . | 2 | Drop files, or click the upload box | MP3, WAV or FLAC, up to 15 at a time. Everything you drop is queued and prepared in order. | 3 | Wait for separation | A progress row appears per song. A four to five minute track takes a couple of minutes on a typical laptop. | On a TV or a tablet with no file manager, | the file picker may not open at all: the browser has nothing to open. Add the song on a phone or computer while signed in, then open it here from your library."
+
+it('says on an iPhone that our server separates the song', () => {
+  const leave = actAsIphone()
+  const { said } = guide(false, false)
+  leave()
+  expect(said).toContain('You supply the audio, and our server separates it.')
+  expect(said).not.toContain('on your own device')
+})
 
 /** The same two steps in a native build with Cloud: Import a song, from
  *  Files, separated on the server. */
