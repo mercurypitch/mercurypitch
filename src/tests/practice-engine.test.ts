@@ -651,6 +651,32 @@ describe('PracticeEngine callback subscriptions', () => {
     expect(second).toEqual([true, false])
   })
 
+  it('lets go of a mic stopped while it opens, and calls it no failure', async () => {
+    let opened = (_ok: boolean): void => undefined
+    const stopMic = vi.fn(() => opened(false))
+    const engine = new PracticeEngine(
+      Object.assign(stubAudioEngine(), {
+        startMic: async () =>
+          new Promise<boolean>((resolve) => {
+            opened = resolve
+          }),
+        stopMic,
+      }),
+    )
+    const heard = vi.fn()
+    engine.addCallbacks({ onMicStateChange: heard })
+
+    const started = engine.startMic()
+    await Promise.resolve()
+    await Promise.resolve()
+    await Promise.resolve()
+    engine.stopMic()
+
+    expect(await started).toBe(false)
+    expect(stopMic).toHaveBeenCalled()
+    expect(heard).not.toHaveBeenCalled()
+  })
+
   it('unsubscribing removes only that listener', async () => {
     const engine = new PracticeEngine(stubAudioEngine())
     const kept: boolean[] = []

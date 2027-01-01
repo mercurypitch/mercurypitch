@@ -22,7 +22,7 @@
 // last in its own cleanup, after stopping its loop and its sounds.
 
 import { createEffect } from 'solid-js'
-import { micQuestionStands, onMicAnswer } from '@/lib/mic-question'
+import { micQuestionHides, onMicAnswer } from '@/lib/mic-question'
 import { registerMicIndicator } from '@/lib/mic-sentinel'
 import { setExerciseFocus } from '@/stores/native-shell-store'
 import { onAppLeave } from './app-leave'
@@ -93,7 +93,7 @@ export function createRoomLife(): RoomLife {
       // (mic-question.ts).
       let heldBack = false
       const leave = (): void => {
-        if (micQuestionStands()) heldBack = true
+        if (micQuestionHides()) heldBack = true
         else watch.leave()
       }
       const stopMicAnswer = onMicAnswer((back) => {

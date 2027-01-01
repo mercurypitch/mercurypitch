@@ -2088,6 +2088,7 @@ describe('low notes carry on a small speaker', () => {
     /** The question stops the clock; `resume` is what starts it again. */
     const stopsTheClock = (resume: (ctx: { state: string }) => void) => {
       vi.spyOn(micManager, 'release').mockImplementation(() => undefined)
+      vi.spyOn(micManager, 'getStream').mockReturnValue(stream)
       vi.spyOn(micManager, 'acquire').mockImplementation(async () => {
         const ctx = engine.getAudioContext() as unknown as {
           state: string
@@ -2122,6 +2123,16 @@ describe('low notes carry on a small speaker', () => {
       expect(await started).toBe(true)
       engine.stopMic()
       vi.useRealTimers()
+    })
+
+    it('hears nothing of a mic taken away while it came back', async () => {
+      stopsTheClock((ctx) => {
+        vi.spyOn(micManager, 'getStream').mockReturnValue(null)
+        ctx.state = 'running'
+      })
+      expect(await engine.startMic()).toBe(false)
+      expect(engine.isMicActive()).toBe(false)
+      expect(micManager.release).toHaveBeenCalled()
     })
 
     it('opens nothing for a singer who left while it came back', async () => {

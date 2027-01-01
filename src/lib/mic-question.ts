@@ -11,8 +11,9 @@
 // So every opening of the microphone goes through `askForMic`
 // (mic-manager.ts):
 //
-//   - while it stands, a room holds back its leaving (room-life.ts), for as
-//     long as the answer takes;
+//   - while it stands, a room of the phone app holds back its leaving
+//     (room-life.ts), for as long as the answer takes. A browser's question
+//     hides no page: whoever leaves one of those has left;
 //   - the answer can come a moment before the app is back in front. Then it
 //     is handed on once the app is, or BACK_IN_FRONT_MS later;
 //   - what was opened behind the question can be dead by then, or refused
@@ -20,6 +21,8 @@
 //     "Don't allow" is their answer, and is not asked about again;
 //   - a singer who did go is gone: a room that held back its leaving hears
 //     it then (`onMicAnswer`).
+
+import { IS_NATIVE_BUILD } from './native-build'
 
 /** How long after the answer the app may take to be back in front, ms. */
 export const BACK_IN_FRONT_MS = 2000
@@ -35,6 +38,10 @@ const answers = new Set<(back: boolean) => void>()
 
 /** Whether the phone is asking for the microphone now, or opening it. */
 export const micQuestionStands = (): boolean => standing > 0
+
+/** Whether that may be why the page hides, and the singer is still here. */
+export const micQuestionHides = (): boolean =>
+  IS_NATIVE_BUILD && micQuestionStands()
 
 /**
  * The system's word that the app is in front, or not. Only a phone has one,

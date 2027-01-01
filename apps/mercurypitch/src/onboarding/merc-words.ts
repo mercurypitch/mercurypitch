@@ -12,12 +12,15 @@
 //
 //   at rest   the mic is shut and nothing else of his sounds (`rest`): his
 //             hello and his ask, the card, how the melody went, the last
-//             step. It takes nobody's time: a tap goes on and hushes him
+//             step. A tap on the mic lets him finish, and the turn it asked
+//             for comes then
 //   before    what he is about to show (`before`): each slide of the range,
 //             and the melody's first hearing. He says what to do, then does
-//             it, then it is the singer's turn. This is the one place his
-//             words are waited for, so those lines are the short ones, and a
-//             tap skips the rest of them
+//             it, then it is the singer's turn. His ask too, where the mic was
+//             tapped over his hello. Only these are always waited for, so
+//             they are the short ones
+//
+// The mic skips nothing of his: "My turn" beside it does (MicFoot.tsx).
 //
 // ONCE. What he asks and what he explains he says once: "Sing me one note"
 // again after every stop, or how to learn the melody after every hearing of
@@ -41,6 +44,7 @@ import { ONBOARDING_SPOKEN } from './merc-spoken'
 
 /** The lines waited for, so read and decoded ahead: a late one is not said. */
 const TOLD: readonly SpokenId[] = [
+  'ask',
   'slide-down',
   'slide-up',
   'slide-up-deep',
@@ -51,7 +55,6 @@ const TOLD: readonly SpokenId[] = [
 const ONCE: ReadonlySet<SpokenId> = new Set<SpokenId>([
   ...TOLD,
   'hello',
-  'ask',
   'voiceprint',
   'line-go',
   'three-go',

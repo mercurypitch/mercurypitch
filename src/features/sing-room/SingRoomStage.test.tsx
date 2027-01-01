@@ -26,7 +26,7 @@ import { holdRoomWords, resetRoomWordsHolds } from '@/stores/room-words-store'
 import { setVocalRangePreset } from '@/stores/settings-store'
 import type { MelodyItem, NoteName } from '@/types'
 import styles from './sing-room.module.css'
-import { setSingCoachMarkSeen, SING_COACH_MARK, singCoachMarkSeen, } from './sing-room-settings'
+import { setSingCoachMarkSeen, setSingMicGranted, SING_COACH_MARK, singCoachMarkSeen, } from './sing-room-settings'
 import { dispatchSingRoom, resetSingRoom, singRoomContext, } from './sing-room-store'
 import type { SingRoomCanvasOptions } from './SingRoomStage'
 import { SingRoomStage } from './SingRoomStage'
@@ -133,8 +133,12 @@ function mountRoom(phone: Phone = {}): Room {
   // Named rather than inline: the room awaits this inside the gesture that
   // asked for it, and an async arrow in a JSX attribute reads to the linter
   // as a tracked scope that cannot be tracked.
+  // One let go of while it opens comes to nothing, as the engine's does.
+  let wanted = false
   const openStubMic = async (): Promise<boolean> => {
+    wanted = true
     await phone.asks?.()
+    if (!wanted) return false
     phone.mic?.('open')
     setMicActive(true)
     return true
@@ -199,6 +203,7 @@ function mountRoom(phone: Phone = {}): Room {
       micActive={micActive}
       startMic={openStubMic}
       stopMic={() => {
+        wanted = false
         phone.mic?.('shut')
         setMicActive(false)
       }}
@@ -699,9 +704,20 @@ describe('a build without the premium exercises', () => {
 })
 
 describe("the first tap on the mic, and the phone's question", () => {
-  const tapAndAllow = async (running: () => boolean) => {
+  const LEAVINGS: [string, () => void][] = [
+    ['another page', () => nativeRunControls()?.park?.()],
+    ['Back', () => dispatchSingRoom({ type: 'priming-cancel' })],
+  ]
+
+  const tapAndAllow = async (
+    running: () => boolean,
+    meanwhile?: () => void,
+  ) => {
     const mic: string[] = []
     let allow = (): void => undefined
+    // No grant left from the case before: the room asks.
+    setSingMicGranted(false)
+    resetSingRoom()
     mountRoom({
       audioRunning: running,
       asks: async () =>
@@ -711,11 +727,10 @@ describe("the first tap on the mic, and the phone's question", () => {
       mic: (what) => mic.push(what),
     })
     dispatchSingRoom({ type: 'enter', hasSummary: false })
-    // No grant left from the case before: the room asks.
-    dispatchSingRoom({ type: 'mic-denied' })
     dispatchSingRoom({ type: 'sing-a-note' })
     screen.getByTestId('sing-priming-continue').click()
     await vi.advanceTimersByTimeAsync(3000)
+    meanwhile?.()
     allow()
     await vi.advanceTimersByTimeAsync(0)
     return mic
@@ -743,6 +758,27 @@ describe("the first tap on the mic, and the phone's question", () => {
     expect(singRoomContext().state).toBe('live')
     expect(mic).toEqual(['open'])
   })
+
+  it.each(LEAVINGS)('opens nothing once left for %s', async (_way, leave) => {
+    const mic = await tapAndAllow(() => true, leave)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(singRoomContext().state).toBe('resting')
+    expect(mic).toEqual(['shut'])
+  })
+
+  it.each(LEAVINGS)(
+    'shuts the mic once left for %s while the clock stands',
+    async (_way, leave) => {
+      let runs = false
+      const mic = await tapAndAllow(() => runs)
+      await vi.advanceTimersByTimeAsync(300)
+      leave()
+      runs = true
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(singRoomContext().state).toBe('resting')
+      expect(mic).toEqual(['open', 'shut'])
+    },
+  )
 
   it('rests, with the mic given back, where the clock never comes', async () => {
     const mic = await tapAndAllow(() => false)

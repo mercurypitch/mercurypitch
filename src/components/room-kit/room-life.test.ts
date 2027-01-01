@@ -10,6 +10,7 @@
 
 import { createRoot, createSignal, onCleanup } from 'solid-js'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
+import { askForMic } from '@/lib/mic-question'
 import { micSentinelDump } from '@/lib/mic-sentinel'
 import type { NativeDeviceApi } from '@/stores/native-shell-store'
 import { exerciseHoldsFocus, registerNativeDevice, setExerciseFocus, } from '@/stores/native-shell-store'
@@ -140,6 +141,23 @@ describe('createRoomLife: watch', () => {
     hidePage(true)
 
     expect(screen.leave).toHaveBeenCalledTimes(1)
+    screen.unmount()
+  })
+
+  it("hears the singer leave a browser's page while its question for the mic stands", () => {
+    const screen = room()
+    let answer = (_stream: MediaStream): void => undefined
+    void askForMic(
+      async () =>
+        new Promise((resolve) => {
+          answer = resolve
+        }),
+      () => false,
+    )
+    hidePage(true)
+    expect(screen.leave).toHaveBeenCalledTimes(1)
+    hidePage(false)
+    answer({} as MediaStream)
     screen.unmount()
   })
 

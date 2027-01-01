@@ -272,6 +272,47 @@ describe('the first note', () => {
     expect(controller?.state().phase).toBe('heard')
   })
 
+  it('tapped over his hello, says his ask aloud too before it listens', async () => {
+    const s = stand()
+    s.clock = stillClock()
+    const words = heardWords()
+    words.speaking = 1
+    words.takes = 1.5
+    show(s, {}, false, undefined, false, words.words)
+
+    q('onboarding-mic')?.click()
+    await settle()
+    expect(words.before).toEqual([])
+    words.speaking = 1.5
+    vi.advanceTimersByTime((1 + RESPONSE_GATE_SECONDS) * 1000)
+
+    expect(words.before).toEqual(['ask'])
+    expect(s.calls.startWindow).toBe(0)
+    expect(q('onboarding-my-turn')).not.toBeNull()
+    words.speaking = 0
+    vi.advanceTimersByTime((1.5 + RESPONSE_GATE_SECONDS) * 1000)
+
+    expect(words.before).toEqual(['ask'])
+    expect(s.calls.startWindow).toBe(1)
+    expect(q('onboarding-my-turn')).toBeNull()
+  })
+
+  it('gives the mic the focus My turn had, as Merc is done', async () => {
+    const s = stand()
+    const words = heardWords()
+    words.speaking = 2
+    show(s, {}, true, undefined, false, words.words)
+    q('onboarding-mic')?.click()
+    await settle()
+    q('onboarding-my-turn')?.focus()
+
+    words.speaking = 0
+    vi.advanceTimersByTime((2 + RESPONSE_GATE_SECONDS) * 1000)
+
+    expect(q('onboarding-my-turn')).toBeNull()
+    expect(document.activeElement).toBe(q('onboarding-mic'))
+  })
+
   it('has My turn at the edge while he is heard out: the singer at once, his words gone', async () => {
     const s = stand()
     const words = heardWords()

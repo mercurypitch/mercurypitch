@@ -135,6 +135,7 @@ describe('his words before he shows something', () => {
     merc.load()
 
     expect(heard.prepared).toEqual([
+      'ask',
       'slide-down',
       'slide-up',
       'slide-up-deep',

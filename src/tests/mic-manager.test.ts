@@ -782,6 +782,30 @@ describe('MicManager input for one hold', () => {
         expect(studio.track.stop).toHaveBeenCalled()
       })
 
+      it('lets a mic go that was allowed long after the page hid, its grace from then on', async () => {
+        openEach()
+        const allowed = navigator.mediaDevices.getUserMedia
+        let allow = (): void => undefined
+        navigator.mediaDevices.getUserMedia = async (constraints) =>
+          new Promise((resolve) => {
+            allow = () => resolve(allowed(constraints))
+          })
+        vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+        const voice = micManager.acquire('voice')
+        setHidden(true)
+        await vi.advanceTimersByTimeAsync(25_000)
+
+        allow()
+        await vi.advanceTimersByTimeAsync(2000)
+        await voice
+        await vi.advanceTimersByTimeAsync(19_000)
+        expect(micManager.isCapturing()).toBe(true)
+        await vi.advanceTimersByTimeAsync(1000)
+
+        expect(micManager.isCapturing()).toBe(false)
+        vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+      })
+
       it('lets an idle hold go once the grace is over, and says the background was why', async () => {
         // Arrange: the app's own manager, which the page's visibility drives.
         openEach()

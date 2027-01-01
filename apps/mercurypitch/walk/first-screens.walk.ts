@@ -100,7 +100,7 @@ const step = (page: Page, beat: string) =>
 /**
  * Skip, tapped by somebody who has seen the step it is on: just after a step
  * comes up a tap is passed over, as meant for the step before
- * (src/onboarding/moment.ts, SKIP_SETTLE_MS).
+ * (src/onboarding/moment.ts, TAP_SETTLE_MS).
  */
 async function skip(page: Page): Promise<void> {
   await page.waitForTimeout(650)

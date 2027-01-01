@@ -23,7 +23,7 @@
 // put as the words under it change.
 
 import type { JSX } from 'solid-js'
-import { Show } from 'solid-js'
+import { onCleanup, Show } from 'solid-js'
 import type { MicState } from '@/components/room-kit/mic-state'
 import { MicButton } from '@/components/room-kit/RoomControls'
 import { CheckIcon, SkipOnIcon } from '../shell/icons'
@@ -69,10 +69,12 @@ export function MicFoot(props: MicFootProps): JSX.Element {
     }
   }
   let well: HTMLDivElement | undefined
-  /** It goes with the tap, and the mic has the focus it had. */
-  const myTurn = (): void => {
-    props.onMyTurn()
-    well?.querySelector('button')?.focus({ preventScroll: true })
+  /** It goes with its tap, or as Merc is done: the mic has the focus it had. */
+  const giveFocus = (mine: HTMLButtonElement): void => {
+    onCleanup(() => {
+      if (document.activeElement !== mine) return
+      well?.querySelector('button')?.focus({ preventScroll: true })
+    })
   }
   return (
     <>
@@ -115,7 +117,8 @@ export function MicFoot(props: MicFootProps): JSX.Element {
           <button
             type="button"
             class={`${styles.secondary} ${styles.small} ${styles.myTurn}`}
-            onClick={myTurn}
+            ref={giveFocus}
+            onClick={() => props.onMyTurn()}
             data-testid="onboarding-my-turn"
           >
             {ONBOARDING_COPY.myTurn}

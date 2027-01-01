@@ -44,7 +44,7 @@
 // REQ-NFL-046).
 
 import type { Accessor } from 'solid-js'
-import { createMemo, createSignal, onCleanup, untrack } from 'solid-js'
+import { batch, createMemo, createSignal, onCleanup, untrack } from 'solid-js'
 import { createFrameLoop } from '@/components/room-kit/frame-loop'
 import type { MercMoves } from '@/components/room-kit/merc-moves'
 import { createMercMoves } from '@/components/room-kit/merc-moves'
@@ -231,6 +231,8 @@ export function useLine(options: LineOptions): LineController {
   /** The mic is open, and its window waits: he is saying what he was at the tap. */
   let waiting: Opening | null = null
   const [finishing, setFinishing] = createSignal(false)
+  /** The mic was tapped while he sings: the turn comes once he is done. */
+  let kept = false
   /** The frames' clock as the last screen frame read it, s. */
   let clockAt = 0
 
@@ -254,6 +256,7 @@ export function useLine(options: LineOptions): LineController {
   const halt = (): void => {
     loop.stop()
     waiting = null
+    kept = false
     setFinishing(false)
     singsFrom = 0
     call?.stop()
@@ -322,12 +325,17 @@ export function useLine(options: LineOptions): LineController {
 
   /** Merc has sung it, the mic shut: it is the singer's to start. */
   const listened = (): void => {
+    const tapped = kept
     // Not stopped: his last note is on its release.
     call = null
     quiet()
     setCursor(null)
-    dispatch({ type: 'listened' })
-    merc.set('idle')
+    // Together: what he says at rest isn't begun to somebody who wants to sing.
+    batch(() => {
+      dispatch({ type: 'listened' })
+      merc.set('idle')
+      if (tapped) start(false)
+    })
   }
 
   /** The singer's turn from `now`, frames' clock: the count, then the tune. */
@@ -573,7 +581,12 @@ export function useLine(options: LineOptions): LineController {
   /** The mic, tapped. */
   const tapMic = (): void => {
     const { phase, heard } = untrack(state)
-    if (taps.settling() || hisPart()) return
+    if (taps.settling()) return
+    if (hisPart()) {
+      // With the mic open his turn goes over into theirs by itself.
+      kept = phase === 'listen'
+      return
+    }
     if (phase === 'starting' || phase === 'turn') stopAll()
     else start(!heard, true)
   }

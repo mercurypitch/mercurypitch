@@ -146,7 +146,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.hr', {
   hearAgain: 'Poslušaj opet',
   threeNotes: 'Tri tona',
   wholeLine: 'Cijela fraza',
-  mercsTurn: 'Sad pjeva Merc',
+  mercsTurn: 'Merc je na redu',
   myTurn: 'Moj red',
   humAlong: 'Ako želiš, pjevuši uz njega. Ovaj dio se ne boduje.',
   turnNext: 'Odmah nakon toga si ti na redu.',

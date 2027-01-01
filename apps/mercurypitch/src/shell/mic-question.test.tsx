@@ -17,6 +17,7 @@
 
 import { createRoot } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as NativeBuild from '@/lib/native-build'
 import type { FakeMedia } from './fake-web-audio.test-fixtures'
 import { FakeAudioContext, installFakeMedia, } from './fake-web-audio.test-fixtures'
 
@@ -30,6 +31,12 @@ vi.mock('@irchiinnuss/mobile-runtime/platform', async (importActual) => ({
     return () => undefined
   },
 }))
+// The phone app's build: a browser's question hides no page.
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<typeof NativeBuild>()),
+  IS_NATIVE_BUILD: true,
+}))
+
 vi.mock('@/lib/haptics', () => ({
   haptics: {
     tapLight: () => undefined,
