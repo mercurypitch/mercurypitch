@@ -18,6 +18,60 @@ const THEMES = [
   'slate',
 ] as const
 const SOURCE_EXTENSIONS = new Set(['.css', '.ts', '.tsx'])
+/** Rules that still put white on the accent. What they should look like is a
+ *  question of colour that nobody has answered yet. */
+const WHITE_ON_ACCENT: readonly string[] = [
+  'components/App.module.css .overlayBtn.primary:hover',
+  'components/CrashModal.module.css .crashBtnPrimary',
+  'components/FocusMode.module.css .focusPlay',
+  'components/FocusMode.module.css .focusSpeedBtn:hover:not(:disabled)',
+  'components/HeaderControls.module.css .themeToggleBtn.light:hover',
+  'components/Modal.module.css .newBtn:hover',
+  'components/Modal.module.css .presetStartBtn',
+  'components/Modal.module.css .saveBtn',
+  'components/Modal.module.css .sessionCatBtn.active',
+  'components/Modal.module.css .sessionStartBtn',
+  'components/PianoRollEditor.css .dur-btn.active',
+  'components/PianoRollEditor.css .dur-btn.active',
+  'components/PianoRollEditor.css .roll-export-btn:active',
+  'components/PianoRollEditor.css .roll-interval-btn:hover',
+  'components/PianoRollEditor.css .tab-badge',
+  'components/ScaleBuilder.module.css .btnPrimary',
+  'components/SessionCelebration.module.css .btn',
+  'components/WalkthroughModal.module.css .walkthroughCompleteBtn',
+  'components/WalkthroughModal.module.css .walkthroughNavBtnNext',
+  'components/WalkthroughModal.module.css .walkthroughStepNumber',
+  'components/WalkthroughModal.module.css .walkthroughTourBtn:hover',
+  'components/WalkthroughSelection.module.css .wsCloseFooter',
+  'components/account/VoiceSection.module.css .adoptKeep',
+  'components/billing/PromoCodeCard.module.css .claimBtn',
+  'components/billing/PurchaseWithdrawals.module.css .confirm',
+  'components/shared/MidiTrackPickerModal.module.css .trackBtn',
+  'features/challenges/AdminWeeklyPage.module.css .primary',
+  'features/challenges/ChallengeResultCard.module.css .keepVoice',
+  'features/challenges/ChallengeResultCard.module.css .primary',
+  'features/first-note/FirstNoteSongs.module.css .cta',
+  'features/practice-intelligence/components/PracticeIntelligence.module.css .weaknessDrillStart',
+  'features/practice-timer/PracticeTimerPill.module.css .action:hover',
+  'features/routines/DailyRoutinePanel.module.css .badge',
+  'features/routines/DailyRoutinePanel.module.css .btn',
+  'features/routines/DailyRoutinePanel.module.css .segmentStartBtn',
+  'styles/app.css #btn-precount.active',
+  'styles/app.css .ctrl-btn.accent:hover',
+  'styles/app.css .overlay-btn.primary:hover',
+  'styles/guitar-practice.css .gp-mode-tab-active',
+  'styles/guitar-practice.css .gp-tt-load-btn:hover',
+  'styles/uvr.css .stem-upload-submit',
+  'styles/uvr.css .upload-section.zip-drop-target::after',
+  'styles/vocal-analysis.css .category-tab.active',
+  'styles/vocal-analysis.css .category-tab.active',
+  'styles/vocal-analysis.css .challenge-join-btn',
+  'styles/vocal-analysis.css .challenge-practice-btn:hover',
+  'styles/vocal-analysis.css .leaderboard-tab.active',
+  'styles/vocal-analysis.css .modal-close:hover',
+  'styles/vocal-analysis.css .profile-follow-btn',
+  'styles/vocal-analysis.css .profile-modal-close:hover',
+]
 const RETIRED_UNDEFINED_TOKENS = [
   '--text',
   '--border-light',
@@ -196,6 +250,38 @@ describe('theme CSS contract', () => {
     expect(controls).toMatch(/^\s*font-family: inherit;/m)
     expect(controls).not.toMatch(/^\s*font:/m)
     expect(APP_CSS).not.toMatch(/^\s*font:\s*inherit/m)
+  })
+
+  // White on the accent measures 2.53:1 in the dark theme, and under 3.2:1 in
+  // all the others but the light one. `--on-accent` is the ink that reads.
+  describe('the words on a button filled with the accent', () => {
+    /** Every rule that puts white on the accent, as `file selector`. */
+    const whiteOnAccent = (): string[] =>
+      productionSourceFiles(SRC_DIR)
+        .filter((path) => extname(path) === '.css')
+        .flatMap((path) => {
+          const css = readFileSync(path, 'utf8').replace(/\/\*[^]*?\*\//g, '')
+          return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+            .filter(
+              ([, , body]) =>
+                /background(?:-color)?:\s*var\(--accent(?:,[^;]*)?\)\s*;/.test(
+                  body,
+                ) &&
+                /(?<![-\w])color:\s*(?:white|#fff(?:fff)?)\s*;/i.test(body),
+            )
+            .map(([, selector]) =>
+              `${relative(SRC_DIR, path)} ${selector.trim()}`.replace(
+                /\s+/g,
+                ' ',
+              ),
+            )
+        })
+        .sort()
+
+    it('are in its own ink wherever the list does not name the rule', () => {
+      // One repaired comes off the list, and no new one goes on it.
+      expect(whiteOnAccent()).toEqual([...WHITE_ON_ACCENT].sort())
+    })
   })
 
   it('uses readable foreground roles for small status and selected text', () => {

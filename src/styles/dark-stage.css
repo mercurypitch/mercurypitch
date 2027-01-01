@@ -51,6 +51,8 @@
   --accent-primary: var(--accent);
   --accent-hover: #79b8ff;
   --accent-dim: rgba(88, 166, 255, 0.15);
+  --accent-fill: var(--accent);
+  --accent-fill-hover: var(--accent-hover);
   --accent-glow: rgba(88, 166, 255, 0.3);
   --on-accent: #0d1117;
   --note-active: var(--accent);

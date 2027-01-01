@@ -32,6 +32,8 @@ const REQUIRED_TOKENS = [
   '--accent',
   '--accent-hover',
   '--accent-dim',
+  '--accent-fill',
+  '--accent-fill-hover',
   '--on-accent',
   '--success',
   '--success-dim',

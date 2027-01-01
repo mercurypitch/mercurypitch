@@ -137,8 +137,8 @@
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: #fff;
-  background: var(--accent);
+  color: var(--on-accent);
+  background: var(--accent-fill);
   border: none;
   border-radius: 10px;
   cursor: pointer;
