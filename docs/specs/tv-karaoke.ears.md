@@ -250,7 +250,9 @@ at 32 px shows two at a time, the row being sung and the one after it, with
 an ellipsis while more follows; a line with no timing shows its first two.
 The line waited for in a rest wraps the same way. The next line is a one-row
 preview: it shrinks down to 32 px and no further, is then cut short, and is
-never bigger than the line being sung.
+never bigger than the line being sung. In a song without vocals the lines
+before and after the sung one shrink down to 26 px before they are cut: with
+the party's queue beside them they lost their last words at 32.
 _As built, the lane (2026-11-03):_ the phone's zen ribbon drawn for a TV.
 It shows the ribbon's notes in the ribbon's window, 1.5 s behind the now
 marker and 5.5 s ahead, at their real pitch in the ribbon's band (the notes
