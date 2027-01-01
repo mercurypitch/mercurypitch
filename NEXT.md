@@ -11714,3 +11714,10 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - #1936 (Piano Night's panel, tests only) open, head ecb910040b8ed88d16fbaea1463f26897fa49a27, worktree /home/user/wt/npl, papers npl/.
 - finds2 9f5c06f97: lint 23 files bad=0, suite 4,338 of 4,341 (known 3); lane c running; then fix side-panels-pseudo.test.tsx line 160 ('Aria').
 - BATCH 3 of small finds (not started), from part 13's hand-back: week card says ids ('long-note') where the drill's name belongs; the routine's names of nine drills differ from the exercises' page (take the page's); 'Warmup'/'Challenge Prep' in the panel against 'Warm-up'/'Challenge' on Home (take Home's); 'Copied to clipboard!' shown even when copying failed; 'Mark done' a red button with a trash can (panel and Home); select() without hasOwn; 'calmer exhales' (house rule: never 'calm'). After part 13 and part 9 are on main.
+
+## 01 Jan 04:03 UTC (hourly check done)
+- Main = 50544cb0a; the other session merges an app fix every few minutes (#1912, #1913, #1921, #1922, #1923, #1930, #1931 ...): main's PR Gate runs are mostly cancelled by the next push, 9faa89392 in progress, 50544cb0a pending.
+- Five pages: 0 answers. Disk 12 GB.
+- Path (65fd170d6): tsc, related, app, validate, i18n, build, appcat 0; lint, suite, lane c running (bgte6egnt).
+- finds2 is now 37af4def09cb1af90185d8061c5b0603c16f314c on main 8fb0e88b1 (with the 'Aria' fix; refs/keep/finds2-tested = before the rebase). Its lanes a and b ran on f687558da's tree: related 13,594 of 13,599 passed, 4 failed (1 mended, 3 by load, repeated: PianoNight's cause is #1936), lint bad=0, suite 4,338 of 4,341. Now: tsc 0, its tests and lane c running (bm24ypp08).
+- #1936: 12 success, 1 in progress.
