@@ -184,8 +184,11 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
   /** The output path of the clock the last run measured on, in ms. */
   let runPathMs: number | null = null
   let schedule: number[] = []
+  /** Counts up as a run ends, so one still opening its microphone can tell. */
+  let runsEnded = 0
 
   const teardown = (): void => {
+    runsEnded += 1
     if (finishTimer !== undefined) {
       clearTimeout(finishTimer)
       finishTimer = undefined
@@ -283,6 +286,9 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
 
   const start = async (): Promise<void> => {
     teardown()
+    const before = runsEnded
+    /** Ended while it was opening: its sheet was closed, or it was started over. */
+    const ended = (): boolean => runsEnded !== before
     setError(null)
     setResult(null)
     chunks = []
@@ -294,23 +300,32 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
     let stream: MediaStream
     try {
       if (props.deviceId === undefined) {
-        stream = await micManager.acquire(MIC_OWNER)
+        // Held from here on: a release waits its turn behind the open.
         holdsMic = true
+        stream = await micManager.acquire(MIC_OWNER)
       } else {
         const held = await micManager.acquireFrom(MIC_OWNER, props.deviceId)
+        if (ended()) {
+          held.release()
+          return
+        }
         stream = held.stream
         releaseInput = held.release
         const named = stream.getAudioTracks()[0]?.getSettings().deviceId
         runKey = named !== undefined && named !== '' ? named : props.deviceId
       }
     } catch {
+      if (ended()) return
+      holdsMic = false
       setError('no-microphone')
       return
     }
+    if (ended()) return
 
     const audio = new AudioContext()
     ctx = audio
     await audio.resume().catch(() => {})
+    if (ended()) return
 
     source = audio.createMediaStreamSource(stream)
     capture = audio.createScriptProcessor(CAPTURE_BLOCK_SAMPLES, 1, 1)
