@@ -274,9 +274,8 @@ function nowLabel(state: PublicState, mine: boolean): string {
   return mine ? 'You’re on' : 'Now singing'
 }
 
-/** Why nothing plays, when that is up to the TV, or why it has no notes for
- * this song. A TV that is away keeps its last label; the pill says it is
- * offline. */
+/** Why nothing plays, when that is up to the TV, or why it shows no notes. A
+ * TV that is away keeps its last label; the pill says it is offline. */
 function nowHint(state: PublicState): string {
   // Then the card above says why, and what to do.
   if (!state.tvOnline || hidesTvPage()) return ''
