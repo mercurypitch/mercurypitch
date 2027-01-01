@@ -2,7 +2,7 @@
 // Auth Service Tests — anonymous bootstrap, login, register
 // ============================================================
 
-import { createEffect, createRoot } from 'solid-js'
+import { createEffect, createRenderEffect, createRoot } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/defaults', () => ({
@@ -16,9 +16,9 @@ vi.mock('@/stores/notifications-store', () => ({
 }))
 
 import { fetchWithDeadline } from '@/db/api-fetch'
-import { accountKnownHere } from '@/db/services/account-known'
+import { accountKnownHere, oldAccountKnown } from '@/db/services/account-known'
 import type { AuthResponse } from '@/db/services/auth-service'
-import { consumeGoogleRedirect, deleteAccount, fetchMe, googleSignInUrl, googleTwofaPending, handleAuthErrorResponse, handleCloudSessionRejected, hasUpgradedAccount, hasValidToken, isRegisteredProvider, isTwofaChallenge, loginWithApple, loginWithGoogle, loginWithPassword, logout, needsSignIn, oldAccountHeld, refreshSession, registerWithPassword, requireAuth, resendVerificationEmail, restoreAuth, takeDriveConnectResult, takeGoogleAccountCreated, takeGoogleRedirectResult, takeGoogleTwofaChallenge, } from '@/db/services/auth-service'
+import { adoptSession, consumeGoogleRedirect, deleteAccount, fetchMe, googleSignInUrl, googleTwofaPending, handleAuthErrorResponse, handleCloudSessionRejected, hasUpgradedAccount, hasValidToken, isRegisteredProvider, isTwofaChallenge, loginWithApple, loginWithGoogle, loginWithPassword, logout, needsSignIn, refreshSession, registerWithPassword, requireAuth, resendVerificationEmail, restoreAuth, takeDriveConnectResult, takeGoogleAccountCreated, takeGoogleRedirectResult, takeGoogleTwofaChallenge, } from '@/db/services/auth-service'
 import { finishDriveConnect, startDriveConnect, } from '@/db/services/drive-connect-service'
 import { getAuthHeaders, getAuthToken, getUserId, setAuthToken, } from '@/db/services/user-service'
 import { trackEvent } from '@/lib/analytics'
@@ -584,20 +584,50 @@ describe('an account that was there before', () => {
     isNew,
     user: { authProvider: provider },
   })
+  beforeEach(() => forgetSignInMethod())
 
   it('is one that was signed in to, and none that was made here', async () => {
     mockFetchOnce(200, session('password', false))
     await loginWithPassword('someone@example.test', 'not-a-password')
-    expect(oldAccountHeld()).toBe(true)
+    expect(oldAccountKnown()).toBe(true)
     mockFetchOnce(200, session('password', true))
     await registerWithPassword('someone@example.test', 'not-a-password')
     expect(hasUpgradedAccount()).toBe(true)
-    expect(oldAccountHeld()).toBe(false)
+    expect(oldAccountKnown()).toBe(false)
+  })
+
+  it('is at no moment the one that is being made', async () => {
+    adoptSession(session('anonymous', false) as never)
+    const heard: boolean[] = []
+    const stop = createRoot((dispose) => {
+      createRenderEffect(() => heard.push(oldAccountKnown()))
+      return dispose
+    })
+    mockFetchOnce(200, session('password', true))
+    await registerWithPassword('someone@example.test', 'not-a-password')
+    stop()
+    expect(heard.length).toBeGreaterThan(1)
+    expect(heard).not.toContain(true)
+  })
+
+  it('stays new when its session is renewed, and with a mailed code', async () => {
+    adoptSession(session('password', true) as never)
+    expect(oldAccountKnown()).toBe(false)
+    mockFetchOnce(200, { token: makeToken(7200, 'password') })
+    await refreshSession()
+    expect(oldAccountKnown()).toBe(false)
+  })
+
+  it('is one that was signed out of, or whose session ran out', () => {
+    adoptSession(session('password', false) as never)
+    logout()
+    expect(hasUpgradedAccount()).toBe(false)
+    expect(oldAccountKnown()).toBe(true)
   })
 
   it('is no anonymous one', () => {
-    setAuthToken(makeToken(3600, 'anonymous'))
-    expect(oldAccountHeld()).toBe(false)
+    adoptSession(session('anonymous', false) as never)
+    expect(oldAccountKnown()).toBe(false)
   })
 
   it.each([
@@ -606,7 +636,16 @@ describe('an account that was there before', () => {
   ])('comes back from Google as what it is: $old', ({ made, old }) => {
     returnFromStartedSignIn(`gauth=${makeToken(3600, 'google')}${made}`)
     consumeGoogleRedirect()
-    expect(oldAccountHeld()).toBe(old)
+    expect(oldAccountKnown()).toBe(old)
+  })
+
+  it('is known while Google comes back owing its second factor', () => {
+    adoptSession(session('anonymous', false) as never)
+    returnFromStartedSignIn('gauth_2fa=ceremony')
+    consumeGoogleRedirect()
+    expect(takeGoogleTwofaChallenge()).toBe('ceremony')
+    expect(hasUpgradedAccount()).toBe(false)
+    expect(oldAccountKnown()).toBe(true)
   })
 })
 
