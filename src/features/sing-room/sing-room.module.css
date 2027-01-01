@@ -895,6 +895,13 @@
   position: relative;
 }
 
+/* A tap over 44 px of height, past the 26 it draws, inside its own row. */
+.toggle::after {
+  content: '';
+  position: absolute;
+  inset: -9px 0;
+}
+
 .toggle i {
   position: absolute;
   top: 3px;
@@ -916,6 +923,7 @@
 }
 
 .stepBtn {
+  position: relative;
   min-width: 44px;
   min-height: 36px;
   padding: 0 12px;
@@ -925,6 +933,19 @@
   color: var(--text-primary, #e6edf3);
   font: 500 14px/1 var(--font-body, sans-serif);
   cursor: pointer;
+}
+
+/* 44 px of height for the tap, measured from inside the border. */
+.stepBtn::after {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+
+/* The control bars draw this one at 36. */
+.precount button {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .stepValue {

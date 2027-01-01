@@ -57,6 +57,24 @@ async function drawn(page: Page, screen: string): Promise<void> {
     wide: window.innerWidth,
   }))
   expect(across, `${screen}: scrolls sideways`).toBeLessThanOrEqual(wide)
+
+  // An iPhone zooms the page into a field whose letters are under 16 px, a
+  // pick list too, and with pinching off nobody gets out of it again.
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll('input, select, textarea')]
+      .filter(
+        (field) =>
+          !/^(?:range|checkbox|radio|file)$/u.test(
+            (field as HTMLInputElement).type,
+          ),
+      )
+      .filter((field) => field.checkVisibility())
+      .filter(
+        (field) => Number.parseFloat(getComputedStyle(field).fontSize) < 16,
+      )
+      .map((field) => field.outerHTML.slice(0, 90)),
+  )
+  expect(small, `${screen}: an iPhone zooms into these`).toEqual([])
 }
 
 const tab = (page: Page, item: string) =>
@@ -164,6 +182,10 @@ test('Sing hears a voice and names its note', async ({
 
   await namesANote(page)
   await drawn(page, 'Sing, listening')
+
+  await byId(page, 'shell-room-gear').tap()
+  await expect(byId(page, 'sing-options-key')).toBeVisible()
+  await drawn(page, "Sing's options")
 })
 
 // A phone on its side has little height, and the Sing room does not scroll.
@@ -266,6 +288,12 @@ test('Karaoke plays one of its three songs', async ({
   await expect(byId(page, 'karaoke-library')).toBeVisible()
   await expect(byId(page, 'karaoke-library-row')).toHaveCount(3)
   await drawn(page, "Karaoke's songs")
+  await page.keyboard.press('Escape')
+  await expect(byId(page, 'karaoke-library')).toHaveCount(0)
+
+  await byId(page, 'shell-room-gear').tap()
+  await expect(page.getByRole('combobox')).toBeVisible()
+  await drawn(page, "Karaoke's options")
 })
 
 // "Play the next song automatically" is on until the singer turns it off, and

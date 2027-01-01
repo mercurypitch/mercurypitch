@@ -51,6 +51,7 @@
   accent-color: var(--accent, #58a6ff);
 }
 
+/* "Mineur harmonique" in the app's 16 px letters takes 192. */
 .rowControl select {
-  max-width: 170px;
+  max-width: 200px;
 }

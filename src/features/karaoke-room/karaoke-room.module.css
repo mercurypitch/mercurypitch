@@ -181,6 +181,7 @@
 }
 
 .optionButton {
+  position: relative;
   min-width: 44px;
   min-height: 36px;
   padding: 0 12px;
@@ -192,15 +193,23 @@
   cursor: pointer;
 }
 
+/* A tap over 44 px of height, past the 36 it draws, inside its own row. The
+   area is measured from inside the border. */
+.optionButton::after {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+
 .optionButton:disabled {
   opacity: 0.45;
   cursor: default;
 }
 
-/* As wide as its longest choice, which 150 px cut short on every phone
-   ("The next song by it"). The words beside it wrap. */
+/* As wide as its longest choice: 225 px in French, where 150 px cut it short
+   on every phone ("The next song by it"). */
 .optionSelect {
-  max-width: 190px;
+  max-width: 240px;
 }
 
 .segments {

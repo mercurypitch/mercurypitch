@@ -13,10 +13,18 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const SETTINGS = readFileSync(
-  new URL('./shell/settings/settings.css', import.meta.url),
-  'utf8',
-).replace(/\/\*[\s\S]*?\*\//gu, '')
+const sheet = (path: string): string =>
+  readFileSync(new URL(path, import.meta.url), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//gu,
+    '',
+  )
+
+const SETTINGS = sheet('./shell/settings/settings.css')
+const SHELL = sheet('./shell/shell.css')
+const SING = sheet('../../../src/features/sing-room/sing-room.module.css')
+const KARAOKE = sheet(
+  '../../../src/features/karaoke-room/karaoke-room.module.css',
+)
 
 /** One declaration of the first rule for exactly this selector. */
 function declaration(
@@ -36,25 +44,31 @@ function declaration(
 }
 
 const px = (value: string | null): number =>
-  value === null ? Number.NaN : Number(/^(-?[\d.]+)px$/u.exec(value)?.[1])
+  value === null ? Number.NaN : Number(/^(-?[\d.]+)(?:px)?$/u.exec(value)?.[1])
 
 /**
  * The tappable box: the drawn size, grown by the `::after` area's negative
- * inset (`inset: <vertical> <horizontal>`), or the drawn size alone.
+ * inset (`inset: <vertical> <horizontal>`), or the drawn size alone. The area
+ * is measured from inside the control's border.
  */
 function target(
   css: string,
   selector: string,
 ): { width: number; height: number } {
-  const width = px(declaration(css, selector, 'width'))
-  const height = px(declaration(css, selector, 'height'))
+  const drawn = (side: 'width' | 'height'): number =>
+    px(
+      declaration(css, selector, side) ??
+        declaration(css, selector, `min-${side}`),
+    )
+  const width = drawn('width')
+  const height = drawn('height')
   const inset = declaration(css, `${selector}::after`, 'inset')
   if (inset === null) return { width, height }
+  const edge = Number.parseFloat(declaration(css, selector, 'border') ?? '0')
   const [vertical, horizontal = vertical] = inset.split(/\s+/u).map(px)
-  return {
-    width: width - 2 * Math.min(0, horizontal),
-    height: height - 2 * Math.min(0, vertical),
-  }
+  const grown = (size: number, by: number): number =>
+    Math.max(size, size - 2 * (edge + Math.min(0, by)))
+  return { width: grown(width, horizontal), height: grown(height, vertical) }
 }
 
 describe("the shell's small controls", () => {
@@ -64,5 +78,33 @@ describe("the shell's small controls", () => {
     expect(px(declaration(SETTINGS, '.mp-switch', 'height'))).toBe(31)
     expect(switchBox.width).toBeGreaterThanOrEqual(44)
     expect(switchBox.height).toBeGreaterThanOrEqual(44)
+  })
+})
+
+describe("the controls in the rooms' options", () => {
+  it.each([
+    ["Sing's switches", SING, '.toggle'],
+    ["Sing's octave buttons", SING, '.stepBtn'],
+    ["Sing's precount", SING, '.precount button'],
+    ["Karaoke's buttons", KARAOKE, '.optionButton'],
+    ["Karaoke's choices", KARAOKE, '.segment'],
+  ])('%s take a tap over 44 px or more each way', (_name, css, selector) => {
+    const box = target(css, selector)
+    expect(box.width).toBeGreaterThanOrEqual(44)
+    expect(box.height).toBeGreaterThanOrEqual(44)
+    // The area hangs on the control itself.
+    if (declaration(css, `${selector}::after`, 'inset') !== null) {
+      expect(declaration(css, selector, 'position')).toBe('relative')
+    }
+  })
+
+  // The short walk reads the letters of every field in the built app.
+  it('draws a pick list a finger high, in letters an iPhone does not zoom into', () => {
+    const field =
+      ':root[data-native-shell]\n  :is(select, textarea, input:where(:not(.mp-code__input)))'
+    expect(declaration(SHELL, field, 'font-size')).toBe('16px')
+    expect(
+      declaration(SHELL, ':root[data-native-shell] select', 'min-height'),
+    ).toBe('var(--touch-target)')
   })
 })
