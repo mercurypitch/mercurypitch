@@ -7,11 +7,11 @@
 
 import type { JSX } from 'solid-js'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
-import { TONE_WORDS } from './tone-words.messages'
+import { DRILL_WORDS } from './drill-words.messages'
 import type { ExerciseResult } from './types'
 
 export const roundsLine = (result: () => ExerciseResult | null): JSX.Element =>
-  withSlots(TONE_WORDS.rounds(slots('average', 'best', 'rounds')), {
+  withSlots(DRILL_WORDS.rounds(slots('average', 'best', 'rounds')), {
     average: () => result()?.metrics.avgAccuracy,
     best: () => result()?.metrics.bestRound,
     rounds: () => result()?.metrics.roundsCompleted,

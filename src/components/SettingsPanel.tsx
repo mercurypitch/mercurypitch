@@ -459,17 +459,10 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
           >
             <h3 class={styles.settingsSectionTitle}>{PANEL.started}</h3>
             <div class={styles.settingsDivider} />
-            {/* The app has no guided intro to replay: its first run is the
-                alley, and the Developer screen is what resets that. */}
-            {IS_NATIVE_BUILD ? (
-              <p class={styles.settingsDesc}>
-                Make another voiceprint any time in the Voice Mirror (a free
-                60-second run). Every voiceprint stacks in your history above.
-              </p>
-            ) : (
-              <p class={styles.settingsDesc}>{PANEL.startedText}</p>
-            )}
+            <p class={styles.settingsDesc}>{PANEL.startedText}</p>
             <div class={styles.settingsActionRow}>
+              {/* The app has no guided intro to replay: its first run is the
+                  alley, and the Developer screen is what resets that. */}
               {IS_NATIVE_BUILD ? null : (
                 <>
                   {/* The intro is a lazily loaded chunk, so the wait here is
@@ -589,20 +582,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             {/* The processing-default picker (tier cards + quality chips)
                 lives inside PricingPanel — the Karaoke page toggles use the
                 same persisted signals and stay in sync. */}
-            <Show
-              when={PricingPanel}
-              keyed
-              fallback={
-                <p
-                  class={styles.settingsDesc}
-                  data-testid="credits-not-for-sale"
-                >
-                  Credits are not sold in this app. Everything that runs on your
-                  device stays free, and the Cloud GPU spends credits your
-                  account already holds.
-                </p>
-              }
-            >
+            <Show when={PricingPanel} keyed>
               {(Panel) => (
                 <Suspense
                   fallback={<p class={styles.settingsDesc}>{PANEL.loading}</p>}

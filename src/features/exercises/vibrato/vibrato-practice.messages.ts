@@ -1,11 +1,12 @@
 // ============================================================
-// Vibrato Practice, the messages
+// Vibrato, the messages
 // ============================================================
 //
 // TRANSLATOR NOTE. Vibrato is a drill of the website's Exercises page. The
 // singer holds one note and lets it swing a little above and below itself, as
 // a trained voice does. What a singing teacher calls that in your language is
-// the word for it here.
+// the word for it here. The drill's name comes from
+// src/stores/exercise-titles.messages.ts.
 //
 //   rate    how often the note swings in a second, in hertz
 //   depth   how far it swings, in cents, hundredths of a semitone
@@ -21,10 +22,6 @@
 import { defineCopy, select } from '@/lib/i18n/copy'
 
 const EN = {
-  // The name over the drill. The list of exercises has it in one word,
-  // "Vibrato" (`title` in src/stores/exercise-titles.messages.ts).
-  title: 'Vibrato Practice',
-
   // ── Before a run ──
   // {note} is in bold.
   brief:
@@ -72,10 +69,6 @@ export type VibratoPracticeMessages = typeof EN
 /**
  * The longest text of each tight slot, measured in the web app:
  *
- *   `title`       before a run, 142 px between the "?" and the level at 390 px
- *                 wide, of Inter 600 at 16 px (8.5 px a letter). A longer one
- *                 ends in dots, as this one does in a run, where the score
- *                 stands in the same line
  *   `styleName`   three buttons in a row, 71 px inside each at 390 px wide, of
  *                 Inter 600 at 13.12 px. "Slow & Wide" takes 79 px and stands
  *                 in the padding already, and by 3 px over the border in a
@@ -85,7 +78,6 @@ export type VibratoPracticeMessages = typeof EN
  *                 the note, and a second line would move what stands under it
  */
 const BUDGETS = {
-  title: 16,
   styleName: 11,
   heard: 19,
 } as const

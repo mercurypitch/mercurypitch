@@ -11,6 +11,7 @@ import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { getComfortableMidiRange, getDefaultNote, getNoteOptions, } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
 import { DRILL_WORDS } from '../drill-words.messages'
 import { EXERCISE_SHELL } from '../exercise-shell.messages'
@@ -100,7 +101,7 @@ const MirrorMelodyExercise: Component<MirrorMelodyExerciseProps> = (props) => {
   return (
     <ExerciseShell
       type={EXERCISE_MIRROR_MELODY}
-      title={MIRROR_MELODY.title}
+      title={EXERCISE_TITLES.title(EXERCISE_MIRROR_MELODY)}
       takeTitle="Mirror Melody"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}

@@ -13,7 +13,7 @@
 // What the lessons call a place, a note and a signature (`placeWords`,
 // `wordName`, `keyWords`) is English, as the lessons are. The drills say it
 // in the page's language (staff-words.ts), and a test holds the two to one
-// English. Sing It in Time still reads `keyWords`.
+// English. Sing It in Time says its key signatures in messages of its own.
 //
 // They come through this one file so that the drills' debt to another
 // feature is written in one place, and moving the kit's staff below the

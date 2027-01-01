@@ -16,6 +16,11 @@ const GAP_BEFORE_MATCH_MS = 600
 const BASE_MATCH_WINDOW_MS = 3000
 const BASE_SCORE_CENTS_K = 1.5
 
+/** Rounds a run has at this difficulty: three at the first level, seven at
+ *  the last. The line before a run promises them from here too. */
+export const plannedRounds = (difficulty: number): number =>
+  Math.round(BASE_ROUNDS * (2 - difficultyFactor(difficulty)))
+
 interface PhraseNote {
   midi: number
   durationMs: number
@@ -100,7 +105,7 @@ export function useCallResponseController(
     // scale by adaptive difficulty
     const difficulty = launchDifficulty(EXERCISE_CALL_RESPONSE)
     const factor = difficultyFactor(difficulty)
-    const rounds = Math.round(BASE_ROUNDS * (2 - factor))
+    const rounds = plannedRounds(difficulty)
     matchWindowMs = BASE_MATCH_WINDOW_MS * factor
     scoreCentsK = BASE_SCORE_CENTS_K / factor
     // A launch that names a phrase gets THAT phrase, every round — the

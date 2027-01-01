@@ -31,7 +31,8 @@ vi.mock('./use-base-exercise', async () => ({
   useBaseExercise: (await import('@/tests/helpers/exercise-run')).standIn,
 }))
 
-import { afterOneMiss, arpeggio, cadenceNamed, CADENCES, cadencesAsked, chordName, chordsAsked, chordSet, chordsSung, clearAway, inKey, intervalsAsked, missed, noteNamed, noteSays, noteUp, placesOf, scale, setupSays, staffAsked, staffSays, } from './note-drills.fixture'
+import { plannedRounds } from './call-response/use-call-response-controller'
+import { afterOneMiss, arpeggio, cadenceNamed, CADENCES, cadencesAsked, chordName, chordsAsked, chordSet, chordsSung, clearAway, inKey, intervalsAsked, missed, noteNamed, noteSays, noteUp, phrasesAsked, placesOf, scale, setupSays, staffAsked, staffSays, } from './note-drills.fixture'
 
 beforeEach(clearAway)
 afterEach(clearAway)
@@ -202,6 +203,21 @@ describe('Interval Trainer, in every setup', () => {
     [[3, 4, 7, 5, 12], 'Minor 3rd through Octave'],
   ])('says what a lesson asks for: %s', (intervals, words) => {
     expect(setupSays(intervalsAsked(intervals))[0]).toBe(`6 rounds · ${words}`)
+  })
+})
+
+describe('Call & Response, at every level', () => {
+  it('promises the rounds that a run of that level has', () => {
+    const levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    expect(
+      each(levels, (level) => setupSays(phrasesAsked(level))[0] ?? ''),
+    ).toEqual(
+      levels.map(
+        (level) =>
+          `${plannedRounds(level)} rounds · 3-4 note phrases · Key: E3`,
+      ),
+    )
+    expect(levels.map(plannedRounds)).toEqual([3, 4, 4, 5, 5, 5, 6, 6, 7, 7])
   })
 })
 

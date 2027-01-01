@@ -174,6 +174,10 @@ export const chordsSung = (...places: number[]): string => {
 export const intervalsAsked = (intervals: number[]): HTMLElement =>
   open('intervals', { intervals })
 
+/** Call & Response at a level. */
+export const phrasesAsked = (difficulty: number): HTMLElement =>
+  open('phrases', { difficulty })
+
 /** Read the Note at a level, with the clef of that chip. */
 export const staffAsked = (clef: number, difficulty: number): HTMLElement => {
   const shell = open('reading', { difficulty })
@@ -548,7 +552,7 @@ export const SCREENS = {
     ),
   'phrases, a run that is over': () => after('phrases', ROUNDS_RUN),
 
-  // Mirror Melody.
+  // Mirror the Melody.
   'a melody to mirror, before a run': () => open('mirror'),
   'a melody to mirror, a run': () =>
     during('mirror', { phase: 1, currentMidi: 52 }),

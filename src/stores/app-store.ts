@@ -708,7 +708,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'The General tab',
     targetSelector: '#settings-panel',
     description:
-      'Settings has three tabs (General, Practice, and Display & Controls), and each has its own short tour. This one covers General: your account and data.',
+      'Three of the tabs here have a short tour of their own: General, Practice, and Display & Controls. This one covers General: your account and data.',
     placement: 'bottom',
     section: 'settings-general',
     requiredTab: TAB_SETTINGS,

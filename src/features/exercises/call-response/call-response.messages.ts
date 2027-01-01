@@ -13,10 +13,10 @@ const EN = {
   // ── Before a run ──
   brief:
     'Listen to a short melodic phrase, then sing it back exactly. Train your ear and memory together.',
-  // Under it, small, what a run is made of: how many phrases, how long each
-  // is, and the note that stands for the key, "E3", written the same in
-  // every language.
-  facts: '5 rounds · 3-4 note phrases · Key: {note}',
+  // Under it, small, what a run is made of: how many phrases, three to seven
+  // by the level, how long each is, and the note that stands for the key,
+  // "E3", written the same in every language.
+  facts: plural({ other: '{n} rounds · 3-4 note phrases · Key: {note}' }),
   // Merc's line while he plays an example.
   example: 'Listen: a short phrase. In a run you sing one back.',
 

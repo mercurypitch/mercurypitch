@@ -132,7 +132,7 @@ export type ExerciseShellMessages = typeof EN
  *
  *   the head   `back` behind its arrow, the drill's name and the pill share a
  *              line, and the name is cut where it runs out of room. Beside the
- *              147 px of "Long Note Practice" the two have room for 13 letters
+ *              147 px of "Name the Cadence" the two have room for 13 letters
  *              as they are drawn, `back` of Inter 600 at 12.48 px (6.8 px a
  *              letter) and the pill of Inter 700 at 10.88 px (6.4). The phone
  *              app's words for Back, in five languages, fit there beside a

@@ -551,7 +551,7 @@ describe('reading at rest', () => {
     )
   })
 
-  it('reads nothing for a singer who turned Index new songs off', async () => {
+  it('reads nothing for a singer who turned getting songs ready off', async () => {
     setKaraokeAutoIndexShazam(false)
     wantNotesRead('a')
     markFindOpened()

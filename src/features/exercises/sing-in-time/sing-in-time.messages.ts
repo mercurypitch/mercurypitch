@@ -154,6 +154,8 @@ const EN = {
   // One of these where no note is worth it, where nothing was heard at all,
   // and where the singer stopped the run.
   allGood: 'Every note in tune and on the beat. Ready for the next level.',
+  // The same at the last level, which has no next one: the first sentence.
+  allGoodLast: 'Every note in tune and on the beat.',
   allButLate:
     'Every note in tune. You came in after the beat, so I counted from your first note: try coming in on 1.',
   nothingHeard:

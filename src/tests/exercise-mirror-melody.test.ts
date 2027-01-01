@@ -88,6 +88,40 @@ describe('useMirrorMelodyController', () => {
   })
 })
 
+describe('whose turn it is', () => {
+  it("is the melody's while a note plays, and the singer's once it has", async () => {
+    vi.useFakeTimers()
+    try {
+      // Arrange: a tone that lasts as long as it is asked to.
+      const turns: string[] = []
+      const base = createMockBase({
+        _updateMetrics: (m) => {
+          if (m.phase === 1) turns.push(`note ${m.noteIndex} plays`)
+          if (m.phase === 2) turns.push('sing')
+        },
+      })
+      const playTone = (_freq: number, ms = 0): Promise<void> =>
+        new Promise((resolve) => setTimeout(resolve, ms))
+      const ctrl = useMirrorMelodyController(base, { playTone })
+      ctrl.setMelody(60, { min: 48, max: 72 })
+
+      // Act and assert: the first note plays for over a second.
+      ctrl.startSequence()
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(turns).toEqual(['note 0 plays'])
+
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(turns).toEqual(['note 0 plays', 'sing'])
+
+      // The next note is the melody's again, not still the singer's.
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(turns).toEqual(['note 0 plays', 'sing', 'note 1 plays'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('the grade carries no richness', () => {
   it('grades four exact notes and one 4 cents off at 73, not 74', async () => {
     vi.useFakeTimers()

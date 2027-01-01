@@ -281,6 +281,7 @@ describe('the line after a run', () => {
       [tune, tune, tune],
       [0, 1, 2].map((i) => (i === place ? but(tune, at, v) : clean(tune))),
       [0, 0, 0],
+      5,
     )
   /** What to count out loud before a note on each beat of the bar. */
   const COUNTS = ['4, 1', '1, 2', '2, 3', '3, 4']
@@ -318,10 +319,10 @@ describe('the line after a run', () => {
   it('says when nothing wants singing again', () => {
     const tune = EVERY[0]
     const all = [clean(tune), clean(tune), clean(tune)]
-    expect(coachLine([tune, tune, tune], all, [0, 0, 0])).toBe(
+    expect(coachLine([tune, tune, tune], all, [0, 0, 0], 5)).toBe(
       'Every note in tune and on the beat. Ready for the next level.',
     )
-    expect(coachLine([tune, tune, tune], all, [0, 0.9, 0])).toBe(
+    expect(coachLine([tune, tune, tune], all, [0, 0.9, 0], 5)).toBe(
       'Every note in tune. You came in after the beat, so I counted from your first note: try coming in on 1.',
     )
     // A note at the edge of the band is not worth a line of its own.
@@ -333,7 +334,7 @@ describe('the line after a run', () => {
   it('asks after the microphone when no note was heard', () => {
     const tune = EVERY[0]
     const silence = tune.notes.map(() => NOT_HEARD)
-    expect(coachLine([tune], [silence], [null])).toBe(
+    expect(coachLine([tune], [silence], [null], 5)).toBe(
       "I didn't hear a note. Check the microphone, then sing along on the next run.",
     )
   })

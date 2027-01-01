@@ -25,6 +25,7 @@ import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { DRILL_WORDS } from '../drill-words.messages'
 import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
 import { roundsLine } from '../rounds-line'
@@ -327,7 +328,7 @@ const DroneIntonationExercise: Component<DroneIntonationExerciseProps> = (
 
           {roundsCompleted() > 0 && lastRoundScore() > 0 && (
             <div class="mirror-melody-note-feedback">
-              {withSlots(DRONE_INTONATION.lastRound(slots('score')), {
+              {withSlots(DRILL_WORDS.lastRound(slots('score')), {
                 score: () => (
                   <span>
                     {lastRoundScore()}

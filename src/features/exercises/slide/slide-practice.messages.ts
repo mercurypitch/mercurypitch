@@ -1,21 +1,18 @@
 // ============================================================
-// Slide Practice, the messages
+// Slide In/Out, the messages
 // ============================================================
 //
 // TRANSLATOR NOTE. Slide In/Out is a drill of the website's Exercises page.
 // The singer goes from one note to another without a step between them, which
 // is a slide or a glide. To scoop is to slide up into a note from below when
-// it should be there at once, and to overshoot is to go past it.
+// it should be there at once, and to overshoot is to go past it. The drill's
+// name comes from src/stores/exercise-titles.messages.ts.
 //
 // A note's name, "E3" or "F#3", is written the same in every language.
 
 import { defineCopy } from '@/lib/i18n/copy'
 
 const EN = {
-  // The name over the drill. The list of exercises calls it "Slide In/Out"
-  // (`title` in src/stores/exercise-titles.messages.ts).
-  title: 'Slide Practice',
-
   // ── Before a run ──
   brief: 'Slide cleanly from one note to another. No scooping, no overshoot.',
   // Merc's line while he plays the two notes.
@@ -43,18 +40,12 @@ const EN = {
 export type SlidePracticeMessages = typeof EN
 
 /**
- * The longest text of each tight slot, measured in the web app:
- *
- *   `title`   before a run, 142 px between the "?" and the level at 390 px
- *             wide, of Inter 600 at 16 px (8.5 px a letter). A longer one ends
- *             in dots, as this one does in a run, where the score stands in
- *             the same line
- *   the four labels   in one row on a desk, 104 px each in a window 820 px
- *             wide, of Inter at 10.88 px (6 px a letter). With a second line
- *             over one of the figures they do not stand level
+ * The longest text over each of the four figures, measured in the web app.
+ * They stand in one row on a desk, 104 px each in a window 820 px wide, of
+ * Inter at 10.88 px (6 px a letter). With a second line over one of the
+ * figures they do not stand level.
  */
 const BUDGETS = {
-  title: 16,
   smoothness: 17,
   accuracy: 17,
   time: 17,

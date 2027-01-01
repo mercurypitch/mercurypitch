@@ -27,8 +27,8 @@
 // they are turned on, and a record kept under a mounted mixer would not
 // reach it until the song was cued again. A song that goes on the stage, or
 // leaves the room's songs, while it is read is let go of. Never for a singer
-// who turned off "Index new songs" (Shazam & Sing, in the web's Settings,
-// and synced): it is the same work, after separation.
+// who turned off "Get songs ready to find by singing" (Settings, and synced):
+// it is the same work, after separation.
 //
 // A song is, here: waiting, reading (how far), read (this launch), known to
 // have a record of its notes, or failed and why. A read that came to an

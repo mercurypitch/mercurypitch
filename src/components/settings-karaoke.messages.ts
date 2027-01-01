@@ -45,7 +45,7 @@ const EN = {
     'Every separated song can be fingerprinted so humming or singing it later finds the track in your library.',
   // Two switches, each with a line under it. To denoise is to take the
   // hissing and crackling out of a sound.
-  indexNew: 'Index new songs',
+  indexNew: 'Get songs ready to find by singing',
   indexNewText:
     "Fingerprint each song's vocal stem after separation. Off skips about a second of work per song and leaves new songs unsearchable by voice.",
   denoise: 'Auto-denoise stems',

@@ -90,7 +90,7 @@ const EN = {
   // ── How a pitch is found ──
   pitchAlgorithm: 'Pitch Algorithm',
   pitchAlgorithmText:
-    'Select the pitch detection algorithm. YIN is the classic, well-tested default. MPM (McLeod) offers better harmonic handling and fewer octave errors on complex timbres.',
+    'Select the pitch detection algorithm. YIN is the classic, well-tested choice. MPM (McLeod), the default, handles harmonics better and makes fewer octave errors on complex timbres.',
   // The setting, and the first of its two choices. The second is a name,
   // "MPM (McLeod)".
   algorithm: 'Algorithm',

@@ -114,7 +114,7 @@ const RELAXED = 'The first and last 15% of each note are not scored.'
 
 const ALGORITHM = [
   'Pitch Algorithm',
-  'Select the pitch detection algorithm. YIN is the classic, well-tested default. MPM (McLeod) offers better harmonic handling and fewer octave errors on complex timbres.',
+  'Select the pitch detection algorithm. YIN is the classic, well-tested choice. MPM (McLeod), the default, handles harmonics better and makes fewer octave errors on complex timbres.',
   'Algorithm',
   'YIN (Classic)',
   'MPM (McLeod)',
@@ -302,7 +302,7 @@ const KARAOKE = [
   'On-device separation is unavailable on low-power hardware such as televisions. Prepare songs on a phone or computer and open them here.',
   'Mercury Sing',
   'Every separated song can be fingerprinted so humming or singing it later finds the track in your library.',
-  'Index new songs',
+  'Get songs ready to find by singing',
   "Fingerprint each song's vocal stem after separation. Off skips about a second of work per song and leaves new songs unsearchable by voice.",
   'Auto-denoise stems',
   'Clean the vocal stem before fingerprinting it. Helps on noisy separations; turn it off if clean stems are matching poorly.',

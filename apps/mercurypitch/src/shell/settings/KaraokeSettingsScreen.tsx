@@ -21,8 +21,8 @@
 // the TV chooser's memory). No group where the phone has no TV plugin.
 //
 // Last, whether the room gets songs ready to find by singing while it rests
-// (karaoke-notes-reader.ts): the web's "Index new songs", synced, the one
-// way to turn those reads off.
+// (karaoke-notes-reader.ts): the web's switch of the same name, synced, the
+// one way to turn those reads off.
 
 import { Capacitor } from '@capacitor/core'
 import type { JSX } from 'solid-js'

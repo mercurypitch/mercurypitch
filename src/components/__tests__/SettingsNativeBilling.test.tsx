@@ -103,10 +103,6 @@ describe('SettingsPanel billing surfaces in a native build', () => {
       expect(screen.queryByTestId('donate-kofi')).not.toBeInTheDocument()
 
       expect(hrefs().some((href) => href.includes('ko-fi.com'))).toBe(false)
-
-      // And the tab says why it is empty, rather than being empty. Every
-      // "Get credits" shortcut in the app routes here.
-      expect(screen.getByTestId('credits-not-for-sale')).toBeInTheDocument()
     },
     IMPORT_BUDGET_MS,
   )
@@ -127,9 +123,6 @@ describe('SettingsPanel billing surfaces in a native build', () => {
       ).toBeInTheDocument()
       expect(screen.getByTestId('donate-kofi')).toBeInTheDocument()
       expect(hrefs().some((href) => href.includes('ko-fi.com'))).toBe(true)
-      expect(
-        screen.queryByTestId('credits-not-for-sale'),
-      ).not.toBeInTheDocument()
     },
     IMPORT_BUDGET_MS,
   )
