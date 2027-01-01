@@ -115,11 +115,12 @@ export async function resolveUnsubscribeToken(
 
 const PAGE_STYLE = `body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f1115;color:#e8e6e3;font:16px/1.6 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}main{max-width:32rem;padding:2.5rem 1.5rem;text-align:center}h1{font-size:1.4rem;margin:0 0 .6rem}p{margin:0 0 1.2rem;color:#a9a6a1}a{color:#7cc4a6}`
 
-function page(title: string, body: string): Response {
+/** The small page a link in a mail opens, here and in practice-mails.ts. */
+export function linkPage(title: string, body: string, status = 200): Response {
   return new Response(
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><style>${PAGE_STYLE}</style></head><body><main><h1>${title}</h1>${body}</main></body></html>`,
     {
-      status: 200,
+      status,
       headers: {
         'content-type': 'text/html; charset=utf-8',
         'cache-control': 'no-store',
@@ -136,7 +137,7 @@ function page(title: string, body: string): Response {
  * endpoint.
  */
 function unsubscribedPage(): Response {
-  return page(
+  return linkPage(
     'You are unsubscribed',
     `<p>You will not get any more product updates from MercuryPitch. Nothing else about your account has changed.</p><p>Changed your mind? Turn updates back on under Account in Settings.</p>`,
   )

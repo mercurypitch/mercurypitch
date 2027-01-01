@@ -42,6 +42,7 @@ import { adoptSignUpCodes, claimLoginCode, generateLoginCode, hashLoginCode, LOG
 import { AccountSuspendedError, assertAccountActive } from './moderation'
 import { DISPLAY_NAME_MAX, nameProblem, providerName } from './name-filter'
 import { setNewsletterConsent } from './newsletter-consent'
+import { recordSignUpPracticeMails } from './practice-mail-consent'
 import { decodePathSegment } from './path-segment'
 import type { PerkGrantSnapshotRow } from './perks'
 import { purgePerksByEmail, restorePerksSnapshot, shouldPurgeSharedPerks, } from './perks'
@@ -81,6 +82,12 @@ export interface Env {
    * worker and in a local .dev.vars only; anywhere else the route is a 404.
    */
   EMAIL_PREVIEW?: string
+  /**
+   * '1' enables the daily practice-mails job (practice-mails-job.ts).
+   * Unset or anything else keeps the job completely off: it reads nothing
+   * from D1 and sends nothing. Stays '0' on every deployment, dev included.
+   */
+  PRACTICE_MAILS_ENABLED?: string
   DB: D1Database
   /** Permanent short guided-exercise playback assets. Unlike UVR staging,
    * this bucket must not have an automatic expiry lifecycle. */
@@ -401,6 +408,10 @@ interface UserRow {
   deviceSecretHash: string | null
   /** Whether this account asked for product updates (migration 0047). */
   newsletterOptIn: number
+  /** Whether this account asked for practice mails (migration 0080). */
+  practiceMailOptIn?: number
+  /** When it was first asked about practice mails and answered (0080). */
+  practiceMailPromptedAt?: string | null
 }
 
 export const TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60 // 30 days
@@ -795,6 +806,12 @@ async function findUserByEmail(
     .first<UserRow>()
 }
 
+/** Marks the address proven, and keeps the day it first was. Binds the time
+ *  once. An account proven before migration 0080 has no day: it keeps none,
+ *  and the day it was made stands for it, or a new password would make an old
+ *  account look like a new one. */
+const CONFIRM_ADDRESS = `emailVerified = 1, emailVerifiedAt = CASE WHEN emailVerified = 1 THEN emailVerifiedAt ELSE COALESCE(emailVerifiedAt, ?) END`
+
 async function createUser(
   db: D1Database,
   fields: {
@@ -872,6 +889,10 @@ function publicUser(
     // without a second request. A row read before migration 0047 applied
     // yields undefined rather than 0, hence the comparison rather than a cast.
     newsletterOptIn: row.newsletterOptIn === 1,
+    practiceMailOptIn: row.practiceMailOptIn === 1,
+    practiceMailPrompted:
+      typeof row.practiceMailPromptedAt === 'string' &&
+      row.practiceMailPromptedAt !== '',
   }
 }
 
@@ -927,6 +948,7 @@ const RATE_LIMITS: Record<string, { max: number; windowMs: number }> = {
   // million times an hour.
   'newsletter-preference': { max: 30, windowMs: 300_000 }, // 30/5min
   'newsletter-unsubscribe': { max: 20, windowMs: 300_000 }, // 20/5min
+  'practice-mail-preference': { max: 30, windowMs: 300_000 }, // 30/5min
   // ONE budget shared by /2fa/verify, /2fa/enable and /2fa/disable, because
   // all three accept the same proof: attacking the weakest of them must not
   // hand out a fresh allowance. Ten is roomy for mistyping and useless
@@ -1397,6 +1419,10 @@ interface AuthBody {
    * question, and consent is not somewhere to guess a default.
    */
   newsletterOptIn?: boolean
+  /** The practice-week box on the register form, and the words beside it
+   *  (recordSignUpPracticeMails says what counts as a yes). */
+  practiceMailOptIn?: boolean
+  practiceMailWords?: string
   /**
    * The newest voiceprint this sign-up will adopt, so the first mail can name
    * the singer's twin. Validated by parseVoiceprintHint, used for that one
@@ -1878,8 +1904,8 @@ async function handleResetPassword(
   const now = nowIso()
   await env.DB.batch([
     env.DB.prepare(
-      'UPDATE users SET passwordHash = ?, emailVerified = 1, tokenVersion = tokenVersion + 1, updatedAt = ? WHERE id = ?',
-    ).bind(passwordHash, now, user.id),
+      `UPDATE users SET passwordHash = ?, ${CONFIRM_ADDRESS}, tokenVersion = tokenVersion + 1, updatedAt = ? WHERE id = ?`,
+    ).bind(passwordHash, now, now, user.id),
     env.DB.prepare('DELETE FROM authSessions WHERE userId = ?').bind(user.id),
     ...(user.emailVerified !== 1
       ? [
@@ -2015,6 +2041,7 @@ async function upgradeAnonymousToPassword(
   if (body.newsletterOptIn === true) {
     await setNewsletterConsent(env.DB, anon.id, true, 'signup')
   }
+  await recordSignUpPracticeMails(env.DB, anon.id, body)
   const row = (await findUserById(env.DB, anon.id)) as UserRow
   await sendVerificationEmail(
     request,
@@ -2097,6 +2124,7 @@ async function handleRegister(
   if (body.newsletterOptIn === true) {
     await setNewsletterConsent(env.DB, id, true, 'signup')
   }
+  await recordSignUpPracticeMails(env.DB, id, body)
   const row = (await findUserById(env.DB, id)) as UserRow
   await sendVerificationEmail(
     request,
@@ -2408,8 +2436,8 @@ async function handleEmailCodeVerify(
     const now = nowIso()
     await env.DB.batch([
       env.DB.prepare(
-        'UPDATE users SET emailVerified = 1, passwordHash = NULL, tokenVersion = tokenVersion + 1, updatedAt = ? WHERE id = ?',
-      ).bind(now, row.id),
+        'UPDATE users SET emailVerified = 1, emailVerifiedAt = COALESCE(emailVerifiedAt, ?), passwordHash = NULL, tokenVersion = tokenVersion + 1, updatedAt = ? WHERE id = ?',
+      ).bind(now, now, row.id),
       env.DB.prepare('DELETE FROM authSessions WHERE userId = ?').bind(row.id),
       env.DB.prepare('DELETE FROM webauthnCredentials WHERE userId = ?').bind(
         row.id,
@@ -2514,10 +2542,11 @@ async function accountForSignUpCode(
     const anon = await findUserById(env.DB, deviceId)
     if (anon?.authProvider === 'anonymous') {
       assertAccountActive(anon)
+      const now = nowIso()
       const upgraded = await env.DB.prepare(
-        `UPDATE users SET authProvider = 'password', email = ?, emailVerified = 1, tokenVersion = tokenVersion + 1, updatedAt = ? WHERE id = ? AND authProvider = 'anonymous'`,
+        `UPDATE users SET authProvider = 'password', email = ?, emailVerified = 1, emailVerifiedAt = COALESCE(emailVerifiedAt, ?), tokenVersion = tokenVersion + 1, updatedAt = ? WHERE id = ? AND authProvider = 'anonymous'`,
       )
-        .bind(email, nowIso(), anon.id)
+        .bind(email, now, now, anon.id)
         .run()
       if ((upgraded.meta.changes ?? 0) === 1) return anon.id
     }
@@ -2798,7 +2827,7 @@ export async function resolveFederatedUser(
     if (anon && anon.authProvider === 'anonymous') {
       assertAccountActive(anon)
       await env.DB.prepare(
-        `UPDATE users SET authProvider = '${provider}', providerId = ?, email = ?, emailVerified = ?, tokenVersion = tokenVersion + 1, updatedAt = ? WHERE id = ?`,
+        `UPDATE users SET authProvider = '${provider}', providerId = ?1, email = ?2, emailVerified = ?3, emailVerifiedAt = CASE WHEN ?3 = 1 THEN COALESCE(emailVerifiedAt, ?4) ELSE emailVerifiedAt END, tokenVersion = tokenVersion + 1, updatedAt = ?4 WHERE id = ?5`,
       )
         .bind(
           identity.sub,
@@ -4234,10 +4263,11 @@ async function handleConfirmVerifyEmail(
   // The link has just proved the inbox, which is all the launch gift asks
   // (launch-offer.ts), so it is claimed on that proof, ahead of the flag.
   await claimLaunchGift(env, row.userId, { provenEmail: row.email })
+  const verifiedNow = nowIso()
   await env.DB.batch([
     env.DB.prepare(
-      'UPDATE users SET emailVerified = 1, updatedAt = ? WHERE id = ?',
-    ).bind(nowIso(), row.userId),
+      `UPDATE users SET ${CONFIRM_ADDRESS}, updatedAt = ? WHERE id = ?`,
+    ).bind(verifiedNow, verifiedNow, row.userId),
     ...(user.emailVerified !== 1
       ? [
           env.DB.prepare(
@@ -4590,6 +4620,7 @@ const USER_OWNED_TABLES: { table: string; column: string }[] = [
   // Which fresh confirm link went to this account, and whether it confirmed.
   // The same reasoning again: a record of somebody, so it goes with them.
   { table: 'confirmReminderSends', column: 'userId' },
+  { table: 'practiceMailSends', column: 'userId' },
   // An approved-but-uncollected device link names the account it would sign
   // a television into. Rows are short-lived, but the sweep only runs when
   // the NEXT device asks for a code — so with nobody linking anything, an

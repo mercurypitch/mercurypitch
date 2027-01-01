@@ -1665,6 +1665,7 @@ describe('DELETE /api/auth/me shared perk ownership', () => {
       'newsletterSends',
       'accountNoticeSends',
       'confirmReminderSends',
+      'practiceMailSends',
       'checkoutConsents',
       'withdrawals',
       'contentReports',
