@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LEAVING_MS } from './page-leave'
 import type * as PwaServiceWorker from './pwa-service-worker'
-import { BUILD_ID_MESSAGE, SKIP_WAITING_MESSAGE, STALE_BUILD_MESSAGE, UNKNOWN_BUILD_ID, } from './sw-runtime'
+import { BUILD_ID_MESSAGE, CACHE_PREFIX, SKIP_WAITING_MESSAGE, STALE_BUILD_MESSAGE, UNKNOWN_BUILD_ID, } from './sw-runtime'
 
 // The question this module answers is "does the user see a reload prompt", and
 // it used to answer it wrong: it prompted whenever a worker was waiting, even
@@ -42,6 +42,7 @@ class FakeWorker extends EventTarget {
 }
 
 class FakeRegistration extends EventTarget {
+  active: FakeWorker | null = null
   installing: FakeWorker | null = null
   waiting: FakeWorker | null = null
   readonly update = vi.fn(async () => Promise.resolve(undefined))
@@ -689,6 +690,125 @@ describe('reloadToLatest — the reload that escapes the worker cache', () => {
     // by the worker whose cache is the problem.
     expect(container.registration.unregister).toHaveBeenCalledTimes(1)
     expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  describe('when the browser cannot let the worker go yet', () => {
+    // A new build is being installed, and the browser answers unregister()
+    // only after that. Until then the old worker still answers the reload.
+    const OLD = `${CACHE_PREFIX}old`
+    const NEW = `${CACHE_PREFIX}new`
+    const OTHER = 'somebody-elses'
+    const pageOf = (build: string): string =>
+      `<script type="module" src="/assets/index-${build}.js"></script>`
+    let stores: Map<string, Map<string, string>>
+    const held = (): Record<string, string[]> =>
+      Object.fromEntries(
+        [...stores].map(([name, files]) => [name, [...files.keys()]]),
+      )
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      stores = new Map([
+        [
+          OLD,
+          new Map([
+            ['/', pageOf('old')],
+            ['/assets/room-old.js', ''],
+          ]),
+        ],
+        [
+          NEW,
+          new Map([
+            ['/', pageOf('new')],
+            ['/assets/room-new.js', ''],
+          ]),
+        ],
+        [OTHER, new Map([['/', pageOf('old')]])],
+      ])
+      vi.stubGlobal('caches', {
+        keys: async () => [...stores.keys()],
+        delete: async (name: string) => stores.delete(name),
+        open: async (name: string) => ({
+          match: async (key: string) => {
+            const body = stores.get(name)?.get(key)
+            return body === undefined ? undefined : new Response(body)
+          },
+          delete: async (key: string) => stores.get(name)?.delete(key) ?? false,
+        }),
+      })
+      return () => {
+        document.head.querySelector('script')?.remove()
+        vi.useRealTimers()
+        vi.unstubAllGlobals()
+      }
+    })
+
+    /** Press Reload, and say what the caches held as the page left. */
+    async function pressReload(
+      running: 'old' | 'new',
+      workers: { active: FakeWorker | null; controller: FakeWorker | null },
+    ): Promise<Record<string, string[]> | null> {
+      const entry = document.createElement('script')
+      entry.type = 'module'
+      entry.src = `/assets/index-${running}.js`
+      document.head.append(entry)
+      const module = await freshModule()
+      const container = new FakeContainer()
+      container.controller = workers.controller
+      container.registration.active = workers.active
+      container.registration.unregister.mockReturnValueOnce(
+        new Promise(() => {}),
+      )
+      let asItLeft: Record<string, string[]> | null = null
+      const reload = vi.fn(() => {
+        asItLeft = held()
+      })
+      void module.reloadToLatest({ container: asContainer(container), reload })
+      await vi.advanceTimersByTimeAsync(2_000)
+      return asItLeft
+    }
+
+    // Nothing else goes. The build coming in would be left without its
+    // offline copy, and another tab without the rooms it has yet to open.
+    const withoutTheOldPage = {
+      [OLD]: ['/assets/room-old.js'],
+      [NEW]: ['/', '/assets/room-new.js'],
+      [OTHER]: ['/'],
+    }
+
+    it('takes the old page out of the cache, so the origin answers', async () => {
+      const worker = new FakeWorker()
+      expect(
+        await pressReload('old', { active: worker, controller: worker }),
+      ).toEqual(withoutTheOldPage)
+    })
+
+    it('does so in the session that installed the worker, too', async () => {
+      // It never claims that page, and answers its reload all the same.
+      expect(
+        await pressReload('old', {
+          active: new FakeWorker(),
+          controller: null,
+        }),
+      ).toEqual(withoutTheOldPage)
+    })
+
+    it('leaves the build coming in its page where that one is running', async () => {
+      // A Jam link after a release: its page comes from the origin.
+      const worker = new FakeWorker()
+      expect(
+        await pressReload('new', { active: worker, controller: worker }),
+      ).toEqual(withoutTheOldPage)
+    })
+
+    it('leaves the cache alone during the very first install', async () => {
+      // The origin answers the reload anyway, and the page in the cache is the
+      // one that is being installed.
+      const before = held()
+      expect(
+        await pressReload('old', { active: null, controller: null }),
+      ).toEqual(before)
+    })
   })
 
   it('keeps the registration when offline — the cache is all there is', async () => {

@@ -23,7 +23,8 @@
 
 import { COMMIT_SHA } from './defaults'
 import { LEAVING_MS } from './page-leave'
-import { BUILD_ID_MESSAGE, SKIP_WAITING_MESSAGE, STALE_BUILD_MESSAGE, UNKNOWN_BUILD_ID, } from './sw-runtime'
+import { BUILD_ID_MESSAGE, CACHE_PREFIX, SHELL_KEY, SKIP_WAITING_MESSAGE, STALE_BUILD_MESSAGE, UNKNOWN_BUILD_ID, } from './sw-runtime'
+import { unregisterWorkers } from './unregister-workers'
 
 /** Where vite-plugin-pwa emits the built worker (dist/sw.js, root scope). */
 const SERVICE_WORKER_URL = '/sw.js'
@@ -172,6 +173,22 @@ export function requestUpdateCheck(): void {
   checkForUpdate('stale')
 }
 
+/**
+ * Take the page the active worker would answer with out of its cache, so that
+ * it asks the origin. That isn't always the page that is running: after a
+ * release, a Jam link's comes from the origin. activate() leaves one cache,
+ * the worker's own, and a build being installed opens one after it, so the
+ * oldest is the one. Nothing else goes: the build coming in needs its page to
+ * open offline, and another tab the rooms it has yet to open.
+ */
+async function forgetServedPage(): Promise<void> {
+  if (typeof caches === 'undefined') return
+  const served = (await caches.keys()).find((name) =>
+    name.startsWith(CACHE_PREFIX),
+  )
+  if (served !== undefined) await (await caches.open(served)).delete(SHELL_KEY)
+}
+
 export interface ReloadToLatestOptions {
   /** Test seam: defaults to `navigator.serviceWorker`. */
   container?: ServiceWorkerContainer
@@ -193,6 +210,9 @@ export interface ReloadToLatestOptions {
  *   2. no waiting worker, and the network is reachable — unregister, then
  *      reload: an unregistered worker does not claim the next navigation, so
  *      the shell comes from the origin and the current build reinstalls clean.
+ *      In the middle of an install the browser lets the worker go only after
+ *      it: then the page it would answer with leaves the cache, and the
+ *      reload comes now.
  *   3. offline, or no worker at all — plain reload; the cache is all there is.
  *
  * Rung 1 falls through to rung 2 if the adopted worker never takes control.
@@ -243,7 +263,11 @@ export async function reloadToLatest(
       // Offline, the worker's cache is the only copy of the app — deleting the
       // registration would trade a broken build for no build at all.
       try {
-        await finalRegistration.unregister()
+        // Not gone yet, for an install under way: an active worker answers
+        // this reload from its cache, also where it does not control the page
+        // (it never claims the one that installed it).
+        const gone = await unregisterWorkers([finalRegistration])
+        if (!gone && finalRegistration.active !== null) await forgetServedPage()
       } catch {
         // The reload still happens; it just may hit the cache again.
       }

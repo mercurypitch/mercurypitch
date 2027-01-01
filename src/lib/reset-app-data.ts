@@ -39,6 +39,7 @@ import { markSettingsReset } from '@/db/services/settings-reset'
 import { clearSettingsKeys, SINGERS_OWN_KEYS } from './clear-settings'
 import { MODEL_CACHE_DB_NAME } from './model-cache'
 import { flushStoragePort, PORTED_KEYS, removeStored } from './storage-port'
+import { unregisterWorkers } from './unregister-workers'
 
 export type ResetScope = 'settings' | 'database' | 'factory'
 
@@ -186,7 +187,7 @@ async function unregisterServiceWorkers(
 ): Promise<void> {
   if (container === undefined) return
   const registrations = await container.getRegistrations()
-  await Promise.all(registrations.map((r) => r.unregister()))
+  await unregisterWorkers(registrations)
 }
 
 /**

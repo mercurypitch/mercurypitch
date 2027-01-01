@@ -53,6 +53,34 @@ describe('CrashModal', () => {
     expect(reload).toHaveBeenCalledTimes(1)
   })
 
+  it('starts again while the browser is still installing a worker', async () => {
+    // The browser answers unregister() only once that install is over. On a
+    // slow line, in the first seconds of a visit, the reset cleared
+    // everything and then stood there.
+    vi.useFakeTimers()
+    try {
+      const reload = vi.fn()
+      void hardResetAppData({
+        cacheStorage: {
+          keys: vi.fn(async () => []),
+          delete: vi.fn(),
+        } as unknown as CacheStorage,
+        swContainer: {
+          getRegistrations: vi.fn(async () => [
+            { unregister: () => new Promise(() => {}) },
+          ]),
+        } as unknown as ServiceWorkerContainer,
+        reload,
+      })
+
+      await vi.advanceTimersByTimeAsync(2_000)
+
+      expect(reload).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('still reloads when the teardown itself fails', async () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const reload = vi.fn()
