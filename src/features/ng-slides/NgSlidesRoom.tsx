@@ -35,15 +35,13 @@
 import type { JSX } from 'solid-js'
 import type { GlideScreenClear, GlideScreenWords, } from '@/components/room-kit/glide/GlideRoomScreen'
 import { GlideRoomScreen } from '@/components/room-kit/glide/GlideRoomScreen'
-import { MERC_FEET, MercView } from '@/components/room-kit/MercView'
+import { MercView } from '@/components/room-kit/MercView'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
 import surface from '@/components/room-kit/RoomSurface.module.css'
 import type { RoutineStop } from '@/components/room-kit/routine-stop'
 import { routineRun } from '@/components/room-kit/routine-stop'
 import { EXERCISE_NG_SLIDES_BRIDGE } from '@/lib/domain/exercise-contracts'
-import { ARCH } from './bridge-geometry'
-import type { BridgeLayout } from './bridge-layout'
-import { layoutBridge, yOf } from './bridge-layout'
+import { layoutBridge } from './bridge-layout'
 import { BridgeScene } from './BridgeScene'
 import { aimNgTip } from './demo/tip-targets'
 import type { NgDemo } from './demo/useNgDemo'
@@ -75,12 +73,6 @@ export interface NgSlidesRoomProps {
    */
   routine?: RoutineStop
 }
-
-/**
- * Merc's bubble sits this far down his canvas: just over his head (the
- * top of his head is 0.21 down it, measured on the intro fixture).
- */
-const BUBBLE_OVER_MERC = 0.17
 
 /** The head's and the controls' heights (NgSlidesRoom.module.css). */
 const NG_CLEAR: GlideScreenClear = {
@@ -124,13 +116,6 @@ const NG_WORDS: GlideScreenWords<NgSummary> = {
   best: bestText,
 }
 
-/** Merc's line over his head as he stands on the deck. */
-function mercHead(l: BridgeLayout): number {
-  return (
-    yOf(l, ARCH.deckY) - l.mercSize * MERC_FEET + l.mercSize * BUBBLE_OVER_MERC
-  )
-}
-
 export function NgSlidesRoom(props: NgSlidesRoomProps): JSX.Element {
   // eslint-disable-next-line solid/reactivity -- read once, as documented
   const own = props.controller === undefined
@@ -155,8 +140,8 @@ export function NgSlidesRoom(props: NgSlidesRoomProps): JSX.Element {
       styles={styles}
       clear={NG_CLEAR}
       words={NG_WORDS}
+      bubbleOnSide="beside"
       layout={layoutBridge}
-      mercHead={mercHead}
       aim={(tip, layer) => aimNgTip(tip.target, layer)}
       onDone={() => props.onDone()}
       still={props.still}

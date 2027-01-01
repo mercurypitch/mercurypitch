@@ -86,7 +86,7 @@ These are the rules that break things when ignored.
 | `karaoke-room` | [karaoke-room-find.ts](../../src/features/karaoke-room/karaoke-room-find.ts) | 14.1k | Find a song by singing it, in the Karaoke room The web's Mercury Sing listens for every separated song and opens Karaoke Night by its add... |
 | `progress` | [ProgressPage.tsx](../../src/features/progress/ProgressPage.tsx) | 13.7k | Progress — the Resonance Atlas THESIS: The Atlas is the interface: practice leaves physical pressure in a personal record, instead of bec... |
 | `mirror` | [MirrorApp.tsx](../../src/features/mirror/MirrorApp.tsx) | 12.7k | Voice Mirror — the guided 3-task flow (spec §2). |
-| `echo` | [echo-celebration.ts](../../src/features/echo/echo-celebration.ts) | 11.4k | Echo's celebration star, in numbers (generated) Written by scripts/sync-echo-art.mjs from the Echo A0 art's echo-celebration-star.json (i... |
+| `echo` | [echo-celebration.ts](../../src/features/echo/echo-celebration.ts) | 11.6k | Echo's celebration star, in numbers (generated) Written by scripts/sync-echo-art.mjs from the Echo A0 art's echo-celebration-star.json (i... |
 | `first-note` | [first-note-own-songs.ts](../../src/features/first-note/first-note-own-songs.ts) | 10.6k | First note's own songs — which the phone has read, and a run's songs A song the singer imported and split in the Karaoke room is a song o... |
 | `voice-history` | [VoiceHistoryPage.tsx](../../src/features/voice-history/VoiceHistoryPage.tsx) | 10.3k | Hear Yourself History — local listening desk for kept performance takes |
 | `piano-night` | [piano-night-music-source.ts](../../src/features/piano-night/piano-night-music-source.ts) | 8.5k | Piano Night music source — lazy, failure-bearing local catalogue boundary Piano Night discovers canonical projects and lightweight compos... |
@@ -110,7 +110,7 @@ These are the rules that break things when ignored.
 | `home-note` | [home-note-band.ts](../../src/features/home-note/home-note-band.ts) | 4.8k | Home note's band — the intro's chords, Merc's home note, the resolve The band is a soft organ: each chord a bass and a close triad (home-... |
 | `ear-quiz` | [EarQuizApp.tsx](../../src/features/ear-quiz/EarQuizApp.tsx) | 4.7k | EarQuizApp — the Ear Quiz's one page: start, rounds, result |
 | `mic-check` | [useMicCheckController.ts](../../src/features/mic-check/useMicCheckController.ts) | 4.5k | useMicCheckController — one mic check, from Start to cleanup Owns the check's capture and everything it watches. |
-| `ng-slides` | [useNgController.ts](../../src/features/ng-slides/useNgController.ts) | 3.9k | useNgController: one Ng slides run, from the tap to the result The glide rooms' core (room-kit glide/useGlideRoom.ts) runs the run: the m... |
+| `ng-slides` | [useNgController.ts](../../src/features/ng-slides/useNgController.ts) | 3.8k | useNgController: one Ng slides run, from the tap to the result The glide rooms' core (room-kit glide/useGlideRoom.ts) runs the run: the m... |
 | `lab` | [LabSurface.tsx](../../src/features/lab/LabSurface.tsx) | 3.3k | Lab — hidden audio-research surface Not in tabGroups(), so it never appears in the tab bar. |
 | `piano-project` | [piano-project.ts](../../src/features/piano-project/piano-project.ts) | 3.2k | PianoProject — lossless-enough, tick-native Standard MIDI authority Source-track order and absolute ticks stay authoritative. |
 | `guitar-practice` | [useGuitarPracticeController.ts](../../src/features/guitar-practice/useGuitarPracticeController.ts) | 3.1k | useGuitarPracticeController — Guitar Hero-style game logic |

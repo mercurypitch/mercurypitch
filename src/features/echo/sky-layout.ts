@@ -22,10 +22,17 @@
 //    PR 5), the composition narrows to a centred column, and the plate's
 //    band colours continue the world to either side.
 //
+// Merc's words stand under the room's name while a take goes on, in the
+// middle of that sky, so a take's content keeps to two bands round them
+// (`bandsFor`): the finished constellations between the chip row and the
+// words, the phrase between the words and the roofs. Where a short phone
+// leaves the phrase too little height, the plate slides down a little
+// further, and its steps are drawn lower.
+//
 // Pure: the room measures its box and asks here.
 
 import type { PlatePoint } from './echo-geometry'
-import { OPEN_SKY_FLOOR, PLATE_BASE, PLATE_ROWS, RESULT_SLOTS, } from './echo-geometry'
+import { OPEN_SKY_FLOOR, PLATE_BASE, PLATE_ROWS, RESULT_SLOTS, STAR_WIDTH_W, } from './echo-geometry'
 
 /** How far the plate may slide down on a short room, in W. */
 export const SLIDE_MAX_W = 0.1
@@ -71,6 +78,17 @@ export interface SkyBox {
   readonly chipClear: number
   /** The result's constellations stay under this: the result's numbers. */
   readonly resultClear: number
+  /** Merc's words during a take: a take's content keeps clear of them. */
+  readonly say?: { readonly top: number; readonly bottom: number }
+}
+
+/** One band of a take's content: a height in the sky at scale `k`, moved and pressed. */
+interface Band {
+  /** The plate v that stays put, and where it is drawn, px from the box's top. */
+  readonly v: number
+  readonly y: number
+  /** Heights from there, as a share of their own. */
+  readonly squeeze: number
 }
 
 export interface ScreenPoint {
@@ -99,6 +117,9 @@ export interface SkyLayout {
   readonly floorY: number
   /** px per W: the column's width. */
   readonly unit: number
+  /** A take's two bands: the phrase, and the finished constellations. */
+  readonly phrase: Band
+  readonly finished: Band
 }
 
 function median(values: readonly number[]): number {
@@ -160,27 +181,95 @@ function columnWidth(box: SkyBox): number {
   return Math.floor(lo)
 }
 
+const clamp = (value: number, low: number, high: number): number =>
+  Math.max(low, Math.min(high, value))
+
+/**
+ * A take's two bands round Merc's words, and how much further the plate
+ * slides down for them, px. Without words, each content stays where the
+ * storyboard has it.
+ */
+function bandsFor(
+  box: SkyBox,
+  w: number,
+  slide: number,
+  k: number,
+): { phrase: Band; finished: Band; further: number } {
+  const floorY = plateY(FLOOR_V, box.height, w, slide)
+  /** Where the storyboard has a height, at the take's scale. */
+  const own = (v: number) => floorY - (FLOOR_V - v) * BASE_ASPECT * w * k
+  const phraseV = PHRASE_MID_V
+  const finishedV = CONTENT_TOP_V.middle
+  if (box.say === undefined) {
+    return {
+      phrase: { v: phraseV, y: own(phraseV), squeeze: 1 },
+      finished: { v: finishedV, y: own(finishedV), squeeze: 1 },
+      further: 0,
+    }
+  }
+  // The phrase: its highest and lowest note's centres, an octave apart.
+  const span = OCTAVE_W * w * k
+  const high = box.say.bottom + SAY_GAP + RING_ROOM_W * w * k
+  const roofs = plateY(ROOFS_V, box.height, w, slide) - STAR_ROOM_W * w * k
+  const further = clamp(
+    high + span * SQUEEZE_MIN - roofs,
+    0,
+    SAY_SLIDE_MAX_W * w,
+  )
+  const squeeze = clamp((roofs + further - high) / span, 0, 1)
+  const half = (span * squeeze) / 2
+  // The finished ones: from the chip row down to the words.
+  const tall = (FINISHED_BOTTOM_V - finishedV) * BASE_ASPECT * w * k
+  const under = box.say.top - box.chipClear
+  const press = clamp(under / tall, 0, 1)
+  return {
+    phrase: {
+      v: phraseV,
+      y: clamp(
+        own(phraseV) + further,
+        high + half,
+        Math.max(high + half, roofs + further - half),
+      ),
+      squeeze,
+    },
+    finished: {
+      v: finishedV,
+      y: clamp(
+        own(finishedV),
+        box.chipClear,
+        Math.max(box.chipClear, box.say.top - tall * press),
+      ),
+      squeeze: press,
+    },
+    further,
+  }
+}
+
 /** The plate, the column and the content scales for a room's box. */
 export function layoutSky(box: SkyBox): SkyLayout {
   const w = columnWidth(box)
   const { take, result } = fitsFor(box, w)
   const left = (box.width - w) / 2
   const plateHeight = PLATE_ASPECT * w
+  const k = Math.max(K_MIN, take.k)
+  const { further, ...bands } = bandsFor(box, w, take.slide, k)
+  const slide = take.slide + further
   return {
     width: box.width,
     height: box.height,
     column: { left, width: w },
     plate: {
       left,
-      top: box.height + take.slide - plateHeight,
+      top: box.height + slide - plateHeight,
       width: w,
       height: plateHeight,
     },
-    slide: take.slide,
-    k: Math.max(K_MIN, take.k),
+    slide,
+    k,
     kResult: Math.max(K_MIN * 0.8, Math.min(1, result.k)),
-    floorY: plateY(FLOOR_V, box.height, w, take.slide),
+    floorY: plateY(FLOOR_V, box.height, w, slide),
     unit: w,
+    ...bands,
   }
 }
 
@@ -209,6 +298,25 @@ export function inSky(
   }
 }
 
+/** A place in one of a take's bands, px. */
+function inBand(layout: SkyLayout, p: PlatePoint, band: Band): ScreenPoint {
+  const rise = (band.v - p.v) * BASE_ASPECT * layout.unit * layout.k
+  return {
+    x: inSky(layout, p, layout.k).x,
+    y: band.y - rise * band.squeeze,
+  }
+}
+
+/** A place of the phrase being sung (its rings, stars and lines, the voice), px. */
+export function inPhrase(layout: SkyLayout, p: PlatePoint): ScreenPoint {
+  return inBand(layout, p, layout.phrase)
+}
+
+/** A place of a finished constellation during the run, px. */
+export function inFinished(layout: SkyLayout, p: PlatePoint): ScreenPoint {
+  return inBand(layout, p, layout.finished)
+}
+
 // ---- The phrase ------------------------------------------------------------
 
 /** The first and last notes' columns, plate u. */
@@ -219,6 +327,23 @@ export const PHRASE_MID_V = 0.35
 export const SEMITONE_W = 0.022
 /** A phrase star's width at most, as a share of the gap between columns. */
 const STAR_GAP_SHARE = 0.9
+
+/** The widest phrase's height, an octave, W (the run's phrases never pass it). */
+const OCTAVE_W = 12 * SEMITONE_W
+/** Under the words, px; and the room a ring and a star need round a note, W. */
+const SAY_GAP = 6
+const RING_ROOM_W = 0.06
+const STAR_ROOM_W = STAR_WIDTH_W.phrase / 2
+/** The flattest a phrase's steps are drawn before the plate slides further. */
+const SQUEEZE_MIN = 0.6
+/** How much further the plate may slide for the phrase, W. */
+const SAY_SLIDE_MAX_W = 0.12
+/** The highest roof under the phrase's columns, plate v. */
+const ROOFS_V = Math.min(
+  ...OPEN_SKY_FLOOR.filter(([u]) => u >= PHRASE_U[0] && u <= PHRASE_U[1]).map(
+    ([, v]) => v,
+  ),
+)
 
 /** Plate v per W: a height in W as a step in v. */
 const V_PER_W = 1 / BASE_ASPECT
@@ -272,10 +397,15 @@ export interface SlotBox {
  */
 export const FINISHED_SLOTS: readonly SlotBox[] = [
   { u0: 0.065, u1: 0.215, v0: 0.172, v1: 0.234 },
-  { u0: 0.76, u1: 0.925, v0: 0.205, v1: 0.272 },
+  { u0: 0.76, u1: 0.925, v0: 0.18, v1: 0.245 },
   { u0: 0.27, u1: 0.4, v0: 0.2, v1: 0.245 },
   { u0: 0.6, u1: 0.73, v0: 0.2, v1: 0.245 },
 ]
+
+/** The lowest a finished constellation's stars reach, plate v. */
+const FINISHED_BOTTOM_V =
+  Math.max(...FINISHED_SLOTS.map((slot) => slot.v1)) +
+  STAR_WIDTH_W.finished / 2 / BASE_ASPECT
 
 /**
  * How far the fourth result place sits right of and above screen 4's: u,

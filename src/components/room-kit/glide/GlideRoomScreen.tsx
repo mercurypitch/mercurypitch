@@ -25,8 +25,7 @@
 // Merc and its marks clear of both.
 //
 // What stays in each room (LipRollRoom.tsx, NgSlidesRoom.tsx), and why:
-// its world (`layout`, `scene`), which only it can lay out and draw; where
-// Merc's head is in that world (`mercHead`), so his line sits over it; its
+// its world (`layout`, `scene`), which only it can lay out and draw; its
 // words (`words`); its stylesheet and test ids; and where its demo's
 // tooltips point (`aim`, its demo/tip-targets.ts).
 
@@ -139,10 +138,10 @@ export interface GlideRoomScreenProps<
   layout: (box: GlideRoomBox) => L
   /** The world, drawn: its scene, with Merc in it. */
   scene: (layout: Accessor<L>) => JSX.Element
-  /** The top of Merc's head as he waits at a root, px from the box's top. */
-  mercHead: (layout: L) => number
   /** A class of the room's own for Merc's line at the result. */
   bubbleAtResult?: string
+  /** Where his line stands on a phone on its side (ShellBubble's onSide). */
+  bubbleOnSide?: 'low' | 'beside'
   /** Where a demo tooltip points, as the room is drawn now. */
   aim: (
     tip: DemoTip<C, T>,
@@ -236,14 +235,9 @@ export function GlideRoomScreen<
     return props.layout(b)
   })
 
-  /** Merc's line over his head; at the result, over the buttons. */
-  const bubbleBottom = (): number => {
-    const l = layout()
-    const b = box()
-    if (l === null || b === null) return 0
-    if (phase() === 'result') return b.controlsClear + RESULT_BUBBLE_GAP
-    return l.height - props.mercHead(l)
-  }
+  /** Merc's line at the result: over the buttons. */
+  const bubbleBottom = (): number =>
+    (box()?.controlsClear ?? 0) + RESULT_BUBBLE_GAP
   const showLine = (): boolean =>
     room.line() !== '' && phase() !== 'blocked' && shell.take() === null
   const showLevel = (): boolean =>
@@ -342,6 +336,7 @@ export function GlideRoomScreen<
         line={room.line()}
         bottom={bubbleBottom()}
         atResult={props.bubbleAtResult}
+        onSide={props.bubbleOnSide}
       />
 
       <ShellDock

@@ -71,7 +71,7 @@ export interface LeapRoomProps {
 }
 
 /** A stage before its first measure: a phone's size, so nothing is zero. */
-const FALLBACK_SIZE = { width: 390, height: 760 }
+const FALLBACK_SIZE = { width: 390, height: 760, sayEnds: 0 }
 
 /**
  * The mic for each phase: ready, waiting, the singer's turn, or done. The
@@ -127,11 +127,16 @@ export function LeapRoom(props: LeapRoomProps): JSX.Element {
   let stageEl: HTMLDivElement | undefined
   const size = createMeasure(
     () => stageEl,
-    (el) => ({ width: el.clientWidth, height: el.clientHeight }),
+    (el) => ({
+      width: el.clientWidth,
+      height: el.clientHeight,
+      // Where Merc's words end (LeapRoom.module.css).
+      sayEnds: Number.parseFloat(window.getComputedStyle(el).paddingTop) || 0,
+    }),
   )
   const layout = createMemo(() => {
     const measured = size()
-    const { width, height } =
+    const { width, height, sayEnds } =
       measured === undefined || measured === null || measured.width === 0
         ? FALLBACK_SIZE
         : measured
@@ -141,6 +146,7 @@ export function LeapRoom(props: LeapRoomProps): JSX.Element {
       room.round(),
       MERC_FEET,
       phase() === 'result',
+      sayEnds,
     )
   })
 
@@ -324,6 +330,7 @@ export function LeapRoom(props: LeapRoomProps): JSX.Element {
         show={bubbleShows()}
         line={room.line()}
         bottom={bubbleBottom()}
+        onSide="low"
       />
 
       <ShellBarEnd

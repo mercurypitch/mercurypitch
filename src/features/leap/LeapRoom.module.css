@@ -19,10 +19,17 @@
   color: var(--text-primary);
 }
 
-/* The world: the whole room, behind everything else. */
+/* The world: the whole room, behind everything else. Its padding moves
+   nothing: it says where Merc's words end, for the ledges to stand under them
+   (cliff-layout.ts). */
 .stage {
   position: absolute;
   inset: 0;
+  box-sizing: border-box;
+  padding-top: calc(
+    var(--pushed-top, 0px) + var(--room-say-top, 0px) +
+      var(--room-say-lines, 0px)
+  );
 }
 
 /* Merc: a canvas of one size, moved by transform only, with the ledge he
@@ -94,12 +101,22 @@
   visibility: hidden;
 }
 
-/* Merc's line, over his head. The room sets its bottom. */
+/* Merc's line at the result, over his head (a round's stands under the
+   room's name, RoomHeader.module.css). The room sets its bottom. */
 .bubble {
   position: absolute;
   left: 16px;
   max-width: min(68%, 280px);
   pointer-events: none;
+}
+
+/* While a round goes on, narrow enough for the far ledge's lantern to stand
+   beside it: its post is 22px in from a phone's edge, 10px wide each way. On
+   its side a phone has the line by the mic (RoomHeader.module.css). */
+@media (orientation: portrait), (min-height: 501px) {
+  .room:not(.atResult) .bubble {
+    max-width: min(100% - 76px, 320px);
+  }
 }
 
 .bubble > p {

@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
 import { MERC_SEAT, PLATE_BASE, RIDGE, STAR_WIDTH_W } from './echo-geometry'
 import { RING_W } from './echo-scene'
 import type { SkyBox, SkyLayout } from './sky-layout'
-import { CONTENT_TOP_V, FINISHED_SLOTS, floorAt, inSky, K_MIN, layoutSky, onPlate, RESULT_BOXES, } from './sky-layout'
+import { CONTENT_TOP_V, FINISHED_SLOTS, floorAt, inFinished, inPhrase, inSky, K_MIN, layoutSky, onPlate, phrasePlaces, RESULT_BOXES, } from './sky-layout'
 
 const BASE_ASPECT = PLATE_BASE.height / PLATE_BASE.width
 
@@ -135,6 +135,70 @@ describe("Echo's sky in a room of any shape", () => {
       expect(below).toEqual([])
     },
   )
+
+  // The room's own numbers (RoomHeader.module.css, EchoRoom.module.css): the
+  // words' top and two lines of them, under the bar.
+  const withWords = (size: string): SkyBox => {
+    const box = ROOMS[size]
+    const top = box.edgeClear + (box.height <= 700 ? 94 : 108)
+    const say = { top, bottom: top + (box.height <= 700 ? 60 : 66) }
+    return { ...box, say }
+  }
+  const OCTAVE = [60, 64, 67, 72]
+
+  it.each(SIZES)(
+    "keeps a take's stars clear of Merc's words at %s: the finished over them, the phrase under them and over the roofs",
+    (size) => {
+      const box = withWords(size)
+      const layout = layoutSky(box)
+      const starW = (w: number) => (w / 2) * layout.unit * layout.k
+
+      for (const slot of FINISHED_SLOTS) {
+        const low = inFinished(layout, { u: slot.u0, v: slot.v1 }).y
+        expect(low).toBeLessThanOrEqual(box.say!.top)
+        const high = inFinished(layout, { u: slot.u0, v: slot.v0 }).y
+        expect(high - starW(STAR_WIDTH_W.finished)).toBeGreaterThanOrEqual(
+          box.edgeClear,
+        )
+      }
+      const places = phrasePlaces(OCTAVE).map((p) => inPhrase(layout, p))
+      const ring = RING_W.waiting * layout.unit * layout.k
+      for (const at of places) {
+        expect(at.y - ring).toBeGreaterThanOrEqual(box.say!.bottom)
+        const column = (at.x - layout.column.left) / layout.unit
+        const roof = onPlate(layout, { u: column, v: floorAt(column) }).y
+        expect(at.y + ring).toBeLessThanOrEqual(roof + 0.5)
+      }
+      // A step still reads as a step: a third is more than a ring's edge.
+      expect(places[0].y - places[1].y).toBeGreaterThan(8)
+      // The note higher stands higher.
+      expect(places.map((p) => p.y)).toEqual(
+        places.map((p) => p.y).sort((a, b) => b - a),
+      )
+    },
+  )
+
+  it('leaves the town, and the size of the stars, where they were on a tall phone', () => {
+    for (const size of ['390x844', '430x932']) {
+      const before = layoutSky(ROOMS[size])
+      const layout = layoutSky(withWords(size))
+      expect([layout.slide, layout.k, layout.unit]).toEqual([
+        before.slide,
+        before.k,
+        before.unit,
+      ])
+    }
+  })
+
+  it('draws a take where the storyboard has it without words', () => {
+    const layout = layoutSky(ROOMS['390x844'])
+    const at = { u: 0.3, v: 0.31 }
+    for (const place of [inPhrase(layout, at), inFinished(layout, at)]) {
+      const own = inSky(layout, at, layout.k)
+      expect(place.x).toBeCloseTo(own.x, 6)
+      expect(place.y).toBeCloseTo(own.y, 6)
+    }
+  })
 
   it("seats Merc on the ridge's line", () => {
     const [[u0, v0], [u1, v1]] = RIDGE

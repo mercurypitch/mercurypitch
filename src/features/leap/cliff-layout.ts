@@ -6,9 +6,9 @@
 // a ledge, at its pitch's height: Merc's on the near cliff at the left, the
 // target on the far cliff at the right, its lantern at the far end. The two
 // heights are a semitone scale apart, centred in the room between the head
-// (the chip and the leap's lamp) and the dock (the mic), so the widest leap
-// (an octave) still fits on a short phone, and a fourth stands as a fourth
-// does beside it. Up is higher, as everywhere a voice is drawn in the app.
+// (the chip, the leap's lamp and Merc's words) and the dock (the mic), so the
+// widest leap (an octave) still fits on a short phone, and a fourth stands as
+// a fourth does beside it. Up is higher, as everywhere a voice is drawn in the app.
 //
 // The voice's trail runs from Merc's ledge out over the gap to the far
 // cliff. It is read against the leap's middle, unfolded (leap-rules.ts:
@@ -29,6 +29,10 @@ const BOTTOM_SHARE = 0.27
 const BOTTOM_MIN = 210
 /** Semitones the band must hold: the octave, and half a step either side. */
 const BAND_SEMITONES = 13
+/** From Merc's words to that band, px, and the least of it there must be
+ *  under them: a phone on its side has no room for both. */
+const SAY_GAP = 8
+const SAY_BAND = 100
 /** Px a semitone, at most and at least. */
 const SEMITONE_MAX = 34
 const SEMITONE_MIN = 12
@@ -45,6 +49,11 @@ const LOW_SHARE = 0.17
 const LOW_MIN = 136
 /** At the result, the far ledge a fourth over his. */
 const RESULT_LEAP = 5
+/** The lantern, px in from a phone's right edge: beside Merc's words, whose
+ *  width LeapRoom.module.css keeps clear of it. A share of a wide room's. */
+const LANTERN_IN = 22
+const LANTERN_SHARE = 0.08
+const PHONE_W = 480
 /** The trail's head and its length, shares of the width. */
 const HEAD_X = 0.66
 const TRAIL_W = 0.5
@@ -76,7 +85,8 @@ export interface CliffLayout {
  * The cliffs for a room `width` x `height` px and the leap `round` (null
  * at rest: a fifth up, as the room opens on); `mercFeet` is MercView's.
  * `low` stands the ledges low, just over the dock, for the result: its
- * leaps' card needs the room above them.
+ * leaps' card needs the room above them. `sayEnds` is where Merc's words end,
+ * px down the room: the ledges, and what is sung to them, stand under them.
  */
 export function layoutCliffs(
   width: number,
@@ -84,9 +94,15 @@ export function layoutCliffs(
   round: Pick<LeapRound, 'from' | 'to'> | null,
   mercFeet: number,
   low = false,
+  sayEnds = 0,
 ): CliffLayout {
-  const top = Math.max(height * TOP_SHARE, TOP_MIN)
   const bottom = height - Math.max(height * BOTTOM_SHARE, BOTTOM_MIN)
+  const under = sayEnds + SAY_GAP
+  const top = Math.max(
+    height * TOP_SHARE,
+    TOP_MIN,
+    bottom - under >= SAY_BAND ? under : 0,
+  )
   const span = Math.max(0, bottom - top)
   const semitone = Math.min(
     SEMITONE_MAX,
@@ -112,7 +128,10 @@ export function layoutCliffs(
     semitone,
     nearEdge,
     farEdge: width * FAR_EDGE,
-    lantern: { x: width - Math.max(30, width * 0.08), y: toY },
+    lantern: {
+      x: width - (width < PHONE_W ? LANTERN_IN : width * LANTERN_SHARE),
+      y: toY,
+    },
     merc: { left: feetX - size / 2, top: fromY - size * mercFeet, size },
     trail: {
       headX: width * HEAD_X,

@@ -29,6 +29,36 @@ describe("The cliffs' layout", () => {
     }
   })
 
+  it("stands both ledges under Merc's words, the lantern beside them", () => {
+    // Width, height, and where the words' two lines end.
+    for (const [width, height, sayEnds] of [
+      [320, 568, 226],
+      [375, 667, 226],
+      [390, 844, 277],
+      [430, 932, 289],
+    ]) {
+      // The lowest phone keeps its octave as tall as it was: 2 px too tall.
+      const widest = height < 600 ? 9 : 12
+      for (const leap of [-widest, -5, 5, widest]) {
+        const at = `${width}x${height} ${leap}`
+        const round = { from: 60, to: 60 + leap }
+        const layout = layoutCliffs(width, height, round, FEET, false, sayEnds)
+        expect(Math.min(layout.fromY, layout.toY), at).toBeGreaterThan(sayEnds)
+        // The words are 38 px clear of each edge; the lantern is 10 px wide
+        // either way.
+        expect(layout.lantern.x - 10, at).toBeGreaterThan(width - 38)
+        expect(layout.lantern.x + 10, at).toBeLessThan(width)
+      }
+    }
+  })
+
+  it('keeps its room on a phone on its side, where the words leave too little', () => {
+    const round = { from: 55, to: 62 }
+    expect(layoutCliffs(844, 390, round, FEET, false, 260)).toEqual(
+      layoutCliffs(844, 390, round, FEET),
+    )
+  })
+
   it('stands Merc on his ledge, on the near cliff', () => {
     const layout = layoutCliffs(390, 844, { from: 57, to: 64 }, FEET)
     const feet = layout.merc.top + layout.merc.size * FEET

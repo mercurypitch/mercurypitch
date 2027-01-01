@@ -11,8 +11,7 @@
 // short phone, and their highest under the far shore, a short phone's
 // lines drawn on a smaller scale to fit;
 // up is higher, as everywhere a voice is drawn in the app. Merc stands on
-// the jetty at the lower left, and his bubble floats just over the highest
-// lamp (`lampsTop`), as the room's mock-ups have it, clear of the head. At
+// the jetty at the lower left; what he says stands under the room's name. At
 // the result the jetty stands low, just over the dock, as Leap's ledges
 // do: the lines' card needs the room above it, and Merc's line goes beside
 // him.
@@ -51,11 +50,9 @@ const LOW_MIN = 136
 const LAMP_R = 8
 /**
  * The harmony's first note's name over its lamp (LakeScene.tsx): its
- * baseline this far over the lamp's centre, px, and its top this far over
- * the baseline (13 px type).
+ * baseline this far over the lamp's centre, px.
  */
 export const NAME_RISE = 16
-const NAME_CAP = 10
 /** Merc's canvas: a share of the width, capped by a share of the height. */
 const MERC_W = 0.24
 const MERC_H = 0.115
@@ -74,8 +71,6 @@ export interface LakeLayout {
   /** The pitch at the lines' middle, MIDI, and its height, px down. */
   readonly midMidi: number
   readonly midY: number
-  /** The highest lamp's top, px down: Merc's bubble floats over it. */
-  readonly lampsTop: number
   /** The jetty's deck: its right end and its top, px. */
   readonly jetty: { readonly right: number; readonly top: number }
   /** Merc's canvas: left, top and size, px. His feet are on the deck. */
@@ -150,7 +145,6 @@ export function layoutLake(
     semitone,
     midMidi,
     midY: lowY - (midMidi - low) * semitone,
-    lampsTop: lowY - (high - low) * semitone - LAMP_R,
     jetty: { right: Math.max(first - 10, width * 0.3), top: deckTop },
     merc: { left: 14, top: deckTop - size * mercFeet, size },
   }
@@ -192,11 +186,6 @@ export function jettyBox(layout: LakeLayout): JettyBox {
 /** A pitch's height on the lamps' scale, px down. */
 export function yOf(layout: LakeLayout, midi: number): number {
   return layout.midY - (midi - layout.midMidi) * layout.semitone
-}
-
-/** The top of a harmony note's name, drawn over its lamp, px down: Merc's bubble clears it. */
-export function nameTop(layout: LakeLayout, midi: number): number {
-  return yOf(layout, midi) - NAME_RISE - NAME_CAP
 }
 
 /**

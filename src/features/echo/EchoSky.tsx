@@ -38,7 +38,7 @@ import type { CloudState } from './EchoClouds'
 import { EchoClouds } from './EchoClouds'
 import styles from './EchoSky.module.css'
 import type { SkyLayout } from './sky-layout'
-import { inSky, onPlate } from './sky-layout'
+import { inFinished, inPhrase, inSky, onPlate } from './sky-layout'
 import type { LineStyle, RingStyle, SceneLine, SceneRing, SceneStar, SkyScene, } from './sky-scene'
 import { lineGradient, ringGradient } from './sky-strokes'
 import type { TopLightSpec, TopLightState } from './top-light'
@@ -164,7 +164,13 @@ export function EchoSky(props: EchoSkyProps): JSX.Element {
   const k = (): number =>
     props.scene.result ? props.layout.kResult : props.layout.k
   const unit = (): number => props.layout.unit
-  const place = (u: number, v: number) => inSky(props.layout, { u, v }, k())
+  /** Where a piece is drawn: the result's, or one of a take's two bands. */
+  const place = (u: number, v: number, band: 'phrase' | 'finished') => {
+    if (props.scene.result) return inSky(props.layout, { u, v }, k())
+    return band === 'phrase'
+      ? inPhrase(props.layout, { u, v })
+      : inFinished(props.layout, { u, v })
+  }
 
   const plateBox = (): JSX.CSSProperties => {
     const { plate } = props.layout
@@ -289,7 +295,11 @@ export function EchoSky(props: EchoSkyProps): JSX.Element {
             <SkyStar
               star={star}
               unit={unit() * k()}
-              at={place(star.u, star.v)}
+              at={place(
+                star.u,
+                star.v,
+                star.size === 'phrase' ? 'phrase' : 'finished',
+              )}
               still={props.still}
             />
           )}
@@ -387,7 +397,11 @@ interface SkyStrokesProps {
   rings: readonly SceneRing[]
   lines: readonly SceneLine[]
   still: boolean
-  place: (u: number, v: number) => { x: number; y: number }
+  place: (
+    u: number,
+    v: number,
+    band: 'phrase' | 'finished',
+  ) => { x: number; y: number }
 }
 
 /** The rings and lines, one SVG; each style's gradient made once. */
@@ -461,8 +475,9 @@ function SkyStrokes(props: SkyStrokesProps): JSX.Element {
       <For each={props.lines}>
         {(line) => {
           const style = () => lineStyles().get(line.style)
-          const a = () => props.place(line.a[0], line.a[1])
-          const b = () => props.place(line.b[0], line.b[1])
+          const band = () => (line.style === 'phrase' ? 'phrase' : 'finished')
+          const a = () => props.place(line.a[0], line.a[1], band())
+          const b = () => props.place(line.b[0], line.b[1], band())
           const length = () => Math.hypot(b().x - a().x, b().y - a().y)
           const angle = () =>
             (Math.atan2(b().y - a().y, b().x - a().x) * 180) / Math.PI
@@ -487,7 +502,8 @@ function SkyStrokes(props: SkyStrokesProps): JSX.Element {
       <For each={props.rings}>
         {(ring) => {
           const style = () => ringStyles().get(ringId(ring))
-          const at = () => props.place(ring.u, ring.v)
+          // A take's rings are all the phrase's.
+          const at = () => props.place(ring.u, ring.v, 'phrase')
           return (
             <Show when={style()}>
               {(s) => (
