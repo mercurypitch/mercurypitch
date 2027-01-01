@@ -14,7 +14,7 @@
 // than morphing one into the other.
 
 import type { Component, JSX } from 'solid-js'
-import { Show } from 'solid-js'
+import { createEffect, Show } from 'solid-js'
 import { deviceNoun } from '@/lib/device-noun'
 import { LANGUAGE_CHOICE } from '@/lib/i18n/locale'
 import { KaraokeStudioScreen } from './KaraokeStudioScreen'
@@ -23,7 +23,7 @@ import { PushedScreen } from './PushedScreen'
 import { RoomVisit } from './room-visit'
 import { RoomVolumeHint } from './RoomVolumeHint'
 import type { PushedScreen as PushedScreenId } from './run-shell-store'
-import { popScreen, pushed, pushScreen } from './run-shell-store'
+import { popScreen, pushed, pushedStack, pushScreen } from './run-shell-store'
 import { SCREEN_TITLES } from './screen-titles.messages'
 import { AboutScreen } from './settings/AboutScreen'
 import { AccountNameScreen } from './settings/AccountNameScreen'
@@ -151,6 +151,17 @@ function drawn(Screen: Component | undefined): JSX.Element {
 }
 
 export function ShellScreens(props: ShellScreensProps): JSX.Element {
+  // How far down each screen stood as another was pushed over it. Back draws
+  // the one under it anew, and without this it came back at its top, with the
+  // row that was tapped out of sight.
+  const places = new Map<PushedScreenId, number>()
+  createEffect(() => {
+    const stack = pushedStack()
+    for (const screen of places.keys()) {
+      if (!stack.includes(screen)) places.delete(screen)
+    }
+  })
+
   const body = (screen: PushedScreenId): JSX.Element => {
     switch (screen) {
       case 'settings':
@@ -229,6 +240,8 @@ export function ShellScreens(props: ShellScreensProps): JSX.Element {
           bleed={isFullBleed(screen)}
           focusTitle={TITLE_FOCUS.has(screen)}
           swipeBack={SWIPE_BACK.has(screen)}
+          place={places.get(screen)}
+          onGone={(place) => places.set(screen, place)}
         >
           {/* One iOS volume from the door to the way out (room-visit.ts):
               before the room, so its first sound already has it. */}

@@ -21,6 +21,7 @@ import { dismissProgressNotice, progressNoticeUp, } from '@/features/account/pro
 import { closeCloudOffer, cloudOfferOpen, } from '@/features/karaoke-room/cloud-offer-store'
 import type { ActiveTab, PracticeScope } from '@/features/tabs/constants'
 import { isTabAvailable, TAB_EAR_LAB, TAB_GUITAR, TAB_HOME, TAB_PIANO, TAB_PROGRESS, TAB_SINGING, } from '@/features/tabs/constants'
+import { closeBackDialog } from '@/lib/back-dialogs'
 import { navigateTo } from '@/lib/hash-router'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
 import { askRoomBack, nativeRunControls } from '@/stores/native-shell-store'
@@ -375,6 +376,10 @@ export function performBack(host: BackHost): BackOutcome {
   if (!shellOverlayOpen() && pushed() !== null && pushedBack?.() === true) {
     return 'room-overlay'
   }
+  // Any other dialog the screen in view opened for itself (a room's Level
+  // sheet, the studio's options, a question over either): the press closes
+  // it, as Escape does.
+  if (!shellOverlayOpen() && closeBackDialog()) return 'room-overlay'
   const outcome = resolveBack(host.canGoBack)
   switch (outcome) {
     case 'column':
