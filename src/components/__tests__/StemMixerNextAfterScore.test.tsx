@@ -32,6 +32,14 @@ const run = vi.hoisted(() => ({
   played: 0,
 }))
 
+vi.mock('@/stores/uvr-store', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  getUvrSession: (sessionId: string) => ({
+    sessionId,
+    originalFile: { name: 'Night Tram.mp3' },
+  }),
+}))
+
 vi.mock('@/features/stem-mixer/zen-navigation', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   autoAdvanceTarget: (on: boolean) => (on ? 'song-c' : null),
@@ -99,6 +107,7 @@ vi.mock(
 
 import { StemMixer } from '@/components/StemMixer'
 import { KARAOKE_SCORE } from '@/lib/karaoke-score.messages'
+import { currentSong, enqueueSong, perSongScores, phase, queue, stopPlaylist, } from '@/stores/karaoke-playlist-store'
 import { mountHosted, stubMixerBrowser } from './hosted-mixer.fixture'
 
 beforeEach(() => {
@@ -119,6 +128,49 @@ const card = (): HTMLElement | null =>
 const closeCard = (): void => {
   fireEvent.click(screen.getByRole('button', { name: 'Close score' }))
 }
+
+describe('a song added with the plus, and no list before it', () => {
+  const ON_STAGE = { sessionId: 'song-b', songTitle: 'Late Ferry Home' }
+  const mountSong = (): void => {
+    render(() => (
+      <StemMixer
+        stems={{ vocal: 'blob:vocal', instrumental: 'blob:instrumental' }}
+        sessionId="song-b"
+        songTitle="Late Ferry Home"
+        onPickSession={vi.fn()}
+      />
+    ))
+  }
+  const list = () => [phase(), currentSong()?.sessionId, queue().length]
+
+  beforeEach(() => stopPlaylist())
+  afterEach(() => stopPlaylist())
+
+  it.each([
+    ['sung', true, 80],
+    ['only listened to', false, undefined],
+  ])(
+    'comes at once when the song, %s, has ended, and its score counts',
+    (_how, sung, score) => {
+      run.sung = sung
+      mountSong()
+      run.end()
+      if (sung) closeCard()
+      enqueueSong('tram', 'Mia', ON_STAGE)
+      expect(list()).toEqual(['ready', 'tram', 2])
+      expect(perSongScores()[0]?.accuracyPct).toBe(score)
+    },
+  )
+
+  it('waits for the end of a song that is on', () => {
+    run.sung = false
+    mountSong()
+    enqueueSong('tram', 'Mia', ON_STAGE)
+    expect(list()).toEqual(['playing', 'song-b', 2])
+    run.end()
+    expect(list()).toEqual(['ready', 'tram', 2])
+  })
+})
 
 describe("the app's Karaoke room", () => {
   /** The room with a song after this one, and what it was handed. */

@@ -8,12 +8,19 @@ import { refreshCredits } from '@/lib/standalone-account'
 import { installAutoResume } from '@/lib/uvr-auto-resume'
 import { initKaraokePlaylistStore, isPlaylistActive, startPlaylist, } from '@/stores/karaoke-playlist-store'
 import { showNotification } from '@/stores/notifications-store'
+import type { UvrSession } from '@/stores/uvr-store'
 import { initGroupStore, initSessionStore } from '@/stores/uvr-store'
+import type { DemoSongManifest } from './demo-song'
+import { demoSessionId } from './demo-song'
+import { exampleSessionFrom } from './examples-library'
 import { trackKaraoke } from './funnel'
 import type { KaraokeSong } from './KaraokeRailPanels'
 
 interface KaraokeNightRuntimeProps {
   onSong: (song: KaraokeSong) => void
+  /** The page's own example songs. One can be on stage, and so in tonight's
+   *  list, with no row in the library. */
+  examples: () => readonly DemoSongManifest[]
 }
 
 export function KaraokeNightRuntime(props: KaraokeNightRuntimeProps) {
@@ -56,6 +63,13 @@ export function KaraokeNightRuntime(props: KaraokeNightRuntimeProps) {
     })()
   })
 
+  const exampleById = (sessionId: string): UvrSession | undefined => {
+    const example = props
+      .examples()
+      .find(({ slug }) => demoSessionId(slug) === sessionId)
+    return example && exampleSessionFrom(example, 0)
+  }
+
   // One runner for the whole page: hydrates each armed song and puts it on
   // stage (the stage host renders it; manual library/demo picks bypass this).
   useKaraokePlaylistRunner((hydrated) => {
@@ -67,7 +81,7 @@ export function KaraokeNightRuntime(props: KaraokeNightRuntimeProps) {
         instrumental: hydrated.outputs?.instrumental,
       },
     })
-  })
+  }, exampleById)
 
   return null
 }
