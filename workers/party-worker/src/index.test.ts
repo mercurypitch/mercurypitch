@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { NATIVE_APP_ORIGINS } from '../../../src/lib/native-app-cors'
 import type { PartyEnv } from './env'
 import worker from './index'
 
@@ -23,6 +24,7 @@ function env(over: Partial<PartyEnv> = {}): PartyEnv {
     PARTY_JOIN_LIMIT: limiter(true),
     PARTY_RELAY_LIMIT: limiter(true),
     APP_API: '',
+    APP_ORIGINS: [],
     ...over,
   }
 }
@@ -88,6 +90,100 @@ describe('party routes', () => {
       403,
     )
     expect((await ask('/api/party/ABCD2345/ws', { headers })).status).toBe(403)
+  })
+
+  describe('the phone app, whose page is on the phone', () => {
+    const room = (status: number) => {
+      const fetch = vi.fn(async (_to: Request | string) =>
+        Response.json({ code: 'ABCD2345' }, { status }),
+      )
+      const PARTY_ROOM = {
+        idFromName: (name: string) => name,
+        get: () => ({ fetch }),
+      } as unknown as DurableObjectNamespace
+      return { fetch, PARTY_ROOM }
+    }
+    const readableBy = (response: Response) =>
+      response.headers.get('Access-Control-Allow-Origin')
+
+    it.each(NATIVE_APP_ORIGINS)('joins from %s', async (Origin) => {
+      const { fetch, PARTY_ROOM } = room(200)
+      const on = env({ APP_ORIGINS: NATIVE_APP_ORIGINS, PARTY_ROOM })
+      const info = await ask('/api/party/ABCD2345', { headers: { Origin } }, on)
+      expect(readableBy(info)).toBe(Origin)
+      expect(info.headers.get('Vary')).toBe('Origin')
+      expect(await info.json()).toEqual({ code: 'ABCD2345' })
+      const headers = { Origin, Upgrade: 'websocket' }
+      const ws = await ask('/api/party/ABCD2345/ws', { headers }, on)
+      expect(ws.status).toBe(200)
+      expect((fetch.mock.calls[1]?.[0] as Request).url).toBe('https://party/ws')
+    })
+
+    it('can read why it got no party', async () => {
+      const [Origin] = NATIVE_APP_ORIGINS
+      const app = { APP_ORIGINS: NATIVE_APP_ORIGINS }
+      const asks = [
+        ['/api/party/ABCD0000', env(app), 404],
+        ['/api/party/ABCD2345', env({ ...app, ...room(404) }), 404],
+        [
+          '/api/party/ABCD2345',
+          env({ ...app, PARTY_JOIN_LIMIT: limiter(false) }),
+          429,
+        ],
+      ] as const
+      for (const [path, on, status] of asks) {
+        const response = await ask(path, { headers: { Origin } }, on)
+        expect(response.status).toBe(status)
+        expect(readableBy(response)).toBe(Origin)
+      }
+    })
+
+    it('starts no party: a TV does that', async () => {
+      for (const Origin of NATIVE_APP_ORIGINS) {
+        const response = await ask(
+          '/api/party',
+          { method: 'POST', headers: { Origin } },
+          env({ APP_ORIGINS: NATIVE_APP_ORIGINS }),
+        )
+        expect(response.status).toBe(403)
+      }
+    })
+
+    it('stays out where the site doesn’t let it in', async () => {
+      for (const Origin of NATIVE_APP_ORIGINS) {
+        const { fetch, PARTY_ROOM } = room(200)
+        const on = env({ PARTY_ROOM })
+        const headers = { Origin }
+        const ws = await ask('/api/party/ABCD2345/ws', { headers }, on)
+        expect(ws.status).toBe(403)
+        expect(fetch).not.toHaveBeenCalled()
+        const info = await ask('/api/party/ABCD2345', { headers }, on)
+        expect(readableBy(info)).toBeNull()
+      }
+    })
+
+    it('opens the door to nobody else', async () => {
+      const others = [
+        'https://elsewhere.example',
+        'http://localhost',
+        'https://localhost:8443',
+        'https://localhost.elsewhere.example',
+        'capacitor://elsewhere.example',
+        'ionic://localhost',
+        'null',
+        '',
+      ]
+      for (const Origin of others) {
+        const { fetch, PARTY_ROOM } = room(200)
+        const on = env({ APP_ORIGINS: NATIVE_APP_ORIGINS, PARTY_ROOM })
+        const headers = { Origin }
+        const ws = await ask('/api/party/ABCD2345/ws', { headers }, on)
+        expect(ws.status, Origin).toBe(403)
+        expect(fetch, Origin).not.toHaveBeenCalled()
+        const info = await ask('/api/party/ABCD2345', { headers }, on)
+        expect(readableBy(info), Origin).toBeNull()
+      }
+    })
   })
 
   it('serves the phone page for a party link, and the video tester only for debugging', async () => {

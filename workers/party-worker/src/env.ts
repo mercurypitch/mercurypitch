@@ -25,4 +25,6 @@ export interface PartyEnv {
   /** The app's server, where a signed-in guest's phone asks for the key to
    * their own Drive. Only of use on the app's own address. */
   APP_API: string
+  /** The phone app's own origins, where the app may join a party here. */
+  APP_ORIGINS: readonly string[]
 }

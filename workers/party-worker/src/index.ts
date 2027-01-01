@@ -54,6 +54,26 @@ function originMismatch(request: Request): boolean {
   }
 }
 
+/**
+ * The phone app's origin, where this site lets the app in (`APP_ORIGINS`), or
+ * null. The app's page is on the phone itself, so its origin is never ours. It
+ * joins a party by its code, past `originMismatch`. It can't start one: a TV
+ * does that, so `createPartyRoom` asks that rule alone.
+ */
+function appOrigin(request: Request, env: PartyEnv): string | null {
+  const origin = request.headers.get('Origin')
+  return origin !== null && env.APP_ORIGINS.includes(origin) ? origin : null
+}
+
+/** An answer the app may read, where the app asked. */
+function readableBy(app: string | null, response: Response): Response {
+  if (app === null) return response
+  const readable = new Response(response.body, response)
+  readable.headers.set('Access-Control-Allow-Origin', app)
+  readable.headers.append('Vary', 'Origin')
+  return readable
+}
+
 function json(body: unknown, status = 200): Response {
   return Response.json(body, {
     status,
@@ -104,23 +124,25 @@ async function toPartyRoom(
   rawCode: string,
   rest: string | undefined,
 ): Promise<Response> {
+  const app = appOrigin(request, env)
   const code = normalizeCode(rawCode)
-  if (code === null) return json({ error: 'no_party' }, 404)
+  if (code === null) return readableBy(app, json({ error: 'no_party' }, 404))
   // Browsers always send Origin on a WebSocket upgrade.
   if (
     rest === '/ws' &&
+    app === null &&
     (request.headers.get('Origin') === null || originMismatch(request))
   ) {
     return new Response('Origin not allowed', { status: 403 })
   }
   if (await overLimit(request, env.PARTY_JOIN_LIMIT)) {
-    return json({ error: 'rate_limited' }, 429)
+    return readableBy(app, json({ error: 'rate_limited' }, 429))
   }
   const room = env.PARTY_ROOM.get(env.PARTY_ROOM.idFromName(code))
   if (rest === '/ws') {
     return room.fetch(new Request('https://party/ws', request))
   }
-  return room.fetch('https://party/info')
+  return readableBy(app, await room.fetch('https://party/info'))
 }
 
 export default {
