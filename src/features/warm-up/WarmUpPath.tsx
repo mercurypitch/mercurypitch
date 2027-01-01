@@ -310,7 +310,7 @@ export function WarmUpPath(props: WarmUpPathProps): JSX.Element {
         class={styles.scroller}
         data-scrolls={frame().scrolls ? 'true' : 'false'}
         style={{
-          '--clear-top': `${clearTop(frame(), mode(), screen.box().height)}px`,
+          '--clear-top': `${clearTop(frame(), mode(), screen.box())}px`,
         }}
       >
         <PathColumn

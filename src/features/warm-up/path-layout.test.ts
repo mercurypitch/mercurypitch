@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { ScreenBox } from './path-layout'
-import { columnX, columnY, fitScale, gapLine, GLYPH_W, layoutTop, MAX_K, MERC_SCALE, mercFeet, MIN_K, openingScroll, pathFrame, pointClear, RIM_W, segmentD, sparkleCount, sparkles, SPARKLES_MAX, stopPlaces, TOP_END_PX, TOP_LOCKED_PX, TOP_REST_PX, } from './path-layout'
+import { clearTop, columnX, columnY, fitScale, gapLine, GLYPH_W, layoutTop, MAX_K, MERC_SCALE, mercFeet, MIN_K, openingScroll, pathFrame, pointClear, RIM_W, segmentD, sparkleCount, sparkles, SPARKLES_MAX, stopPlaces, TOP_END_PX, TOP_LOCKED_PX, TOP_REST_PX, wordsBeside, } from './path-layout'
 
 const PHONE: ScreenBox = { width: 390, height: 844, top: 56, bottom: 0 }
 const IPHONE: ScreenBox = { width: 390, height: 844, top: 103, bottom: 34 }
@@ -264,6 +264,30 @@ describe("the path's frame on a screen", () => {
     const frame = pathFrame(PHONE, 5, 'rest')
     expect(columnX(0.543, frame)).toBeCloseTo(211.77, 2)
     expect(columnY(0.132, frame)).toBeCloseTo(702 - 51.48, 2)
+  })
+})
+
+describe('the words over the path', () => {
+  const SMALL: ScreenBox = { width: 320, height: 568, top: 56, bottom: 0 }
+  const SIDEWAYS: ScreenBox = { width: 844, height: 390, top: 56, bottom: 21 }
+
+  it('has a path that scrolls fade out under them, at rest and at the end', () => {
+    // The free run's line ends 66 px under the bar, the end's titles at 65.
+    const locked = pathFrame(SMALL, 6, 'rest', true)
+    expect(locked.scrolls).toBe(true)
+    expect(clearTop(locked, 'rest', SMALL)).toBeGreaterThanOrEqual(56 + 66)
+    const end = pathFrame(SIDEWAYS, 6, 'end')
+    expect(end.scrolls).toBe(true)
+    expect(clearTop(end, 'end', SIDEWAYS)).toBeGreaterThanOrEqual(56 + 65)
+  })
+
+  it('puts them beside it on a phone on its side, and the path runs to the top', () => {
+    const frame = pathFrame(SIDEWAYS, 6, 'rest', true)
+    expect(wordsBeside(SIDEWAYS, 'rest')).toBe(true)
+    expect(clearTop(frame, 'rest', SIDEWAYS)).toBe(0)
+    // The end's titles stay over it, and no upright phone has them beside it.
+    expect(wordsBeside(SIDEWAYS, 'end')).toBe(false)
+    expect(wordsBeside(SMALL, 'rest')).toBe(false)
   })
 })
 

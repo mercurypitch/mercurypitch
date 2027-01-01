@@ -174,20 +174,15 @@
   stroke: #f2fdff;
 }
 
-/* The end's pieces between the stops, over the stops' own light; they come
+/* The end's pieces between the stops, over the stops' own light: they come up
    as the end lights. */
 .links {
   position: absolute;
   top: 0;
   left: 0;
   overflow: visible;
-  opacity: 0;
   pointer-events: none;
-  transition: opacity 300ms ease-out;
-}
-
-.links[data-lit='true'] {
-  opacity: 1;
+  animation: draw-stop 300ms ease-out both;
 }
 
 .links line {
@@ -349,8 +344,8 @@
 .result {
   margin-top: 2px;
   color: rgba(214, 228, 255, 0.78);
-  /* Of the name's size, which grows with the screen. */
-  font-size: max(13px, 0.7em);
+  font-size: 13px;
+  letter-spacing: -0.01em;
   line-height: 1.25;
   text-shadow: 0 1px 6px rgba(2, 6, 20, 0.9);
 }
@@ -730,6 +725,40 @@
   }
 }
 
+/* On its side (wordsBeside in path-layout.ts): the free run's line, or a new
+   badge, under the room's name, left of the path and its names. Over the
+   path it stood on a stop's icon. */
+@media (max-height: 560px) and (orientation: landscape) {
+  .path:not([data-state='end'], [data-state='done']) .top {
+    right: auto;
+    left: calc(var(--safe-left, 0px) + 16px);
+    align-items: flex-start;
+    width: calc(50% - var(--safe-left, 0px) - 180px);
+  }
+
+  .path:not([data-state='end'], [data-state='done']) .freeUsed {
+    margin: 0;
+    /* Two lines clear of the first name on the left, 568 px wide too. */
+    font-size: clamp(13px, 2.25vw, 15px);
+    text-align: start;
+  }
+
+  /* A badge's chip, in the room there is: its words on a second line. */
+  .path:not([data-state='end'], [data-state='done']) .top .unlocks > div {
+    align-items: flex-start;
+  }
+
+  .path:not([data-state='end'], [data-state='done']) .top .unlocks > div > * {
+    max-width: 100%;
+    border-radius: 19px;
+  }
+
+  .path:not([data-state='end'], [data-state='done']) .top .unlocks span {
+    text-align: start;
+    white-space: normal;
+  }
+}
+
 /* Reduced motion: no pulse (a short fade), no rise, no
    draw-in, no growing points; Merc crossfades, and the song's burst only
    fades; the countdown still drains, it is the deadline (§10). */
@@ -752,7 +781,8 @@
 
   /* The path never draws in (WarmUpPath.tsx asks too). */
   .column[data-draw='in'] .trail path,
-  .column[data-draw='in'] .stop {
+  .column[data-draw='in'] .stop,
+  .links {
     animation: none;
   }
 

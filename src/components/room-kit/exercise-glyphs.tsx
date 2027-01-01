@@ -1,8 +1,9 @@
 // ============================================================
-// Glyphs for the Sing screen's exercise row and picker
+// The exercises' glyphs: the Sing screen's row and picker, and the Warm-up's path
 // ============================================================
 //
 // Stroke and fill in currentColor, so the row and the cards colour them.
+// One set for both, so an exercise wears the same icon wherever it stands.
 // The door to the picker reuses `ListRows` from src/components/icons.tsx.
 
 import type { Component } from 'solid-js'
@@ -39,7 +40,7 @@ export const EchoGlyph: Component = () => (
   >
     <ellipse cx="5.3" cy="17" rx="2.5" ry="2" fill="currentColor" />
     <path d="M7.8 16.8V5.2c.5 2.2 3.1 2.7 3.1 5.2" />
-    <g opacity="0.45">
+    <g opacity="0.6">
       <ellipse cx="15.6" cy="17.3" rx="2.1" ry="1.7" fill="currentColor" />
       <path d="M17.7 17.1V7.4c.4 1.9 2.7 2.3 2.7 4.4" />
     </g>
