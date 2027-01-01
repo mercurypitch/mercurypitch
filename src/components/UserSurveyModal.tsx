@@ -16,6 +16,8 @@
 // plan's, and a feature request is an idea taken at face value where this asks
 // for a problem. The rows the older questions wrote are still in the table,
 // and still read.
+//
+// Its words are in user-survey.messages.ts.
 
 import type { Component } from 'solid-js'
 import { createSignal, createUniqueId, For, onCleanup, onMount, Show, } from 'solid-js'
@@ -24,9 +26,11 @@ import { submitSurvey } from '@/db/services/survey-service'
 import type { SurveyOpening } from '@/lib/feedback-survey-funnel'
 import { trackSurveyOpening } from '@/lib/feedback-survey-funnel'
 import { isolateKeys } from '@/lib/keyboard-isolation'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { skipArmSecondsLeft, SURVEY_SKIP_ARM_MS, surveyHasContent, } from '@/lib/survey-timing'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { showNotification } from '@/stores/notifications-store'
+import { USER_SURVEY } from './user-survey.messages'
 import styles from './UserSurveyModal.module.css'
 
 /**
@@ -35,14 +39,14 @@ import styles from './UserSurveyModal.module.css'
  * lists them in this order, whatever order they were tapped in.
  */
 const ROLES = [
-  { id: 'singer', label: 'Singer / Vocalist' },
-  { id: 'guitarist', label: 'Guitarist' },
-  { id: 'musician', label: 'Musician (multi-instrument)' },
-  { id: 'producer', label: 'Producer / Songwriter' },
-  { id: 'exploring', label: 'Just exploring' },
+  'singer',
+  'guitarist',
+  'musician',
+  'producer',
+  'exploring',
 ] as const
 
-type RoleId = (typeof ROLES)[number]['id']
+type RoleId = (typeof ROLES)[number]
 
 interface Props {
   onClose: () => void
@@ -54,7 +58,7 @@ interface Props {
   mode?: 'onboarding' | 'feedback'
 }
 
-const UserSurveyModal: Component<Props> = (props) => {
+const WebUserSurveyModal: Component<Props> = (props) => {
   /** The roles picked, always in ROLES' order. */
   const [background, setBackground] = createSignal<RoleId[]>([])
   const [gotInTheWay, setGotInTheWay] = createSignal('')
@@ -71,9 +75,7 @@ const UserSurveyModal: Component<Props> = (props) => {
   const dismissable = (): boolean => selfOpened() || armMsLeft() <= 0
   /** Why a close control does nothing yet, for its tooltip. */
   const armingTitle = (): string | undefined =>
-    dismissable()
-      ? undefined
-      : 'Just a moment, so this is not dismissed by accident'
+    dismissable() ? undefined : USER_SURVEY.notYet
 
   // The funnel hears of this opening as it opens and once more as it ends,
   // sent or skipped (feedback-survey-funnel.ts). A close while the answer is
@@ -111,7 +113,7 @@ const UserSurveyModal: Component<Props> = (props) => {
   const toggleRole = (id: RoleId): void => {
     const was = background()
     setBackground(
-      ROLES.map((role) => role.id).filter((each) =>
+      ROLES.filter((each) =>
         each === id ? !was.includes(each) : was.includes(each),
       ),
     )
@@ -175,20 +177,14 @@ const UserSurveyModal: Component<Props> = (props) => {
         // and the answer went with the survey: say where to send it again.
         if (closedWhileSending !== null) {
           opening?.skipped(closedWhileSending)
-          showNotification(
-            "Your answer didn't send, and the survey has closed. Send it again from Share feedback in Settings → Account.",
-            'error',
-          )
+          showNotification(USER_SURVEY.notSentClosed, 'error')
           return
         }
-        showNotification(
-          'Could not send right now. Your answer is still here, so try again.',
-          'error',
-        )
+        showNotification(USER_SURVEY.notSent, 'error')
         return
       }
       opening?.sent()
-      showNotification('Thank you for sharing!', 'success')
+      showNotification(USER_SURVEY.thanks, 'success')
       props.onClose()
     } finally {
       setSubmitting(false)
@@ -205,7 +201,9 @@ const UserSurveyModal: Component<Props> = (props) => {
       // Takes the focus from a press on its words, never from Tab, so the keys
       // after the press stay in it (keyboard-isolation.ts).
       tabIndex={-1}
-      aria-label={selfOpened() ? 'Share feedback' : 'Quick survey'}
+      aria-label={
+        selfOpened() ? USER_SURVEY.shareFeedback : USER_SURVEY.quickSurvey
+      }
       data-testid="user-survey-modal"
       // A click outside never closes it: that click lost the answer given so
       // far, and the timed prompt, once closed, never comes back. Skip (Close,
@@ -222,7 +220,7 @@ const UserSurveyModal: Component<Props> = (props) => {
         <button
           type="button"
           class={styles.closeX}
-          aria-label="Close survey"
+          aria-label={USER_SURVEY.close}
           aria-disabled={dismissable() ? undefined : 'true'}
           title={armingTitle()}
           onClick={() => {
@@ -234,12 +232,12 @@ const UserSurveyModal: Component<Props> = (props) => {
         </button>
         <div class={styles.header}>
           <h2 ref={heading} class={styles.title} tabIndex={-1}>
-            {selfOpened() ? 'Share your feedback' : 'Two questions'}
+            {selfOpened() ? USER_SURVEY.shareYours : USER_SURVEY.twoQuestions}
           </h2>
           <p class={styles.subtitle}>
             {selfOpened()
-              ? 'Tell us what would make Mercury Pitch better. No account needed.'
-              : 'Both optional. One answer is enough.'}
+              ? USER_SURVEY.whatWouldHelp
+              : USER_SURVEY.bothOptional}
           </p>
         </div>
 
@@ -247,10 +245,10 @@ const UserSurveyModal: Component<Props> = (props) => {
           <div class={styles.question}>
             <div class={styles.questionHead}>
               <span id={rolesId} class={styles.questionLabel}>
-                I am a…
+                {USER_SURVEY.whoAmI}
               </span>
               <span id={rolesHintId} class={styles.hint}>
-                Pick any
+                {USER_SURVEY.pickAny}
               </span>
             </div>
             <div
@@ -264,14 +262,14 @@ const UserSurveyModal: Component<Props> = (props) => {
                   <button
                     type="button"
                     class={styles.option}
-                    aria-pressed={background().includes(role.id)}
-                    data-role={role.id}
-                    onClick={() => toggleRole(role.id)}
+                    aria-pressed={background().includes(role)}
+                    data-role={role}
+                    onClick={() => toggleRole(role)}
                   >
                     <span class={styles.check} aria-hidden="true">
                       <CheckSmall size={12} />
                     </span>
-                    {role.label}
+                    {USER_SURVEY.role(role)}
                   </button>
                 )}
               </For>
@@ -280,14 +278,14 @@ const UserSurveyModal: Component<Props> = (props) => {
 
           <div class={styles.question}>
             <label class={styles.questionLabel} for={answerId}>
-              What were you trying to do the last time the app got in your way?
+              {USER_SURVEY.inYourWay}
             </label>
             <textarea
               id={answerId}
               class={styles.textarea}
               value={gotInTheWay()}
               onInput={(e) => setGotInTheWay(e.currentTarget.value)}
-              placeholder="For example, load my own song"
+              placeholder={USER_SURVEY.forExample}
               rows={2}
               maxLength={500}
             />
@@ -307,25 +305,38 @@ const UserSurveyModal: Component<Props> = (props) => {
           >
             <Show
               when={dismissable()}
-              fallback={`Skip (${skipArmSecondsLeft(armMsLeft())})`}
+              fallback={USER_SURVEY.skipIn({
+                n: skipArmSecondsLeft(armMsLeft()),
+              })}
             >
-              {selfOpened() ? 'Close' : 'Skip'}
+              {selfOpened() ? USER_SURVEY.closeIt : USER_SURVEY.skip}
             </Show>
           </button>
           <button
             class={styles.submitBtn}
             onClick={() => void handleSubmit()}
             disabled={submitting() || !hasContent()}
-            title={hasContent() ? undefined : 'Answer a question first'}
+            title={hasContent() ? undefined : USER_SURVEY.answerFirst}
             data-testid="survey-submit"
             type="button"
           >
-            {submitting() ? 'Sending...' : 'Submit'}
+            {submitting() ? USER_SURVEY.sending : USER_SURVEY.submit}
           </button>
         </div>
       </div>
     </div>
   )
 }
+
+/**
+ * The website has it. A native build never opens it: its one button stands in
+ * the website's Settings, and the prompt that comes by itself stays away from
+ * the host a phone's web view has (feedback-survey-fold.test.ts, in the app,
+ * holds both). App.tsx compiles it in, so there the constant leaves nothing of
+ * it or of its words (src/lib/native-build.ts).
+ */
+const UserSurveyModal: Component<Props> = IS_NATIVE_BUILD
+  ? () => null
+  : WebUserSurveyModal
 
 export default UserSurveyModal

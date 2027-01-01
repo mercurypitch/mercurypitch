@@ -19,9 +19,9 @@ import { shareVoiceprintRecord } from '@/features/mirror/voiceprint-share'
 import { BeatPlan, PLAN_SKIP_ASK } from '@/features/plan/BeatPlan'
 import { stopTarget } from '@/features/plan/build-plan'
 import { markPlanShown, planRecord } from '@/features/plan/plan-store'
-import type { ActiveTab } from '@/features/tabs/constants'
 import { openVoiceConstellation } from '@/features/voice-constellation/navigation'
-import { shareOutcomeMessage } from '@/lib/card-share'
+import { shareOutcomeStatus } from '@/lib/card-share'
+import { formatDate } from '@/lib/i18n/format'
 import { isolateKeys } from '@/lib/keyboard-isolation'
 import { giftOfferLine } from '@/lib/launch-gift-copy'
 import type { F0Frame, MirrorResult } from '@/lib/mirror/metrics'
@@ -34,6 +34,7 @@ import { claimGiftNow, giftWaiting, rememberGiftOffered, } from '@/stores/launch
 import { advanceBeat, chooseTrack, closeOnboarding, currentBeat, deferOnboarding, finishOnboarding, firstNote, leaveOnboardingByLink, markMicDenied, micDenied, onboardingBeads, onboardingProgress, openBeat, recordFirstNote, recordSavedVoiceprints, recordVoiceprint, replayMode, savedVoiceprints, setBeatsAvailable, setPlanDue, voiceprint, voiceStrip, } from '@/stores/onboarding-store'
 import { loadFeaturedPromo, offeredPromo } from '@/stores/promo-store'
 import { openAuthModal, setActiveTab, startExercise } from '@/stores/ui-store'
+import type { ActiveTab } from '@/types'
 import { dismissNudge, shouldShowNudge } from './account-nudge'
 import { BeatFirstLight } from './beats/BeatFirstLight'
 import { BeatFork } from './beats/BeatFork'
@@ -56,6 +57,7 @@ import type { SettledNote } from './settled-note'
 import { createSkipConfirm } from './skip-confirm'
 import { StarField } from './StarField'
 import { glideStrip } from './voice-strip'
+import { WAYS_OUT } from './ways-out.messages'
 
 /**
  * The beats this build can render. Phase 3 adds 'keep'. Anything absent
@@ -236,7 +238,9 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
    *  the share sheet speaks for itself and a saved file shows in the browser,
    *  but a link on the clipboard is silent. Its range goes only when the
    *  read was clean (isCleanRange), as the twin's own card shows it. */
-  const handleShareVoiceprint = async (): Promise<string | null> => {
+  const handleShareVoiceprint = async (): Promise<
+    ReturnType<typeof shareOutcomeStatus>
+  > => {
     const result = voiceprint()
     if (result == null) return null
     const outcome = await shareVoiceprintRecord(
@@ -260,7 +264,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     )
       trackOnboarding('onboarding_share')
     return outcome === 'downloaded-link-copied'
-      ? shareOutcomeMessage(outcome)
+      ? shareOutcomeStatus(outcome)
       : null
   }
 
@@ -278,7 +282,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     if (record === null) return null
     const date = new Date(record.takenAt)
     if (Number.isNaN(date.getTime())) return null
-    return date.toLocaleDateString(undefined, {
+    return formatDate(date, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -558,7 +562,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
       class={styles.overlay}
       role="dialog"
       aria-modal="true"
-      aria-label="Welcome to MercuryPitch"
+      aria-label={WAYS_OUT.welcome}
       // Takes focus from a press, never from Tab. A press on the overlay
       // outside the frame (the picture behind the beat, the rail) would drop
       // focus to the page, and a key sent from there is not stopped by
@@ -760,7 +764,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
                 class={styles.railAction}
                 onClick={handleDismissAccount}
               >
-                Not now
+                {WAYS_OUT.notNow}
               </button>
             </Match>
             <Match when={currentBeat() === 'fork'}>
@@ -769,7 +773,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
                 class={styles.railNotNow}
                 onClick={() => skip.ask('voiceprint', handleForkNotNow)}
               >
-                Not now
+                {WAYS_OUT.notNow}
               </button>
             </Match>
             <Match
@@ -780,7 +784,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
                 class={styles.railNotNow}
                 onClick={() => skip.ask('voiceprint', handleNotNow)}
               >
-                Not now
+                {WAYS_OUT.notNow}
               </button>
             </Match>
           </Switch>

@@ -20,7 +20,6 @@ import { audioInput, fakeMediaDevices, fakeStream, fakeTrack, } from '@/lib/audi
 import { micManager } from '@/lib/mic-manager'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import type { OpenResult, ProbeResult, VoiceSession } from '@/lib/voice-session'
-import { FIRST_LIGHT_DEAD_EYEBROW, FIRST_LIGHT_DEAD_INPUT, FIRST_LIGHT_NUDGE, FIRST_LIGHT_PICK_FAILED, FIRST_LIGHT_SILENT_PICK, } from '../copy'
 
 const mic = vi.hoisted(() => ({
   level: 0,
@@ -69,6 +68,8 @@ vi.mock('@/lib/voice-session', () => ({
 }))
 
 import { BeatFirstLight } from './BeatFirstLight'
+import { FIRST_LIGHT_MIC } from './first-light-mic.messages'
+import { FIRST_LIGHT_NOTE } from './first-light-note.messages'
 
 const SCARLETT = audioInput('usb', 'Scarlett 4i4 USB', 'focusrite')
 const BUILT_IN = audioInput('built-in', 'Built-in Microphone')
@@ -273,7 +274,7 @@ describe('First light when it hears nothing', () => {
     tick()
 
     // Assert
-    expect(await screen.findByText(FIRST_LIGHT_NUDGE)).toBeVisible()
+    expect(await screen.findByText(FIRST_LIGHT_NOTE.nudge)).toBeVisible()
     expect(
       await screen.findAllByRole('button', { name: 'Use this' }),
     ).toHaveLength(2)
@@ -293,7 +294,9 @@ describe('First light when it hears nothing', () => {
     fireEvent.click(useThis('Built-in Microphone'))
 
     // Assert
-    expect(await screen.findByText(FIRST_LIGHT_PICK_FAILED)).toBeVisible()
+    expect(
+      await screen.findByText(FIRST_LIGHT_NOTE.fault('pick')),
+    ).toBeVisible()
     expect(
       screen.getByRole('heading', { name: "Merc can't hear you yet" }),
     ).toBeVisible()
@@ -332,11 +335,11 @@ describe('First light when it hears nothing', () => {
     ).toBeVisible()
     expect(
       screen.getByRole('heading', { level: 1 }).previousElementSibling,
-    ).toHaveTextContent(FIRST_LIGHT_DEAD_EYEBROW)
-    expect(screen.getByText(FIRST_LIGHT_DEAD_INPUT)).toBeVisible()
+    ).toHaveTextContent(FIRST_LIGHT_MIC.noSignal)
+    expect(screen.getByText(FIRST_LIGHT_NOTE.fault('silent'))).toBeVisible()
     await vi.waitFor(() =>
       expect(rowOf('Built-in Microphone')).toHaveTextContent(
-        FIRST_LIGHT_DEAD_EYEBROW,
+        FIRST_LIGHT_MIC.noSignal,
       ),
     )
     expect(rowOf('Built-in Microphone')).not.toHaveTextContent('Listening')
@@ -365,7 +368,7 @@ describe('First light when it hears nothing', () => {
       expect(rowOf('Built-in Microphone')).toHaveTextContent('Listening'),
     )
     expect(rowOf('Built-in Microphone')).toHaveTextContent(
-      FIRST_LIGHT_SILENT_PICK,
+      FIRST_LIGHT_MIC.silentPick,
     )
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       "Sing ahh whenever you're ready",

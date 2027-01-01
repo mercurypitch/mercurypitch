@@ -100,9 +100,10 @@ export const fake = {
   /** And the mic check's stage, which First Light's mic beat listens with. */
   micStage: () => ({ MicCheckStage: () => null }),
 
-  /** And the prints' cards. */
+  /** And the prints' cards. One that is shared is saved, its link on the clipboard. */
   voiceprintCard: () => ({
     renderVoiceprintCard: async () => null,
+    shareVoiceprintRecord: async () => 'downloaded-link-copied',
   }),
 
   /** The funnel as it is, except that its events are recorded in `mocks.trackOnboarding` and sent nowhere. */

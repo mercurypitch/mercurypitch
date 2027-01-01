@@ -26,12 +26,18 @@ import { cleanRange } from '@/lib/mirror/singer-match'
 import type { RidgeBox } from '../voice-strip'
 import { idealStrip, RIDGE_BOX, ridgeShape } from '../voice-strip'
 import styles from './TwinStatCard.module.css'
+import { VOICEPRINT_BEATS } from './voiceprint-beats.messages'
 
 interface StatCell {
   key: 'range' | 'steadiness' | 'accuracy'
-  value: string
-  label: string
+  value: number
 }
+
+/** The small word under a cell's number, looked up as it is drawn. */
+const cellLabel = (cell: StatCell): string =>
+  cell.key === 'range'
+    ? VOICEPRINT_BEATS.semitones(cell.value)
+    : VOICEPRINT_BEATS.score(cell.key)
 
 /** The least room between the two note names, in percent of the ridge. */
 const NOTE_GAP = 26
@@ -89,27 +95,15 @@ export const TwinStatCard: Component<TwinStatCardProps> = (props) => {
     const out: StatCell[] = []
     const measured = range()
     if (measured !== null) {
-      out.push({
-        key: 'range',
-        value: String(measured.semitones),
-        label: measured.semitones === 1 ? 'semitone' : 'semitones',
-      })
+      out.push({ key: 'range', value: measured.semitones })
     }
     const steadiness = props.result.steadiness
     if (steadiness !== null) {
-      out.push({
-        key: 'steadiness',
-        value: String(Math.round(steadiness.score)),
-        label: 'steadiness',
-      })
+      out.push({ key: 'steadiness', value: Math.round(steadiness.score) })
     }
     const accuracy = props.result.accuracy
     if (accuracy !== null) {
-      out.push({
-        key: 'accuracy',
-        value: String(Math.round(accuracy.score)),
-        label: 'pitch accuracy',
-      })
+      out.push({ key: 'accuracy', value: Math.round(accuracy.score) })
     }
     return out
   })
@@ -130,7 +124,7 @@ export const TwinStatCard: Component<TwinStatCardProps> = (props) => {
       <div
         class={styles.card}
         role="group"
-        aria-label="Your voiceprint"
+        aria-label={VOICEPRINT_BEATS.yourVoiceprint}
         data-stat-card
       >
         <div class={styles.body}>
@@ -219,11 +213,14 @@ export const TwinStatCard: Component<TwinStatCardProps> = (props) => {
                     {cell.value}
                   </span>
                   <span class={styles.label} data-label>
-                    {cell.label}
+                    {cellLabel(cell)}
                   </span>
                   <Show when={cell.key === 'range'}>
                     <span class={styles.spoken}>
-                      , from {range()?.lowNote} to {range()?.highNote}
+                      {VOICEPRINT_BEATS.fromTo({
+                        low: range()?.lowNote ?? '',
+                        high: range()?.highNote ?? '',
+                      })}
                     </span>
                   </Show>
                 </div>

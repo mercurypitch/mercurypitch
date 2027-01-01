@@ -11,7 +11,8 @@
 // Named by what the credits buy (owner testing, 11 Oct 2026): a credit
 // splits one song of up to 12 minutes into voice and band, and a longer
 // song or a full band split costs more, so the title says "up to". The
-// lines live in ../copy.ts.
+// lines live in voiceprint-beats.messages.ts and, for what the gift is, in
+// src/lib/launch-gift.messages.ts.
 //
 // It renders only while a code is on offer, and promo-store already drops a
 // code that has ended or filled, so nothing here needs a release when the
@@ -23,21 +24,17 @@ import { For, Show } from 'solid-js'
 import { CreditCoin } from '@/components/billing/CreditCoin'
 import { Mascot } from '@/components/Mascot'
 import type { FeaturedPromo } from '@/db/services/billing-service'
+import { MIRROR_ACCOUNT } from '@/features/mirror/mirror-account.messages'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { LAUNCH_GIFT } from '@/lib/launch-gift.messages'
-import { giftOfferLine } from '@/lib/launch-gift-copy'
-import { giftTitle } from '../copy'
+import { giftOfferLine, giftTitle, offerDay } from '@/lib/launch-gift-copy'
 import keep from '../keep.module.css'
+import { VOICEPRINT_BEATS } from './voiceprint-beats.messages'
 
 /** "1 January": the day the offer ends, in UTC, where the server ends it. */
 export function giftEndDay(expiresAt: string | null): string | null {
-  if (expiresAt === null) return null
-  const at = Date.parse(expiresAt)
-  if (!Number.isFinite(at)) return null
-  return new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  }).format(at)
+  if (expiresAt === null || !Number.isFinite(Date.parse(expiresAt))) return null
+  return offerDay(expiresAt)
 }
 
 export const KeepGiftCard: Component<{ gift: FeaturedPromo }> = (props) => {
@@ -59,22 +56,24 @@ export const KeepGiftCard: Component<{ gift: FeaturedPromo }> = (props) => {
       </div>
 
       <div class={keep.giftCopy}>
-        <p class={keep.giftEyebrow}>Launch gift</p>
+        <p class={keep.giftEyebrow}>{MIRROR_ACCOUNT.gift}</p>
         <p class={keep.giftTitle}>{giftTitle(props.gift.credits)}</p>
         <p class={keep.giftBody}>{LAUNCH_GIFT.body}</p>
         <Show
           when={until()}
-          fallback={<p class={keep.giftFine}>With a free account.</p>}
+          fallback={<p class={keep.giftFine}>{VOICEPRINT_BEATS.withAccount}</p>}
         >
           {(day) => (
             // The phone's is the short one: the button under the card
             // already says the account is free.
             <p class={keep.giftFine}>
               <span class={keep.wideOnly} data-copy="wide">
-                With a free account, until {day()}.
+                {withSlots(VOICEPRINT_BEATS.withAccountUntil(slots('day')), {
+                  day,
+                })}
               </span>
               <span class={keep.narrowOnly} data-copy="narrow">
-                Until {day()}
+                {withSlots(VOICEPRINT_BEATS.until(slots('day')), { day })}
               </span>
             </p>
           )}

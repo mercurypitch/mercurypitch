@@ -189,13 +189,17 @@ export function createVoiceSession(consumerId: string): VoiceSession {
         // eventually trips the browser's hardware-context cap, which
         // makes "Try again" fail for reasons the user cannot see.
         teardownAudio()
-        const message = (err as MicError | null)?.message
+        const refusal = err as MicError | null
         return {
           ok: false,
-          message:
-            message !== undefined && message !== ''
+          // Looked up each time it is read, as a MicError words itself: a
+          // screen keeps the refusal, and its language may change.
+          get message() {
+            const message = refusal?.message
+            return message !== undefined && message !== ''
               ? message
-              : DEFAULT_DENIED_MESSAGE,
+              : DEFAULT_DENIED_MESSAGE
+          },
         }
       } finally {
         opening = false

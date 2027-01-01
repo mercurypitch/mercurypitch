@@ -59,7 +59,7 @@ import { provideRoomTourDoor } from '@/lib/room-tour-door'
 import { applyPersistedValue } from '@/lib/storage'
 import { currentBeat, flowOpen, onboardingBeads, openBeat, recordVoiceprint, resetOnboarding, savedVoiceprints, } from '@/stores/onboarding-store'
 import { activeTab, pendingDrill, setActiveTab, setPendingDrill, showWelcome, } from '@/stores/ui-store'
-import * as COPY from './copy'
+import { VOICEPRINT_BEATS } from './beats/voiceprint-beats.messages'
 import { pickFirstStop } from './first-stop'
 import { FirstLight } from './FirstLight'
 import { mocks, SAVED_PRINT, skipAnyway, VOICEPRINT, } from './FirstLight.fixture'
@@ -69,6 +69,12 @@ import styles from './onboarding.module.css'
 // First Light starts a room's tour through the room tour door, which App opens
 // as it draws. These cases draw no App, so they open it as App does.
 provideRoomTourDoor(startRoomTour, hasRoomTour)
+
+/** What the twin says of what comes next: the four questions, or the Map. */
+const NEXT = {
+  plan: VOICEPRINT_BEATS.nextIs('plan'),
+  map: VOICEPRINT_BEATS.nextIs('map'),
+}
 
 /** A tone that wavers, which Merc answers with Long Note, a drill. */
 const WOBBLY: MirrorResult = {
@@ -554,8 +560,8 @@ describe('the beats before the plan name it', () => {
   )
 
   it.each<[string, () => void, string, string]>([
-    ['is due', () => undefined, COPY.TWIN_NEXT_PLAN, COPY.TWIN_NEXT],
-    ['is answered', answerThePlan, COPY.TWIN_NEXT, COPY.TWIN_NEXT_PLAN],
+    ['is due', () => undefined, NEXT.plan, NEXT.map],
+    ['is answered', answerThePlan, NEXT.map, NEXT.plan],
   ])(
     "says the twin's next stop, as the plan %s",
     async (_why, setUp, line, other) => {

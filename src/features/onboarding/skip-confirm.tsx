@@ -26,11 +26,11 @@ import type { Component } from 'solid-js'
 import { createEffect, createSignal, Show, untrack } from 'solid-js'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import type { FeaturedPromo } from '@/db/services/billing-service'
-import { giftTitle } from '@/lib/launch-gift-copy'
 import { currentBeat, micDenied, savedVoiceprints, voiceprint, } from '@/stores/onboarding-store'
 import type { Beat } from './flow'
 import { trackOnboarding } from './funnel'
 import styles from './skip-confirm.module.css'
+import { WAYS_OUT } from './ways-out.messages'
 
 /** What a way out skips: the whole intro, the voiceprint or the plan. */
 export type SkipAsk = 'intro' | 'voiceprint' | 'plan'
@@ -41,22 +41,42 @@ export interface SkipWords {
   body: string
 }
 
-/** The confirm's words (owner copy, 23 Oct 2026). The plan's are the plan
- *  feature's own (BeatPlan's PLAN_SKIP_ASK), handed in. */
+/** The confirm's words (owner copy, 23 Oct 2026), looked up as they are drawn.
+ *  The plan's are the plan feature's own (BeatPlan's PLAN_SKIP_ASK), handed
+ *  in. */
 export const SKIP_COPY = {
-  intro: { title: 'Skip the intro?', body: 'Stay, and you get:' },
-  voiceprint: {
-    title: 'Skip your voiceprint?',
-    body: 'About 90 seconds of singing gets you your range, your voiceprint and your legend twin. You can make one later in the Voice Mirror.',
+  intro: {
+    get title() {
+      return WAYS_OUT.skipIntro
+    },
+    get body() {
+      return WAYS_OUT.stay
+    },
   },
-  keep: 'Keep going',
-  skip: 'Yes, skip',
-  rememberSkip: "Don't show the intro again",
-  gainVoiceprint:
-    'Your range, your voiceprint and your legend twin, from about 90 seconds of singing',
-  gainPlan:
-    'A plan from four quick questions: where to start, what to learn and what to play',
-} as const
+  voiceprint: {
+    get title() {
+      return WAYS_OUT.skipVoiceprint
+    },
+    get body() {
+      return WAYS_OUT.voiceprintGets
+    },
+  },
+  get keep() {
+    return WAYS_OUT.keepGoing
+  },
+  get skip() {
+    return WAYS_OUT.yesSkip
+  },
+  get rememberSkip() {
+    return WAYS_OUT.dontShow
+  },
+  get gainVoiceprint() {
+    return WAYS_OUT.gains('voiceprint')
+  },
+  get gainPlan() {
+    return WAYS_OUT.gains('plan')
+  },
+}
 
 /** The beats each ask is put on. A way out on any other beat leaves at once. */
 const ASKED_ON: Record<SkipAsk, readonly Beat[]> = {
@@ -96,8 +116,7 @@ export function introGains(facts: IntroGainFacts): string[] {
   // The gift as the Keep card names it, its title and fine print in one line.
   // Not the offer line under it ("Use all 5 by ..."): out of the card, the 5
   // has nothing to count.
-  if (facts.gift !== null)
-    lines.push(`${giftTitle(facts.gift.credits)} with a free account`)
+  if (facts.gift !== null) lines.push(WAYS_OUT.gainGift(facts.gift.credits))
   return lines
 }
 

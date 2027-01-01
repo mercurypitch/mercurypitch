@@ -11,7 +11,10 @@
 
 import type { Component } from 'solid-js'
 import { createMemo, For, Show } from 'solid-js'
+import { voiceTypeName } from '@/features/mirror/voice-type-name'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { RangeResult } from '@/lib/mirror/metrics'
+import { VOICEPRINT } from '@/lib/voiceprint.messages'
 import keep from '../keep.module.css'
 
 /** White keys only: pitch classes C D E F G A B. */
@@ -57,7 +60,7 @@ function keyEdges(midi: number, first: number): [number, number] {
 
 function voiceType(range: RangeResult): string | null {
   const hint = range.voiceHint?.trim() ?? ''
-  return hint === '' ? null : hint.charAt(0).toUpperCase() + hint.slice(1)
+  return hint === '' ? null : voiceTypeName(hint)
 }
 
 export const KeepRange: Component<{ range: RangeResult }> = (props) => {
@@ -86,7 +89,10 @@ export const KeepRange: Component<{ range: RangeResult }> = (props) => {
           {(type) => <strong class={keep.rangeType}>{type()}</strong>}
         </Show>
         <span class={keep.rangeNotes}>
-          {props.range.lowNote} to {props.range.highNote}
+          {withSlots(VOICEPRINT.notes(slots('low', 'high')), {
+            low: () => props.range.lowNote,
+            high: () => props.range.highNote,
+          })}
         </span>
       </p>
 

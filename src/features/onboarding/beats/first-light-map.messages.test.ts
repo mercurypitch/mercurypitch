@@ -7,19 +7,24 @@
 // plural-only copy said for it (review of PR 977).
 
 import { describe, expect, it } from 'vitest'
-import { giftTitle, mapGiftJoin, mapGiftWaiting } from './copy'
+import { giftTitle } from '@/lib/launch-gift-copy'
+import { FIRST_LIGHT_MAP } from './first-light-map.messages'
+
+const waiting = (credits: number): string =>
+  FIRST_LIGHT_MAP.giftWaiting(credits)
+const joining = (credits: number): string => FIRST_LIGHT_MAP.giftToJoin(credits)
 
 describe('the launch gift count', () => {
   it.each<[string, (credits: number) => string, string]>([
     ['Keep', giftTitle, '1 free song separation'],
     [
       'the Map, waiting',
-      mapGiftWaiting,
+      waiting,
       'Your launch gift is waiting: 1 free song separation.',
     ],
     [
       'the Map, joining',
-      mapGiftJoin,
+      joining,
       'Launch gift: 1 free song separation with a free account.',
     ],
   ])(
@@ -33,12 +38,12 @@ describe('the launch gift count', () => {
     ['Keep', giftTitle, 'Up to 5 free song separations'],
     [
       'the Map, waiting',
-      mapGiftWaiting,
+      waiting,
       'Your launch gift is waiting: up to 5 free song separations.',
     ],
     [
       'the Map, joining',
-      mapGiftJoin,
+      joining,
       'Launch gift: up to 5 free song separations with a free account.',
     ],
   ])(

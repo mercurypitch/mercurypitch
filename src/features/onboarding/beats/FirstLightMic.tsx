@@ -23,7 +23,7 @@ import { formatWarnings, INPUT_KIND_HINT, } from '@/features/mic-check/check-cop
 import { INPUT_KIND_LABEL } from '@/lib/audio-input/input-kinds'
 import type { MicRoster } from '@/lib/audio-input/mic-roster'
 import { listeningInput } from '@/lib/audio-input/mic-roster'
-import { FIRST_LIGHT_FIX_APPS, FIRST_LIGHT_FIX_LIMIT, FIRST_LIGHT_FIX_MUTED, FIRST_LIGHT_FIX_PICK, FIRST_LIGHT_SILENT_PICK, } from '../copy'
+import { FIRST_LIGHT_MIC } from './first-light-mic.messages'
 import styles from './FirstLightMic.module.css'
 
 type Panel = 'inputs' | 'fix'
@@ -62,7 +62,7 @@ export function FirstLightMic(props: FirstLightMicProps): JSX.Element {
 
   const heardName = (): string => {
     const name = listeningInput(props.roster)?.name ?? ''
-    return name === '' ? 'Your microphone' : name
+    return name === '' ? FIRST_LIGHT_MIC.yours : name
   }
 
   // Once a tap opens or closes a panel, the panels are the singer's: nothing
@@ -116,12 +116,16 @@ export function FirstLightMic(props: FirstLightMicProps): JSX.Element {
             'inputs',
             <Mic />,
             <span class={styles.chipName}>
-              <span class={styles.srOnly}>Microphone in use: </span>
+              <span class={styles.srOnly}>{FIRST_LIGHT_MIC.inUse} </span>
               {heardName()}
             </span>,
           )}
         </Show>
-        {chip('fix', <HelpCircle />, <span>Mic not behaving?</span>)}
+        {chip(
+          'fix',
+          <HelpCircle />,
+          <span>{FIRST_LIGHT_MIC.notBehaving}</span>,
+        )}
       </div>
 
       <Show when={open() === 'inputs' && listsInputs()}>
@@ -134,8 +138,8 @@ export function FirstLightMic(props: FirstLightMicProps): JSX.Element {
                 // under it, and Dynamic's first use in the app would grow
                 // the Solid chunk every room loads on first paint.
                 const KindIcon = INPUT_KIND_ICON[input.kind]
-                const kind = INPUT_KIND_LABEL[input.kind]
-                const hint =
+                const kind = (): string => INPUT_KIND_LABEL[input.kind]
+                const hint = (): string | undefined =>
                   input.isListening || input.isDefault
                     ? INPUT_KIND_HINT[input.kind]
                     : undefined
@@ -150,7 +154,7 @@ export function FirstLightMic(props: FirstLightMicProps): JSX.Element {
                     <span class={styles.inputText}>
                       <span class={styles.inputName}>
                         {input.name === ''
-                          ? `Microphone ${index() + 1}`
+                          ? FIRST_LIGHT_MIC.numbered({ n: index() + 1 })
                           : input.name}
                       </span>
                       <span class={styles.badges}>
@@ -161,22 +165,24 @@ export function FirstLightMic(props: FirstLightMicProps): JSX.Element {
                               <span
                                 class={`${styles.badge} ${styles.badgeHeard}`}
                               >
-                                Listening
+                                {FIRST_LIGHT_MIC.listening}
                               </span>
                             }
                           >
                             <span
                               class={`${styles.badge} ${styles.badgeSilent}`}
                             >
-                              No signal
+                              {FIRST_LIGHT_MIC.noSignal}
                             </span>
                           </Show>
                         </Show>
                         <Show when={input.isDefault}>
-                          <span class={styles.badge}>System default</span>
+                          <span class={styles.badge}>
+                            {FIRST_LIGHT_MIC.systemDefault}
+                          </span>
                         </Show>
-                        <Show when={kind !== ''}>
-                          <span class={styles.badge}>{kind}</span>
+                        <Show when={kind() !== ''}>
+                          <span class={styles.badge}>{kind()}</span>
                         </Show>
                       </span>
                     </span>
@@ -188,8 +194,8 @@ export function FirstLightMic(props: FirstLightMicProps): JSX.Element {
                         onClick={() => props.onPick(input.deviceId)}
                       >
                         {props.switching === input.deviceId
-                          ? 'Opening…'
-                          : 'Use this'}
+                          ? FIRST_LIGHT_MIC.opening
+                          : FIRST_LIGHT_MIC.useThis}
                       </button>
                     </Show>
                     {/* One cell for every note, so two never share a
@@ -197,10 +203,10 @@ export function FirstLightMic(props: FirstLightMicProps): JSX.Element {
                     <span class={styles.inputNotes}>
                       <Show when={props.silentPick === input.deviceId}>
                         <p class={styles.inputNote}>
-                          {FIRST_LIGHT_SILENT_PICK}
+                          {FIRST_LIGHT_MIC.silentPick}
                         </p>
                       </Show>
-                      <Show when={hint}>
+                      <Show when={hint()}>
                         {(text) => <p class={styles.inputNote}>{text()}</p>}
                       </Show>
                       <Show when={input.isListening}>
@@ -217,9 +223,7 @@ export function FirstLightMic(props: FirstLightMicProps): JSX.Element {
             </For>
           </ul>
           <Show when={props.roster.inputs.length === 1}>
-            <p class={styles.panelNote}>
-              This is the only microphone your browser can see.
-            </p>
+            <p class={styles.panelNote}>{FIRST_LIGHT_MIC.onlyOne}</p>
           </Show>
         </div>
       </Show>
@@ -228,12 +232,12 @@ export function FirstLightMic(props: FirstLightMicProps): JSX.Element {
         <div id={PANEL_ID.fix} class={styles.panel}>
           <ol class={styles.fixes}>
             <Show when={listsInputs()}>
-              <li>{FIRST_LIGHT_FIX_PICK}</li>
+              <li>{FIRST_LIGHT_MIC.fixPick}</li>
             </Show>
-            <li>{FIRST_LIGHT_FIX_MUTED}</li>
-            <li>{FIRST_LIGHT_FIX_APPS}</li>
+            <li>{FIRST_LIGHT_MIC.fixMuted}</li>
+            <li>{FIRST_LIGHT_MIC.fixApps}</li>
           </ol>
-          <p class={styles.panelNote}>{FIRST_LIGHT_FIX_LIMIT}</p>
+          <p class={styles.panelNote}>{FIRST_LIGHT_MIC.fixLimit}</p>
         </div>
       </Show>
     </div>

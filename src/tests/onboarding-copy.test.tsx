@@ -12,9 +12,15 @@ import { BeatFork } from '@/features/onboarding/beats/BeatFork'
 import { BeatMap } from '@/features/onboarding/beats/BeatMap'
 import { BeatSky } from '@/features/onboarding/beats/BeatSky'
 import { BeatTwin } from '@/features/onboarding/beats/BeatTwin'
-import * as COPY from '@/features/onboarding/copy'
+import { FIRST_LIGHT_MAP } from '@/features/onboarding/beats/first-light-map.messages'
+import { FIRST_LIGHT_NOTE } from '@/features/onboarding/beats/first-light-note.messages'
+import { VOICEPRINT_BEATS } from '@/features/onboarding/beats/voiceprint-beats.messages'
 import { pickFirstStop } from '@/features/onboarding/first-stop'
-import { roomById, ROOMS } from '@/features/onboarding/rooms'
+import { ROOMS } from '@/features/onboarding/rooms'
+import type { ShareStatus } from '@/lib/card-share'
+import { statusOk } from '@/lib/card-share'
+import type { Message } from '@/lib/i18n/copy'
+import { definedCopies } from '@/lib/i18n/copy'
 import type { MirrorResult, SteadinessResult } from '@/lib/mirror/metrics'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import type { OpenResult, ProbeResult, VoiceSession } from '@/lib/voice-session'
@@ -182,10 +188,29 @@ function ownText(container: HTMLElement): string {
   return container.textContent ?? ''
 }
 
-/** Every string in the swappable copy, with the gift at five credits. */
+/** The messages of the first note, its microphone, the voiceprint and the
+ *  Map: the lines the owner may swap. */
+const SWAPPABLE = [
+  'i18n:first-light-note',
+  'i18n:first-light-mic',
+  'i18n:voiceprint-run',
+  'i18n:voiceprint-beats',
+  'i18n:first-light-map',
+]
+
+/** What a message can say: itself, or each of its forms or cases. */
+function wordings(message: Message): string[] {
+  if (typeof message === 'string') return [message]
+  if (typeof message === 'function') return []
+  return Object.values(
+    message.kind === 'select' ? message.cases : message.forms,
+  ).filter((text) => text !== undefined)
+}
+
+/** Every line of the swappable copy, as it is written. */
 function everyCopyLine(): string[] {
-  return Object.values(COPY).map((line) =>
-    typeof line === 'function' ? line(5) : line,
+  return SWAPPABLE.flatMap((id) =>
+    Object.values(definedCopies().get(id)?.english ?? {}).flatMap(wordings),
   )
 }
 
@@ -195,10 +220,10 @@ describe('beat 2 — Merc is the one listening', () => {
     const screen = await askScreen('granted')
 
     expect(screen.querySelector('h1')?.textContent).toBe(
-      COPY.FIRST_LIGHT_HEADLINE,
+      FIRST_LIGHT_NOTE.allEars,
     )
     expect(screen.textContent).toContain(
-      `${COPY.FIRST_LIGHT_ASK_ALLOWED} ${COPY.FIRST_LIGHT_PRIVACY}`,
+      `${FIRST_LIGHT_NOTE.askAllowed} ${FIRST_LIGHT_NOTE.privacy}`,
     )
     expect(screen.textContent).not.toMatch(WE_LISTEN)
   })
@@ -208,7 +233,7 @@ describe('beat 2 — Merc is the one listening', () => {
     const screen = await askScreen('prompt')
 
     expect(screen.textContent).toContain(
-      `${COPY.FIRST_LIGHT_ASK} ${COPY.FIRST_LIGHT_PRIVACY}`,
+      `${FIRST_LIGHT_NOTE.ask} ${FIRST_LIGHT_NOTE.privacy}`,
     )
     expect(screen.textContent).not.toMatch(WE_LISTEN)
   })
@@ -219,8 +244,8 @@ describe('beat 2 — Merc is the one listening', () => {
     // the meter shows the voice and no take starts.
     const screen = await waitingScreen(0.008)
 
-    expect(screen.textContent).toContain(COPY.FIRST_LIGHT_AUTO_START)
-    expect(screen.textContent).toContain(COPY.FIRST_LIGHT_METER_LIVE)
+    expect(screen.textContent).toContain(FIRST_LIGHT_NOTE.bySelf)
+    expect(screen.textContent).toContain(FIRST_LIGHT_NOTE.hearsYou)
     expect(screen.textContent).not.toMatch(WE_LISTEN)
   })
 
@@ -240,15 +265,16 @@ describe('beat 2 — Merc is the one listening', () => {
     fireEvent.click(startNow)
 
     await waitFor(() => {
-      expect(screen.textContent).toContain(COPY.FIRST_LIGHT_HEARD)
+      expect(screen.textContent).toContain(FIRST_LIGHT_NOTE.litFirstStar)
     })
-    expect(screen.textContent).toContain(COPY.FIRST_LIGHT_HEARD_EYEBROW)
+    expect(screen.textContent).toContain(FIRST_LIGHT_NOTE.heardYou)
     expect(screen.textContent).not.toMatch(WE_LISTEN)
   })
 
   // FVC-12
   it('says where the sound stays, and never mentions an upload', () => {
-    expect(COPY.FIRST_LIGHT_PRIVACY).toMatch(/stays on this device/)
+    expect(FIRST_LIGHT_NOTE.privacy).toMatch(/stays on this device/)
+    expect(everyCopyLine()).toContain(FIRST_LIGHT_NOTE.privacy)
     for (const line of everyCopyLine()) {
       expect(line, line).not.toMatch(/upload/i)
     }
@@ -375,8 +401,8 @@ describe('beat 5 — the twin', () => {
 
   // FVC-14
   it.each<[boolean, string, string]>([
-    [false, COPY.TWIN_NEXT, COPY.TWIN_NEXT_PLAN],
-    [true, COPY.TWIN_NEXT_PLAN, COPY.TWIN_NEXT],
+    [false, VOICEPRINT_BEATS.nextIs('map'), VOICEPRINT_BEATS.nextIs('plan')],
+    [true, VOICEPRINT_BEATS.nextIs('plan'), VOICEPRINT_BEATS.nextIs('map')],
   ])(
     'with the plan due: %s, says "%s" and not "%s", with no em dash',
     (planDue, line, other) => {
@@ -417,8 +443,8 @@ describe('beat 5 — the twin', () => {
       scrolled.push(this)
     })
     Element.prototype.scrollIntoView = scrollIntoView
-    const onShare = (): Promise<string> =>
-      Promise.resolve('Card saved. Link copied.')
+    const onShare = (): Promise<ShareStatus> =>
+      Promise.resolve(statusOk('Card saved. Link copied.'))
     try {
       const { container, getByRole } = render(() => (
         <BeatTwin result={TWIN_RESULT} onShare={onShare} onContinue={noop} />
@@ -497,7 +523,9 @@ describe('the Map cards', () => {
     const text = renderMap().textContent ?? ''
 
     for (const room of ROOMS) {
-      expect(text, `missing the line for ${room.id}`).toContain(room.line)
+      expect(text, `missing the line for ${room.id}`).toContain(
+        FIRST_LIGHT_MAP.roomLine(room.id),
+      )
     }
   })
 
@@ -511,7 +539,7 @@ describe('the Map cards', () => {
 
     expect(copy).toContain('Your first stop')
     expect(copy).toContain(stop.reason)
-    expect(copy).toContain(roomById(stop.room).line)
+    expect(copy).toContain(FIRST_LIGHT_MAP.roomLine(stop.room))
   })
 
   // FVC-7
@@ -520,9 +548,10 @@ describe('the Map cards', () => {
     // to open with a noun phrase ("A library of…", "The live singing
     // stage: …"), never straight into an instruction.
     for (const room of ROOMS) {
-      expect(room.line, `${room.id} should open with an article`).toMatch(
-        /^(A|An|The|Your)\b/,
-      )
+      expect(
+        FIRST_LIGHT_MAP.roomLine(room.id),
+        `${room.id} should open with an article`,
+      ).toMatch(/^(A|An|The|Your)\b/)
     }
   })
 
@@ -531,7 +560,7 @@ describe('the Map cards', () => {
     // The owner's product voice: a colon or a full stop, never an em dash,
     // in visible copy.
     for (const room of ROOMS) {
-      expect(room.line, room.id).not.toContain('\u2014')
+      expect(FIRST_LIGHT_MAP.roomLine(room.id), room.id).not.toContain('\u2014')
     }
   })
 
@@ -563,6 +592,8 @@ describe('the Map cards', () => {
     const word = NUMBER_WORDS[drills - 10]
     expect(word, `add ${drills} to NUMBER_WORDS`).toBeDefined()
 
-    expect(roomById('exercises').line).toContain(`${word ?? ''} short drills`)
+    expect(FIRST_LIGHT_MAP.roomLine('exercises')).toContain(
+      `${word ?? ''} short drills`,
+    )
   })
 })

@@ -12,8 +12,10 @@ import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import type { Mock } from 'vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { OnboardingTrack } from '../flow'
-import { BeatFork, FORK_COPY } from './BeatFork'
-import { VOICEPRINT_STEPS, VOICEPRINT_TIME } from './BeatVoiceprint'
+import { BeatFork } from './BeatFork'
+import { VOICEPRINT_STEPS } from './BeatVoiceprint'
+import { VOICEPRINT_BEATS } from './voiceprint-beats.messages'
+import { VOICEPRINT_RUN } from './voiceprint-run.messages'
 
 afterEach(cleanup)
 
@@ -89,9 +91,11 @@ describe('the first-run Fork', () => {
   })
 
   it('promises the time and the four steps the voiceprint actually runs', () => {
-    const body = FORK_COPY.body.toLowerCase()
+    const body = VOICEPRINT_BEATS.whatItTakes.toLowerCase()
+    const time = 'about 90 seconds'
 
-    expect(body).toContain(VOICEPRINT_TIME)
+    expect(body).toContain(time)
+    expect(VOICEPRINT_RUN.firstStep({ n: 1, all: 4 })).toContain(time)
     expect(VOICEPRINT_STEPS).toHaveLength(4)
     for (const step of ['glide up', 'glide down', 'hold', 'match five']) {
       expect(body).toContain(step)

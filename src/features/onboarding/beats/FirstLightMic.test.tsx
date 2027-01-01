@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { audioInput } from '@/lib/audio-input/fake-devices.fixture'
 import type { MicRoster } from '@/lib/audio-input/mic-roster'
 import { buildRoster, EMPTY_ROSTER } from '@/lib/audio-input/mic-roster'
-import { FIRST_LIGHT_FIX_MUTED, FIRST_LIGHT_FIX_PICK, FIRST_LIGHT_SILENT_PICK, } from '../copy'
+import { FIRST_LIGHT_MIC } from './first-light-mic.messages'
 import { FirstLightMic } from './FirstLightMic'
 
 const SCARLETT = audioInput('usb', 'Scarlett 4i4 USB', 'focusrite')
@@ -92,7 +92,7 @@ describe('FirstLightMic', () => {
 
     // Assert
     expect(inputsChip()).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByText(FIRST_LIGHT_FIX_MUTED)).toBeVisible()
+    expect(screen.getByText(FIRST_LIGHT_MIC.fixMuted)).toBeVisible()
   })
 
   it('moves the fixes it opened over to the inputs once they are listed', () => {
@@ -166,7 +166,7 @@ describe('FirstLightMic', () => {
     const row = screen.getByText('Built-in Microphone').closest('li')
     expect(row).not.toBeNull()
     expect(
-      within(row as HTMLElement).getByText(FIRST_LIGHT_SILENT_PICK),
+      within(row as HTMLElement).getByText(FIRST_LIGHT_MIC.silentPick),
     ).toBeVisible()
   })
 
@@ -181,7 +181,7 @@ describe('FirstLightMic', () => {
       .find((item) => item.textContent?.includes('Scarlett 4i4 USB'))
     expect(row).toHaveTextContent('No signal')
     expect(row).not.toHaveTextContent('Listening')
-    expect(row).not.toHaveTextContent(FIRST_LIGHT_SILENT_PICK)
+    expect(row).not.toHaveTextContent(FIRST_LIGHT_MIC.silentPick)
   })
 
   it('offers only the fixes where the microphone never opened', () => {
@@ -192,8 +192,8 @@ describe('FirstLightMic', () => {
     expect(
       screen.queryByRole('button', { name: /^Microphone in use:/ }),
     ).toBeNull()
-    expect(screen.getByText(FIRST_LIGHT_FIX_MUTED)).toBeVisible()
-    expect(screen.queryByText(FIRST_LIGHT_FIX_PICK)).toBeNull()
+    expect(screen.getByText(FIRST_LIGHT_MIC.fixMuted)).toBeVisible()
+    expect(screen.queryByText(FIRST_LIGHT_MIC.fixPick)).toBeNull()
   })
 
   it('offers no input chip while the browser lists no input', () => {

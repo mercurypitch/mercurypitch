@@ -1,7 +1,7 @@
 # Onboarding First-Value Copy — EARS Requirements
 
 > **EARS** = Easy Approach to Requirements Syntax
-> Version: 1.3 | Date: 2026-10-11 | Scope: the sentence that names the note we
+> Version: 1.4 | Date: 2027-01-01 | Scope: the sentence that names the note we
 > just heard, who does the listening on the first note, the twin's numbers and
 > next step, the launch gift's name, and the "what this is" line on every
 > First Light Map card
@@ -9,16 +9,18 @@
 ---
 
 **Source:** `src/lib/note-utils.ts` (`noteArticle`);
-`src/features/onboarding/copy.ts` (the lines the owner may swap);
+the messages modules in `src/features/onboarding/beats/` (the lines the owner
+may swap): `first-light-note`, `first-light-mic`, `voiceprint-run`,
+`voiceprint-beats` and `first-light-map`, each `.messages.ts`;
 `src/features/onboarding/beats/BeatFirstLight.tsx` (the ask, the meter and the
 `heard` phase);
-`src/features/onboarding/beats/BeatFork.tsx` (`SangNote`, returning fork only);
+`src/features/onboarding/beats/BeatFork.tsx` (`sang`, returning fork only);
 `src/features/onboarding/beats/BeatTwin.tsx` and
 `src/features/onboarding/beats/TwinStatCard.tsx` (the twin's numbers);
 `src/features/onboarding/voice-strip.ts` (the glides as one line);
 `src/features/onboarding/beats/KeepGiftCard.tsx` and
 `src/features/onboarding/beats/BeatMap.tsx` (the launch gift's lines);
-`src/features/onboarding/rooms.ts` (`ROOMS[].line`);
+`src/features/onboarding/beats/first-light-map.messages.ts` (`roomLine`);
 `src/features/onboarding/beats/BeatMap.tsx` (the room card body)
 **Tests:** `src/tests/note-utils.test.ts` (`NART-*`),
 `src/tests/onboarding-copy.test.tsx` (`FVC-*`),
@@ -140,8 +142,9 @@ Verified by `FVC-10`.
 
 ## The owner's phone test, 11 Oct 2026 — `FVC-11` to `FVC-17`
 
-The lines below live once each in `src/features/onboarding/copy.ts`, and the
-tests import them from there, so the owner can swap any of them in one line.
+The lines below live once each in the messages modules named at the top, and
+the tests import them from there, so the owner can swap any of them in one
+line.
 
 ### REQ-FVC-011 — Merc is the one listening on the first note
 
