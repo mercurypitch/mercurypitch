@@ -401,9 +401,17 @@
   gap: 16px;
   padding: 18px 22px 0;
   flex: 0 0 auto;
+  transition: opacity 0.28s var(--ob-ease);
   /* Last in the DOM, so the beat comes first in the Tab order (FirstLight);
      first on screen. */
   order: -1;
+}
+
+/* The twin's card is turning: nothing else on the screen. A tap or Escape
+   brings it to its end, and the way out with it. */
+.railAway {
+  visibility: hidden;
+  opacity: 0;
 }
 
 .progress {
@@ -554,6 +562,16 @@
   text-align: center;
   min-height: 0;
   overflow-y: auto;
+}
+
+/* The twin's reveal: the whole overlay, under the rail. */
+.frameStage {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
 }
 
 /* The plan beat (the four questions and the plan, BeatPlan) stands in the

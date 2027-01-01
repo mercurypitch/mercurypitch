@@ -15,8 +15,10 @@
 // proud of the voice alone. Share sends what the cards show, the twin
 // brought in first if it was still to come (reveal-share.ts).
 //
-// The twin's portrait is fetched as the range locks (`preloadTwin`, from
-// the layer), so it is drawn the moment its card comes in.
+// All that is for the cards (RevealView.tsx), which stand in where the turning
+// card cannot be shown. That one brings the twin itself (TwinRevealView.tsx):
+// it says how far it is through `stage`, the tap in the hand comes as it lands
+// on the twin, and Merc says nothing while it turns.
 
 import type { Accessor } from 'solid-js'
 import { createSignal, onCleanup, untrack } from 'solid-js'
@@ -25,7 +27,7 @@ import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
 import { SILENT_VOICE } from '@/components/room-kit/room-constants'
 import { createRoomLife } from '@/components/room-kit/room-life'
 import type { LegendTier } from '@/features/mirror/LegendCaricature'
-import { legendTierSrc } from '@/features/mirror/LegendCaricature'
+import type { RevealState } from '@/features/twin-reveal/TwinRevealDoor'
 import { haptics } from '@/lib/haptics'
 import type { MercState } from '@/lib/merc/constants'
 import type { MercVoice } from '@/lib/merc/sim'
@@ -65,6 +67,12 @@ export interface RevealController {
    * a second time and Merc is not proud of it twice.
    */
   readonly arrive: (seen?: boolean) => void
+  /** Gone back to: the turning card opens on its end. */
+  readonly seen: Accessor<boolean>
+  /** The card is turning: nothing else is on the screen, and nothing said. */
+  readonly turning: Accessor<boolean>
+  /** The turning card says how far it is. */
+  readonly stage: (state: RevealState) => void
   /** Share this range: the share sheet, with the twin the cards show. */
   readonly share: (range: RangeResult) => void
   /**
@@ -95,21 +103,6 @@ function noteFor(result: ShareResult): string | null {
   }
 }
 
-/**
- * The twin's portrait for `range`, fetched ahead (as the range locks), so
- * its card draws it the moment it comes in. Nothing for a range with no
- * twin, or a twin with no portrait.
- */
-export function preloadTwin(range: RangeResult): void {
-  const twin = singerForRange(range)
-  if (twin === null || typeof Image === 'undefined') return
-  const src = legendTierSrc(twin, TWIN_TIER)
-  if (src === undefined) return
-  const image = new Image()
-  image.decoding = 'async'
-  image.src = src
-}
-
 export function useReveal(options: RevealOptions = {}): RevealController {
   const life = createRoomLife()
   const still = options.still ?? prefersReducedMotion
@@ -124,7 +117,11 @@ export function useReveal(options: RevealOptions = {}): RevealController {
 
   const [twinShown, setTwinShown] = createSignal(false)
   const [shareNote, setShareNote] = createSignal<string | null>(null)
+  const [seen, setSeen] = createSignal(false)
+  const [turning, setTurning] = createSignal(false)
   let sharing = false
+  /** Between `arrive` and `leave`. */
+  let up = false
 
   /** The twin's beat: its card in, Merc proud, a light tap in the hand. */
   const twinBeat = (): void => {
@@ -140,6 +137,35 @@ export function useReveal(options: RevealOptions = {}): RevealController {
     twinTimer = undefined
   }
 
+  /** The cards come in: the twin after the voice's own. */
+  const dueTwin = (): void => {
+    if (untrack(still)) {
+      twinBeat()
+      return
+    }
+    merc.set('listen')
+    twinTimer = setTimeout(() => {
+      twinTimer = undefined
+      twinBeat()
+    }, TWIN_MS)
+  }
+
+  const stage = (state: RevealState): void => {
+    setTurning(state === 'turning')
+    if (!up) return
+    callOffTwin()
+    if (state === 'turning') setTwinShown(false)
+    // No turning card after all: the cards bring the twin.
+    else if (state === 'away') {
+      if (untrack(seen)) setTwinShown(true)
+      else dueTwin()
+    } else if (untrack(seen)) {
+      // Opened on its end. Played again, it lands like the first time.
+      setSeen(false)
+      setTwinShown(true)
+    } else twinBeat()
+  }
+
   onCleanup(() => {
     callOffTwin()
     life.dispose()
@@ -151,25 +177,23 @@ export function useReveal(options: RevealOptions = {}): RevealController {
     mercState: merc.state,
     mercVoice: () => SILENT_VOICE,
     still,
-    arrive: (seen = false) => {
+    seen,
+    turning,
+    stage,
+    arrive: (again = false) => {
+      up = true
       callOffTwin()
       setShareNote(null)
-      setTwinShown(seen)
-      if (seen) {
-        merc.set('idle')
-        return
-      }
-      if (untrack(still)) {
-        twinBeat()
-        return
-      }
-      merc.set('listen')
-      twinTimer = setTimeout(() => {
-        twinTimer = undefined
-        twinBeat()
-      }, TWIN_MS)
+      setSeen(again)
+      if (untrack(turning)) return
+      setTwinShown(again)
+      if (again) merc.set('idle')
+      else dueTwin()
     },
-    leave: callOffTwin,
+    leave: () => {
+      up = false
+      callOffTwin()
+    },
     share: (range) => {
       if (sharing) return
       const twin = singerForRange(range)

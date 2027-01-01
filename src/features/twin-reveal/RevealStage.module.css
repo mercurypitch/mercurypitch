@@ -1,0 +1,290 @@
+/* The voice twin's reveal: mockup B's screen (26 December 2026). Sizes and
+   colors are the mockup's; compare pictures with it before changing one. */
+
+.stage {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, #0b1026 0, #141033 55%, #090714 100%);
+  color: #f4f0ff;
+  font-family:
+    'Inter Variable',
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  text-align: left;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sky,
+.host,
+.host > canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The card is turned with a finger, so a drag on it never scrolls the page. */
+.host {
+  touch-action: none;
+}
+
+.pool {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 900px;
+  height: 900px;
+  margin: -450px 0 0 -450px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(178, 150, 255, 0.3) 0,
+    rgba(130, 100, 255, 0.17) 34%,
+    rgba(20, 16, 51, 0) 68%
+  );
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 600px;
+  height: 600px;
+  margin: -300px 0 0 -300px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px #ffe2a3;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* The words and buttons. Their box comes from the layout (reveal-frame.ts);
+   these are a phone's, for the first measure. */
+.end {
+  position: absolute;
+  right: 20px;
+  bottom: 18px;
+  left: 20px;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.28s,
+    transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s 0.28s;
+}
+
+.stage[data-done='on'] .end {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.28s,
+    transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s;
+}
+
+.heading {
+  margin: 0;
+  color: inherit;
+  font-family: inherit;
+  font-size: 44px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+.stage:focus,
+.heading:focus {
+  outline: none;
+}
+
+.line {
+  margin: 14px 0 0;
+  color: #cbc4e6;
+  font-size: 19px;
+}
+
+/* "24 tenor notes" stays on one line where it fits on one. */
+.gold {
+  display: inline-block;
+  max-width: 100%;
+  color: #ffd98a;
+}
+
+.acts {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* A phone: the card says it, and a screen reader hears it. */
+.stage[data-wide='off'] .heading,
+.stage[data-wide='off'] .line {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.stage[data-wide='off'] .acts {
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.stage[data-wide='on'] .acts {
+  margin-top: 34px;
+}
+
+.go {
+  height: 52px;
+  padding: 0 30px;
+  border: 0;
+  border-radius: 999px;
+  background: #f4f0ff;
+  color: #17122b;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stage[data-wide='on'] .go {
+  align-self: flex-start;
+}
+
+.small {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 6px;
+}
+
+.stage[data-wide='on'] .small {
+  justify-content: flex-start;
+  margin-left: -16px;
+}
+
+.small button {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 16px;
+  gap: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #ddd7f2;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.small svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.go:active,
+.small button:active {
+  opacity: 0.75;
+}
+
+.go:focus-visible,
+.small button:focus-visible {
+  outline: 2px solid #ffd98a;
+  outline-offset: 3px;
+}
+
+/* What a share left to say, over the buttons, so nothing moves for it. */
+.note {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  margin: 0 0 10px;
+  color: #ddd7f2;
+  font-size: 15px;
+  text-align: center;
+}
+
+.note:empty {
+  display: none;
+}
+
+.note span {
+  display: inline-block;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(9, 7, 20, 0.86);
+}
+
+.stage[data-wide='on'] .note {
+  top: 100%;
+  bottom: auto;
+  margin: 10px 0 0 -16px;
+  text-align: left;
+}
+
+/* A computer's low window, or a phone on its side. */
+@media (max-height: 560px) {
+  .stage[data-wide='on'] .heading {
+    font-size: 30px;
+  }
+
+  .stage[data-wide='on'] .line {
+    margin-top: 8px;
+    font-size: 16px;
+  }
+
+  .stage[data-wide='on'] .acts {
+    margin-top: 18px;
+  }
+}
+
+/* Motion switched off: the end picture comes out of the dark, unmoved. */
+@media (prefers-reduced-motion: reduce) {
+  .end,
+  .stage[data-done='on'] .end {
+    transform: none;
+    transition: opacity 0.4s linear;
+  }
+
+  .host {
+    animation: soft 0.5s linear;
+  }
+}
+
+@keyframes soft {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}

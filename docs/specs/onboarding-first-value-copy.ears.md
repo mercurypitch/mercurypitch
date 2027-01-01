@@ -1,7 +1,7 @@
 # Onboarding First-Value Copy — EARS Requirements
 
 > **EARS** = Easy Approach to Requirements Syntax
-> Version: 1.4 | Date: 2027-01-01 | Scope: the sentence that names the note we
+> Version: 1.5 | Date: 2027-01-01 | Scope: the sentence that names the note we
 > just heard, who does the listening on the first note, the twin's numbers and
 > next step, the launch gift's name, and the "what this is" line on every
 > First Light Map card
@@ -171,17 +171,21 @@ the heard note, shall contain an em dash, the shared microphone help panel
 included (its one em dash went in the follow-up to PR 977). Verified by the
 two `FVC-13` tests.
 
+The twin is met on the card that turns (`twin-reveal.ears.md`). REQ-FVC-014
+and REQ-FVC-015 are for the twin in words, `BeatTwin`: a run with no clean
+range, and a browser that cannot draw the card.
+
 ### REQ-FVC-014 — The twin says what comes next in one true line
 
-**Ubiquitous:** The twin shall say "Next, the Map: a room picked for your
-voice." "A room", not "rooms": the Map picks one first stop from the
+**WHEN** the twin is told in words, it shall say "Next, the Map: a room picked
+for your voice." "A room", not "rooms": the Map picks one first stop from the
 voiceprint (`first-stop.ts`). The line takes at most two lines on a 320 px
 phone; the longer one it replaced ("…, from daily practice to Karaoke
 Night.") took three. No em dash on the screen. Verified by `FVC-14`.
 
 ### REQ-FVC-015 — The twin's numbers are one card, drawn from the take
 
-**WHEN** the twin shows its numbers, they shall sit on one card: the
+**WHEN** the twin in words shows its numbers, they shall sit on one card: the
 singer's own glides, up and back down, drawn as a gold ridge with its
 lowest and highest notes named beside it, and one row of big numbers with
 small labels (semitones, steadiness, pitch accuracy), under the ridge on a

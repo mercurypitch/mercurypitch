@@ -247,12 +247,17 @@ export function markMicDenied(): void {
   setMicDenied(true)
 }
 
+/** The beat this visitor comes to next, or null at the end of their walk. */
+export function comingBeat(): Beat | null {
+  return nextBeat(currentBeat(), flowState(), availableBeats())
+}
+
 /**
  * Advance to the next applicable beat, or finish. Returns the beat
  * moved to, or null when the flow ended.
  */
 export function advanceBeat(): Beat | null {
-  const next = nextBeat(currentBeat(), flowState(), availableBeats())
+  const next = comingBeat()
   if (next === null) {
     finishOnboarding()
     return null

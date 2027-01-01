@@ -1,0 +1,117 @@
+// ============================================================
+// The Voice Mirror's twin: a dialog over the page while the reveal is up
+// ============================================================
+
+import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
+import { createRevealAhead } from '@/features/twin-reveal/reveal-loader'
+import type { RangeResult } from '@/lib/mirror/metrics'
+import { fakeWorld, pretendCanvas, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
+import type { TwinPeekProps } from './TwinPeek'
+import { TwinPeek } from './TwinPeek'
+
+vi.mock(
+  '@/lib/twin-reveal/twin-reveal',
+  async () => import('@/lib/twin-reveal/fake-reveal.test-fixtures'),
+)
+
+const RANGE: RangeResult = {
+  lowMidi: 49,
+  highMidi: 71,
+  lowNote: 'C#3',
+  highNote: 'B4',
+  semitones: 22,
+  qualifyingMidis: [49, 60, 71],
+  voiceHint: 'Tenor',
+}
+
+function show(over: Partial<TwinPeekProps> = {}) {
+  return render(() => (
+    <TwinPeek
+      range={RANGE}
+      ahead={createRevealAhead()}
+      seen={false}
+      micTrouble={null}
+      shareStatus={null}
+      onGo={() => undefined}
+      onCopyLink={() => undefined}
+      {...over}
+    />
+  ))
+}
+
+// The reveal is its own file on a page. Here it is compiled on the first ask,
+// which can take longer than a test waits for an element.
+beforeAll(async () => {
+  await import('@/features/twin-reveal/TwinReveal')
+})
+
+beforeEach(() => {
+  pretendCanvas()
+  reveals.length = 0
+  fakeWorld.kind = 'live'
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+describe('the twin, met mid-run', () => {
+  it('is a dialog that keeps the keys and the page still, until it is gone', async () => {
+    const behind = vi.fn()
+    window.addEventListener('keydown', behind)
+    const page = show()
+    const dialog = await screen.findByRole('dialog', {
+      name: /^your voice twin$/iu,
+    })
+    await screen.findByTestId('twin-reveal')
+    await waitFor(() => expect(document.body.style.overflow).toBe('hidden'))
+
+    // Space would start the page's own play behind it.
+    fireEvent.keyDown(dialog, { key: ' ', code: 'Space' })
+    expect(behind).not.toHaveBeenCalled()
+
+    page.unmount()
+    window.removeEventListener('keydown', behind)
+    expect(document.body.style.overflow).not.toBe('hidden')
+    expect(reveals[0].disposed).toBe(true)
+  })
+
+  it('offers the notes to come, and a link to the twin', async () => {
+    const onGo = vi.fn()
+    const onCopyLink = vi.fn()
+    show({ onGo, onCopyLink })
+    await screen.findByTestId('twin-reveal')
+    reveals[0].land()
+    fireEvent.click(screen.getByTestId('mirror-peek-copy-link'))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Add my accuracy score' }),
+    )
+    expect(onCopyLink).toHaveBeenCalledTimes(1)
+    expect(onGo).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens on its end after a reload, and says what the microphone refused', async () => {
+    show({ seen: true, micTrouble: 'The microphone is off.' })
+    await screen.findByTestId('twin-reveal')
+    expect(reveals[0].stage?.seen).toBe(true)
+    expect(screen.getByTestId('twin-reveal-note')).toHaveTextContent(
+      'The microphone is off.',
+    )
+  })
+
+  it('is the panel it was where the reveal cannot be had, and no dialog', async () => {
+    fakeWorld.kind = 'none'
+    show()
+    await waitFor(() =>
+      expect(document.querySelector('.mirror-peek')).not.toBeNull(),
+    )
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.body.style.overflow).not.toBe('hidden')
+    expect(
+      screen.getByRole('button', { name: 'Add my accuracy score' }),
+    ).toBeInTheDocument()
+  })
+})

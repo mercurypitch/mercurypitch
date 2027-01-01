@@ -16,7 +16,7 @@ import { revealPayload } from './reveal-share'
 import type { RevealViewProps } from './RevealView'
 import { RevealView } from './RevealView'
 import type { RevealController } from './useReveal'
-import { preloadTwin, PROUD_MS, TWIN_MS, useReveal } from './useReveal'
+import { PROUD_MS, TWIN_MS, useReveal } from './useReveal'
 
 /** The light taps in the hand, counted. */
 const hand = vi.hoisted(() => ({ taps: 0 }))
@@ -334,30 +334,5 @@ describe('the reveal', () => {
     show(E2_G4, ways(true, true), false, { morphed: true })
 
     expect(q('onboarding-card')?.dataset.morphed).toBe('on')
-  })
-})
-
-describe("the twin's portrait", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
-  it('is fetched ahead, at the size its face draws it, and not for a range with no twin', () => {
-    const fetched: string[] = []
-    vi.stubGlobal(
-      'Image',
-      class {
-        decoding = ''
-        set src(url: string) {
-          fetched.push(url)
-        }
-      },
-    )
-
-    preloadTwin(E2_G4)
-    preloadTwin(UNDER_ALL)
-
-    expect(fetched).toHaveLength(1)
-    expect(fetched[0]).toMatch(/^\/legends\/mid\/.+\.webp$/u)
   })
 })

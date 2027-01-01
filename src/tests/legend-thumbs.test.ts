@@ -129,7 +129,7 @@ describe('twin peek portrait sizing', () => {
 
   it('keeps the img sizes attribute equal to the card width in CSS', () => {
     const css = read('features/mirror/mirror.css')
-    const tsx = read('features/mirror/MirrorApp.tsx')
+    const tsx = read('features/mirror/TwinPeek.tsx')
 
     const cssWidth = css
       .match(/\.mirror-peek-card\s*\{[^}]*?\bwidth:\s*([^;]+);/)?.[1]
