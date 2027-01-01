@@ -717,7 +717,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Account & sync',
     targetSelector: '[data-tour="settings.account"]',
     description:
-      'Sign in to back up your melodies, scores, and settings and sync them across devices. Everything works signed-out too: your data just stays on this device.',
+      'Sign in to keep your scores, progress, voiceprints and settings on every device you use. Melodies and song audio stay on this device. You can practice signed out too.',
     placement: 'bottom',
     section: 'settings-general',
     requiredTab: TAB_SETTINGS,

@@ -705,9 +705,9 @@ The **General** tab holds your account and the permanent data actions: the thing
 
 ## Account
 
-Sign in to sync your melodies, sessions, and settings across devices. When signed out, everything is stored locally on this device only.
+Sign in to keep your scores, practice progress, voiceprints and settings on every device you use. Melodies, saved practice sessions and karaoke audio stay on the device they were made on: an account holds no copy of them.
 
-> **Tip:** Signing in is optional. The whole app works offline and on-device. An account just adds cloud backup and multi-device sync.
+> **Tip:** Signing in is optional. The app works signed out too, but what you do there shows up on no other device.
 
 ## Danger Zone
 
@@ -720,7 +720,7 @@ These actions are **permanent** and can't be undone, so each one asks for confir
 
 ## Before you reset
 
-If you're signed in, your data is also synced to the cloud: a factory reset on *this device* won't touch the synced copy, and signing back in restores it. Signed out? A reset is genuinely irreversible, so export anything you want to keep first.
+If you have an account, a factory reset on *this device* leaves it alone: sign back in and your scores, practice progress, voiceprints and settings return. Your melodies, saved practice sessions and karaoke files are not in the account, so signing in does not bring them back. Without an account nothing comes back.
       `,
       steps: [
         {
