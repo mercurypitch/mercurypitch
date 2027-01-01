@@ -20,9 +20,10 @@ import { BLOCKED_LIST } from '@/components/moderation/blocked-list.messages'
 import { BlockedSingersList } from '@/components/moderation/BlockedSingersList'
 import { getDb } from '@/db'
 import { CloudRequestError, NoIdentityError, } from '@/db/adapters/server-adapter'
+import { ApiUnreachableError } from '@/db/api-fetch'
 import type { UserProfile } from '@/db/entities'
 import type { MeResponse } from '@/db/services/auth-service'
-import { fetchMe, isRegisteredProvider, logout, restoreAuth, } from '@/db/services/auth-service'
+import { accountHeld, fetchMe, isRegisteredProvider, logout, restoreAuth, } from '@/db/services/auth-service'
 import { fetchBillingMe, supporterEntitlement, supporterPlanId, } from '@/db/services/billing-service'
 import { setNewsletterOptIn } from '@/db/services/newsletter-service'
 import { refusedPublicTextField } from '@/db/services/public-text-refusal'
@@ -247,9 +248,21 @@ export const AccountSection: Component = () => {
     }
   }
 
+  /**
+   * Read again what the section shows. `fetchMe` gives null for a session
+   * that has ended and for servers that were not reached alike. The first
+   * drops the token; while the account is still held nobody is signed out, so
+   * the last answer stands. It is set as a new object, so a box that was
+   * pressed goes back to it.
+   */
   async function refreshMe(): Promise<void> {
-    setMe(await fetchMe())
-    setSupporter(supporterEntitlement(await fetchBillingMe()))
+    const answer = await fetchMe()
+    const last = me()
+    setMe(answer ?? (accountHeld() && last !== null ? { ...last } : null))
+    const billing = await fetchBillingMe()
+    if (billing !== null || !accountHeld()) {
+      setSupporter(supporterEntitlement(billing))
+    }
   }
 
   const optIn = (): boolean => me()?.profile?.leaderboardOptIn === true
@@ -553,6 +566,12 @@ export const AccountSection: Component = () => {
             </Show>
           </Match>
 
+          {/* An account is held here, and our servers did not say whose. */}
+          <Match when={me() === null && accountHeld()}>
+            <p class={styles.mutedNote} data-testid="account-not-reached">
+              {failureLine(new ApiUnreachableError('/api/auth/me'))}
+            </p>
+          </Match>
           {/* Anonymous (or signed out) — the actual form lives in AuthModal */}
           <Match when={true}>
             <div class={styles.signedOutCard}>

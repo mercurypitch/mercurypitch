@@ -66,15 +66,14 @@ const EN = {
   }),
   howFreezes:
     'Miss a day and a banked freeze covers it automatically, the next time you sing. You start with {start} and earn one more every 30 days, up to {max}.',
-  // "favour" is spelled the British way here.
   howRepair:
-    'If a gap is longer than your freezes can cover, the streak goes back to zero. Then a one-off repair can restore it for free, within 72 hours, once a month. Repair is a separate favour: it never spends a freeze.',
+    'If a gap is longer than your freezes can cover, the streak goes back to zero. Then a one-off repair can restore it for free, within 72 hours, once a month. Repair is a separate favor: it never spends a freeze.',
 
   // Three numbers side by side, each with its words under it in small print:
   // the drills sung in the last seven days, their average score in percent,
   // and the longest streak this singer has had, in days. Write the words
   // without the number.
-  drillsThisWeek: plural({ other: 'drills this week' }),
+  drillsThisWeek: plural({ one: 'drill this week', other: 'drills this week' }),
   averageScore: 'avg score',
   bestStreak: 'best streak',
 

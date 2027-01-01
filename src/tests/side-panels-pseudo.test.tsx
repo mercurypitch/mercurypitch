@@ -157,7 +157,7 @@ describe('the panels at the side, in the pseudo-language', () => {
     chooseVoice()
     const said = notifications().map((notice) => notice.message)
     expect(said).toHaveLength(1)
-    expect(said.filter((line) => holdsPlain(line, ['aria']))).toEqual([])
+    expect(said.filter((line) => holdsPlain(line, ['Aria']))).toEqual([])
   })
 
   it('has no message that none of these shows', () => {

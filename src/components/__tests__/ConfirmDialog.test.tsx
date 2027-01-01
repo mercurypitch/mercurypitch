@@ -302,6 +302,7 @@ describe('ConfirmDialog tone and secondary action', () => {
     const confirm = screen.getByTestId('confirm-delete')
     expect(confirm.className).not.toContain('delete')
     expect(confirm.className).toContain('primary')
+    expect(confirm.parentElement?.className).toContain('three')
 
     fireEvent.click(screen.getByRole('button', { name: 'Sing as practice' }))
     expect(onSecondary).toHaveBeenCalledTimes(1)

@@ -81,6 +81,13 @@
   margin-top: 1rem;
 }
 
+/* Three answers fit beside each other in no box of this width, in no
+   language. Each keeps its words on one line, and what has no room goes on
+   the next row. */
+.three {
+  flex-wrap: wrap;
+}
+
 .cancel {
   min-height: 44px;
   padding: 0.5rem 1rem;

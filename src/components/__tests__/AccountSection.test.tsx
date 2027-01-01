@@ -8,12 +8,13 @@
 // directly in src/tests/google-sign-in.test.ts.
 
 import { fireEvent, render, screen } from '@solidjs/testing-library'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CloudRequestError } from '@/db/adapters/server-adapter'
 import type * as AuthService from '@/db/services/auth-service'
 import type * as BillingService from '@/db/services/billing-service'
 import type * as BackgroundAccess from '@/lib/backgrounds/background-access'
 import type * as Defaults from '@/lib/defaults'
+import { NO_ANSWER_TEXT } from '@/lib/no-answer-copy'
 
 // Spread the real module rather than replacing it: only API_BASE_URL needs
 // faking, and a bare object breaks the moment the component pulls in anything
@@ -288,6 +289,75 @@ describe('the leaderboard listing', () => {
   })
 })
 
+describe('servers that were not reached', () => {
+  /** A token that names an account, as the browser holds one. */
+  const holdAnAccount = (): void => {
+    const payload = { sub: 'maff', provider: 'password', exp: 4_102_444_800 }
+    setAuthToken(`header.${btoa(JSON.stringify(payload))}.signature`)
+  }
+
+  // An account held reads its voiceprints too; this one has none.
+  beforeEach(() => {
+    dbMocks.leaderboardRepo.findAll.mockResolvedValue([])
+  })
+
+  afterEach(() => {
+    dbMocks.leaderboardRepo.findAll.mockResolvedValue([{ id: 'lb1' }])
+    setAuthToken(null)
+  })
+
+  // `fetchMe` gives null for an ended session and for no answer alike, and
+  // the section said "You are signed out." to somebody who had pressed a box
+  // in a tunnel.
+  it('leave the account standing, and the pressed box back where it was', async () => {
+    holdAnAccount()
+    mocks.fetchMe.mockResolvedValueOnce(passwordMe).mockResolvedValue(null)
+    mocks.fetchBillingMe.mockResolvedValue(null)
+    dbMocks.profileRepo.update.mockRejectedValueOnce(
+      new TypeError('Failed to fetch'),
+    )
+    render(() => <AccountSection />)
+
+    const box = await screen.findByTestId('leaderboard-optin')
+    fireEvent.click(box)
+
+    expect(await screen.findByText(NO_ANSWER_TEXT)).toBeInTheDocument()
+    expect(mocks.fetchMe).toHaveBeenCalledTimes(2)
+    expect(screen.getByTestId('account-display-name')).toHaveTextContent('Maff')
+    expect(box).not.toBeChecked()
+    expect(screen.queryByText('You are signed out.')).toBeNull()
+  })
+
+  it('are named when the page opens with no answer, and nobody is signed out', async () => {
+    holdAnAccount()
+    mocks.fetchMe.mockResolvedValue(null)
+    render(() => <AccountSection />)
+
+    expect(await screen.findByTestId('account-not-reached')).toHaveTextContent(
+      NO_ANSWER_TEXT,
+    )
+    expect(screen.queryByText('You are signed out.')).toBeNull()
+    expect(screen.queryByTestId('show-login')).toBeNull()
+  })
+
+  it('still sign out a session that has ended', async () => {
+    holdAnAccount()
+    mocks.fetchMe
+      .mockResolvedValueOnce(passwordMe)
+      .mockImplementation(async () => {
+        setAuthToken(null)
+        return null
+      })
+    render(() => <AccountSection />)
+
+    fireEvent.click(await screen.findByTestId('leaderboard-optin'))
+
+    expect(await screen.findByText('You are signed out.')).toBeInTheDocument()
+    expect(screen.queryByTestId('account-display-name')).toBeNull()
+    expect(screen.queryByTestId('account-not-reached')).toBeNull()
+  })
+})
+
 describe('the display name editor', () => {
   const googleMe = {
     user: { authProvider: 'google', email: 'maff@gmail.com' },
@@ -443,7 +513,9 @@ describe('the display name editor', () => {
 
       expect(
         await screen.findByText(
-          updateFails ? 'Profile update failed' : 'Profile create failed',
+          updateFails
+            ? 'Profile update failed'
+            : 'Could not save that. Try again.',
         ),
       ).toBeInTheDocument()
       expect(screen.getByRole('textbox', { name: 'Display name' })).toHaveValue(

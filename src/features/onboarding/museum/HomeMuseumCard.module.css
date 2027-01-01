@@ -750,13 +750,10 @@
     justify-content: space-between;
   }
 
+  /* In a row that only scrolls, the three set how wide Home's own column is:
+     27 px more than a phone of 320 px has. */
   .dockPills {
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .dockPills::-webkit-scrollbar {
-    display: none;
+    flex-wrap: wrap;
   }
 
   .dockPill {

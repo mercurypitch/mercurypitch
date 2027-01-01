@@ -235,7 +235,7 @@ export const TwoFactorSettings: Component = () => {
             <p class={styles.hint}>{TWO_FACTOR.what}</p>
             <Show when={needsProof()?.includes('password') === true}>
               <input
-                class={styles.codeInput}
+                class={`${styles.codeInput} ${styles.passwordInput}`}
                 data-testid="twofa-proof"
                 type="password"
                 autocomplete="current-password"

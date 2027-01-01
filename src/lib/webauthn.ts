@@ -10,9 +10,8 @@
 // already carrying the part that genuinely should not be hand-rolled (CBOR,
 // COSE, attestation).
 
-import { appLocale } from '@/lib/i18n/locale'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
-import { failureLine, isNoAnswer, NO_ANSWER_TEXT } from '@/lib/no-answer-copy'
+import { failureLine } from '@/lib/no-answer-copy'
 import { WEBAUTHN } from './webauthn.messages'
 
 export function base64UrlToBytes(value: string): Uint8Array {
@@ -232,9 +231,6 @@ export function describeWebAuthnError(err: unknown): string {
     if (err.name === 'SecurityError') return WEBAUTHN.address
   }
   if (err instanceof NoPasskeyError) return WEBAUTHN.none(err.step)
-  // What our own servers said, or did not. In English it is drawn as it came,
-  // and in another language never.
-  if (appLocale() !== 'en') return failureLine(err, WEBAUTHN.failed)
-  if (isNoAnswer(err)) return NO_ANSWER_TEXT
-  return err instanceof Error ? err.message : WEBAUTHN.failed
+  // What our own servers said, or did not.
+  return failureLine(err, WEBAUTHN.failed)
 }

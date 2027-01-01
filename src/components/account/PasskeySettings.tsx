@@ -203,6 +203,7 @@ export const PasskeySettings: Component = () => {
         <Show when={proofKind() !== null}>
           <input
             class={styles.proofInput}
+            classList={{ [styles.passwordInput]: proofKind() === 'password' }}
             type={proofKind() === 'password' ? 'password' : 'text'}
             inputmode={proofKind() === 'password' ? 'text' : 'numeric'}
             autocomplete={

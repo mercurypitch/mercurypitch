@@ -229,7 +229,7 @@ const SAID: Record<Screen, string[]> = {
   'how the streak works': [
     'Sing for 5 minutes and the day counts. Anything you practice counts: sessions, exercises and challenges alike.' +
       'Miss a day and a banked freeze covers it automatically, the next time you sing. You start with 2 and earn one more every 30 days, up to 3.' +
-      'If a gap is longer than your freezes can cover, the streak goes back to zero. Then a one-off repair can restore it for free, within 72 hours, once a month. Repair is a separate favour: it never spends a freeze.',
+      'If a gap is longer than your freezes can cover, the streak goes back to zero. Then a one-off repair can restore it for free, within 72 hours, once a month. Repair is a separate favor: it never spends a freeze.',
   ],
 
   'how a session is chosen': [

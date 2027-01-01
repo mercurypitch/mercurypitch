@@ -3,8 +3,9 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
+import { CloudRequestError } from '@/db/adapters/server-adapter'
 import { ApiDeadlineError, ApiUnreachableError } from '@/db/api-fetch'
-import { failureText, isNoAnswer, NO_ANSWER_TEXT, rethrowWithNoAnswerText, } from './no-answer-copy'
+import { failureLine, failureText, isNoAnswer, NO_ANSWER_TEXT, rethrowWithNoAnswerText, } from './no-answer-copy'
 
 const URL = 'https://api.test/api/weekly/active?code=123'
 
@@ -47,6 +48,23 @@ describe('any other failure', () => {
     expect(failureText(new Error(''), 'Fallback.')).toBe('Fallback.')
     expect(failureText('not an error', 'Fallback.')).toBe('Fallback.')
     expect(isNoAnswer(new TypeError('Failed to fetch'))).toBe(false)
+  })
+})
+
+describe('a request our servers refused, in the data layer', () => {
+  const REFUSED = new CloudRequestError(
+    403,
+    'ServerAdapter: 403  on https://api.test/api/userProfiles/user-1',
+  )
+
+  it("gets the screen's own line, and its message stays in the console", () => {
+    expect(failureLine(REFUSED, 'Could not save that.')).toBe(
+      'Could not save that.',
+    )
+  })
+
+  it('is not taken for a call that reached nobody', () => {
+    expect(isNoAnswer(REFUSED)).toBe(false)
   })
 })
 

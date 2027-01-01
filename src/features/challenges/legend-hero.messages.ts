@@ -148,12 +148,10 @@ export type LegendHeroMessages = typeof EN
  *                two buttons in one row, Inter 650 and 600 at 13.6 px (6.67)
  *   consentYes, consentNo
  *                beside Cancel at the foot of the question, Inter 500 and 400
- *                at 13.6 px (6.58). On a phone their English already stands
- *                on three lines and on two, so each has its length. The row
- *                never wraps, so the longest word of each answer sets its
- *                width: past 28 letters in the three words together (24 on a
- *                360 px phone) Cancel leaves the box on the left. "Cancel",
- *                "practice" and "board" have 19
+ *                at 13.6 px (6.7). Each keeps to one line, and one that has no
+ *                room beside the others goes to the next row, which holds 238
+ *                px on a 320 px phone: less the button's own sides and its
+ *                trophy, 182 px of words in the first and 204 in the second
  */
 const BUDGETS = {
   encore: 10,
@@ -164,8 +162,8 @@ const BUDGETS = {
   level: 25,
   singIt: 17,
   hearIt: 17,
-  consentYes: 19,
-  consentNo: 16,
+  consentYes: 26,
+  consentNo: 29,
 } as const
 
 export const LEGEND_HERO = /* @__PURE__ */ defineCopy(

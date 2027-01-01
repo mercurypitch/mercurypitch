@@ -7,6 +7,7 @@ import { APP_SIDEBAR } from '@/components/app-sidebar.messages'
 import { CharacterIcons } from '@/components/CharacterIcons'
 import { CollapsibleSection } from '@/components/CollapsibleSection'
 import { showNotification } from '@/stores'
+import { CHARACTER_INFO } from '@/stores/settings-store'
 
 export const CharacterPanel: Component = () => (
   <CollapsibleSection
@@ -14,8 +15,11 @@ export const CharacterPanel: Component = () => (
     storageKey="sidebar-character-open"
   >
     <CharacterIcons
-      onSelect={(voice) =>
-        showNotification(APP_SIDEBAR.voiceChosen({ voice }), 'info')
+      onSelect={(name) =>
+        showNotification(
+          APP_SIDEBAR.voiceChosen({ voice: CHARACTER_INFO[name].displayName }),
+          'info',
+        )
       }
     />
   </CollapsibleSection>

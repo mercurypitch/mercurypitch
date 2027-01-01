@@ -270,7 +270,7 @@ describe('the panels at the side, in English', () => {
   it('says which voice was chosen', () => {
     chooseVoice()
     expect(notifications().map((notice) => notice.message)).toEqual([
-      'Selected aria!',
+      'Selected Aria!',
     ])
   })
 })

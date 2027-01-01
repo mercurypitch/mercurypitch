@@ -37,7 +37,7 @@ const EN = {
   // ── The voice that sings the notes ──
   // The heading over nine small faces, each a character with a voice.
   character: 'Character',
-  // A notice after a tap on one: `{voice}` is its name, "aria".
+  // A notice after a tap on one: `{voice}` is its name, "Aria".
   voiceChosen: 'Selected {voice}!',
 
   // ── The key, the octave and the scale ──

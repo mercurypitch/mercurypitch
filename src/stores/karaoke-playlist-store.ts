@@ -11,6 +11,7 @@ import { createSignal } from 'solid-js'
 import type { KaraokePlaylistItem, KaraokePlaylistRecord } from '@/db'
 import { getDb } from '@/db'
 import { recordActivity } from '@/db/services/user-activity-service'
+import { stripAudioExtension } from '@/lib/audio-file-name'
 import { IS_DEV } from '@/lib/defaults'
 import { clampKeyShift } from '@/lib/key-shift/key-shift'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
@@ -449,7 +450,11 @@ function groupSongs(gid: string, all: readonly UvrSession[]): string[] {
 const runtimeDeps: BuildQueueDeps = {
   groupSessionIds: (gid) => groupSongs(gid, getAllUvrSessions()),
   groupName: (gid) => getGroupsReactive().find((g) => g.id === gid)?.name,
-  sessionTitle: (sid) => getUvrSession(sid)?.originalFile?.name,
+  // A song is named after the file it came from: the name alone is its title.
+  sessionTitle: (sid) => {
+    const name = getUvrSession(sid)?.originalFile?.name
+    return name === undefined ? undefined : stripAudioExtension(name)
+  },
 }
 
 /**

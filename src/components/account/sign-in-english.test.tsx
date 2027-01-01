@@ -14,6 +14,7 @@
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as Defaults from '@/lib/defaults'
+import { NO_ANSWER_TEXT } from '@/lib/no-answer-copy'
 import { createCredential, describeWebAuthnError } from '@/lib/webauthn'
 import { notifications } from '@/stores/notifications-store'
 import { saidIn } from '@/tests/helpers/said-in'
@@ -283,6 +284,11 @@ describe('a passkey that did not work', () => {
       'Passkeys are not set up here',
     )
     expect(said('nothing anybody threw')).toBe('That did not work.')
+  })
+
+  // "Failed to fetch" in Chrome, "Load failed" on an iPhone.
+  it("never passes on the browser's own words for no network", () => {
+    expect(said(new TypeError('Failed to fetch'))).toBe(NO_ANSWER_TEXT)
   })
 })
 

@@ -44,6 +44,15 @@ export function reachedNobody(error: unknown): boolean {
 }
 
 /**
+ * Whether a failure's message is the data layer's own: the status and the
+ * address of a request our servers refused, "ServerAdapter: 403 on https://…"
+ * (CloudRequestError in server-adapter.ts, known by name like the two above).
+ */
+function isForTheConsole(error: unknown): boolean {
+  return error instanceof Error && error.name === 'CloudRequestError'
+}
+
+/**
  * What a failure says in the app's language, or null where the English below
  * says it. `fallback` is the line of the screen that asks, for a failure
  * these words know nothing of.
@@ -82,9 +91,9 @@ export function failureText(error: unknown, fallback: string): string {
  * The line a screen draws for a call to our servers that failed. In English
  * it is `failureText`, and `NO_ANSWER_TEXT` where the call reached nobody; in
  * another language it is the app's words for it, and never the English of a
- * server. The browser's own words are drawn in no language. `fallback` is the
- * screen's own line, in the app's language, for a failure nothing else is
- * known of.
+ * server. The browser's own words are drawn in no language, and neither are
+ * the data layer's. `fallback` is the screen's own line, in the app's
+ * language, for a failure nothing else is known of.
  *
  * Read it where the line is drawn, from the error the screen kept, so the
  * line follows a change of language.
@@ -93,6 +102,7 @@ export function failureLine(error: unknown, fallback?: string): string {
   const said = words?.(error, fallback) ?? null
   if (said !== null) return said
   if (reachedNobody(error)) return NO_ANSWER_TEXT
+  if (fallback !== undefined && isForTheConsole(error)) return fallback
   return failureText(error, fallback ?? String(error))
 }
 

@@ -198,7 +198,10 @@ export const ConfirmDialog: Component<ConfirmDialogProps> = (props) => {
               </Show>
               <div
                 class={styles.actions}
-                classList={{ [styles.stacked]: stay() }}
+                classList={{
+                  [styles.stacked]: stay(),
+                  [styles.three]: props.secondaryLabel != null,
+                }}
               >
                 <Show when={!notice()}>
                   <button
