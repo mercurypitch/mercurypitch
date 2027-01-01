@@ -35,7 +35,7 @@ import { activeTab, pendingDrill, setActiveTab, setPendingDrill, } from '@/store
 import type { PlanDest, PlanStop } from './build-plan'
 import { PLAN_DESTS } from './build-plan'
 import { enterStop, widenMenuFor } from './enter-stop'
-import { MENU_WHOLE } from './plan-copy'
+import { PLAN_ELSEWHERE } from './plan-elsewhere.messages'
 
 const mocks = vi.hoisted(() => ({
   hasGuideRoomTour: vi.fn<(tab: string) => boolean>(),
@@ -328,7 +328,9 @@ describe('widenMenuFor', () => {
       widenMenuFor(stopAt(dest))
 
       expect([practiceScope(), uiMode()]).toEqual(['all', mode])
-      expect(mocks.showNotification.mock.calls).toEqual([[MENU_WHOLE]])
+      expect(mocks.showNotification.mock.calls).toEqual([
+        [PLAN_ELSEWHERE.menuWhole],
+      ])
     },
   )
 

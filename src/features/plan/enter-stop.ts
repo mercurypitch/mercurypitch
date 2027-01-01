@@ -35,7 +35,7 @@ import { practiceScope, setPracticeScope, uiMode, } from '@/stores/settings-stor
 import { setActiveTab, startExercise } from '@/stores/ui-store'
 import type { PlanStop, PlanTarget } from './build-plan'
 import { PLAN_DESTS, stopTarget } from './build-plan'
-import { MENU_WHOLE } from './plan-copy'
+import { PLAN_ELSEWHERE } from './plan-elsewhere.messages'
 
 /** The scope hides this stop's tab, and a whole menu would show it. */
 function hiddenByScope(stop: PlanStop): boolean {
@@ -58,7 +58,7 @@ function hiddenByScope(stop: PlanStop): boolean {
 export function widenMenuFor(stop: PlanStop): void {
   if (!hiddenByScope(stop)) return
   setPracticeScope('all')
-  showNotification(MENU_WHOLE)
+  showNotification(PLAN_ELSEWHERE.menuWhole)
 }
 
 /** Karaoke Night's address for its first-visit tour, which it reads and strips. */

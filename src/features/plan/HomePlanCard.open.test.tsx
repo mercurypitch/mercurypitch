@@ -27,7 +27,8 @@ import type * as EnterStopModule from './enter-stop'
 import { enterStop } from './enter-stop'
 import { HomePlanCard } from './HomePlanCard'
 import { ago, answeredAgo, AUDITION, fresh, seeFirstValue, sent, SHORT_ON_TIME, STARTING, } from './plan-choices.fixture'
-import { MENU_WHOLE, PLAN_PLACES } from './plan-copy'
+import { PLAN_PLACES } from './plan-copy'
+import { PLAN_ELSEWHERE } from './plan-elsewhere.messages'
 import { PLAN_OPENED_KEY } from './plan-keys'
 import { markPlanShown, planLayerMode, stopOpened } from './plan-store'
 
@@ -180,7 +181,9 @@ describe('opening a stop the menu hides', () => {
 
     tap(row('start'))
 
-    expect(asWhenEntered).toEqual([{ scope: 'all', told: [[MENU_WHOLE]] }])
+    expect(asWhenEntered).toEqual([
+      { scope: 'all', told: [[PLAN_ELSEWHERE.menuWhole]] },
+    ])
     expect(mocks.showNotification).toHaveBeenCalledTimes(1)
     expect(enterStop).toHaveBeenCalledExactlyOnceWith(START)
   })

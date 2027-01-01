@@ -80,6 +80,7 @@ import { onShownAgain } from '@/lib/page-leave'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { activeTab, setActiveTab } from '@/stores/ui-store'
 import { enterStop } from './enter-stop'
+import { HOME_PLAN_CARD } from './home-plan-card.messages'
 import { createMercSize, stillFor } from './plan-merc'
 import { runPlanShowcase } from './plan-showcase'
 import type { PlanLayerMode } from './plan-store'
@@ -144,7 +145,7 @@ export function PlanLayer(props: PlanLayerProps): JSX.Element {
       class={styles.layer}
       role="dialog"
       aria-modal="true"
-      aria-label="Your plan"
+      aria-label={HOME_PLAN_CARD.title}
       // Takes focus from a press, never from Tab. A press on the layer's
       // words (not a control) would otherwise drop focus to the page, and a
       // key sent from there is not stopped by isolateKeyboard, which holds

@@ -3,10 +3,9 @@
 // ============================================================
 //
 // Every screen of home-page.fixture.tsx, opened in English and turned with it
-// up: each line of it comes through the language layer, but the names and
-// what other parts of the website say on these cards. The notices are raised
-// in the pseudo-language, for each is said in the language of its moment.
-// The walk is held to every message of the modules it opens.
+// up: each line of it comes through the language layer, but the names. The
+// notices are raised in the pseudo-language, for each is said in the language
+// of its moment. The walk is held to every message of the modules it opens.
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
 
@@ -90,10 +89,12 @@ import { clearAway, NAMES, NOTICES, raised, SCREENS, tagsOf, } from './home-page
 const EVERY = Object.keys(SCREENS) as Screen[]
 const EVERY_NOTICE = Object.keys(NOTICES) as (keyof typeof NOTICES)[]
 
-/** A singer, the places behind the arches of the Room Hall, the days, which
- *  the pseudo-language writes as English does, and two signs of a reading. */
+/** A singer, a stage, the places behind the arches of the Room Hall, the days,
+ *  which the pseudo-language writes as English does, and two signs of a
+ *  reading. */
 const NAMED = [
   NAMES.first,
+  'Karaoke Night',
   'Chronometer Workshop',
   'Afterglow Studio',
   'Tracking Room',
@@ -107,25 +108,6 @@ const NAMED = [
   'Hz',
   'H2',
 ]
-
-/** A stop of the plan, and the way back to its questions: the plan's words. */
-const STOPS = [
-  'Start here',
-  'Sing',
-  'One take, then see it in Progress',
-  'Learn',
-  'Hear Yourself',
-  'Keep a take for your teacher',
-  'Play',
-  'Karaoke Night',
-  'Rehearse it, scored',
-  'Change my answers',
-]
-const OF_OTHERS: Partial<Record<Screen, string[]>> = {
-  'the plan': STOPS,
-  'the plan with a stop done': STOPS,
-  'the plan to ask for': ["Four quick questions, then I'll make you a plan."],
-}
 
 beforeAll(async () => {
   await loadMarkWords()
@@ -141,7 +123,7 @@ describe('the website’s Home, in the pseudo-language', () => {
   it.each(EVERY)('turns %s', async (name) => {
     const [before, after, plain] = turned(await SCREENS[name](), NAMED)
     expect(after).toBe(before)
-    expect(plain).toEqual(OF_OTHERS[name] ?? [])
+    expect(plain).toEqual([])
   })
 
   it('turns every feat and level of a Legend', async () => {

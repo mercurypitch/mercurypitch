@@ -94,6 +94,7 @@
 import type { JSX } from 'solid-js'
 import { Show } from 'solid-js'
 import { ChevronLeft } from '@/components/icons'
+import { PLAN_SCREENS } from './plan-screens.messages'
 import styles from './PlanExits.module.css'
 
 export interface PlanExitsProps {
@@ -110,7 +111,7 @@ export function PlanExits(props: PlanExitsProps): JSX.Element {
         <button
           type="button"
           class={`${styles.exit} ${styles.back}`}
-          aria-label="Back"
+          aria-label={PLAN_SCREENS.back}
           onClick={() => props.onBack?.()}
         >
           <ChevronLeft />
@@ -121,7 +122,7 @@ export function PlanExits(props: PlanExitsProps): JSX.Element {
         class={`${styles.exit} ${styles.notNow}`}
         onClick={() => props.onNotNow()}
       >
-        Not now
+        {PLAN_SCREENS.notNow}
       </button>
     </>
   )

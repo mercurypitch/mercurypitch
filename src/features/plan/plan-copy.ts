@@ -1,20 +1,39 @@
 // ============================================================
-// Plan copy — the words on the plan's cards, and where the plan lives
+// Plan copy: which words each of the plan's cards has
 // ============================================================
 //
 // The approved mockup's tables and cards, except the guitar and piano
 // "progress" cells (spec 5.1, corrected 20 Oct): the Start-here cell for each
-// column and hardest part, what the person said as a card hands it back, the
-// goal that ends the headline, and the Play cards. build-plan.ts holds the
-// rules that pick among them; this file holds only words, so a change of
-// wording is made here, on purpose, together with build-plan.test.ts, which
-// pins every line.
+// column and hardest part, the Play cards, and the words that more than one
+// screen says. The words themselves stand in the plan's messages
+// (plan-cards.messages.ts and plan-elsewhere.messages.ts), and build-plan.ts
+// holds the rules that pick among them. A change of wording is made in the
+// messages, on purpose, together with build-plan.test.ts, which pins every
+// line.
+//
+// The tables are made once, as this file loads, so they keep no text: each
+// cell is a function that reads its message when the card is drawn (`Words`).
+// A string here would stay in the language the page was opened in.
 //
 // A Start-here cell names its stop as a plain string, and build-plan.ts reads
 // the table as PlanDest names, so a name that is not a stop fails to compile
-// there. This file imports types only, so it cannot import a store.
+// there. This file imports messages and types only, so it cannot import a
+// store.
 
-import type { Instrument, Q2Id, Q3Id } from './questions'
+import { LAUNCH_GIFT } from '@/lib/launch-gift.messages'
+import { HOME_PLAN_CARD } from './home-plan-card.messages'
+import { PLAN_ANSWERS } from './plan-answers.messages'
+import { PLAN_CARDS } from './plan-cards.messages'
+import { PLAN_ELSEWHERE } from './plan-elsewhere.messages'
+import type { Instrument, Q3Id } from './questions'
+
+/** A text as a card keeps it: read when it is drawn, in the page's language. */
+export type Words = () => string
+
+/** Sentences joined into one line, skipping the ones there are none of. */
+export function joined(...sentences: (string | undefined)[]): string {
+  return sentences.filter((s) => s !== undefined && s !== '').join(' ')
+}
 
 /** The hard parts that can decide Start here. "Something else" never does. */
 export type HardPart = Exclude<Q3Id, 'other'>
@@ -25,8 +44,8 @@ export type HardPart = Exclude<Q3Id, 'other'>
  */
 export type StartCell<Dest extends string = string> = readonly [
   dest: Dest,
-  title: string,
-  why: string,
+  title: Words,
+  why: Words,
 ]
 
 /** One column of the table: a cell for each hardest part it offers, and one for none. */
@@ -37,15 +56,9 @@ export type StartRow<Dest extends string = string> = Partial<
 /** The Ascent's cell is the same in every column that reaches it. */
 const CLIMB = [
   'ascent',
-  "Start this week's climb",
-  'The Ascent sets out each week, so you only have to start.',
+  () => PLAN_CARDS.climb,
+  () => PLAN_CARDS.climbWhy,
 ] as const
-
-/** Guitar Night's and Piano Night's title when a song is played through. */
-const SCORE_A_SONG = 'Play a song through, see the score'
-
-/** What a Night is called when it puts a band behind someone playing alone. */
-const BACKING_BAND = 'A song with its backing band'
 
 /**
  * Start here: the first hard part decides, by column. Every cell is a shipped
@@ -57,144 +70,88 @@ export const START = {
   singing: {
     time: [
       'homeSession',
-      "Start today's session",
-      "Today's session is one short guided workout, and Home keeps your streak.",
+      () => PLAN_CARDS.session,
+      () => PLAN_CARDS.sessionWhy,
     ],
-    progress: [
-      'sing',
-      'One take, then see it in Progress',
-      'Every take lands in Progress, so you can watch the line move.',
-    ],
+    progress: ['sing', () => PLAN_CARDS.oneTake, () => PLAN_CARDS.oneTakeWhy],
     what: CLIMB,
-    tune: [
+    tune: ['sing', () => PLAN_CARDS.pitchLine, () => PLAN_CARDS.pitchLineWhy],
+    setup: [
       'sing',
-      'Sing and watch the pitch line',
-      'The line shows your pitch against the note while you sing.',
+      () => PLAN_CARDS.tapAndSing,
+      () => PLAN_CARDS.tapAndSingWhy,
     ],
-    setup: ['sing', 'Tap, sing, done', 'Sing needs your mic and one tap.'],
-    shy: ['sing', 'Sing where only you can hear', 'Only you can hear you.'],
-    none: [
-      'sing',
-      'Sing one note, see the line',
-      'Start where you can hear yourself.',
-    ],
+    shy: ['sing', () => PLAN_CARDS.onlyYou, () => PLAN_ANSWERS.shyReply],
+    none: ['sing', () => PLAN_CARDS.oneNote, () => PLAN_CARDS.oneNoteWhy],
   },
   guitar: {
-    time: ['guitar', 'Play one song along', 'One song is a whole session.'],
+    time: ['guitar', () => PLAN_CARDS.playAlong, () => PLAN_CARDS.oneSongWhy],
     progress: [
       'guitarNight',
-      SCORE_A_SONG,
-      'Guitar Night scores every song you play through.',
+      () => PLAN_CARDS.songThrough,
+      () => PLAN_CARDS.scoresSongs('guitar'),
     ],
     what: CLIMB,
     tempo: [
       'guitarNight',
-      SCORE_A_SONG,
-      'Guitar Night plays the band with you and scores the song.',
+      () => PLAN_CARDS.songThrough,
+      () => PLAN_CARDS.playsWithYou('guitar'),
     ],
-    setup: [
-      'guitar',
-      'Load a song and play',
-      "Load a song and play. That's the setup.",
-    ],
+    setup: ['guitar', () => PLAN_CARDS.loadSong, () => PLAN_CARDS.loadSongWhy],
     alone: [
       'guitarNight',
-      BACKING_BAND,
-      'Guitar Night puts a band behind you.',
+      () => PLAN_CARDS.backingBand,
+      () => PLAN_CARDS.bandBehind('guitar'),
     ],
-    none: ['guitar', 'Play one song along', 'Start with one song you like.'],
+    none: ['guitar', () => PLAN_CARDS.playAlong, () => PLAN_CARDS.likeWhy],
   },
   piano: {
-    time: ['piano', 'One song, falling notes', 'One song is a whole session.'],
+    time: ['piano', () => PLAN_CARDS.fallingNotes, () => PLAN_CARDS.oneSongWhy],
     progress: [
       'pianoNight',
-      SCORE_A_SONG,
-      'Piano Night scores every song you play through.',
+      () => PLAN_CARDS.songThrough,
+      () => PLAN_CARDS.scoresSongs('piano'),
     ],
     what: CLIMB,
     tempo: [
       'pianoNight',
-      SCORE_A_SONG,
-      'Piano Night plays the band with you and scores the song.',
+      () => PLAN_CARDS.songThrough,
+      () => PLAN_CARDS.playsWithYou('piano'),
     ],
-    setup: [
-      'piano',
-      'Load a song and play',
-      "Load a song and play. That's the setup.",
+    setup: ['piano', () => PLAN_CARDS.loadSong, () => PLAN_CARDS.loadSongWhy],
+    alone: [
+      'pianoNight',
+      () => PLAN_CARDS.backingBand,
+      () => PLAN_CARDS.bandBehind('piano'),
     ],
-    alone: ['pianoNight', BACKING_BAND, 'Piano Night puts a band behind you.'],
-    none: ['piano', 'One song, falling notes', 'Start with one song you like.'],
+    none: ['piano', () => PLAN_CARDS.fallingNotes, () => PLAN_CARDS.likeWhy],
   },
   ear: {
     time: [
       'earLab',
-      "Today's regulation",
-      "One short round a day: today's regulation.",
+      () => PLAN_CARDS.regulation,
+      () => PLAN_CARDS.regulationWhy,
     ],
-    progress: [
+    progress: ['earLab', () => PLAN_CARDS.index, () => PLAN_CARDS.indexWhy],
+    what: ['earLab', () => PLAN_CARDS.earPath, () => PLAN_CARDS.earPathWhy],
+    difference: [
       'earLab',
-      'Your Mercury Index',
-      'Ear Lab gives your ear one number, the Mercury Index, so you can watch it move.',
+      () => PLAN_CARDS.oneDrill,
+      () => PLAN_CARDS.oneDrillWhy,
     ],
-    what: [
+    setup: [
       'earLab',
-      'Follow the Ear Path',
-      'The Ear Path puts the drills in order, so you only have to start.',
+      () => PLAN_CARDS.drillOneTap,
+      () => PLAN_CARDS.drillOneTapWhy,
     ],
-    difference: ['earLab', 'One drill', 'One drill trains exactly that.'],
-    setup: ['earLab', 'One drill, one tap', 'A drill starts with one tap.'],
-    alone: ['earLab', 'One short drill', 'Start with one short drill.'],
-    none: [
+    alone: [
       'earLab',
-      'One drill',
-      'Start with one drill and see what you hear.',
+      () => PLAN_CARDS.shortDrill,
+      () => PLAN_CARDS.shortDrillWhy,
     ],
+    none: ['earLab', () => PLAN_CARDS.oneDrill, () => PLAN_CARDS.firstDrillWhy],
   },
 } as const satisfies Readonly<Record<Instrument, StartRow>>
-
-/** What the person said, as the card hands it back after "You said". */
-export const SAID: Readonly<Record<HardPart, string>> = {
-  time: 'finding the time is the hard part',
-  progress: "telling if you're getting better is the hard part",
-  what: 'knowing what to practice is the hard part',
-  tune: "hearing if you're in tune is the hard part",
-  tempo: 'keeping time is the hard part',
-  difference: 'hearing the difference is the hard part',
-  setup: 'setting up is the hard part',
-  shy: 'you feel shy about your voice',
-  alone: 'practicing alone is the hard part',
-}
-
-/** The end of the headline: what the person is working toward. */
-export const GOAL: Readonly<Record<Q2Id, string>> = {
-  song: 'for the song you love',
-  together: 'with other people',
-  audition: 'for the audition',
-  basics: 'from the basics up',
-  fun: 'for the fun of it',
-  tune: 'for singing in tune',
-  intervals: 'for intervals and chords',
-  exam: 'for the exam',
-  by_ear: 'for playing by ear',
-  curious: 'out of curiosity',
-}
-
-/** Karaoke Night's title when the person only wants to sing along. */
-export const SING_ALONG_TITLE = 'Sing along, scored'
-
-/** The chip a card carries when the voiceprint made it. */
-export const VOICEPRINT_CHIP = 'Your voiceprint'
-
-/**
- * Start here for a singer who wants a song: a verse of one, sung and scored
- * (KARAOKE_VERSE_HREF). `why` is for a voiceprint that asks for something
- * else; one that finds the voice ready says so itself, and `pays` follows it.
- */
-export const FIRST_VERSE = {
-  title: 'Sing your first verse',
-  why: "You're working toward a song you love.",
-  pays: 'One verse, then your score.',
-} as const
 
 /**
  * What each kind of stop is called over its room: on the plan's cards and in
@@ -205,49 +162,65 @@ export const FIRST_VERSE = {
 export const KICKER: Readonly<
   Record<'start' | 'after' | 'learn' | 'play', string>
 > = {
-  start: 'Start here',
-  after: 'Then',
-  learn: 'Learn',
-  play: 'Play',
+  get start() {
+    return PLAN_CARDS.start
+  },
+  get after() {
+    return PLAN_CARDS.after
+  },
+  get learn() {
+    return PLAN_CARDS.learn
+  },
+  get play() {
+    return PLAN_CARDS.play
+  },
 }
-
-/**
- * Said when a stop the menu hides is opened and the menu is made whole first.
- * The plan layer's controller and Home's card both make the menu whole through
- * widenMenuFor (enter-stop.ts), the one place that says it, so the sentence is
- * written here once, beside the words over a room (plan-copy.test.ts holds both).
- */
-export const MENU_WHOLE =
-  'Your menu shows every room again. You can change it in Settings, App Mode.'
 
 // ── Where the plan lives ───────────────────────────────────────────────
 
 /**
  * The words that say where the plan is once Home's card is hidden, and the
- * ways back to it. They go to the owner's copy pass together, so they are
- * written together, here, and read from here by every screen that says them.
+ * ways back to it. They go to the owner's copy pass together, so every screen
+ * that says them reads them here, together.
  */
 export const PLAN_PLACES = {
   /** The way back to the four questions, on the answers given: on the plan screen, Home's card and Settings. */
-  changeAnswers: 'Change my answers',
+  get changeAnswers() {
+    return PLAN_ELSEWHERE.changeAnswers
+  },
   /** The toast the card's X raises: where the plan still is. */
-  offHome: 'Your plan is off Home. Settings and the Guide still have it.',
+  get offHome() {
+    return PLAN_ELSEWHERE.offHome
+  },
   /** The toast's action, which puts the card back. */
-  undo: 'Undo',
-  /** Settings' section, in the General tab. */
-  title: 'Your plan',
+  get undo() {
+    return PLAN_ELSEWHERE.undo
+  },
+  /** Settings' section, in the General tab: the title of Home's card. */
+  get title() {
+    return HOME_PLAN_CARD.title
+  },
   /** Its line, with an answered plan. */
-  answeredLine:
-    "Merc's plan from your four answers. Home shows it for a week after you answer.",
+  get answeredLine() {
+    return PLAN_ELSEWHERE.fromAnswers
+  },
   /** Opens the plan, as the Guide's row does. */
-  seePlan: 'See my plan',
+  get seePlan() {
+    return PLAN_ELSEWHERE.seePlan
+  },
   /** Clears the hide, while Home's card is hidden and would otherwise show. */
-  showOnHome: 'Show on Home',
+  get showOnHome() {
+    return PLAN_ELSEWHERE.showOnHome
+  },
   /** Its line, with no answered plan. */
-  askLine: 'Four questions, and Merc picks where you start.',
+  get askLine() {
+    return PLAN_ELSEWHERE.noPlanYet
+  },
   /** Opens the four taps, as the skipper's card's Start does. */
-  answer: 'Answer the four questions',
-} as const
+  get answer() {
+    return PLAN_ELSEWHERE.answerThem
+  },
+}
 
 // ── Play ───────────────────────────────────────────────────────────────
 
@@ -261,54 +234,49 @@ export type PlayTrigger =
   | 'along'
 
 /** A Play card's title and its reason. */
-export type PlayCopy = readonly [title: string, why: string]
+export type PlayCopy = readonly [title: Words, why: Words]
 
 /** Jam's card, the one Play card that is not a Night. */
 export const JAM_COPY: PlayCopy = [
-  'Sing with a friend',
-  'You want to sing with other people. Jam is for singing with a friend.',
+  () => PLAN_CARDS.withFriend,
+  () => PLAN_CARDS.withFriendWhy,
 ]
 
 /** Karaoke Night's card: a rehearsal, a song, or just singing along. */
 export function karaokeCopy(trigger: PlayTrigger): PlayCopy {
   if (trigger === 'audition') {
-    return [
-      'Rehearse it, scored',
-      'You have a performance coming. Rehearse it with the band and see how you score.',
-    ]
+    return [() => PLAN_CARDS.rehearse, () => PLAN_CARDS.rehearseWhy]
   }
   if (trigger === 'song') {
     return [
-      'Your song, scored',
-      "You're working toward a song you love. Karaoke Night scores every note you sing.",
+      () => PLAN_CARDS.yourSong,
+      () => joined(PLAN_CARDS.towardSong, PLAN_CARDS.yourSongWhy),
     ]
   }
-  return [
-    SING_ALONG_TITLE,
-    'Sing your favorite songs at Karaoke Night and see how you score.',
-  ]
+  // The gift of free songs gives the same reason, in the same words.
+  return [() => PLAN_CARDS.singAlong, () => LAUNCH_GIFT.body]
 }
 
-/** Guitar Night's or Piano Night's card, named by `night`. */
-export function nightCopy(trigger: PlayTrigger, night: string): PlayCopy {
+/** Guitar Night's or Piano Night's card. */
+export function nightCopy(
+  trigger: PlayTrigger,
+  night: 'guitar' | 'piano',
+): PlayCopy {
   if (trigger === 'audition') {
-    return [
-      'Rehearse with the band',
-      'You have a performance coming. Rehearse with the band and see your score.',
-    ]
+    return [() => PLAN_CARDS.rehearseBand, () => PLAN_CARDS.rehearseBandWhy]
   }
-  const title = BACKING_BAND
+  const title: Words = () => PLAN_CARDS.backingBand
   if (trigger === 'song') {
     return [
       title,
-      `You're working toward a song you love. ${night} gives each song its band.`,
+      () => joined(PLAN_CARDS.towardSong, PLAN_CARDS.givesBand(night)),
     ]
   }
   if (trigger === 'alone') {
     return [
       title,
-      `You said practicing alone is the hard part. ${night} puts a band behind you.`,
+      () => joined(PLAN_CARDS.said('alone'), PLAN_CARDS.bandBehind(night)),
     ]
   }
-  return [title, `${night} puts a band behind you and scores the song.`]
+  return [title, () => PLAN_CARDS.bandAndScore(night)]
 }

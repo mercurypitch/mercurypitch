@@ -31,6 +31,7 @@ import type { ActiveTab } from '@/types'
 import type { PlanDest, PlanStop, PlanView } from './build-plan'
 import { PLAN_DESTS } from './build-plan'
 import { enterStop, widenMenuFor } from './enter-stop'
+import { PLAN_ELSEWHERE } from './plan-elsewhere.messages'
 import { homePlanCardState } from './plan-progress'
 import { markStopOpened, planCardHidden, planRecord } from './plan-store'
 
@@ -63,9 +64,15 @@ export function planHandoff(
     (row) => !row.done && row.stop.dest !== current,
   )?.stop
   if (next === undefined) return null
+  // The card stays up while the page's language changes: it reads its words.
   return {
-    title: 'Next on your plan',
-    body: `${PLAN_DESTS[next.dest].room}: ${next.title}`,
+    get title() {
+      return PLAN_ELSEWHERE.next
+    },
+    get body() {
+      const { room } = PLAN_DESTS[next.dest]
+      return PLAN_ELSEWHERE.nextStop({ room, title: next.title })
+    },
     go: () => openStop(next),
   }
 }

@@ -5,7 +5,7 @@
 // Start here, Then, Learn and Play: each stop is a shipped surface of the web
 // app, picked by rule from what the person said. The rules are here; the tables
 // and the Play copy are in plan-copy.ts: the approved mockup's, except the
-// guitar and piano "progress" cells (spec 5.1, corrected 20 Oct). Three things
+// guitar and piano "progress" cells (spec 5.1, corrected 20 Oct). Four things
 // sit on top of the tables, and each is easy to break:
 //
 // - The voiceprint speaks only for the voice: the Singing column, which "a
@@ -27,6 +27,11 @@
 //   (opening it widens the scope); Karaoke Night is a page, not a tab. The
 //   menu switch is offered only when every card that is left stays in the menu
 //   under it.
+// - The words. A plan stays on screen while the page's language changes, so
+//   nothing in it is a text: the rules work on drafts, whose words are
+//   functions, and `stopOf` makes each finished draft a stop whose title,
+//   reason and chips are read anew every time. Copy and change a draft, never
+//   a stop: a spread reads a stop's words once, and keeps them.
 //
 // The choices are read as questions.ts settles them (pruneChoices), so an id
 // the first answer does not offer counts for nothing and a stale record never
@@ -37,11 +42,15 @@
 import type { RoomId } from '@/features/onboarding/rooms'
 import type { ActiveTab, PracticeScope, UiMode, } from '@/features/tabs/constants'
 import { isTabVisible, TAB_EAR_LAB, TAB_EXERCISES, TAB_GUITAR, TAB_HOME, TAB_JAM, TAB_PATH, TAB_PIANO, TAB_SINGING, TAB_VOICE_HISTORY, } from '@/features/tabs/constants'
-import { drillNamed } from '@/lib/domain/drill-names'
+import { drillNamed, INTERVAL_TRAINER, LONG_NOTE, } from '@/lib/domain/drill-names'
 import type { ExerciseType } from '@/lib/domain/exercise-contracts'
+import { slots } from '@/lib/i18n/rich-text'
 import { KARAOKE_VERSE_HREF } from '@/lib/karaoke-night-link'
-import type { HardPart, PlayCopy, PlayTrigger, StartCell, StartRow, } from './plan-copy'
-import { FIRST_VERSE, GOAL, JAM_COPY, karaokeCopy, nightCopy, SAID, SING_ALONG_TITLE, START, VOICEPRINT_CHIP, } from './plan-copy'
+import { tabName } from '@/lib/tab-names'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
+import { PLAN_CARDS } from './plan-cards.messages'
+import type { HardPart, PlayCopy, PlayTrigger, StartCell, StartRow, Words, } from './plan-copy'
+import { JAM_COPY, joined, karaokeCopy, nightCopy, START } from './plan-copy'
 import type { Instrument, PlanChoices, PlanOption, Q1Answer, Q2Id, Q3Id, Q4Id, } from './questions'
 import { planColumn, pruneChoices, q1Label, q2Options, q3Options, q4Options, } from './questions'
 
@@ -55,94 +64,75 @@ export type PlanTarget =
   | { kind: 'tab'; tab: ActiveTab; drill?: ExerciseType }
   | { kind: 'page'; href: string }
 
-const tabTarget = (tab: ActiveTab): PlanTarget => ({ kind: 'tab', tab })
+/** A place as a card shows it: the room's name, the picture over it, and where it opens. */
+interface Place {
+  readonly room: string
+  readonly cover: string
+  readonly target: PlanTarget
+}
+
+/** A place, whose name is read when it is drawn. */
+const place = (name: Words, cover: string, target: PlanTarget): Place => ({
+  get room() {
+    return name()
+  },
+  cover,
+  target,
+})
+
+/** A tab of the app, by its name in the menu unless the cards have their own. */
+const tabPlace = (
+  tab: ActiveTab,
+  cover: string,
+  name: Words = () => tabName(tab),
+): Place => place(name, cover, { kind: 'tab', tab })
+
 const pageTarget = (href: string): PlanTarget => ({ kind: 'page', href })
+const pagePlace = (href: string, cover: string, name: Words): Place =>
+  place(name, cover, pageTarget(href))
 
 /** The Map's cover for a room, cut for a card (the Map shows these at 800 px). */
 const mapCover = (room: RoomId): string => `/onboarding/rooms/${room}-800.webp`
 
 /**
- * Every place a stop can send someone: the room's name on a card, the picture
- * over it and where it opens. A cover is the Map's where the Map has one, the
- * approved first-question card for the instrument's own rooms, and the room's
- * own art otherwise (Home has none of its own, so it wears the Sing room, as
- * the mockup has it).
+ * Every place a stop can send someone. A cover is the Map's where the Map has
+ * one, the approved first-question card for the instrument's own rooms, and
+ * the room's own art otherwise (Home has none of its own, so it wears the Sing
+ * room, as the mockup has it). The Nights' names are the same in every
+ * language.
  */
 export const PLAN_DESTS = {
-  homeSession: {
-    room: 'Home',
-    cover: mapCover('practice'),
-    target: tabTarget(TAB_HOME),
-  },
-  sing: {
-    room: 'Sing',
-    cover: mapCover('practice'),
-    target: tabTarget(TAB_SINGING),
-  },
-  exercises: {
-    room: 'Exercises',
-    cover: mapCover('exercises'),
-    target: tabTarget(TAB_EXERCISES),
-  },
-  ascent: {
-    room: 'The Ascent',
-    cover: mapCover('ascent'),
-    target: tabTarget(TAB_PATH),
-  },
-  guitar: {
-    room: 'Guitar',
-    cover: '/onboarding/plan/q1-guitar.webp',
-    target: tabTarget(TAB_GUITAR),
-  },
-  piano: {
-    room: 'Piano',
-    cover: '/onboarding/plan/q1-piano.webp',
-    target: tabTarget(TAB_PIANO),
-  },
-  earLab: {
-    room: 'Ear Lab',
-    cover: '/onboarding/plan/q1-ear.webp',
-    target: tabTarget(TAB_EAR_LAB),
-  },
-  jam: {
-    room: 'Jam',
-    cover: mapCover('jam'),
-    target: tabTarget(TAB_JAM),
-  },
-  hearYourself: {
-    room: 'Hear Yourself',
-    cover: '/home/hear-yourself-tease.webp',
-    target: tabTarget(TAB_VOICE_HISTORY),
-  },
-  guitarNight: {
-    room: 'Guitar Night',
-    cover: '/guitar-night/velvet-rehearsal-card-880.webp',
-    target: pageTarget('/guitar-night'),
-  },
-  pianoNight: {
-    room: 'Piano Night',
-    cover: '/piano-night/afterglow-studio-landscape-card-880.webp',
-    target: pageTarget('/piano-night'),
-  },
-  karaokeNight: {
-    room: 'Karaoke Night',
-    cover: mapCover('karaoke'),
-    target: pageTarget('/karaoke-night'),
-  },
-  lesson1: {
-    room: 'Lesson 1',
-    cover: '/learn/lesson-01-og.jpg',
-    target: pageTarget('/learn/01'),
-  },
-  lesson2: {
-    room: 'Lesson 2',
-    cover: '/learn/lesson-02-og.jpg',
-    target: pageTarget('/learn/02'),
-  },
-} as const satisfies Record<
-  string,
-  { room: string; cover: string; target: PlanTarget }
->
+  homeSession: tabPlace(TAB_HOME, mapCover('practice')),
+  sing: tabPlace(TAB_SINGING, mapCover('practice'), () => PLAN_CARDS.sing),
+  exercises: tabPlace(TAB_EXERCISES, mapCover('exercises')),
+  ascent: tabPlace(TAB_PATH, mapCover('ascent'), () => PLAN_CARDS.ascent),
+  guitar: tabPlace(TAB_GUITAR, '/onboarding/plan/q1-guitar.webp'),
+  piano: tabPlace(TAB_PIANO, '/onboarding/plan/q1-piano.webp'),
+  earLab: tabPlace(TAB_EAR_LAB, '/onboarding/plan/q1-ear.webp'),
+  jam: tabPlace(TAB_JAM, mapCover('jam')),
+  hearYourself: tabPlace(TAB_VOICE_HISTORY, '/home/hear-yourself-tease.webp'),
+  guitarNight: pagePlace(
+    '/guitar-night',
+    '/guitar-night/velvet-rehearsal-card-880.webp',
+    () => 'Guitar Night',
+  ),
+  pianoNight: pagePlace(
+    '/piano-night',
+    '/piano-night/afterglow-studio-landscape-card-880.webp',
+    () => 'Piano Night',
+  ),
+  karaokeNight: pagePlace(
+    '/karaoke-night',
+    mapCover('karaoke'),
+    () => 'Karaoke Night',
+  ),
+  lesson1: pagePlace('/learn/01', '/learn/lesson-01-og.jpg', () =>
+    PLAN_CARDS.lesson({ n: 1 }),
+  ),
+  lesson2: pagePlace('/learn/02', '/learn/lesson-02-og.jpg', () =>
+    PLAN_CARDS.lesson({ n: 2 }),
+  ),
+} as const
 
 /** Where a stop goes: a key of PLAN_DESTS. */
 export type PlanDest = keyof typeof PLAN_DESTS
@@ -163,11 +153,11 @@ export function coverHasWords(dest: PlanDest): boolean {
 export interface PlanStop {
   kind: 'start' | 'after' | 'learn' | 'play'
   dest: PlanDest
-  title: string
+  readonly title: string
   /** The reason, often in the person's own words. */
-  why: string
+  readonly why: string
   /** The answers that made the card, in the words the person tapped. */
-  chips: string[]
+  readonly chips: string[]
   /** The drill the title names, when it names one: the stop opens on it. */
   drill?: ExerciseType
   /** Karaoke Night's verse: the stop opens on a song to sing. */
@@ -186,7 +176,7 @@ export function stopTarget({ dest, drill, verse }: PlanStop): PlanTarget {
 /** The switch that narrows the app's menu to the one instrument. */
 export interface ScopeOffer {
   scope: 'singing' | 'guitar' | 'piano'
-  label: string
+  readonly label: string
 }
 
 /** The menu the person has now: the practice scope and the UI mode. */
@@ -206,8 +196,15 @@ export interface VoiceprintStop {
 }
 
 export interface Plan {
-  /** The line over the cards: `lead` plainly, then `lit` in the accent. */
-  headline: { lead: string; lit: string }
+  /**
+   * The line over the cards: `lead` plainly, then `lit` in the accent. `tail`
+   * is what a language puts after that; English has none.
+   */
+  readonly headline: {
+    readonly lead: string
+    readonly lit: string
+    readonly tail?: string
+  }
   start: PlanStop
   /** What would have been Start here, for a singer whose plan starts on a song. */
   after: PlanStop | null
@@ -221,22 +218,41 @@ const DEFAULT_VIEW: PlanView = { scope: 'all', mode: 'advanced' }
 
 // ── The words ──────────────────────────────────────────────────────────
 
+/** A stop as the rules make it, its words not read yet. */
+interface Draft extends Omit<PlanStop, 'title' | 'why' | 'chips'> {
+  title: Words
+  why: Words
+  chips: readonly Words[]
+}
+
+/** The stop a finished draft makes, which reads its words each time it is asked. */
+function stopOf({ title, why, chips, ...place }: Draft): PlanStop {
+  return {
+    ...place,
+    get title() {
+      return title()
+    },
+    get why() {
+      return why()
+    },
+    get chips() {
+      return chips.map((chip) => chip())
+    },
+  }
+}
+
 /** The words a person tapped for an id, or '' for an id the list lacks. */
 function labelOf<Id extends string>(
   options: readonly PlanOption<Id>[],
   id: Id,
-): string {
-  return options.find((option) => option.id === id)?.label ?? ''
+): Words {
+  const option = options.find((o) => o.id === id)
+  return () => option?.label ?? ''
 }
 
 const goalLabel = (c: PlanChoices, id: Q2Id) => labelOf(q2Options(c.q1), id)
 const hardLabel = (c: PlanChoices, id: Q3Id) => labelOf(q3Options(c.q1), id)
 const triedLabel = (c: PlanChoices, id: Q4Id) => labelOf(q4Options(c.q1), id)
-
-/** Sentences joined into one line, skipping the ones there are none of. */
-function joined(...sentences: (string | undefined)[]): string {
-  return sentences.filter((s) => s !== undefined && s !== '').join(' ')
-}
 
 // ── Start here ─────────────────────────────────────────────────────────
 
@@ -262,18 +278,18 @@ function decide(c: PlanChoices, column: Instrument): Decision {
 }
 
 /** What a skipped hard part leaves on the card: the instrument, if one was named. */
-function firstAnswerChips(c: PlanChoices): string[] {
-  return c.q1 === null ? [] : [q1Label(c.q1)]
+function firstAnswerChips({ q1 }: PlanChoices): Words[] {
+  return q1 === null ? [] : [() => q1Label(q1)]
 }
 
 /** Start here from the table, with the person's own words handed back. */
-function tableStart(c: PlanChoices, { pick, cell }: Decision): PlanStop {
+function tableStart(c: PlanChoices, { pick, cell }: Decision): Draft {
   const [dest, title, why] = cell
   return {
     kind: 'start',
     dest,
     title,
-    why: pick === null ? why : `You said ${SAID[pick]}. ${why}`,
+    why: pick === null ? why : () => joined(PLAN_CARDS.said(pick), why()),
     chips: pick === null ? firstAnswerChips(c) : [hardLabel(c, pick)],
   }
 }
@@ -327,38 +343,61 @@ const LANDS_IN_PROGRESS: ReadonlySet<PlanDest> = new Set<PlanDest>([
  */
 function answerKept(dest: PlanDest, pick: HardPart | null): string {
   return pick === 'progress' && LANDS_IN_PROGRESS.has(dest)
-    ? START.singing.progress[2]
+    ? START.singing.progress[2]()
     : ''
+}
+
+/**
+ * What the voiceprint can find, by the English name first-stop.ts gives it and
+ * a record keeps (plan-record.ts). A Map: a kept name can be any string.
+ */
+const FOUND: ReadonlyMap<string | null, Words> = new Map([
+  [LONG_NOTE, () => EXERCISE_TITLES.title('long-note')],
+  [INTERVAL_TRAINER, () => EXERCISE_TITLES.title('interval-trainer')],
+  ['Range week', () => PLAN_CARDS.rangeWeek],
+])
+
+/**
+ * What the voiceprint's card is called: the drill or the week it found, else
+ * the place it opens. A name this build does not know is drawn as it was kept.
+ */
+function findingTitle({ dest, stop: { detail } }: Finding): Words {
+  const named = FOUND.get(detail)
+  if (named !== undefined) return named
+  if (detail !== null) return () => detail
+  return dest === 'karaokeNight'
+    ? () => PLAN_CARDS.singAlong
+    : () => PLAN_DESTS[dest].room
 }
 
 /** Start here as the voiceprint sees it: its drill, its reason, then the person's words. */
 function voiceprintStart(
   c: PlanChoices,
-  { dest, stop }: Finding,
+  finding: Finding,
   pick: HardPart | null,
-): PlanStop {
-  const fallback =
-    dest === 'karaokeNight' ? SING_ALONG_TITLE : PLAN_DESTS[dest].room
+): Draft {
+  const { dest, stop } = finding
   const drill = drillNamed(stop.detail)
+  const found: Words = () => PLAN_CARDS.voiceprint
   return {
     kind: 'start',
     dest,
     ...(drill !== undefined && { drill }),
-    title: stop.detail ?? fallback,
-    why: joined(
-      stop.reason,
-      pick === null ? '' : `You said ${SAID[pick]}.`,
-      answerKept(dest, pick),
-    ),
-    chips:
-      pick === null ? [VOICEPRINT_CHIP] : [VOICEPRINT_CHIP, hardLabel(c, pick)],
+    title: findingTitle(finding),
+    why: () =>
+      joined(
+        stop.reason,
+        pick === null ? '' : PLAN_CARDS.said(pick),
+        answerKept(dest, pick),
+      ),
+    chips: pick === null ? [found] : [found, hardLabel(c, pick)],
   }
 }
 
-/** Start here, and the voiceprint's reason when the table won and it has a word to add. */
+/** Start here, and what the voiceprint found when the table won: it has a word to add. */
 interface StartHere {
-  stop: PlanStop
-  carried: string | undefined
+  stop: Draft
+  carried: VoiceprintStop | undefined
 }
 
 function chooseStart(
@@ -372,15 +411,15 @@ function chooseStart(
       carried: undefined,
     }
   }
-  return { stop: tableStart(c, decision), carried: finding?.stop.reason }
+  return { stop: tableStart(c, decision), carried: finding?.stop }
 }
 
 // ── A song first ───────────────────────────────────────────────────────
 
 /** Start here for a singer who wants a song, and what comes after it. */
 interface SongFirst {
-  start: PlanStop
-  after: PlanStop | null
+  start: Draft
+  after: Draft | null
 }
 
 /**
@@ -397,20 +436,25 @@ function wantsSongFirst(
 }
 
 /**
- * A verse of a song, then the stop that would have been Start here. That stop
- * is a song itself when the voiceprint found the voice ready for one, so the
- * verse's card says what it said. And it comes after nothing when no answer
- * and no voiceprint `asked` for it: a default has nothing to add to a song.
+ * A verse of a song, sung and scored (KARAOKE_VERSE_HREF), then the stop that
+ * would have been Start here. That stop is a song itself when the voiceprint
+ * found the voice ready for one, so the verse's card says what it said. And it
+ * comes after nothing when no answer and no voiceprint `asked` for it: a
+ * default has nothing to add to a song.
  */
-function songFirst(c: PlanChoices, was: PlanStop, asked: boolean): SongFirst {
+function songFirst(c: PlanChoices, was: Draft, asked: boolean): SongFirst {
   const ready = was.dest === 'karaokeNight'
   return {
     start: {
       kind: 'start',
       dest: 'karaokeNight',
       verse: true,
-      title: FIRST_VERSE.title,
-      why: joined(ready ? was.why : FIRST_VERSE.why, FIRST_VERSE.pays),
+      title: () => PLAN_CARDS.firstVerse,
+      why: () =>
+        joined(
+          ready ? was.why() : PLAN_CARDS.towardSong,
+          PLAN_CARDS.firstVerseWhy,
+        ),
       chips: [
         ...(ready ? was.chips : []),
         goalLabel(c, 'song'),
@@ -433,12 +477,16 @@ interface LearnContext {
 
 function learnStop(
   dest: PlanDest,
-  title: string,
-  why: string,
-  chip: string,
-): PlanStop {
+  title: Words,
+  why: Words,
+  chip: Words,
+): Draft {
   return { kind: 'learn', dest, title, why, chips: [chip] }
 }
+
+/** The two lessons' own titles: English in every language, as their films are. */
+const LESSON_1_TITLE = 'What is a note?'
+const LESSON_2_TITLE = 'Twelve notes'
 
 /** The answer that asks for a film: "Nothing yet" outranks "A video lesson". */
 function filmAnswer(q4: readonly Q4Id[]): 'starting' | 'video' | null {
@@ -447,77 +495,78 @@ function filmAnswer(q4: readonly Q4Id[]): 'starting' | 'video' | null {
 }
 
 /** Rules 1 and 2: someone just starting, or who learns from video, gets a film. */
-function lessonFromFilm({ c, sings }: LearnContext): PlanStop | null {
+function lessonFromFilm({ c, sings }: LearnContext): Draft | null {
   const said = filmAnswer(c.q4)
   if (said === null) return null
   const chip = triedLabel(c, said)
   if (!sings) {
     return learnStop(
       'lesson2',
-      'Twelve notes',
-      'The notes every instrument shares, in one short film with Merc.',
+      () => LESSON_2_TITLE,
+      () => PLAN_CARDS.twelveNotesWhy,
       chip,
     )
   }
-  const why =
-    said === 'starting'
-      ? "You're just starting, so start at the first note."
-      : 'You learn from video lessons. Ours are short films with Merc, and the first one starts at the first note.'
-  return learnStop('lesson1', 'What is a note?', why, chip)
+  return learnStop(
+    'lesson1',
+    () => LESSON_1_TITLE,
+    () => (said === 'starting' ? PLAN_CARDS.firstNoteWhy : PLAN_CARDS.filmsWhy),
+    chip,
+  )
 }
 
 /** Rule 3: not knowing what to practice, unless the Ascent is where they start. */
-function climbForWhat({ c, start }: LearnContext): PlanStop | null {
+function climbForWhat({ c, start }: LearnContext): Draft | null {
   if (!c.q3.includes('what') || start === 'ascent') return null
   return learnStop(
     'ascent',
-    "This week's climb",
-    'You said knowing what to practice is hard. The Ascent sets out each week.',
+    () => PLAN_CARDS.thisWeek,
+    () => PLAN_CARDS.thisWeekWhatWhy,
     hardLabel(c, 'what'),
   )
 }
 
 /** Rule 4: strong basics, from the first note or, for a player, from the Ascent. */
-function lessonForBasics({ c, sings, start }: LearnContext): PlanStop | null {
+function lessonForBasics({ c, sings, start }: LearnContext): Draft | null {
   if (c.q2 !== 'basics') return null
   const chip = goalLabel(c, 'basics')
   if (sings) {
     return learnStop(
       'lesson1',
-      'What is a note?',
-      'You want strong basics. Lesson 1 starts at the first note.',
+      () => LESSON_1_TITLE,
+      () => PLAN_CARDS.lessonBasicsWhy,
       chip,
     )
   }
   if (start === 'ascent') return null
   return learnStop(
     'ascent',
-    "This week's climb",
-    'You want strong basics. The Ascent builds them a week at a time.',
+    () => PLAN_CARDS.thisWeek,
+    () => PLAN_CARDS.thisWeekBasicsWhy,
     chip,
   )
 }
 
 /** Rule 5: a teacher is kept in mind with takes to play them. */
-function takeForTeacher({ c }: LearnContext): PlanStop | null {
+function takeForTeacher({ c }: LearnContext): Draft | null {
   if (!c.q4.includes('teacher')) return null
   return learnStop(
     'hearYourself',
-    'Keep a take for your teacher',
-    'You have a teacher. Keep takes to play them at your next lesson.',
+    () => PLAN_CARDS.keepTake,
+    () => PLAN_CARDS.keepTakeWhy,
     triedLabel(c, 'teacher'),
   )
 }
 
 /** Learn's rules in the order they are read; the first that fits wins, and rule 6 is none. */
-const LEARN_RULES: readonly ((x: LearnContext) => PlanStop | null)[] = [
+const LEARN_RULES: readonly ((x: LearnContext) => Draft | null)[] = [
   lessonFromFilm,
   climbForWhat,
   lessonForBasics,
   takeForTeacher,
 ]
 
-function learnFor(x: LearnContext): PlanStop | null {
+function learnFor(x: LearnContext): Draft | null {
   for (const rule of LEARN_RULES) {
     const stop = rule(x)
     if (stop !== null) return stop
@@ -538,7 +587,7 @@ interface PlayHit {
   dest: PlanDest
   trigger: PlayTrigger
   /** The words the person tapped for it. */
-  chip: string
+  chip: Words
 }
 
 /**
@@ -572,7 +621,7 @@ function playHit(
 function playCopy(dest: PlanDest, trigger: PlayTrigger): PlayCopy {
   if (dest === 'jam') return JAM_COPY
   if (dest === 'karaokeNight') return karaokeCopy(trigger)
-  return nightCopy(trigger, PLAN_DESTS[dest].room)
+  return nightCopy(trigger, dest === 'guitarNight' ? 'guitar' : 'piano')
 }
 
 /** Play: at most one card, and none that repeats Start here. */
@@ -580,7 +629,7 @@ function playFor(
   c: PlanChoices,
   column: Instrument,
   start: PlanDest,
-): PlanStop | null {
+): Draft | null {
   if (column === 'ear') return null
   const hit = playHit(c, column)
   if (hit === null || hit.dest === start) return null
@@ -601,7 +650,7 @@ function opensInMenu(
 }
 
 /** A card the person's menu hides is dropped. */
-function keepInMenu(stop: PlanStop | null, view: PlanView): PlanStop | null {
+function keepInMenu(stop: Draft | null, view: PlanView): Draft | null {
   return stop !== null && opensInMenu(stop.dest, view.scope, view.mode)
     ? stop
     : null
@@ -624,34 +673,51 @@ function scopeOffer(
 ): ScopeOffer | null {
   if (!isScoped(q1) || view.scope === q1) return null
   const staysIn = stops.every((stop) => opensInMenu(stop.dest, q1, view.mode))
-  return staysIn ? { scope: q1, label: `Show only ${q1} in the menu` } : null
+  if (!staysIn) return null
+  return {
+    scope: q1,
+    get label() {
+      return PLAN_CARDS.onlyMenu(q1)
+    },
+  }
 }
 
 // ── Putting it together ────────────────────────────────────────────────
 
 /** "Singing, for the audition": the first answer, then what it is for. */
-function headlineOf(c: PlanChoices): Plan['headline'] {
+function headlineOf({ q1, q2 }: PlanChoices): Plan['headline'] {
+  const line = PLAN_CARDS.headline(q1 ?? 'none', slots('goal'))
+  const [lead, tail] = line.split('{goal}')
   return {
-    lead: `${c.q1 === null ? 'Your plan' : q1Label(c.q1)}, `,
-    lit: c.q2 === null ? 'starting today' : GOAL[c.q2],
+    lead,
+    lit: PLAN_CARDS.goal(q2 ?? 'none'),
+    ...(tail !== '' && { tail }),
   }
 }
 
 /** The cards beside Start here, in the order they are read. */
-type SideCards = Pick<Plan, 'after' | 'learn' | 'play'>
 const SIDE_CARDS = ['after', 'learn', 'play'] as const
+type SideCards = Record<(typeof SIDE_CARDS)[number], Draft | null>
 
 /** The voiceprint's reason, added to the card the person reads after Start here. */
-function carryReason(reason: string | undefined, cards: SideCards): SideCards {
+function carryReason(
+  found: VoiceprintStop | undefined,
+  cards: SideCards,
+): SideCards {
   const next = SIDE_CARDS.find((side) => cards[side] !== null)
-  if (reason === undefined || next === undefined) return cards
+  if (found === undefined || next === undefined) return cards
   const stop = cards[next]
-  const carrying = stop && { ...stop, why: joined(stop.why, reason) }
+  const carrying = stop && {
+    ...stop,
+    why: () => joined(stop.why(), found.reason),
+  }
   return { ...cards, [next]: carrying }
 }
 
 /** The stops of a plan in the order they are read, without the ones it lacks. */
-export function planStops(p: Plan): PlanStop[] {
+export function planStops(
+  p: Pick<Plan, 'start' | (typeof SIDE_CARDS)[number]>,
+): PlanStop[] {
   return [p.start, ...SIDE_CARDS.map((side) => p[side])].filter(
     (stop): stop is PlanStop => stop !== null,
   )
@@ -705,11 +771,17 @@ export function buildPlan(
     learn: keepInMenu(learn, view),
     play: keepInMenu(play, view),
   })
-  const plan: Plan = {
-    headline: headlineOf(c),
-    start,
-    ...cards,
-    scope: null,
+  const stops = {
+    start: stopOf(start),
+    after: cards.after && stopOf(cards.after),
+    learn: cards.learn && stopOf(cards.learn),
+    play: cards.play && stopOf(cards.play),
   }
-  return { ...plan, scope: scopeOffer(c.q1, planStops(plan), view) }
+  return {
+    get headline() {
+      return headlineOf(c)
+    },
+    ...stops,
+    scope: scopeOffer(c.q1, planStops(stops), view),
+  }
 }

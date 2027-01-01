@@ -1429,10 +1429,10 @@ describe('the plan as a value', () => {
     const first = buildPlan(c)
 
     first.start.chips.push('edited')
-    first.start.title = 'edited'
+    first.start.dest = 'jam'
 
     expect(buildPlan(c).start.chips).toEqual(["Hearing if I'm in tune"])
-    expect(buildPlan(c).start.title).toBe('Sing and watch the pitch line')
+    expect(buildPlan(c).start.dest).toBe('sing')
   })
 
   it('hands out a new, empty chip list for a card nothing was said to make', () => {
@@ -1763,7 +1763,7 @@ describe('every answer', () => {
 
     expect(wrong.slice(0, 10)).toEqual([])
     expect([...reached].sort()).toEqual(Object.keys(PLAN_DESTS).sort())
-  })
+  }, 20_000) // some 245,000 plans, each word of them read from its message
 
   it('keeps every word the plan says to the copy rules', () => {
     const words = new Set<string>()
@@ -1788,7 +1788,7 @@ describe('every answer', () => {
     expect(all.filter((w) => w.includes('—'))).toEqual([])
     expect(all.filter((w) => /practis/iu.test(w))).toEqual([])
     expect(all.filter((w) => w.trim() === '' && w !== '')).toEqual([])
-  })
+  }, 20_000) // as many
 
   it('gives every card a title and a reason', () => {
     const empty = everyAnswer().flatMap((c) =>
