@@ -17,4 +17,10 @@ const EN = {
 
 export type MascotDockMessages = typeof EN
 
-export const MASCOT_DOCK = /* @__PURE__ */ defineCopy('i18n:mascot-dock', EN)
+export const MASCOT_DOCK = /* @__PURE__ */ defineCopy('i18n:mascot-dock', EN, {
+  es: () => import('./mascot-dock.messages.es'),
+  de: () => import('./mascot-dock.messages.de'),
+  fr: () => import('./mascot-dock.messages.fr'),
+  it: () => import('./mascot-dock.messages.it'),
+  hr: () => import('./mascot-dock.messages.hr'),
+})

@@ -37,6 +37,12 @@ const BUDGETS = {
 export const INSTALL_APP = /* @__PURE__ */ defineCopy(
   'i18n:install-app',
   EN,
-  {},
+  {
+    es: () => import('./install-app.messages.es'),
+    de: () => import('./install-app.messages.de'),
+    fr: () => import('./install-app.messages.fr'),
+    it: () => import('./install-app.messages.it'),
+    hr: () => import('./install-app.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

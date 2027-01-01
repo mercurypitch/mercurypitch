@@ -48,6 +48,12 @@ const BUDGETS = {
 export const WHATS_NEW_PAGE = /* @__PURE__ */ defineCopy(
   'i18n:whats-new-page',
   EN,
-  {},
+  {
+    es: () => import('./whats-new-page.messages.es'),
+    de: () => import('./whats-new-page.messages.de'),
+    fr: () => import('./whats-new-page.messages.fr'),
+    it: () => import('./whats-new-page.messages.it'),
+    hr: () => import('./whats-new-page.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

@@ -73,6 +73,12 @@ const BUDGETS = {
 export const WEB_SHELL = /* @__PURE__ */ defineCopy(
   'i18n:web-shell',
   EN,
-  {},
+  {
+    es: () => import('./web-shell.messages.es'),
+    de: () => import('./web-shell.messages.de'),
+    fr: () => import('./web-shell.messages.fr'),
+    it: () => import('./web-shell.messages.it'),
+    hr: () => import('./web-shell.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

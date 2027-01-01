@@ -118,11 +118,11 @@ These are the rules that break things when ignored.
 | `practice-intelligence` | [RunCards.tsx](../../src/features/practice-intelligence/components/RunCards.tsx) | 2.3k | The cards a run ends with: its result, and a whole session's The website's alone. |
 | `path` | [PathWeekGuide.tsx](../../src/features/path/PathWeekGuide.tsx) | 2.2k | PathWeekGuide: the card a week of the Ascent opens into The guided path, week by week: what a week is for, the drills that serve it, and... |
 | `premium-exercises` | [catalogue.ts](../../src/features/premium-exercises/catalogue.ts) | 2.2k | The premium exercises the Sing screen offers, one entry each The exercise row and the picker read only this list: a name, one line about... |
+| `sidebar` | [sidebar-registry.ts](../../src/features/sidebar/sidebar-registry.ts) | 2.2k | ── Sidebar panel registry One AppSidebar shell; WHAT it shows is this file's decision, per tab. |
 | `voice-constellation` | [useVoiceConstellation.ts](../../src/features/voice-constellation/useVoiceConstellation.ts) | 2.1k | Voice Constellation state — saved history read once, shared by every host. |
 | `analysis` | [AnalysisDashboard.tsx](../../src/features/analysis/AnalysisDashboard.tsx) | 2.0k | Analysis dashboard — one responsive page for every take Replaces VocalAnalysis.tsx (3,102 lines) and AnalysisMobileOverview.tsx. |
 | `mic-feedback` | [MicLatencyWizard.tsx](../../src/features/mic-feedback/MicLatencyWizard.tsx) | 2.0k | MicLatencyWizard — measure the speaker-to-microphone round trip Plays a short click track through the speakers and records what comes bac... |
 | `mercury-sing` | [mercury-sing-engine.ts](../../src/features/mercury-sing/mercury-sing-engine.ts) | 1.6k | Mercury Sing engine — listen, match, decide, hand off The headless controller behind the stage: owns its own AudioEngine + LivePitchBuffe... |
-| `sidebar` | [sidebar-registry.ts](../../src/features/sidebar/sidebar-registry.ts) | 1.6k | ── Sidebar panel registry One AppSidebar shell; WHAT it shows is this file's decision, per tab. |
 | `home` | [DestinationGallery.tsx](../../src/features/home/DestinationGallery.tsx) | 1.5k | DestinationGallery — the Home page's card grid `HOME_DESTINATIONS` is the content; the component is the renderer. |
 | `tours` | [TourScreenHost.tsx](../../src/features/tours/TourScreenHost.tsx) | 1.3k | TourScreenHost — what a tour asks before it changes the screen Draws the question a door asks before a tour closes what the singer has op... |
 | `backgrounds` | [PremiumBackgroundPicker.tsx](../../src/features/backgrounds/PremiumBackgroundPicker.tsx) | 1.2k | PremiumBackgroundPicker — compact accessible stage gallery Locked cards intentionally render an atmospheric placeholder and never ask the... |
@@ -133,7 +133,7 @@ These are the rules that break things when ignored.
 | `falling-notes` | [useFallingNotesController.ts](../../src/features/falling-notes/useFallingNotesController.ts) | 1.0k | useFallingNotesController — Game logic for Synthesia-style piano practice |
 | `practice` | [usePracticeController.ts](../../src/features/practice/usePracticeController.ts) | 1.0k | usePracticeController — mic capture and scoring for the Singing tab Owns one mic lease for the duration of the practice run. |
 | `community` | [ProfileView.tsx](../../src/features/community/ProfileView.tsx) | 800 | ProfileView — your voice, so far Lifted out of CommunityShare, where it was ~200 lines inside an 1100-line component and could not be loo... |
-| `whats-new` | [whats-new-content.tsx](../../src/features/whats-new/whats-new-content.tsx) | 700 | What's New — the 0.9 line, in the visitor's terms One page for the whole release LINE, not one per version, because that is the granulari... |
+| `whats-new` | [whats-new-content.tsx](../../src/features/whats-new/whats-new-content.tsx) | 800 | What's New — the 0.9 line, in the visitor's terms One page for the whole release LINE, not one per version, because that is the granulari... |
 | `tabs` | [constants.ts](../../src/features/tabs/constants.ts) | 550 | ── Tab ID constants Use these everywhere instead of raw strings. |
 | `session` | [useSessionSequencer.ts](../../src/features/session/useSessionSequencer.ts) | 500 | useSessionSequencer — drives a multi-item practice session item by item Between items it rewrites global musical context (key, scale, bpm... |
 | `keyboard` | [useKeyboardShortcuts.ts](../../src/features/keyboard/useKeyboardShortcuts.ts) | 400 | useKeyboardShortcuts — global hotkeys, mounted once by App One document-level keydown listener for the whole app. |
@@ -159,7 +159,7 @@ These are the rules that break things when ignored.
 | `merc` | [renderer.ts](../../src/lib/merc/renderer.ts) | 5.4k | Merc renderer — one canvas, one WebGL2 context, one simulated Merc mount() draws Merc into a container. |
 | `tv-stage` | [renderer.ts](../../src/lib/tv-stage/renderer.ts) | 4.9k | TV stage renderer — the stage, drawn on a canvas at the TV's size One frame of the stage from its state (model.ts) and the wall clock: th... |
 | `guided-voice` | [index.ts](../../src/lib/guided-voice/index.ts) | 4.7k | Guided Voice — local assessment science and safety foundation |
-| `i18n` | [copy.ts](../../src/lib/i18n/copy.ts) | 4.0k | Copy: typed messages that read the app language, English when in doubt A surface keeps its English beside itself, in `<surface>.messages.... |
+| `i18n` | [copy.ts](../../src/lib/i18n/copy.ts) | 4.1k | Copy: typed messages that read the app language, English when in doubt A surface keeps its English beside itself, in `<surface>.messages.... |
 | `backgrounds` | [background-catalog.ts](../../src/lib/backgrounds/background-catalog.ts) | 3.4k | Background catalog — one typed registry for every performance environment Supporter sources are opaque protected keys, never public asset... |
 | `sync` | [sync-protocol.ts](../../src/lib/sync/sync-protocol.ts) | 2.8k | ── Sync wire protocol How a portable bundle crosses a DataChannel: the receiver pulls. |
 | `mirror` | [metrics.ts](../../src/lib/mirror/metrics.ts) | 2.5k | Voice Mirror — pure metrics over F0 frame streams. |

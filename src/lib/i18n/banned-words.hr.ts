@@ -354,7 +354,8 @@ export const HR: BannedList = [
   'Shape',
   'Color',
   'Wild',
-  { entry: 'pitch', unless: ['Mercury Pitch'] },
+  // Find Your Pitch is a course, called by its English name.
+  { entry: 'pitch', unless: ['Mercury Pitch', 'Find Your Pitch'] },
   // A take is a line and its numbers, with no sound to play back.
   { entry: 'snimk*', only: TAKES_HR },
   'take',

@@ -24,5 +24,11 @@ export type CurrentLessonMessages = typeof EN
 export const CURRENT_LESSON = /* @__PURE__ */ defineCopy(
   'i18n:current-lesson',
   EN,
-  {},
+  {
+    es: () => import('./current-lesson.messages.es'),
+    de: () => import('./current-lesson.messages.de'),
+    fr: () => import('./current-lesson.messages.fr'),
+    it: () => import('./current-lesson.messages.it'),
+    hr: () => import('./current-lesson.messages.hr'),
+  },
 )

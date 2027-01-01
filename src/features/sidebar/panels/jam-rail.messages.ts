@@ -62,6 +62,12 @@ const BUDGETS = {
 export const JAM_RAIL = /* @__PURE__ */ defineCopy(
   'i18n:jam-rail',
   EN,
-  {},
+  {
+    es: () => import('./jam-rail.messages.es'),
+    de: () => import('./jam-rail.messages.de'),
+    fr: () => import('./jam-rail.messages.fr'),
+    it: () => import('./jam-rail.messages.it'),
+    hr: () => import('./jam-rail.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

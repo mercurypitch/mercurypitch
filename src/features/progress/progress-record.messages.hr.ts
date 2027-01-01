@@ -401,7 +401,7 @@ export const MESSAGES = registerCatalog('i18n:progress-record.hr', {
     compose: 'Otvori Skladanje',
     ascent: 'Otvori Uspon',
     analysis: 'Otvori analizu glasa',
-    leaderboard: 'Otvori tablicu',
+    leaderboard: 'Otvori poredak',
   }),
   startExercise: 'Počni vježbati',
   exploreConstellation: 'Istraži zviježđe',

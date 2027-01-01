@@ -131,6 +131,12 @@ const BUDGETS = {
 export const TAB_NAMES = /* @__PURE__ */ defineCopy(
   'i18n:tab-names',
   EN,
-  {},
+  {
+    es: () => import('./tab-names.messages.es'),
+    de: () => import('./tab-names.messages.de'),
+    fr: () => import('./tab-names.messages.fr'),
+    it: () => import('./tab-names.messages.it'),
+    hr: () => import('./tab-names.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

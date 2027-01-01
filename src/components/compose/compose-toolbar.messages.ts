@@ -60,6 +60,12 @@ const BUDGETS = {
 export const COMPOSE_TOOLBAR = /* @__PURE__ */ defineCopy(
   'i18n:compose-toolbar',
   EN,
-  {},
+  {
+    es: () => import('./compose-toolbar.messages.es'),
+    de: () => import('./compose-toolbar.messages.de'),
+    fr: () => import('./compose-toolbar.messages.fr'),
+    it: () => import('./compose-toolbar.messages.it'),
+    hr: () => import('./compose-toolbar.messages.hr'),
+  },
   { budgets: BUDGETS },
 )
