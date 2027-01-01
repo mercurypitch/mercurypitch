@@ -72,6 +72,7 @@ export function SingControl(props: SingControlProps) {
   const note = (): string | null => {
     const now = sing()
     if (!now.own && (now.on || now.notes !== null)) return ONE_SONG.exampleNote
+    if (now.refused) return ONE_SONG.micRefused
     return props.ringSwitch && !now.on ? ONE_SONG.ringSwitch : null
   }
 
@@ -103,6 +104,15 @@ export function SingControl(props: SingControlProps) {
           {label()}
         </span>
       </button>
+      <Show when={!sing().own && !sing().on}>
+        <button
+          type="button"
+          class={styles.ownVoice}
+          onClick={() => void props.song.useOwnVoice()}
+        >
+          {ONE_SONG.ownVoice}
+        </button>
+      </Show>
     </div>
   )
 }

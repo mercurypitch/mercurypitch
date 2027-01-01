@@ -53,6 +53,8 @@ export const MESSAGES = registerCatalog('i18n:one-song.hr', {
   hold: 'Drži za pjevanje',
   holding: 'Nastavi držati',
   exampleNote: 'Ovo je primjer glasa. Uz uključen mikrofon pjevaš\u00a0ti.',
+  ownVoice: 'Pjevaj svojim glasom',
+  micRefused: 'Mikrofon je ostao isključen. Dopusti ga u\u00a0pregledniku.',
   micOn: 'Mikrofon je uključen',
   micOff: 'Mikrofon je isključen',
   heard: 'Merc te čuje',

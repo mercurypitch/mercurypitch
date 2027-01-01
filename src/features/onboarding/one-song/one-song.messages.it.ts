@@ -53,6 +53,8 @@ export const MESSAGES = registerCatalog('i18n:one-song.it', {
   hold: 'Tieni premuto per cantare',
   holding: 'Continua a tenere',
   exampleNote: 'È una voce di esempio. Con il microfono acceso, sei tu.',
+  ownVoice: 'Usa la mia voce',
+  micRefused: 'Il microfono è rimasto spento. Consentilo nel browser.',
   micOn: 'Il microfono è acceso',
   micOff: 'Il microfono è spento',
   heard: 'Merc ti sente',

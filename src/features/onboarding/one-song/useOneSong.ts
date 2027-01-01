@@ -45,6 +45,8 @@ export interface SingButton {
   singing: boolean
   /** Notes held in the last phrase, or null while none are shown. */
   notes: number | null
+  /** They asked for their own voice, and the microphone stayed off. */
+  refused: boolean
 }
 
 const SILENT: SingButton = {
@@ -52,6 +54,7 @@ const SILENT: SingButton = {
   on: false,
   singing: false,
   notes: null,
+  refused: false,
 }
 
 export interface OneSongOptions {
@@ -118,15 +121,17 @@ export function useOneSong(options: OneSongOptions) {
     if (notes > 0 || sungSec >= SUNG_ENOUGH_SEC) count('sing')
   }
 
-  const listen = async (): Promise<void> => {
+  /** Open the microphone; false when it stays off. */
+  const listen = async (): Promise<boolean> => {
     const opened = await voice.open()
     if (left || room() !== 'sing') {
       voice.close()
-      return
+      return true
     }
-    if (!opened) return
+    if (!opened) return false
     play.voiceAt = ownLine.at
-    setSing({ own: true, on: true, singing: false, notes: null })
+    setSing({ ...SILENT, own: true, on: true })
+    return true
   }
 
   const stopSinging = (): void => {
@@ -152,7 +157,7 @@ export function useOneSong(options: OneSongOptions) {
     example.hold(at)
     phrase = { from: at, last: at, sung: 0 }
     play.voiceAt = example.at
-    setSing({ own: false, on: true, singing: true, notes: null })
+    setSing({ ...SILENT, on: true, singing: true })
     tune()
   }
 
@@ -162,6 +167,14 @@ export function useOneSong(options: OneSongOptions) {
     if (!on) stopSinging()
     else if (sing().own) void listen()
     else startExample()
+  }
+
+  /** "Use my own voice": the one place in here that asks for the microphone. */
+  const useOwnVoice = async (): Promise<void> => {
+    sound.start()
+    stopSinging()
+    const opened = await listen()
+    if (!opened) setSing((now) => ({ ...now, refused: true, notes: null }))
   }
 
   /** Singing long enough lights the way on while the voice still sounds. */
@@ -418,6 +431,7 @@ export function useOneSong(options: OneSongOptions) {
     startSound: sound.start,
     toggleSound,
     setSinging,
+    useOwnVoice,
     hearVoice,
     setSinger,
     press,

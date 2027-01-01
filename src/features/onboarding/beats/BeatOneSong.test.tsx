@@ -183,6 +183,39 @@ describe('Sing', () => {
     expect(button('Hold to sing')).toBeTruthy()
   })
 
+  it('has a way to the microphone that asks on the tap, and then it is theirs', async () => {
+    await open(false)
+    press(button('Hold to sing'))
+    expect(
+      screen.queryByRole('button', { name: 'Use my own voice' }),
+    ).toBeNull()
+    press(button('Keep holding'))
+    fireEvent.click(button('Use my own voice'))
+    await settle()
+    expect(mic.asked).toBe(1)
+    expect(mic.isOpen).toBe(true)
+    expect(heard.levels.voice).toBe(0)
+    expect(button('Your microphone is on')).toBeTruthy()
+    expect(
+      screen.queryByRole('button', { name: 'Use my own voice' }),
+    ).toBeNull()
+  })
+
+  it('says so when the microphone stays off, keeps the example and can be asked again', async () => {
+    mic.opens = false
+    await open(false)
+    fireEvent.click(button('Use my own voice'))
+    await settle()
+    expect(screen.getByText(/The microphone stayed off/).dataset.on).toBe('')
+    press(button('Hold to sing'))
+    expect(heard.levels.voice).toBe(1)
+    press(button('Keep holding'))
+    mic.opens = true
+    fireEvent.click(button('Use my own voice'))
+    await settle()
+    expect(mic.isOpen).toBe(true)
+  })
+
   it('keeps the example where the microphone does not open', async () => {
     mic.opens = false
     await open(true)
