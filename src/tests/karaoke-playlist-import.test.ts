@@ -800,7 +800,8 @@ describe('session archive stem selection', () => {
         new Blob([archive], { type: 'application/zip' }),
       ),
     ).toBe(0)
-    expect(writeFailure).toHaveBeenCalledTimes(2)
+    // Two attempts, each with the file and then with its plain bytes.
+    expect(writeFailure).toHaveBeenCalledTimes(4)
 
     writeFailure.mockRestore()
     consoleError.mockRestore()
