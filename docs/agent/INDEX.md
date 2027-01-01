@@ -157,7 +157,7 @@ These are the rules that break things when ignored.
 | `ear` | [banks.ts](../../src/lib/ear/banks.ts) | 9.1k | Ear Lab — identification item banks (Leap, Stack, Contour). |
 | `studio-fx` | [index.ts](../../src/lib/studio-fx/index.ts) | 6.9k | Studio FX — insert effect chains for Studio tracks and the master bus For a beginner, nothing needs choosing: `autoMixChain(role, clip)`... |
 | `merc` | [renderer.ts](../../src/lib/merc/renderer.ts) | 5.4k | Merc renderer — one canvas, one WebGL2 context, one simulated Merc mount() draws Merc into a container. |
-| `tv-stage` | [renderer.ts](../../src/lib/tv-stage/renderer.ts) | 4.9k | TV stage renderer — the stage, drawn on a canvas at the TV's size One frame of the stage from its state (model.ts) and the wall clock: th... |
+| `tv-stage` | [renderer.ts](../../src/lib/tv-stage/renderer.ts) | 5.1k | TV stage renderer — the stage, drawn on a canvas at the TV's size One frame of the stage from its state (model.ts) and the wall clock: th... |
 | `guided-voice` | [index.ts](../../src/lib/guided-voice/index.ts) | 4.7k | Guided Voice — local assessment science and safety foundation |
 | `i18n` | [copy.ts](../../src/lib/i18n/copy.ts) | 4.1k | Copy: typed messages that read the app language, English when in doubt A surface keeps its English beside itself, in `<surface>.messages.... |
 | `backgrounds` | [background-catalog.ts](../../src/lib/backgrounds/background-catalog.ts) | 3.4k | Background catalog — one typed registry for every performance environment Supporter sources are opaque protected keys, never public asset... |
@@ -383,7 +383,7 @@ These are the rules that break things when ignored.
 |---|---|---|---|
 | `db-worker` | [index.ts](../../workers/db-worker/src/index.ts) | 49.4k | ── MercuryPitch DB Worker Generic CRUD REST API over Cloudflare D1, matching the contract of the frontend ServerAdapter (src/db/adapters/... |
 | `games-worker` | [index.ts](../../workers/games-worker/src/index.ts) | 31.9k | Games worker — routes for /games hub, TV stage, QR phone join, and room API Serves the Game Selector (/games), TV stage (/games/tv), phon... |
-| `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 28.3k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
+| `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 28.5k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
 | `party-shared` | [audio-cues.ts](../../workers/party-shared/client/audio-cues.ts) | 3.4k | Party TV audio cues — studio-grade pop-free Web Audio game & crowd synth Follows MercuryPitch audible-envelope rules: exponential attack... |
 | `jam-worker` | [index.ts](../../workers/jam-worker/src/index.ts) | 2.1k | ── Jam Signaling Worker WebSocket upgrade router → Durable Object signaling relay. |
 
