@@ -181,6 +181,8 @@ describe('the twin beat as a reveal', () => {
     const keeps = comingBeat() === 'keep'
     const go = screen.getByTestId('twin-reveal-go')
     expect(go).toHaveTextContent(keeps ? 'Keep my voiceprint' : 'Continue')
+    // Only the Voice Mirror's button starts a minute of singing.
+    expect(go).not.toHaveAccessibleDescription()
 
     const next = comingBeat()
     fireEvent.click(go)

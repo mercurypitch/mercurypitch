@@ -269,6 +269,21 @@ describe('at rest', () => {
     )
   })
 
+  it('says under the way on what it takes, to a screen reader with its name, and only where the surface has a word for it', async () => {
+    show({ go: 'Sing a line', takes: 'Ten seconds.' })
+    const go = await screen.findByTestId('twin-reveal-go')
+    expect(go).toHaveAccessibleName('Sing a line')
+    expect(go).toHaveAccessibleDescription('Ten seconds.')
+    expect(go.nextElementSibling).toHaveTextContent(/^Ten seconds\.$/u)
+    cleanup()
+    show({ go: 'Sing a line' })
+    const bare = await screen.findByTestId('twin-reveal-go')
+    expect(bare).not.toHaveAttribute('aria-describedby')
+    expect(bare.nextElementSibling).toContainElement(
+      screen.getByTestId('twin-reveal-again'),
+    )
+  })
+
   it('goes on, shares, and says what the share left to say', async () => {
     const onGo = vi.fn()
     const onShare = vi.fn()

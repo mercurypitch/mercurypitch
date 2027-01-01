@@ -191,6 +191,8 @@ describe('the turning card', () => {
 
     const go = q('twin-reveal-go')
     expect(go?.textContent).toBe(ONBOARDING_COPY.keepVoiceprint)
+    // Only the Voice Mirror's button starts a minute of singing.
+    expect(go?.hasAttribute('aria-describedby')).toBe(false)
     go?.click()
     q('onboarding-find-range')?.click()
     q('twin-reveal-share')?.click()

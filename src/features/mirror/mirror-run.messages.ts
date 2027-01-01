@@ -109,7 +109,7 @@ const EN = {
     'mezzo-soprano': 'a famous mezzo-soprano',
     soprano: 'a famous soprano',
   }),
-  // The way on to the last task, and what it takes, said under the buttons.
+  // The way on to the last task, and what it takes, in a small line under it.
   addAccuracy: 'Add my accuracy score',
   fiveNotes: 'Five short notes to sing back (about a minute).',
   // Copies a link that shows this voice twin to a friend.

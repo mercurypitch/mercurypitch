@@ -3,7 +3,7 @@
 // ============================================================
 
 import type { JSX } from 'solid-js'
-import { createEffect, createSignal, onCleanup, Show } from 'solid-js'
+import { createEffect, createSignal, createUniqueId, onCleanup, Show, } from 'solid-js'
 import { AgainIcon, ShareUpIcon } from './reveal-icons'
 import styles from './RevealStage.module.css'
 
@@ -13,6 +13,8 @@ export const NOTE_MS = 5000
 export interface RevealButtonsProps {
   /** The one way on, named for what it does. */
   go: string
+  /** What it takes, small under it. */
+  takes?: string
   onGo: () => void
   share: string
   onShare?: () => void
@@ -28,6 +30,7 @@ export interface RevealButtonsProps {
 }
 
 export function RevealButtons(props: RevealButtonsProps): JSX.Element {
+  const takesId = createUniqueId()
   const [passing, setPassing] = createSignal<string | null>(null)
   createEffect(() => {
     const note = props.note ?? null
@@ -42,11 +45,19 @@ export function RevealButtons(props: RevealButtonsProps): JSX.Element {
       <button
         type="button"
         class={styles.go}
+        aria-describedby={props.takes === undefined ? undefined : takesId}
         onClick={() => props.onGo()}
         data-testid="twin-reveal-go"
       >
         {props.go}
       </button>
+      <Show when={props.takes}>
+        {(takes) => (
+          <p id={takesId} class={styles.takes}>
+            {takes()}
+          </p>
+        )}
+      </Show>
       <div class={styles.small}>
         <Show when={props.onShare !== undefined}>
           <button
