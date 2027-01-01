@@ -99,6 +99,20 @@ describe('iOS', () => {
     ])
   })
 
+  // The Guitar room listens from its first song, and a phone asks only once.
+  it('asks for the microphone to hear an instrument too', () => {
+    const question = 'NSMicrophoneUsageDescription'
+    expect(
+      new RegExp(`<key>${question}</key>\\s*<string>([^<]*)`, 'u').exec(
+        PLIST,
+      )?.[1],
+    ).toMatch(/sing or play an instrument/u)
+    for (const language of TRANSLATED)
+      expect(
+        stringsOf(`${APP}${language}.lproj/InfoPlist.strings`)[question],
+      ).toMatch(/instrument|strumento/u)
+  })
+
   for (const language of TRANSLATED) {
     it(`gives its reason for each question in ${language}`, () => {
       const said = stringsOf(`${APP}${language}.lproj/InfoPlist.strings`)

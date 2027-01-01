@@ -2,4 +2,4 @@
    Info.plist's, which has the English. */
 
 NSLocalNetworkUsageDescription = "A una festa karaoke, Mercury Pitch invia le tue canzoni direttamente alla TV collegata al tuo Wi-Fi.";
-NSMicrophoneUsageDescription = "Mercury Pitch ascolta la tua voce per mostrarti l’intonazione mentre tieni una nota. La voce viene analizzata su questo dispositivo e non viene inviata a nessun server.";
+NSMicrophoneUsageDescription = "Mercury Pitch ascolta la tua voce o il tuo strumento per mostrarti l’intonazione e le note che suoni. Il suono viene analizzato su questo dispositivo e non viene inviato a nessun server.";

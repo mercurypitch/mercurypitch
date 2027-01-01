@@ -47,7 +47,7 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>At a karaoke party, Mercury Pitch sends your songs straight to the TV on your Wi-Fi.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Mercury Pitch listens to your singing so it can show your pitch as you hold a note. Your voice is analyzed on this device and is not uploaded.</string>
+	<string>Mercury Pitch listens to you sing or play an instrument so it can show your pitch and the notes you hit. The sound is analyzed on this device and is not uploaded.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
