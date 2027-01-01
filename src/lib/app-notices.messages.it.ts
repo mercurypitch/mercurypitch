@@ -23,6 +23,8 @@ export const MESSAGES = registerCatalog('i18n:app-notices.it', {
   // ── What could not be saved ──
   runNotSaved:
     'La tua sessione ha un punteggio, ma non è stata conservata nel tuo account. Controlla la connessione e fai un’altra\u00a0sessione.',
+  bestNotSaved:
+    'Il tuo nuovo record non è stato salvato su questo dispositivo. Forse lo spazio è\u00a0pieno.',
   melodiesFull:
     'Lo spazio è pieno: le ultime modifiche alle melodie non sono state salvate. Libera spazio per\u00a0conservarle.',
   melodiesNotSaved:

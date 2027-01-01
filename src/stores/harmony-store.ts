@@ -38,6 +38,7 @@ import { HARMONY_BEST_RULES, HARMONY_BESTS_KEY, HARMONY_DEVICE_BESTS_KEY, } from
 import type { LevelBestTable } from '@/lib/level-bests'
 import { adoptDeviceBests, isLevelBestTable } from '@/lib/level-bests'
 import { createPersistedSignal } from '@/lib/storage'
+import { bestWasKept } from './best-kept'
 import type { ExerciseLevel } from './exercise-level'
 import { EXERCISE_LEVELS } from './exercise-level'
 
@@ -101,7 +102,7 @@ export function harmonyBest(level: ExerciseLevel): HarmonyBest | null {
 export interface HarmonyBestOutcome {
   /** The best before this run, or null for the level's first. */
   readonly previous: HarmonyBest | null
-  /** This run beat a previous best (never true on a first). */
+  /** This run beat a previous best (never true on a first), and was kept. */
   readonly improved: boolean
 }
 
@@ -113,7 +114,10 @@ export function recordHarmonyBest(
   const previous = harmonyBest(level)
   if (!harmonyBeats(run, previous)) return { previous, improved: false }
   bests()[1]((current) => ({ ...current, [level]: run }))
-  return { previous, improved: previous !== null }
+  return {
+    previous,
+    improved: bestWasKept(HARMONY_BESTS_KEY) && previous !== null,
+  }
 }
 
 /** How the singer sings: kept for next time. */

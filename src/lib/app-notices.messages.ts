@@ -35,6 +35,11 @@ const EN = {
   // The score stands on the screen. The account does not have it.
   runNotSaved:
     'Your run was scored, but it could not be saved to your account. Check your connection and try another run.',
+  // The singer beat their best at an exercise, and the best is gone at the
+  // next start: this device would not store it. Full storage is the usual
+  // reason, and the app cannot always tell.
+  bestNotSaved:
+    'Your new best could not be saved on this device. There may be no room left.',
   // The singer changed a melody, and the change is lost at the next start:
   // the room the app has on this device is full, or would not take it.
   melodiesFull:
@@ -66,6 +71,7 @@ export type AppNoticesMessages = typeof EN
  *
  *   runNotSaved, melodiesFull, songNotSaved
  *                 three lines, as in English
+ *   bestNotSaved  three lines, for the languages that need them
  *   songLoaded    beside a name of 40 and a count of four digits
  */
 const BUDGETS = {
@@ -74,6 +80,7 @@ const BUDGETS = {
   soundStuck: 84,
   micLost: 84,
   runNotSaved: 126,
+  bestNotSaved: 126,
   melodiesFull: 126,
   melodiesNotSaved: 84,
   songNotSaved: 126,

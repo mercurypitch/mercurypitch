@@ -11,6 +11,7 @@
 import type { BestTable, LongNoteBest } from '@/lib/hold/hold-bests'
 import { beats, isBestTable, LONG_NOTE_BESTS_KEY } from '@/lib/hold/hold-bests'
 import { createPersistedSignal } from '@/lib/storage'
+import { bestWasKept } from '@/stores/best-kept'
 
 export type { LongNoteBest } from '@/lib/hold/hold-bests'
 export { beats } from '@/lib/hold/hold-bests'
@@ -29,7 +30,7 @@ export function longNoteBest(midi: number): LongNoteBest | null {
 export interface BestOutcome {
   /** The best before this run, or null for the first run on the note. */
   readonly previous: LongNoteBest | null
-  /** This run beat a previous best (never true on a first run). */
+  /** This run beat a previous best (never true on a first run), and was kept. */
   readonly improved: boolean
 }
 
@@ -41,5 +42,6 @@ export function recordLongNoteBest(
   const previous = longNoteBest(midi)
   if (!beats(run, previous)) return { previous, improved: false }
   setBests((table) => ({ ...table, [String(midi)]: run }))
-  return { previous, improved: previous !== null }
+  const kept = bestWasKept(LONG_NOTE_BESTS_KEY)
+  return { previous, improved: kept && previous !== null }
 }

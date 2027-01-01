@@ -23,6 +23,7 @@ import type { Signal } from 'solid-js'
 import type { GlideLevelId } from '@/lib/glide/glide-presets'
 import { HOLD_TARGET_MAX_MIDI, HOLD_TARGET_MIN_MIDI, } from '@/lib/hold/hold-target'
 import { createPersistedSignal } from '@/lib/storage'
+import { bestWasKept } from './best-kept'
 
 /** A room's bests: one row per level, none before the first run there. */
 export type GlideBestTable<B> = Readonly<Partial<Record<GlideLevelId, B>>>
@@ -119,7 +120,10 @@ export function createGlideRoomStore<B>(
       const previous = best(level)
       if (!setup.beats(run, previous)) return { previous, improved: false }
       bests()[1]((current) => ({ ...current, [level]: run }))
-      return { previous, improved: previous !== null }
+      return {
+        previous,
+        improved: bestWasKept(setup.bestsKey) && previous !== null,
+      }
     },
     rememberedNote,
     rememberNote: (midi) => {

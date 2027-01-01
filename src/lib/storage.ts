@@ -51,6 +51,31 @@ export function applyPersistedValue(
   persistedSetters.get(key)?.(serialized)
 }
 
+/** The keys whose last write did not reach this device's storage. */
+const [refusedKeys, setRefusedKeys] = createSignal<ReadonlySet<string>>(
+  new Set(),
+)
+
+function noteWrite(key: string, refused: boolean): void {
+  if (untrack(refusedKeys).has(key) === refused) return
+  setRefusedKeys((prev) => {
+    const next = new Set(prev)
+    if (refused) next.add(key)
+    else next.delete(key)
+    return next
+  })
+}
+
+/**
+ * Whether the last write to a persisted signal's key was refused. With the
+ * storage full or closed the signal holds the new value, and the next start
+ * does not have it. With another account signed in under it the write is
+ * turned down, and the signal keeps the value it had.
+ */
+export function persistedWriteRefused(key: string): boolean {
+  return refusedKeys().has(key)
+}
+
 export function createPersistedSignal<T>(
   key: string,
   defaultValue: T,
@@ -128,8 +153,10 @@ export function createPersistedSignal<T>(
     // settings sync then drops the calls whole, and with them the bytes that
     // Drum Night's first-paint budget counts (assert-drum-night-bundle.mjs).
     const before = beforePersistedWriteListener
-    if (before !== null && untrack(() => before(key)) === false)
+    if (before !== null && untrack(() => before(key)) === false) {
+      noteWrite(key, true)
       return untrack(value)
+    }
     // Match native setter semantics: the previous value is read untracked.
     // Without this, a functional update called inside an effect subscribes
     // that effect to its own write — an unbounded reactive loop.
@@ -143,7 +170,9 @@ export function createPersistedSignal<T>(
     const serialized = serialize(nextValue)
     try {
       localStorage.setItem(key, serialized)
+      noteWrite(key, false)
     } catch (e) {
+      noteWrite(key, true)
       console.warn(`[createPersistedSignal] Failed to save key "${key}":`, e)
     }
     const after = persistedWriteListener

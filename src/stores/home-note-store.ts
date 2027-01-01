@@ -31,6 +31,7 @@ import { HOME_NOTE_BEST_RULES, HOME_NOTE_BESTS_KEY, HOME_NOTE_DEVICE_BESTS_KEY, 
 import type { LevelBestTable } from '@/lib/level-bests'
 import { adoptDeviceBests, isLevelBestTable } from '@/lib/level-bests'
 import { createPersistedSignal } from '@/lib/storage'
+import { bestWasKept } from './best-kept'
 import type { ExerciseLevel } from './exercise-level'
 import { EXERCISE_LEVELS } from './exercise-level'
 
@@ -82,7 +83,7 @@ export function homeNoteBest(level: ExerciseLevel): HomeNoteBest | null {
 export interface HomeNoteBestOutcome {
   /** The best before this run, or null for the level's first. */
   readonly previous: HomeNoteBest | null
-  /** This run beat a previous best (never true on a first). */
+  /** This run beat a previous best (never true on a first), and was kept. */
   readonly improved: boolean
 }
 
@@ -94,7 +95,10 @@ export function recordHomeNoteBest(
   const previous = homeNoteBest(level)
   if (!homeNoteBeats(run, previous)) return { previous, improved: false }
   bests()[1]((current) => ({ ...current, [level]: run }))
-  return { previous, improved: previous !== null }
+  return {
+    previous,
+    improved: bestWasKept(HOME_NOTE_BESTS_KEY) && previous !== null,
+  }
 }
 
 let demoSeen: Signal<boolean> | undefined

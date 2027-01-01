@@ -24,6 +24,8 @@ export const MESSAGES = registerCatalog('i18n:app-notices.hr', {
   // ── What could not be saved ──
   runNotSaved:
     'Rezultat ovog kruga nije spremljen na tvoj račun. Provjeri vezu i\u00a0probaj još jedan\u00a0krug.',
+  bestNotSaved:
+    'Novi rekord nije spremljen na ovaj uređaj. Možda više nema\u00a0prostora.',
   melodiesFull:
     'Nema više prostora: zadnje izmjene melodija nisu spremljene. Oslobodi prostor da ih ne\u00a0izgubiš.',
   melodiesNotSaved: 'Izmjene melodija nisu spremljene na ovaj\u00a0uređaj.',

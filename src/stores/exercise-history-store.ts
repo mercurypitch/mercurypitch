@@ -14,6 +14,7 @@
 // the streak, but it is no challenge or weekly attempt, writes no session
 // record, and none of the bars reading `comparableExerciseHistory` see it.
 
+import { untrack } from 'solid-js'
 import { checkAndGrantBadges } from '@/db/services/badge-grant-engine'
 import { creditPracticeTime, saveSessionRecord, } from '@/db/services/session-service'
 import { getUserId } from '@/db/services/user-service'
@@ -30,6 +31,7 @@ import type { ExerciseVoiceCaptureOutcome } from '@/lib/domain/exercise-voice-ca
 import { exerciseRecordName } from '@/lib/exercise-record-name'
 import { EXERCISE_HISTORY_KEPT, EXERCISE_HISTORY_KEY, } from '@/lib/practice-lists'
 import { createPersistedSignal } from '@/lib/storage'
+import { bestWasKept } from './best-kept'
 import { noteTasteRun } from './free-taste-store'
 import { recordCompletion } from './usage-store'
 
@@ -163,10 +165,15 @@ export function recordExerciseResult(
     ...entry,
     scoringVersion: exerciseScoringVersion(entry.type),
   }
+  const record = exerciseRunRecord(stored.type, stored.metrics).key
+  const before = untrack(() => getExerciseStats(stored.type, record))
   setHistory((prev) => {
     const next = [stored, ...prev]
     return next.slice(0, EXERCISE_HISTORY_KEPT)
   })
+  // The run's card calls it a new best by this log, unless the log is lost.
+  if (isComparableRun(stored) && stored.score > before.bestScore)
+    bestWasKept(STORAGE_KEY)
 
   // Auto-advance daily routine if this exercise matches the current segment
   autoAdvanceRoutineSegment(entry.type, entry.metrics)

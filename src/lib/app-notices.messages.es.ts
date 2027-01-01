@@ -25,6 +25,8 @@ export const MESSAGES = registerCatalog('i18n:app-notices.es', {
   // ── What could not be saved ──
   runNotSaved:
     'Tu ronda se ha puntuado, pero no se ha podido guardar en tu cuenta. Comprueba la conexión y haz otra ronda.',
+  bestNotSaved:
+    'Tu nueva mejor marca no se ha podido guardar en este dispositivo. Puede que no quede espacio.',
   melodiesFull:
     'No queda espacio: los últimos cambios de tus melodías no se han podido guardar. Libera algo de espacio para conservarlos.',
   melodiesNotSaved:
