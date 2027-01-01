@@ -38,7 +38,7 @@ import { holdsPlain } from '@/tests/helpers/plain-letters'
 import { actAsAndroidTablet } from '@/tests/helpers/tablet-navigator'
 import { TV_STAGE_FRAME_MS, TV_STAGE_SCORE_EVERY, useKaraokeTvStage, } from './useKaraokeTvStage'
 
-/** The six lines and the sign as the pseudo-language has them. */
+/** The seven lines and the sign as the pseudo-language has them. */
 const PSEUDO = {
   paused: pseudoLocalize('Paused'),
   ready: pseudoLocalize('Ready to sing'),
@@ -46,6 +46,9 @@ const PSEUDO = {
   press: pseudoLocalize('Press play on your phone to start'),
   choose: pseudoLocalize('Choose a song on your phone'),
   sing: pseudoLocalize('Sing along to score'),
+  noVocals: pseudoLocalize(
+    'No vocals in this song, so there are no notes to follow.',
+  ),
   percent: '٪',
 }
 
@@ -89,6 +92,7 @@ function openRoom(): void {
       mixer: () =>
         title() === null ? null : (mixer as unknown as HostedMixerControls),
       title,
+      noVocals: () => false,
     })
   })
 }

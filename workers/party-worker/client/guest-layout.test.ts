@@ -4,7 +4,8 @@
 
 import { describe, expect, it } from 'vitest'
 import type { PublicItem, PublicState } from '../src/protocol'
-import { stageLayoutHtml } from './guest-layout'
+import { noNotesHint, stageLayoutHtml } from './guest-layout'
+import { phone } from './guest-state'
 
 function makeItem(kind: 'example' | 'phone' | 'youtube'): PublicItem {
   return {
@@ -40,6 +41,22 @@ function makeState(over: Partial<PublicState> = {}): PublicState {
     ...over,
   }
 }
+
+describe('the line about a song without vocals', () => {
+  it('is for its singer and a host, and for no other song', () => {
+    const state = makeState({ noVocals: true })
+    phone.guestId = 'g2'
+    expect(noNotesHint(state, true)).toContain('No vocals in this song')
+    expect(noNotesHint(state, false)).toBe('')
+    phone.guestId = 'g1'
+    expect(noNotesHint(state, false)).toContain('No vocals in this song')
+    expect(noNotesHint(makeState(), true)).toBe('')
+    expect(
+      noNotesHint(makeState({ noVocals: true, current: null }), true),
+    ).toBe('')
+    phone.guestId = ''
+  })
+})
 
 describe('host phone TV layout controls', () => {
   it('shows one "On the TV" switch for hosts on our songs with no fold and no override line when matching party', () => {

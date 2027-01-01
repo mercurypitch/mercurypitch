@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import type { PortablePrep } from '@/lib/portable/portable-bundle'
+import { encodePrep } from '@/lib/portable/portable-bundle'
 import { prepared, readSongFile, sourceOf } from './song-file'
+import type { SongPart } from './testing/made-up-song'
 import { BACKING, bytes, PREP, songFile, VOCAL } from './testing/made-up-song'
 
 const noMeasure = () => Promise.reject(new Error('not needed'))
@@ -84,6 +87,36 @@ describe('a song file', () => {
     )
     if (typeof read === 'string') throw new Error(read)
     expect(read.stage).toMatchObject({ duration: 50, notes: [] })
+  })
+
+  it('has no vocals when its file holds none, or says that no note was heard', async () => {
+    const withNotes = (mergedNotes: object[], segmentedNotes: object[]) => {
+      const prep = encodePrep({
+        version: 1,
+        lyrics: null,
+        transcription: null,
+        pitchAnalysis: { mergedNotes, segmentedNotes, pitchHistory: [] },
+        fingerprint: null,
+      } as unknown as PortablePrep)
+      return ['prep', prep, 'application/json'] satisfies SongPart
+    }
+    const noVocals = async (...parts: SongPart[]) => {
+      const read = await readSongFile(sourceOf(songFile(parts)), noMeasure)
+      if (typeof read === 'string') throw new Error(read)
+      return read.stage.noVocals ?? false
+    }
+    const note = { midi: 60, startSec: 2, endSec: 3 }
+    expect(await noVocals(BACKING)).toBe(true)
+    expect(await noVocals(VOCAL, BACKING, withNotes([], []))).toBe(true)
+    // Nobody has read the vocal yet.
+    expect(await noVocals(VOCAL, BACKING)).toBe(false)
+    // What was read can't be read.
+    const broken: SongPart = ['prep', bytes(9, 123), 'application/json']
+    expect(await noVocals(BACKING, broken)).toBe(false)
+    expect(await noVocals(VOCAL, BACKING, broken)).toBe(false)
+    // One note.
+    expect(await noVocals(VOCAL, BACKING, withNotes([], [note]))).toBe(false)
+    expect(await noVocals(BACKING, withNotes([note], []))).toBe(false)
   })
 
   it('is refused when it is something else, cut short or without a backing', async () => {

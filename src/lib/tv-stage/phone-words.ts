@@ -32,12 +32,21 @@ const sameWords = (a?: TvStageWords, b?: TvStageWords): boolean =>
 
 /** What the stage writes by itself, or nothing where its English will do. */
 function wordsNow(): TvStageWords | undefined {
-  const { paused, ready, next, sing } = TV_STAGE
+  const { paused, ready, next, sing, noVocals } = TV_STAGE
   const device = deviceNoun()
   const press = TV_STAGE.press(device)
   const choose = TV_STAGE.choose(device)
   const percent = percentSign()
-  const words = { paused, ready, next, press, choose, sing, percent }
+  const words = {
+    paused,
+    ready,
+    next,
+    press,
+    choose,
+    sing,
+    noVocals,
+    percent,
+  }
   return sameWords(words, STAGE_ENGLISH) ? undefined : words
 }
 

@@ -22,7 +22,7 @@ import { setLayout, setOriginal, setTheme, setVideoLyrics, } from './party-setti
 import type { ClientMessage, ErrorCode, LogLine, Media, PublicState, ServerMessage, } from './protocol'
 import { applyAfterMessage, clearForLegacyTv, IDLE_EXPIRY_MS, nextAlarmAt, } from './room-after'
 import type { Attachment } from './screens'
-import { actorOf, canSend, readAttachment, sameToken } from './screens'
+import { actorOf, canSend, noteNoVocals, readAttachment, sameToken, } from './screens'
 import { borrowRelay } from './song-relay'
 import { saidTime } from './song-time'
 import { buildVideoLyricsRelay } from './video-lyrics'
@@ -374,6 +374,9 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         return
       case 'cheer':
         this.cheer(party, actor, msg)
+        return
+      case 'noVocals':
+        if (noteNoVocals(ws, text(msg.itemId))) this.broadcast()
         return
       case 'videoLyrics':
         if (msg.align !== undefined) {

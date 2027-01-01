@@ -98,10 +98,16 @@ function mount(
   device: NativeDeviceApi | null,
   mixer: HostedMixerControls | null,
   title: string | null = TITLE,
+  noVocals = false,
 ) {
   createRoot((done) => {
     dispose = done
-    useKaraokeTvStage({ device, mixer: () => mixer, title: () => title })
+    useKaraokeTvStage({
+      device,
+      mixer: () => mixer,
+      title: () => title,
+      noVocals: () => noVocals,
+    })
   })
 }
 
@@ -134,6 +140,19 @@ describe('the TV stage', () => {
     await vi.advanceTimersByTimeAsync(TV_STAGE_FRAME_MS * 5)
 
     expect(tv.sent).toEqual([])
+  })
+
+  it('says of a song without vocals that it has none, and of no song with a note', async () => {
+    const tv = fakeDevice()
+    const mixer = fakeMixer()
+    mixer.setLane([])
+    mount(tv.device, mixer.controls, TITLE, true)
+    tv.shows(true)
+    expect(songs(tv.sent).at(-1)?.noVocals).toBe(true)
+
+    mixer.setLane(LANE)
+    expect(songs(tv.sent).at(-1)?.notes).toHaveLength(LANE.length)
+    expect(songs(tv.sent).at(-1)?.noVocals).toBeUndefined()
   })
 
   it('sends the song with the lane’s notes as the TV starts showing the stage, then frames twenty a second', async () => {

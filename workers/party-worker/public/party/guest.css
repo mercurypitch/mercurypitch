@@ -736,16 +736,20 @@ button.link {
   color: var(--ink-2);
 }
 .after-next {
+  display: -webkit-box;
+  overflow: hidden;
   margin-top: 0.55rem;
   font-size: 0.9375rem;
   line-height: 1.35;
   color: var(--ink-2);
   word-break: keep-all;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 @media (max-height: 460px) {
   .after-next {
-    overflow: hidden;
+    display: block;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -1740,9 +1744,13 @@ button.row:active {
   -webkit-line-clamp: 2;
 }
 .item .who {
-  display: block;
+  display: -webkit-box;
+  overflow: hidden;
   font-size: 0.875rem;
   color: var(--ink-3);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .item.is-mine .pos {
   background: rgba(255, 217, 160, 0.16);
@@ -2545,12 +2553,20 @@ main {
   padding: 1rem 1rem 0.75rem;
   border-bottom: 1px solid var(--line);
 }
+.pl-sheet-head > div {
+  min-width: 0;
+}
 .pl-sheet-title {
+  display: -webkit-box;
+  overflow: hidden;
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: var(--track-display);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .pl-sheet-sub {
   margin: 0.2rem 0 0;
@@ -2644,8 +2660,16 @@ main {
   font-size: 0.84rem;
   font-weight: 500;
 }
+/* Two lines at most for each: both name singers. */
+.pl-toggle-ask,
 .pl-toggle-copy small {
-  display: block;
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.pl-toggle-copy small {
   margin-top: 0.15rem;
   font-size: 0.75rem;
   font-weight: 400;
@@ -2692,6 +2716,10 @@ main {
 }
 .pl-preview-singer {
   flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 0.78rem;
   color: var(--ink-2);
 }

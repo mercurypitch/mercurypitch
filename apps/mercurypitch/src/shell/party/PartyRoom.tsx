@@ -16,6 +16,7 @@ import { Sheet } from '@/components/mobile/Sheet'
 import roomSheet from '@/components/room-stage/room-sheet.module.css'
 import { RoomSheetHead } from '@/components/room-stage/RoomSheet'
 import { deviceNoun } from '@/lib/device-noun'
+import { TV_STAGE } from '@/lib/tv-stage/tv-stage.messages'
 import type { MicProblem } from '../../../../../workers/party-worker/client/phone-mic-api'
 import type { PublicItem, PublicState, } from '../../../../../workers/party-worker/src/protocol'
 import { displayTitle } from '../../../../../workers/party-worker/src/title-text'
@@ -184,6 +185,9 @@ function Stage(props: {
     const song = current()
     return amHost() && isTvUp() && song?.media.kind !== 'youtube' ? song : null
   }
+  /** Whoever sings or sets the TV hears why it has no notes for this song. */
+  const hasNoNotes = (): boolean =>
+    props.party.noVocals === true && isTvUp() && mayRun()
   const canGoOn = (): boolean =>
     ended() !== null &&
     amHost() &&
@@ -241,6 +245,11 @@ function Stage(props: {
           {PARTY.nextSong}
         </button>
       </Show>
+      <Show when={hasNoNotes()}>
+        <p class="mp-party-stage__why" data-testid="party-no-vocals">
+          {TV_STAGE.noVocals}
+        </p>
+      </Show>
       <Show when={maySing() ? current() : null}>
         {(song) => <PartyMic itemId={song().id} />}
       </Show>
@@ -267,8 +276,10 @@ function QueueRow(props: {
     <div class="mp-set-row mp-party-row" data-party-song={props.item.id}>
       <span class="mp-party-row__place">{props.place}</span>
       <span class="mp-set-row__label">
-        {shownTitle(props.item)}
-        <span class="mp-set-row__sub">{shownSinger(props.item)}</span>
+        <span class="mp-party-name">{shownTitle(props.item)}</span>
+        <span class="mp-set-row__sub">
+          <span class="mp-party-name">{shownSinger(props.item)}</span>
+        </span>
         <Show when={news()}>
           {(now) => (
             <span
@@ -485,7 +496,7 @@ export function PartyRoom(props: { party: PublicState }): JSX.Element {
             <SettingsRow
               id={`party-guest-${guest.id}`}
               icon={<PersonIcon />}
-              label={shownName(guest.name)}
+              label={<span class="mp-party-name">{shownName(guest.name)}</span>}
               sub={isMe(guest) ? PARTY.you : undefined}
               value={
                 !guest.online
@@ -538,7 +549,7 @@ export function PartyRoom(props: { party: PublicState }): JSX.Element {
       <ConfirmDialog
         open={skipSong() !== null}
         title={PARTY.skipAsk}
-        message={titleOf(skipSong())}
+        message={<strong>{titleOf(skipSong())}</strong>}
         confirmLabel={PARTY.skip}
         confirmIcon=""
         tone="primary"

@@ -30,6 +30,8 @@ export interface Presence {
   tvAfter?: boolean
   /** A connected TV declared `hello.scoreboard: true`. */
   tvScoreboard?: boolean
+  /** The song on stage that nobody sings in. */
+  noVocalsOf?: string
   /** The song on stage whose original singer the TV has. */
   originalOf?: string
   /** What the TVs last said about where their song stands. */
@@ -65,6 +67,7 @@ export function readPresence(
     tvReceives: tvs.some((tv) => tv.receives === true),
     tvAfter: tvs.some((tv) => tv.after === true),
     tvScoreboard: tvs.some((tv) => tv.scoreboard === true),
+    noVocalsOf: tvs.find((tv) => tv.noVocalsOf !== undefined)?.noVocalsOf,
     originalOf: tvs.find((tv) => tv.originalOf !== undefined)?.originalOf,
     songTimes: tvs.flatMap((tv) => tv.time ?? []),
     online: new Set(guests.map((page) => page.guestId)),
@@ -141,6 +144,9 @@ export function toPublicState(
         : { id: originalId(state.original?.id) }),
       here: state.current !== null && presence.originalOf === state.current.id,
     },
+    ...(state.current !== null && presence.noVocalsOf === state.current.id
+      ? { noVocals: true }
+      : {}),
     layout:
       state.layout === undefined
         ? { ...STAGE_LAYOUT_AT_FIRST }

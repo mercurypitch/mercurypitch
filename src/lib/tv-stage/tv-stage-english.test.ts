@@ -2,7 +2,7 @@
 // What the TV's stage writes, word for word and place by place
 // ============================================================
 //
-// The six lines the stage writes by itself, each held to its whole English,
+// The seven lines the stage writes by itself, each held to its whole English,
 // to where it stands on a 1080-line screen and to its size: the invitation
 // while the room has no song, the one to sing where the score will be, and
 // the paused screen's label and line, paused part way and ready at the

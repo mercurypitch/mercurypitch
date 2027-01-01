@@ -2,7 +2,7 @@
 // The stage's own lines, as a phone of any age sends them
 // ============================================================
 //
-// The page on the TV writes six lines by itself, and a percentage. A phone
+// The page on the TV writes seven lines by itself, and a percentage. A phone
 // sends the lines and the sign in its language with the song and with idle;
 // one that speaks English, or whose app is older, sends none. Each message
 // here goes through its JSON, the page's reader and its state, onto the
@@ -26,6 +26,7 @@ const WORDS: TvStageWords = {
   press: 'PRESS?',
   choose: 'CHOOSE?',
   sing: 'SING?',
+  noVocals: 'NO VOCALS?',
   percent: ' PERCENT?',
 }
 

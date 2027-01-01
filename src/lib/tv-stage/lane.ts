@@ -243,11 +243,14 @@ export function drawStageBackdrop(
       if (glow !== null) {
         paint.drawImage(glow.image, Math.round(safe.x), Math.round(safe.y))
       }
-      const panel = panelSprite(
-        sprites,
-        { w: lane.panel.w, h: lane.panel.h, unit: lane.unit },
-        LANE_NOW_RATIO,
-      )
+      const panel =
+        layout.noLane === true
+          ? null
+          : panelSprite(
+              sprites,
+              { w: lane.panel.w, h: lane.panel.h, unit: lane.unit },
+              LANE_NOW_RATIO,
+            )
       if (panel !== null) {
         paint.drawImage(
           panel.image,

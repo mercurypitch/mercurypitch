@@ -12,6 +12,7 @@ import { tvStageFrame } from '@/lib/tv-stage/feed'
 import type { TvStageLayout, TvStageLayoutMode, TvStageSize, } from '@/lib/tv-stage/layout'
 import { setStageFace, tvStageLayout } from '@/lib/tv-stage/layout'
 import { tvStagePosition } from '@/lib/tv-stage/model'
+import { hasNoVocals } from '@/lib/tv-stage/no-vocals'
 import type { TvStageFrame } from '@/lib/tv-stage/protocol'
 import { readTvStageValue, TV_STAGE_IDLE } from '@/lib/tv-stage/protocol'
 import { createTvStageView } from '@/lib/tv-stage/renderer'
@@ -73,6 +74,8 @@ async function start(
   const isAlone = (): boolean => canvas.clientWidth > window.innerWidth * 0.9
   /** Worked out once per frame for both the stage renderer and drawParty. */
   let frameLayout: TvStageLayout | null = null
+  /** Nobody sings in the song that is up: no lane, whatever was chosen. */
+  let noVocals = false
   const layoutOf = (size: TvStageSize): TvStageLayout => {
     const alone = isAlone()
     // By the window's height, not the stage's own: type stays as large beside
@@ -82,6 +85,7 @@ async function start(
       (size.width / Math.max(1, canvas.clientWidth))
     frameLayout = tvStageLayout(size.width, size.height, {
       mode: layoutMode,
+      noLane: noVocals,
       inset: alone ? 0.05 : 0.025,
       hideHeader: !alone,
       unit,
@@ -145,6 +149,7 @@ async function start(
       ink = inkOfSinger
       stageLag.reset()
       judge = createVoiceJudge(song.notes, finePitchesOf(message))
+      noVocals = hasNoVocals(song)
       // Idle first: the same song sung twice in a row starts afresh.
       loop.receive(TV_STAGE_IDLE)
       loop.receive({ ...song, words: WORDS })
@@ -186,7 +191,11 @@ async function start(
     score: () => judge.score(),
     finish() {
       const summary = judge.summary()
-      return { voice: unscoredReason(summary), line: voiceEndLine(summary) }
+      const reason = unscoredReason(summary)
+      return {
+        voice: reason !== null && noVocals ? 'no-vocals' : reason,
+        line: voiceEndLine(summary),
+      }
     },
     print: (own) => ({
       points: judge.print(),

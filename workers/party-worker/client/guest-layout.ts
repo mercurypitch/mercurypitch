@@ -9,7 +9,9 @@
 import type { PublicItem, PublicState } from '../src/protocol'
 import type { StageLayout } from '../src/stage-layout'
 import { activeStageLayout, readStageLayout } from '../src/stage-layout'
+import { STAGE_ENGLISH } from '../../../src/lib/tv-stage/stage-words'
 import { escapeHtml } from './common'
+import { isSingingIt } from './guest-assign'
 import { isHost, phone } from './guest-state'
 
 export const CHEV =
@@ -71,6 +73,14 @@ export function tvSwitchHtml<T extends string>(opts: {
         `${opts.attr}="${opts.active}">Keep for every song</button></div>`
       : ''
   return `<div class="layout-head"><span>${opts.heading}</span></div><div class="tabs layout-tabs" role="group" aria-label="${opts.groupLabel}">${buttons}</div>${note}`
+}
+
+/** Why the TV shows no notes for the song that is on, to whoever sings it or
+ * sets the TV: in the TV's own words. */
+export function noNotesHint(state: PublicState, host: boolean): string {
+  const { current, noVocals } = state
+  if (noVocals !== true || current === null) return ''
+  return host || isSingingIt(current, state) ? STAGE_ENGLISH.noVocals : ''
 }
 
 /** Host-only "On the TV" switch inside #now for our own songs while the TV is

@@ -7,6 +7,7 @@
 // it is a script of its own, loaded when the first song of ours comes up, and
 // this is all the two sides share.
 
+import type { AfterVoice } from '../src/after-song'
 import type { StageLayout } from '../src/stage-layout'
 import type { VoicePrint } from './voice-print'
 
@@ -16,7 +17,7 @@ export type MicSignState = 'off' | 'connecting' | 'listening' | 'lost'
 /** End-of-song voice report from the stage: why an unscored voice card
  * should open, and one log line with no song name. */
 export interface VoiceEnd {
-  voice: 'original' | 'few' | null
+  voice: AfterVoice | null
   line: string
 }
 

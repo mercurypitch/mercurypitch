@@ -14,8 +14,9 @@ describe('GroupDeleteConfirmDialog', () => {
     ))
 
     expect(
-      screen.getByRole('alertdialog', { name: 'Delete "Friday set"?' }),
+      screen.getByRole('alertdialog', { name: /^Delete ".*Friday set.*"\?$/ }),
     ).toBeInTheDocument()
+    expect(screen.getByRole('heading').textContent).toBe('Delete "Friday set"?')
     expect(
       screen.getByText(
         '3 songs and their saved stems will be permanently deleted. This cannot be undone.',

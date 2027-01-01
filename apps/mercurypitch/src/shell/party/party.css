@@ -60,6 +60,19 @@
   color: var(--text-secondary);
 }
 
+/* A name somebody typed, two lines of it at most: whole for a screen reader,
+   and an ellipsis on the screen. */
+.mp-party-name,
+.mp-party-stage__song > strong,
+.mp-party-stage__song > span {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .mp-party-stage__song {
   display: flex;
   flex-direction: column;
@@ -67,12 +80,19 @@
   min-width: 0;
   font: 400 14px/19px var(--font-body, sans-serif);
   color: var(--text-secondary);
-  overflow-wrap: anywhere;
 }
 
 .mp-party-stage__song strong {
   font: 600 20px/26px var(--font-body, sans-serif);
   color: var(--text-primary);
+  text-wrap: pretty;
+}
+
+/* Why the TV shows no notes for this song. */
+.mp-party-stage__why {
+  margin: 0;
+  font: 400 14px/19px var(--font-body, sans-serif);
+  color: var(--text-secondary);
   text-wrap: pretty;
 }
 
@@ -216,10 +236,6 @@
   min-width: 1.2em;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
-}
-
-.mp-party-row .mp-set-row__label {
-  overflow-wrap: anywhere;
 }
 
 .mp-party-row__trouble {

@@ -59,12 +59,15 @@ export interface KaraokeTvStageOptions {
   readonly mixer: Accessor<HostedMixerControls | null>
   /** The title of the song on the stage, or null for none. */
   readonly title: Accessor<string | null>
+  /** Nobody sings in that song: its vocal was read and has no notes. */
+  readonly noVocals: Accessor<boolean>
 }
 
 /** The song message for what the room has now, or null without a song. */
 function songOf(
   controls: HostedMixerControls | null,
   title: string | null,
+  noVocals: boolean,
 ): TvStageSong | null {
   if (controls === null || title === null) return null
   return tvStageSong({
@@ -76,6 +79,7 @@ function songOf(
       endSec: note.endBeat,
     })),
     lyrics: controls.lyricWindowScript(title).segments,
+    noVocals,
   })
 }
 
@@ -151,7 +155,9 @@ export function useKaraokeTvStage(options: KaraokeTvStageOptions): void {
   // Worked out only while the TV shows the stage: the lyrics' part samples
   // the whole song, which a room with no TV should not pay for.
   const song = createMemo(() =>
-    showing() ? songOf(options.mixer(), options.title()) : null,
+    showing()
+      ? songOf(options.mixer(), options.title(), options.noVocals())
+      : null,
   )
 
   const words = createPhoneWords()

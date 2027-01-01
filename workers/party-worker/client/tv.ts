@@ -169,6 +169,7 @@ const songs = createSongPlayer(
   original,
   // The stage draws on when a card hides it.
   (...frame) => screen() === 'playing' && lights.paintOnStage(...frame),
+  send,
 )
 
 const pause = createPause(send, document.visibilityState === 'hidden')
@@ -294,6 +295,7 @@ function onMessage(message: ServerMessage): void {
     if (message.noVideos === true) videos.wereRefused()
     // It may have been over while the connection was down.
     if (outcome !== null) connection?.send(outcome)
+    songs.tellAgain()
     receiver.onWelcome()
     original.tellAgain()
     songTime.tellAgain()

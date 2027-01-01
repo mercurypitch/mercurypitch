@@ -1,5 +1,5 @@
 // ============================================================
-// The TV's stage, the messages: the six lines it writes by itself
+// The TV's stage, the messages: the seven lines it writes by itself
 // ============================================================
 //
 // TRANSLATOR NOTE. Karaoke on a TV. The singer picks a song on a phone, and
@@ -38,6 +38,9 @@ const EN = {
   // At the top right, where the score will be once somebody sings. The
   // song's title has the left of that line.
   sing: 'Sing along to score',
+  // Where the notes would be, for a song nobody sings in: an instrumental. It
+  // tells the room why there is no line to sing along to, as a friend would.
+  noVocals: 'No vocals in this song, so there are no notes to follow.',
 } as const
 
 export type TvStageMessages = typeof EN
@@ -58,6 +61,8 @@ export type TvStageMessages = typeof EN
  *                   of the 1,728 px, when it is 59 letters long
  *   sing            Inter 500 at 32 px: what the song's title leaves beside
  *                   it, 659 px. The title takes up to 60 % of the line
+ *   noVocals        Inter 600 at 36 px: the line to itself, 1,728 px. At a
+ *                   party the microphone's sign takes 300 px of it
  *
  * A projector of 4:3 has three quarters of that.
  */
@@ -68,6 +73,7 @@ const BUDGETS = {
   choose: 81,
   next: 34,
   sing: 37,
+  noVocals: 73,
 } as const
 
 export const TV_STAGE = /* @__PURE__ */ defineCopy(

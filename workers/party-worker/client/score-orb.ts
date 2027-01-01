@@ -12,6 +12,7 @@
 // sized in em, one em being the orb's width (brand.css), and moves by transform
 // and opacity only, which old TV engines do smoothly.
 
+import type { AfterVoice } from '../src/after-song'
 import { movesLess, onceDrawn } from './common'
 import { COUNT_SEC, GOLD_FROM } from './score-show'
 
@@ -70,7 +71,13 @@ const ORB =
 /** Liquid level for a song without a number: the mark's own half-full waterline. */
 const VOICE_LEVEL = 50
 
-export type OrbKind = 'original' | 'few'
+export type OrbKind = AfterVoice
+
+const REASONS: Record<OrbKind, string> = {
+  original: 'The original singer was on',
+  few: 'Too few notes to count',
+  'no-vocals': 'No vocals in this song',
+}
 
 /** What the orb shows for a score or an unscored voice card. */
 export function orbDisplay(
@@ -97,16 +104,13 @@ export function orbDisplay(
     gold: false,
     extraClass: ' is-unscored',
     value: 'Not scored',
-    unit:
-      kind === 'original'
-        ? 'The original singer was on'
-        : 'Too few notes to count',
+    unit: REASONS[kind ?? 'few'],
   }
 }
 
 export interface ScoreOrb {
   /** Fills up to `score` (0 to 100), or to half full for a song without a
-   * number ('original' or 'few'), once for each `key`: drawing the page again
+   * number (`kind` says why), once for each `key`: drawing the page again
    * mustn't start it over. */
   show(
     key: string,

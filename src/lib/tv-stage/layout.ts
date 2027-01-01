@@ -22,6 +22,11 @@ export interface TvStageLayoutOptions {
   readonly hideHeader?: boolean
   /** Explicit type/stroke unit override (only for the party page when needed). */
   readonly unit?: number
+  /**
+   * A song nobody sings in: the pitch lane shrinks to a strip for the line
+   * that says so, and the lyrics take its place, as large as in big-lyrics.
+   */
+  readonly noLane?: boolean
 }
 
 export interface TvStageBox {
@@ -42,6 +47,8 @@ export interface TvStageLayout {
   readonly lyrics: TvStageBox
   /** One unit of type: the screen's height over 1080 by default, so 1 at 1080p. */
   readonly unit: number
+  /** `lane` is a strip for one line, with no notes in it. */
+  readonly noLane?: true
 }
 
 export interface TvStageSize {
@@ -72,12 +79,37 @@ const NO_HEADER_SHARES: Record<
   'big-pitch': { lane: 0.68, gap2: 0.035 },
 }
 
+/** The strip where the lane would be, in units: the microphone's sign fits. */
+const STRIP_UNITS = 70
+
+/** The same screen with the lane down to a strip, and the lyrics up under it. */
+function withoutLane(layout: TvStageLayout): TvStageLayout {
+  const { safe, lane, lyrics } = layout
+  const strip = Math.min(lane.h, STRIP_UNITS * layout.unit)
+  const top = lyrics.y - (lane.h - strip)
+  return {
+    ...layout,
+    lane: { ...lane, h: strip },
+    lyrics: { ...lyrics, y: top, h: safe.y + safe.h - top },
+    noLane: true,
+  }
+}
+
 /** Where everything goes on a screen of this size. */
 export function tvStageLayout(
   width: number,
   height: number,
   options?: TvStageLayoutOptions,
 ): TvStageLayout {
+  if (options?.noLane === true) {
+    return withoutLane(
+      tvStageLayout(width, height, {
+        ...options,
+        mode: 'big-lyrics',
+        noLane: false,
+      }),
+    )
+  }
   const mode = options?.mode ?? 'both'
   const inset = options?.inset ?? 0.05
   const hideHeader = options?.hideHeader === true

@@ -239,7 +239,7 @@ function sheetToggleHtml(
   const noun = unassigned === 1 ? 'song' : 'songs'
   return (
     `<button type="button" class="pl-toggle-row" role="switch" aria-checked="${assignUnassignedToMe}" data-pl-toggle="assign">` +
-    `<span class="pl-toggle-copy"><span class="pl-warn">${unassigned} unassigned ${noun}</span> · Assign to ${escapeHtml(me)}` +
+    `<span class="pl-toggle-copy"><span class="pl-toggle-ask"><span class="pl-warn">${unassigned} unassigned ${noun}</span> · Assign to ${escapeHtml(me)}</span>` +
     `<small>${escapeHtml(sub)}</small></span>` +
     `<span class="toggle" aria-hidden="true"><i></i></span>` +
     `</button>`

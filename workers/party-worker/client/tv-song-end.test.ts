@@ -122,6 +122,7 @@ describe('song ending while the original-singer slider is open', () => {
       },
       original,
       () => undefined,
+      () => undefined,
     )
     const item = {
       id: 'song-1',

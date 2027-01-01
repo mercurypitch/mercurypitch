@@ -23,4 +23,5 @@ export const MESSAGES = registerCatalog('i18n:tv-stage.es', {
     tablet: 'Elige una canción en tu tableta',
   }),
   sing: 'Canta para puntuar',
+  noVocals: 'Esta canción no tiene voz, así que no hay notas que seguir.',
 } satisfies Translation<TvStageMessages>)

@@ -3,7 +3,7 @@
 // ============================================================
 //
 // The page does not know what language the phone speaks, so the phone sends
-// these six lines in it (`words` in protocol.ts), written in
+// these seven lines in it (`words` in protocol.ts), written in
 // tv-stage.messages.ts, and how that language writes a percentage's sign
 // after the score. What is here is the page's own English. It stands
 // for a phone that sends no words: one that speaks this same English, or one
@@ -26,13 +26,14 @@ export const STAGE_ENGLISH = {
   press: 'Press play on your phone to start',
   choose: 'Choose a song on your phone',
   sing: 'Sing along to score',
+  noVocals: 'No vocals in this song, so there are no notes to follow.',
   // After the score's figure, with the space the language asks for.
   percent: '%',
 } as const
 
 type StageLine = keyof typeof STAGE_ENGLISH
 
-/** The six lines and the sign, in the phone's language. */
+/** The seven lines and the sign, in the phone's language. */
 export type TvStageWords = Readonly<Record<StageLine, string>>
 
 /**

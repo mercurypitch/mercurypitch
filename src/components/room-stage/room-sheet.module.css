@@ -30,6 +30,18 @@
   text-wrap: pretty;
 }
 
+/* A name somebody typed, two lines of it at most: whole for a screen
+   reader, and an ellipsis on the screen. */
+.sheetTitle,
+.songTitle {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 /* The glyph sits at the button's right edge, on the sheet's content edge,
    and the 44 px target reaches left from it: a negative margin put it there
    before and left the sheet 10 px wider than its box. */
@@ -141,7 +153,6 @@
 .songTitle {
   font: 600 15px/20px var(--font-body, sans-serif);
   color: var(--text-primary, #e6edf3);
-  overflow-wrap: anywhere;
 }
 
 .songSub {

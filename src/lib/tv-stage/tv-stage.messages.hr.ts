@@ -23,4 +23,5 @@ export const MESSAGES = registerCatalog('i18n:tv-stage.hr', {
     tablet: 'Odaberi pjesmu na svom tabletu',
   }),
   sing: 'Pjevaj uz pjesmu i skupljaj bodove',
+  noVocals: 'U ovoj pjesmi nema vokala, pa nema ni nota za praćenje.',
 } satisfies Translation<TvStageMessages>)

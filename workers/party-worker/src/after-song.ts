@@ -19,8 +19,8 @@ export const REPLAY_REVEAL_MS = 850
 const GOLD_FROM = 90
 
 /** Why an unscored end card still shows the orb: the original singer was on,
- * or too few notes were counted. */
-export type AfterVoice = 'original' | 'few'
+ * too few notes were counted, or the song has no vocals, so no notes at all. */
+export type AfterVoice = 'original' | 'few' | 'no-vocals'
 
 /** How long the bubble's own animation (count-up, lights and voice) runs before
  * the wait between songs begins. Matches score-show.ts so nobody loses time

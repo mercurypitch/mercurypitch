@@ -112,7 +112,7 @@ export interface PublicPlayed extends PublicItem {
   ended: SongEnd
   /** The notes hit, 0 to 100, when the singer's phone was the microphone. */
   score: number | null
-  /** Why an unscored song still showed the orb ('original' or 'few'). */
+  /** Why an unscored song still showed the orb. */
   voice?: AfterVoice
 }
 
@@ -164,6 +164,9 @@ export interface PublicState {
    * for the song on stage. `id`: the last change id from a TV, when any. Absent
    * from a room that knows nothing of it. */
   original?: OriginalSinger & { here: boolean; id?: string }
+  /** Nobody sings in the song on stage, so the TV has no notes for it. Absent
+   * otherwise, and until the TV has the song. */
+  noVocals?: true
   /** Which TV layout our songs use (party default and optional per-song pick).
    * Absent from an older room; unknown values mean Both. */
   layout?: StageLayoutState
@@ -319,6 +322,8 @@ export type ClientMessage =
   /** Host: transient custom LRC / lyrics text relayed directly to the TV in
    * memory (never stored in room state or Durable Object storage). */
   | { t: 'videoLyricsCustom'; itemId: string; text: string }
+  /** TV only: nobody sings in this song, so it has no notes to follow. */
+  | { t: 'noVocals'; itemId: string }
   /** TV only: it has the original singer of this song on stage, or of none. */
   | { t: 'originalHere'; itemId: string }
   /** TV only: where the song on stage stands, each time it starts, stops or

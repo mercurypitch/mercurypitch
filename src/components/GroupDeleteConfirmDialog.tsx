@@ -1,4 +1,5 @@
 import type { Component } from 'solid-js'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { shownGroupName } from '@/lib/saved-names'
 import { ConfirmDialog } from './ConfirmDialog'
 import { KARAOKE_STUDIO } from './karaoke-studio.messages'
@@ -30,9 +31,11 @@ export const GroupDeleteConfirmDialog: Component<
     <ConfirmDialog
       open={props.target !== null}
       busy={props.busy}
-      title={KARAOKE_STUDIO.deleteGroupTitle({
+      title={withSlots(KARAOKE_STUDIO.deleteGroupTitle(slots('group')), {
         // Closed, with no group to ask about, the dialog draws no title.
-        group: shownGroupName(props.target?.name ?? 'group'),
+        group: () => (
+          <strong>{shownGroupName(props.target?.name ?? 'group')}</strong>
+        ),
       })}
       message={
         <>

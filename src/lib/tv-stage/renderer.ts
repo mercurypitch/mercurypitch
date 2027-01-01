@@ -33,6 +33,7 @@ import type { LyricPiece, LyricRowsInView, LyricWrap, MeasureAt, } from './lyric
 import { ELLIPSIS, lyricRowsInView, pieceFill, wrapLyricLine, } from './lyric-wrap'
 import type { TvStageState } from './model'
 import { tvStagePosition } from './model'
+import { drawNameAlone, drawNoVocals, hasNoVocals } from './no-vocals'
 import { drawPauseScreen } from './pause-paint'
 import { pauseScreenOf } from './pause-screen'
 import type { SpriteCache, SpriteCanvasFactory } from './sprites'
@@ -94,8 +95,11 @@ export interface TvStageView {
    * draws beside it. All of it otherwise.
    */
   readonly nextLineShare?: () => number
-  /** Custom layout for a frame size (`tvStageLayout` when omitted). */
-  readonly layoutOf?: (size: TvStageSize) => TvStageLayout
+  /**
+   * Custom layout for a frame size (`tvStageLayout` when omitted). `noLane`
+   * for a song nobody sings in, whatever balance was chosen.
+   */
+  readonly layoutOf?: (size: TvStageSize, noLane: boolean) => TvStageLayout
   /** Width reserved on the right of the header for page overlays (singer/score). */
   readonly headerRightWidth?: (
     ctx: CanvasRenderingContext2D,
@@ -195,6 +199,8 @@ function drawHeader(
     ctx.fillText(fitText(ctx, title, titleMaxWidth), layout.header.x, middle)
     ctx.globalAlpha = alpha
   }
+  // Nothing to score, so no promise of one.
+  if (layout.noLane === true) return
   ctx.textAlign = 'right'
   if (score === null) {
     ctx.fillStyle = TV_STAGE_COLORS.quiet
@@ -680,9 +686,12 @@ export function drawTvStage(
   size: TvStageSize,
   view: TvStageView,
 ): void {
-  const layout = view.layoutOf?.(size) ?? tvStageLayout(size.width, size.height)
-  view.sprites.screen(size.width, size.height)
   const song = state.song
+  const noLane = hasNoVocals(song)
+  const layout =
+    view.layoutOf?.(size, noLane) ??
+    tvStageLayout(size.width, size.height, { noLane })
+  view.sprites.screen(size.width, size.height)
   const background = TV_STAGE_COLORS.background
   if (
     song === null ||
@@ -706,13 +715,17 @@ export function drawTvStage(
       ? Math.max(0, position - lag.lyrics)
       : position
   const paused = pauseScreenOf(state, nowMs)?.shown ?? 0
-  drawHeader(ctx, layout, song.title, state, 1 - paused, view)
-  drawLane(ctx, layout, state, lanePosition, view.sprites)
   const { lyrics } = song
+  // Neither notes nor words: the song's name has the screen, once.
+  const nameAlone = noLane && lyrics.length === 0
+  drawHeader(ctx, layout, song.title, state, nameAlone ? 0 : 1 - paused, view)
+  if (!noLane) drawLane(ctx, layout, state, lanePosition, view.sprites)
+  else if (!nameAlone) drawNoVocals(ctx, layout, state.words)
   const index = segmentAt(lyrics, lyricPosition)
   const segment = lyrics[index] as LyricWindowSegment | undefined
   const frame = { lyrics, index, position: lyricPosition, size, view }
   const isSung = segment !== undefined && segment.current.length > 0
+  if (nameAlone) drawNameAlone(ctx, layout, song.title, state.words, 1 - paused)
   if (layout.mode === 'big-lyrics' && isSung)
     drawBigLyrics(ctx, layout, segment, frame)
   else drawTwoLines(ctx, layout, segment, frame)

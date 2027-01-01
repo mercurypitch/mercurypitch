@@ -8,7 +8,7 @@
 // a guest's from their phone (tv-receiver.ts).
 
 import { exampleAudioUrl } from '../src/example-songs'
-import type { PublicItem } from '../src/protocol'
+import type { ClientMessage, PublicItem } from '../src/protocol'
 import type { StageLayout } from '../src/stage-layout'
 import { byId, loadScript } from './common'
 import { inkOf } from './guest-light'
@@ -36,13 +36,20 @@ export interface SongPlayer extends StagePlayer {
   micState(state: MicSignState | null): void
   layout(mode: StageLayout): void
   singer(name: string, ink: string): void
+  /** The room has lost what it knew of this TV. */
+  tellAgain(): void
 }
+
+/** The phone that sent it says that nobody sings in it (stage/song-file.ts). */
+const isWithoutVocals = (stage: unknown): boolean =>
+  (stage as { noVocals?: unknown } | null | undefined)?.noVocals === true
 
 export function createSongPlayer(
   events: PlayerEvents,
   receiver: SongReceiver,
   original: TvOriginal,
   paintBehind: PaintBehind,
+  send: (message: ClientMessage) => void,
 ): SongPlayer {
   let stage: PartyStage | null = null
   let stageAsked = false
@@ -62,6 +69,8 @@ export function createSongPlayer(
   let soundedAt = 0
   /** The party wants it to stand still. */
   let isHeld = false
+  /** The song that is up, if nobody sings in it. The room tells the phones. */
+  let noVocalsOf = ''
   /** The original singer a phone has sent for the song that is up. */
   let voiceOf: () => Blob | null = () => null
   const sound = createSongSound({
@@ -190,6 +199,8 @@ export function createSongPlayer(
         events.onFailed(NOT_LOADED)
         return
       }
+      noVocalsOf = isWithoutVocals(stageOf(item)) ? item.id : ''
+      if (noVocalsOf !== '') send({ t: 'noVocals', itemId: noVocalsOf })
       clock = createSongClock()
       begin()
       sound.load(soundOf(item))
@@ -211,6 +222,7 @@ export function createSongPlayer(
     },
     stop() {
       window.clearInterval(frameTimer)
+      noVocalsOf = ''
       original.stop()
       sound.stop()
       stage?.idle()
@@ -238,6 +250,9 @@ export function createSongPlayer(
     },
     singer(name, ink) {
       stage?.singer?.(name, ink)
+    },
+    tellAgain() {
+      if (noVocalsOf !== '') send({ t: 'noVocals', itemId: noVocalsOf })
     },
     describe: () =>
       `song ${sound.describe()}${original.describe()} | ${stage === null ? 'no stage' : stage.describe()}`,

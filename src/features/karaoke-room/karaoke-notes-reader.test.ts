@@ -144,6 +144,7 @@ const {
 } = await import('@/features/first-note/first-note-own-songs')
 const {
   karaokeNotesHold,
+  hasNobodySinging,
   karaokeNotesState,
   karaokeNotesWaiting,
   readKaraokeNotes,
@@ -483,6 +484,8 @@ describe('reading at rest', () => {
     await aWhile()
 
     expect(karaokeNotesState('a')).toEqual({ kind: 'failed', why: 'no-notes' })
+    expect(hasNobodySinging('a')).toBe(true)
+    expect(hasNobodySinging('never read')).toBe(false)
     expect(analyses).toHaveLength(1)
     expect(await record('a')).toBeNull()
     expect(keptOnPhone()).toEqual({

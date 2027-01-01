@@ -25,63 +25,23 @@
 // the settings sync: they are this phone's songs.
 
 import { createSignal, untrack } from 'solid-js'
+import type { FixedNotesOutcome, KeptOutcomes } from './karaoke-notes-outcomes'
+import { KARAOKE_NOTES_OUTCOMES_KEY, readOutcomes, } from './karaoke-notes-outcomes'
 import { readIds, writeIds } from './karaoke-stored-ids'
+
+export type { FixedNotesOutcome }
+export { KARAOKE_NOTES_OUTCOMES_KEY }
 
 /** The songs newly separated whose notes are still to be read. */
 export const KARAOKE_NOTES_WANTED_KEY = 'mp_karaoke_notes_wanted'
 /** Find by singing has been opened on this phone. */
 export const KARAOKE_FIND_OPENED_KEY = 'mp_karaoke_find_opened'
-/** What reads came to that reading again would not change, by song. */
-export const KARAOKE_NOTES_OUTCOMES_KEY = 'mp_karaoke_notes_outcomes'
-
-/** What a read came to that reading the same vocal again would not change. */
-export type FixedNotesOutcome =
-  | 'too-long'
-  | 'no-vocal'
-  | 'no-stream'
-  | 'no-notes'
-
-const FIXED: readonly string[] = [
-  'too-long',
-  'no-vocal',
-  'no-stream',
-  'no-notes',
-]
-
-/** A song's fixed outcome, and the vocal it was read from (`vocalKey`). */
-interface KeptOutcome {
-  readonly vocal: string
-  readonly outcome: FixedNotesOutcome
-}
-
-type KeptOutcomes = Readonly<Record<string, KeptOutcome>>
 
 function readFindOpened(): boolean {
   try {
     return localStorage.getItem(KARAOKE_FIND_OPENED_KEY) === 'true'
   } catch {
     return false
-  }
-}
-
-function isKeptOutcome(value: unknown): value is KeptOutcome {
-  if (typeof value !== 'object' || value === null) return false
-  const kept = value as Record<string, unknown>
-  return typeof kept.vocal === 'string' && FIXED.includes(String(kept.outcome))
-}
-
-/** The outcomes kept on the phone; one that does not read as one is let go. */
-function readOutcomes(): KeptOutcomes {
-  try {
-    const parsed = JSON.parse(
-      localStorage.getItem(KARAOKE_NOTES_OUTCOMES_KEY) ?? '{}',
-    ) as unknown
-    if (typeof parsed !== 'object' || parsed === null) return {}
-    return Object.fromEntries(
-      Object.entries(parsed).filter(([, kept]) => isKeptOutcome(kept)),
-    ) as KeptOutcomes
-  } catch {
-    return {}
   }
 }
 

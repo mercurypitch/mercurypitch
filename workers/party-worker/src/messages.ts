@@ -34,7 +34,9 @@ export function scoreOf(value: unknown): number | null {
 }
 
 export function voiceOf(value: unknown): AfterVoice | undefined {
-  return value === 'original' || value === 'few' ? value : undefined
+  return value === 'original' || value === 'few' || value === 'no-vocals'
+    ? value
+    : undefined
 }
 
 /** What a frame says, or null when that is nothing, or longer than it may be. */
