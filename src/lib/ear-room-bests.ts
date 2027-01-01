@@ -7,8 +7,8 @@
 // under a `pitchperfect_` key: a pull keeps the better best at each level,
 // by the room's own rule, never the newest device's table. The rooms' stores
 // record and read them (src/stores/<room>-store.ts); the settings sync names
-// the merges (src/db/services/settings-progress.ts), in a build with the
-// premium exercises only.
+// the merges (src/db/services/settings-progress.ts), on the website and in a build
+// with the premium exercises.
 //
 // Until 3 Nov 2026 they were kept on the device only, under `mp_` keys. A
 // store adopts what a device kept there once, merged into the table that
