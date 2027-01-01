@@ -153,7 +153,7 @@ describe('what the sign costs a picture', () => {
     const screen = recordingContext()
     let cost = 0
     for (let at = 0; at < frames; at += 1) {
-      sprites.screen(1920, 1080)
+      sprites.screen(1920, 1080, 1)
       const before = screen.orders()
       const level = 0.5 + 0.5 * Math.sin(at / 7)
       const nowMs = 1000 + at * 16.7

@@ -48,21 +48,44 @@ describe('the sprite cache', () => {
     expect(paints).toBe(2)
   })
 
-  it('forgets every sprite when the screen changes size, and keeps them while it does not', () => {
+  it('forgets every sprite when the screen changes scale, and keeps them while it does not', () => {
     const sprites = createSpriteCache(recordingSprites().factory)
     let paints = 0
     const paint = (): void => {
       paints += 1
     }
 
-    sprites.screen(1920, 1080)
+    sprites.screen(1920, 1080, 1)
     sprites.get('panel', SIZE, paint)
-    sprites.screen(1920, 1080)
+    sprites.screen(1920, 1080, 1)
     sprites.get('panel', SIZE, paint)
-    sprites.screen(3840, 2160)
+    sprites.screen(3840, 2160, 2)
     sprites.get('panel', SIZE, paint)
 
     expect(paints).toBe(2)
+  })
+
+  it('keeps the sprites of the last two sizes at the same scale, and no more', () => {
+    const sprites = createSpriteCache(recordingSprites().factory)
+    const painted: string[] = []
+    const show = (height: number): void => {
+      sprites.screen(1345, height, 1)
+      for (const key of ['dot', `panel:${String(height)}`])
+        sprites.get(key, SIZE, () => painted.push(key))
+    }
+
+    show(860)
+    expect(painted.splice(0)).toEqual(['dot', 'panel:860'])
+    // A slider opens below the stage, closes, and opens again.
+    show(745)
+    expect(painted.splice(0)).toEqual(['panel:745'])
+    show(860)
+    show(745)
+    expect(painted.splice(0)).toEqual([])
+    // A third size takes the place of the one before the last.
+    show(700)
+    show(860)
+    expect(painted.splice(0)).toEqual(['panel:700', 'panel:860'])
   })
 
   it('draws without a sprite where no canvas can be made, and does not keep asking', () => {

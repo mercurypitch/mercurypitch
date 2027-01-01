@@ -681,7 +681,7 @@ export function drawTvStage(
   const layout =
     view.layoutOf?.(size, noLane) ??
     usualLayout(size.width, size.height, noLane)
-  view.sprites.screen(size.width, size.height)
+  view.sprites.screen(size.width, size.height, layout.unit)
   const background = TV_STAGE_COLORS.background
   if (
     song === null ||
