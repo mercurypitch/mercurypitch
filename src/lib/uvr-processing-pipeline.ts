@@ -388,6 +388,14 @@ export function isServerPollActive(apiSessionId: string): boolean {
   return true
 }
 
+/** Jobs whose last answer said that they wait or work. */
+const unfinishedJobs = new Set<string>()
+
+/** Whether the server has said, in this page, that it is still at the job. */
+export function isServerJobUnfinished(apiSessionId: string): boolean {
+  return unfinishedJobs.has(apiSessionId)
+}
+
 /** Pauses before a stem's second and third download. */
 const STEM_RETRY_MS = [1_000, 3_000]
 /** A download that brought nothing for this long has stalled. */
@@ -468,6 +476,7 @@ async function pollAndPersistServer(
       apiSessionId,
       (progress, indeterminate, phase) => {
         renewServerPoll(apiSessionId)
+        unfinishedJobs.add(apiSessionId)
         const elapsed = Date.now() - startTime
         updateUvrSessionProgress(
           sessionId,
@@ -479,6 +488,7 @@ async function pollAndPersistServer(
         callbacks.onProgress(progress)
       },
       async (files: OutputFile[], wordTimes) => {
+        unfinishedJobs.delete(apiSessionId)
         if (unwanted()) return
         // The completed status arrives without a progress tick, and the stem
         // downloads below can legitimately run toward their 120s deadlines —
@@ -563,6 +573,7 @@ async function pollAndPersistServer(
     throw err
   } finally {
     activeServerPolls.delete(apiSessionId)
+    unfinishedJobs.delete(apiSessionId)
   }
 }
 
