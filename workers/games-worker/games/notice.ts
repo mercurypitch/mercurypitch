@@ -36,7 +36,7 @@ export function noticeDraw(
   if (hasWrapped) {
     lines.push(
       en
-        ? 'All items in this selection have been played. Starting a fresh pass'
+        ? 'All items in this selection have been played. Starting over'
         : 'Sve iz ovog odabira je odigrano. Kreće novi krug',
     )
   }

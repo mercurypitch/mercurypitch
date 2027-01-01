@@ -14,20 +14,32 @@ import { countPlayed } from './pack-selection'
 
 const FRESHNESS_COPY = {
   hr: {
-    newHere: 'Novo u sobi',
+    newHere: 'Još neodigrano',
     reset: 'Resetiraj',
-    resetLabel: 'Resetiraj što je soba odigrala',
+    resetLabel: 'Resetiraj odigrano u ovoj sobi',
     skipQuestion: 'Preskoči pitanje',
     newTopic: 'Nova tema',
   },
   en: {
-    newHere: 'Fresh in room',
+    newHere: 'Not played yet',
     reset: 'Reset',
     resetLabel: 'Reset what this room has played',
     skipQuestion: 'Skip question',
     newTopic: 'New topic',
   },
 } as const
+
+/** A finger that taps twice must not swap the next one as well. */
+const SECOND_TAP_MS = 1000
+let skippedAt = -SECOND_TAP_MS
+
+/** True for a skip this soon after the last one: the phone has drawn the new
+ * question by then, so its button no longer gives the second tap away. */
+export function isSecondSkipTap(now = Date.now()): boolean {
+  const isSecond = now >= skippedAt && now - skippedAt < SECOND_TAP_MS
+  if (!isSecond) skippedAt = now
+  return isSecond
+}
 
 /** Line under the picker's sum; empty until the room has played some of it. */
 export function renderFreshnessRow(

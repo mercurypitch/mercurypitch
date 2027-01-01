@@ -6,12 +6,12 @@
 // or topic has its turn. Once everything was seen, the oldest comes back first.
 
 import { drawBalanced, pickRandom, recordDraw, shuffled, } from '../balanced-draw'
-import { drawFresh, RECENT_PAIRS_LIMIT, remember } from '../freshness'
+import { drawFresh, RECENT_PAIRS_LIMIT, remember, wordsMark, } from '../freshness'
 import { debateContentForPack } from './content-packs'
 import type { DebateRoomHost, DebateRoomPlayer } from './debate-core'
 import { ALL_PERSONA_IDS } from './personas'
 import type { DebatePoolEntry } from './prompt-pool'
-import { buildPromptPool, hasPackPrompts } from './prompt-pool'
+import { buildPromptPool, hasPackPrompts, promptKey } from './prompt-pool'
 import type { DebateMatchState, DebatePersonaId, DebateSessionState, DebateTwist, } from './types'
 
 export interface PromptDraw extends DebatePoolEntry {
@@ -71,6 +71,7 @@ export function drawPrompt(
       return pickRandom(sameTheme, rng)
     },
     skippedId,
+    (e) => wordsMark(promptKey(e)),
   )
   if (draw === null) return null
   room.debatePass = draw.pass

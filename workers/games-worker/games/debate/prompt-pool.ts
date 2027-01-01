@@ -100,6 +100,13 @@ function ownPrompts(
   })
 }
 
+/** Two sources ask the same thing when the statement is the same. */
+export const statementKey = normTextKey
+
+export function promptKey(entry: DebatePoolEntry): string {
+  return statementKey(entry.prompt.statement)
+}
+
 /** Every prompt a session may draw, with the name the TV shows for it. */
 export function buildPromptPool(
   config: DebateConfig,
@@ -120,7 +127,7 @@ export function buildPromptPool(
   return mergeSources(
     [...ownPrompts(config, locale), ...official],
     builtIn,
-    (e) => normTextKey(e.prompt.statement),
+    promptKey,
   )
 }
 
