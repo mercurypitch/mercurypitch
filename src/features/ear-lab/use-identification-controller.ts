@@ -338,11 +338,7 @@ export function useIdentificationController(
           })
     outcomes.push({ expectedId: expected, answeredId: choiceId, correct })
 
-    playTierSfx(
-      correct
-        ? { label: 'Perfect', className: 'perfect' }
-        : { label: 'Missed', className: 'missed' },
-    )
+    playTierSfx({ className: correct ? 'perfect' : 'missed' })
 
     batch(() => {
       setRating(nextRating)

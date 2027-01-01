@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js'
 import { createMemo, For } from 'solid-js'
-import { describeDay, localDayKey, usePracticeActivity, } from '@/features/practice-intelligence/practice-activity'
+import { describeDay, localDayKey, usePracticeActivity, } from '@/features/practice-intelligence/describe-day'
 import styles from './StreakCalendar.module.css'
 
 interface StreakCalendarProps {

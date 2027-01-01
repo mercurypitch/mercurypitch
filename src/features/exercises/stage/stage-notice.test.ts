@@ -3,9 +3,13 @@
 // ============================================================
 
 import { describe, expect, it, vi } from 'vitest'
+import { NOTIFICATIONS } from '@/components/notifications.messages'
+import { PSEUDO_LOCALE } from '@/lib/i18n/locale'
+import { withLocale } from '@/lib/i18n/testing'
 import type { Notification } from '@/stores/notifications-store'
+import { holdsPlain } from '@/tests/helpers/plain-letters'
 import type { StageNoticeModel } from './stage-notice'
-import { bubbleNotice, DISMISS_NOTICE_LABEL, linesThatFit, noticeFromNotification, noticeFromTake, } from './stage-notice'
+import { bubbleNotice, linesThatFit, noticeFromNotification, noticeFromTake, } from './stage-notice'
 import { takeNotice } from './take-notice'
 
 const notice = (fields: Partial<Notification>): Notification => ({
@@ -124,8 +128,15 @@ describe("an app notice in Merc's bubble", () => {
     drawn.close?.press()
     drawn.dismiss?.()
 
-    expect(drawn.close?.label).toBe(DISMISS_NOTICE_LABEL)
+    expect(drawn.close?.label).toBe(NOTIFICATIONS.dismiss)
     expect(remove.mock.calls).toEqual([[3], [3]])
+  })
+
+  it('names its close in the language it is drawn in', () => {
+    const drawn = withLocale(PSEUDO_LOCALE, () => appNotice({}))
+
+    expect(drawn.close).not.toBeNull()
+    expect(holdsPlain(drawn.close!.label)).toBe(false)
   })
 
   it('is a new notice for each notification, by its id', () => {

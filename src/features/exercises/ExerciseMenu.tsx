@@ -5,8 +5,13 @@ import { Dynamic } from 'solid-js/web'
 import { IconArrowUpDown, IconCadence, IconCircleEmpty, IconCircleFill, IconDiamond, IconDrone, IconExpand, IconFire, IconGame, IconInTime, IconLayers, IconList, IconLock, IconMirror, IconMusic, IconReply, IconSiren, IconSlide, IconStaff, IconStar, IconTarget, IconWave, IconZap, } from '@/components/exercise-icons'
 import piStyles from '@/features/practice-intelligence/components/PracticeIntelligence.module.css'
 import { WeaknessPanel } from '@/features/practice-intelligence/components/WeaknessPanel'
+import { percentSign } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { WEB_ROOMS } from '@/lib/native-build'
 import { exerciseHistory, getExerciseStats, } from '@/stores/exercise-history-store'
+import { EXERCISE_MENU } from './exercise-menu.messages'
+import { EXERCISE_SHELL } from './exercise-shell.messages'
+import { EXERCISE_TITLES } from './exercise-titles.messages'
 import type { ExerciseConfig, ExerciseType } from './types'
 import { EXERCISE_ARPEGGIO_JUMPER, EXERCISE_CADENCE, EXERCISE_CALL_RESPONSE, EXERCISE_CHORD_STACKER, EXERCISE_DRONE_INTONATION, EXERCISE_DYNAMIC_SWELL, EXERCISE_ECHO_STARS, EXERCISE_FIRST_NOTE_STAGE, EXERCISE_HARMONY_LAKE, EXERCISE_HOME_NOTE_LIGHTHOUSE, EXERCISE_INTERVAL_TRAINER, EXERCISE_LEAP_CLIFFS, EXERCISE_LIP_ROLL_BAY, EXERCISE_LONG_NOTE, EXERCISE_LONG_NOTE_LANTERN, EXERCISE_MIRROR_MELODY, EXERCISE_NG_SLIDES_BRIDGE, EXERCISE_NOTE_READING, EXERCISE_PITCH_HOLD, EXERCISE_PITCH_PURSUIT, EXERCISE_ROUTINE_RUNNER, EXERCISE_SCALE_RUNNER, EXERCISE_SIGHT_SINGING, EXERCISE_SING_IN_TIME, EXERCISE_SIREN, EXERCISE_SLIDE, EXERCISE_STACCATO, EXERCISE_VIBRATO, EXERCISE_WARM_UP_PATH, EXERCISE_WARMUP, runStoppedEarly, } from './types'
 
@@ -26,12 +31,17 @@ interface ExerciseMenuProps {
   headerAction?: JSX.Element
 }
 
+/** A drill with a card: one that has a name in exercise-titles.messages.ts. */
+type DrillOnMenu = Parameters<typeof EXERCISE_TITLES.title>[0]
+/** What a drill is good for, by the id its word has in the messages. */
+type DrillTag = Parameters<typeof EXERCISE_MENU.tag>[0]
+
+/** A card. Its name, its line and its tags' words are messages, read by these
+ *  ids where the card is drawn. */
 interface ExerciseCardDef {
-  type: ExerciseType
-  title: string
-  description: string
+  type: DrillOnMenu
   icon: () => JSX.Element
-  tags: string[]
+  tags: readonly DrillTag[]
   available: boolean
 }
 
@@ -73,207 +83,143 @@ const EXERCISE_DIFFICULTY: Record<ExerciseType, ExerciseDifficulty> = {
   [EXERCISE_SING_IN_TIME]: 'hard',
 }
 
-const DIFFICULTY_LABEL: Record<ExerciseDifficulty, string> = {
-  easy: 'Easy',
-  medium: 'Medium',
-  hard: 'Hard',
-}
-
 type DifficultyFilter = 'all' | ExerciseDifficulty
-const DIFFICULTY_FILTERS: { id: DifficultyFilter; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'easy', label: 'Easy' },
-  { id: 'medium', label: 'Medium' },
-  { id: 'hard', label: 'Hard' },
-]
+const DIFFICULTY_FILTERS = [
+  'all',
+  'easy',
+  'medium',
+  'hard',
+] as const satisfies readonly DifficultyFilter[]
+
+/** What a pill of the filter says. */
+const filterWord = (id: DifficultyFilter): string =>
+  id === 'all' ? EXERCISE_MENU.all : EXERCISE_MENU.difficulty(id)
 
 const CARDS: ExerciseCardDef[] = [
   {
     type: EXERCISE_WARMUP,
-    title: 'Guided Warmup',
-    description:
-      'A coached warmup: breathing, hums, lip trills, sirens, and a light scale. Start every session here.',
     icon: () => <IconFire size={24} />,
-    tags: ['Warm-up', 'Routine'],
+    tags: ['warm-up', 'routine'],
     available: true,
   },
   {
     type: EXERCISE_LONG_NOTE,
-    title: 'Long Note',
-    description: 'Hold one comfortable note, steady, for a length you choose.',
     icon: () => <IconTarget size={24} />,
-    tags: ['Stability', 'Steady Note'],
+    tags: ['stability', 'steady-note'],
     available: true,
   },
   {
     type: EXERCISE_VIBRATO,
-    title: 'Vibrato',
-    description:
-      'Develop controlled, even vibrato. Live feedback on rate and depth.',
     icon: () => <IconWave size={24} />,
-    tags: ['Vibrato', 'Control'],
+    tags: ['vibrato', 'control'],
     available: true,
   },
   {
     type: EXERCISE_SLIDE,
-    title: 'Slide In/Out',
-    description:
-      'Practice clean transitions between notes. No scooping, no overshoot.',
     icon: () => <IconSlide size={24} />,
-    tags: ['Transitions', 'Precision'],
+    tags: ['transitions', 'precision'],
     available: true,
   },
   {
     type: EXERCISE_PITCH_PURSUIT,
-    title: 'Pitch Pursuit',
-    description:
-      'Match falling notes before they reach the bottom. Game-like pitch training.',
     icon: () => <IconGame size={24} />,
-    tags: ['Game', 'Speed'],
+    tags: ['game', 'speed'],
     available: true,
   },
   {
     type: EXERCISE_MIRROR_MELODY,
-    title: 'Mirror the Melody',
-    description:
-      'Listen to a phrase and sing it back. Train your ear and voice together.',
     icon: () => <IconMirror size={24} />,
-    tags: ['Ear Training'],
+    tags: ['ear-training'],
     available: true,
   },
   {
     type: EXERCISE_PITCH_HOLD,
-    title: 'Pitch Hold',
-    description:
-      'Keep your pitch inside a shrinking target zone, for a length you choose.',
     icon: () => <IconLock size={24} />,
-    tags: ['Precision'],
+    tags: ['precision'],
     available: true,
   },
   {
     type: EXERCISE_INTERVAL_TRAINER,
-    title: 'Interval Trainer',
-    description:
-      'Sing specific intervals above a reference note. Train your ear to internalize musical distances.',
     icon: () => <IconArrowUpDown size={24} />,
-    tags: ['Intervals', 'Ear Training'],
+    tags: ['intervals', 'ear-training'],
     available: true,
   },
   {
     type: EXERCISE_SCALE_RUNNER,
-    title: 'Scale Runner',
-    description:
-      'Move smoothly up and down scales. Practice major, minor, pentatonic, and chromatic patterns.',
     icon: () => <IconArrowUpDown size={24} />,
-    tags: ['Scales', 'Agility'],
+    tags: ['scales', 'agility'],
     available: true,
   },
   {
     type: EXERCISE_ARPEGGIO_JUMPER,
-    title: 'Arpeggio Jumper',
-    description:
-      'Leap between chord tones with precision. Build confidence hitting notes across wide intervals. Scored on how close each note is to its target.',
     icon: () => <IconLayers size={24} />,
-    tags: ['Arpeggios', 'Precision'],
+    tags: ['arpeggios', 'precision'],
     available: true,
   },
   {
     type: EXERCISE_DRONE_INTONATION,
-    title: 'Drone Intonation',
-    description:
-      'Sing intervals against a sustained drone. Fine-tune your sense of harmonic alignment.',
     icon: () => <IconDrone size={24} />,
-    tags: ['Intonation', 'Harmony'],
+    tags: ['intonation', 'harmony'],
     available: true,
   },
   {
     type: EXERCISE_SIREN,
-    title: 'Siren / Range Explorer',
-    description:
-      'Glide smoothly across your range. Develop seamless register transitions and vocal flexibility.',
     icon: () => <IconSiren size={24} />,
-    tags: ['Range', 'Flexibility'],
+    tags: ['range', 'flexibility'],
     available: true,
   },
   {
     type: EXERCISE_CALL_RESPONSE,
-    title: 'Call & Response',
-    description:
-      'Hear a melodic phrase, then sing it back. Train pitch memory and rhythmic accuracy together.',
     icon: () => <IconReply size={24} />,
-    tags: ['Memory', 'Phrasing'],
+    tags: ['memory', 'phrasing'],
     available: true,
   },
   {
     type: EXERCISE_DYNAMIC_SWELL,
-    title: 'Dynamic Swell',
-    description:
-      'Hold a note and swell it soft to loud and back. Scored on staying in tune and how wide the swell is.',
     icon: () => <IconExpand size={24} />,
-    tags: ['Dynamics', 'Intonation'],
+    tags: ['dynamics', 'intonation'],
     available: true,
   },
   {
     type: EXERCISE_CHORD_STACKER,
-    title: 'Chord Stacker',
-    description:
-      'Hear a chord played note by note, then sing each pitch back. Build harmonic awareness.',
     icon: () => <IconLayers size={24} />,
-    tags: ['Chords', 'Harmony'],
+    tags: ['chords', 'harmony'],
     available: true,
   },
   {
     type: EXERCISE_STACCATO,
-    title: 'Staccato Precision',
-    description:
-      'Hit short, crisp notes dead-on. Sharpen your attack accuracy and pitch precision.',
     icon: () => <IconZap size={24} />,
-    tags: ['Attack', 'Precision'],
+    tags: ['attack', 'precision'],
     available: true,
   },
   {
     type: EXERCISE_ROUTINE_RUNNER,
-    title: 'Routine Runner',
-    description:
-      'Complete a full warm-up sequence: scales, arpeggios, and cool-down in one guided flow.',
     icon: () => <IconList size={24} />,
-    tags: ['Warm-up', 'Endurance'],
+    tags: ['warm-up', 'endurance'],
     available: true,
   },
   {
     type: EXERCISE_SIGHT_SINGING,
-    title: 'Sight-Singing',
-    description:
-      'Read a short line from the staff and sing it at sight. Hear do first; the line itself is never played.',
     icon: () => <IconMusic size={24} />,
-    tags: ['Reading', 'Accuracy'],
+    tags: ['reading', 'accuracy'],
     available: true,
   },
   {
     type: EXERCISE_NOTE_READING,
-    title: 'Read the Note',
-    description:
-      'A note on the staff: name it by its letter. Treble or bass clef, no microphone, and ledger lines as you level up.',
     icon: () => <IconStaff size={24} />,
-    tags: ['Reading', 'Theory'],
+    tags: ['reading', 'theory'],
     available: true,
   },
   {
     type: EXERCISE_CADENCE,
-    title: 'Name the Cadence',
-    description:
-      'Hear a phrase end and name how: perfect, imperfect, plagal or interrupted. No microphone: you listen, and tap.',
     icon: () => <IconCadence size={24} />,
-    tags: ['Ear', 'Harmony'],
+    tags: ['ear', 'harmony'],
     available: true,
   },
   {
     type: EXERCISE_SING_IN_TIME,
-    title: 'Sing It in Time',
-    description:
-      'Merc gives do and a count-in; you read a short tune and sing it on the beat. Pitch scored note by note, timing shown.',
     icon: () => <IconInTime size={24} />,
-    tags: ['Reading', 'Rhythm'],
+    tags: ['reading', 'rhythm'],
     available: true,
   },
 ]
@@ -283,32 +229,37 @@ export const LIBRARY_EXERCISE_COUNT = CARDS.length
 
 /** A drill's name as its card shows it ("Long Note"); none for one off the menu. */
 export function exerciseTitle(type: ExerciseType): string | undefined {
-  return CARDS.find((card) => card.type === type)?.title
+  const card = CARDS.find((c) => c.type === type)
+  return card === undefined ? undefined : EXERCISE_TITLES.title(card.type)
 }
 
 function gradeLabel(score: number): JSX.Element {
   if (score >= 90)
     return (
       <>
-        <IconStar size={12} /> Elite
+        <IconStar size={12} />
+        {` ${EXERCISE_MENU.grade('elite')}`}
       </>
     )
   if (score >= 80)
     return (
       <>
-        <IconDiamond size={12} /> Great
+        <IconDiamond size={12} />
+        {` ${EXERCISE_MENU.grade('great')}`}
       </>
     )
   if (score >= 65)
     return (
       <>
-        <IconCircleFill size={12} /> Good
+        <IconCircleFill size={12} />
+        {` ${EXERCISE_MENU.grade('good')}`}
       </>
     )
   if (score >= 50)
     return (
       <>
-        <IconCircleEmpty size={12} /> Novice
+        <IconCircleEmpty size={12} />
+        {` ${EXERCISE_MENU.grade('novice')}`}
       </>
     )
   return <></>
@@ -329,12 +280,12 @@ function formatTime(ts: number): string {
   const now = new Date()
   const diffMs = now.getTime() - d.getTime()
   const diffMin = Math.floor(diffMs / 60000)
-  if (diffMin < 1) return 'just now'
-  if (diffMin < 60) return `${diffMin}m ago`
+  if (diffMin < 1) return EXERCISE_MENU.justNow
+  if (diffMin < 60) return EXERCISE_MENU.minutesAgo(diffMin)
   const diffHr = Math.floor(diffMin / 60)
-  if (diffHr < 24) return `${diffHr}h ago`
+  if (diffHr < 24) return EXERCISE_MENU.hoursAgo(diffHr)
   const diffDay = Math.floor(diffHr / 24)
-  return `${diffDay}d ago`
+  return EXERCISE_MENU.daysAgo(diffDay)
 }
 
 /** Beginner-friendly drills to suggest before any history exists. */
@@ -369,17 +320,19 @@ const ExerciseMenu: Component<ExerciseMenuProps> = (props) => {
   const gettingStarted = () => (
     <div class={piStyles.weaknessPanel}>
       <div class={piStyles.weaknessPanelTitleRow}>
-        <h3 class={piStyles.weaknessPanelTitle}>Get started</h3>
+        <h3 class={piStyles.weaknessPanelTitle}>{EXERCISE_MENU.getStarted}</h3>
       </div>
       <p class={piStyles.weaknessPanelSubtitle}>
-        Warm up with{' '}
-        <button
-          class="exercise-start-link"
-          onClick={() => props.onQuickStart?.(starter.type)}
-        >
-          {starter.title}
-        </button>
-        , or pick any drill below.
+        {withSlots(EXERCISE_MENU.warmUpWith(slots('drill')), {
+          drill: () => (
+            <button
+              class="exercise-start-link"
+              onClick={() => props.onQuickStart?.(starter.type)}
+            >
+              {EXERCISE_TITLES.title(starter.type)}
+            </button>
+          ),
+        })}
       </p>
     </div>
   )
@@ -388,8 +341,8 @@ const ExerciseMenu: Component<ExerciseMenuProps> = (props) => {
     <div class="exercises-panel">
       <div class="exercises-header">
         <div class="exercises-header-title">
-          <h2>Singing Exercises</h2>
-          <span>Choose a drill to start practicing</span>
+          <h2>{EXERCISE_MENU.heading}</h2>
+          <span>{EXERCISE_MENU.lead}</span>
         </div>
         <Show when={props.headerAction}>{props.headerAction}</Show>
       </div>
@@ -410,18 +363,18 @@ const ExerciseMenu: Component<ExerciseMenuProps> = (props) => {
       <div
         class="exercise-filter"
         role="group"
-        aria-label="Filter by difficulty"
+        aria-label={EXERCISE_MENU.filter}
       >
         <div class="exercise-filter-row">
           <For each={DIFFICULTY_FILTERS}>
-            {(f) => (
+            {(id) => (
               <button
                 type="button"
                 class="exercise-filter-pill"
-                classList={{ active: diffFilter() === f.id }}
-                onClick={() => setDiffFilter(f.id)}
+                classList={{ active: diffFilter() === id }}
+                onClick={() => setDiffFilter(id)}
               >
-                {f.label}
+                {filterWord(id)}
               </button>
             )}
           </For>
@@ -439,12 +392,14 @@ const ExerciseMenu: Component<ExerciseMenuProps> = (props) => {
 
       <Show when={recentEntries().length > 0}>
         <div class="exercise-recent">
-          <h4 class="exercise-recent-title">Recent Sessions</h4>
+          <h4 class="exercise-recent-title">{EXERCISE_MENU.recent}</h4>
           <div class="exercise-recent-list">
             <For each={recentEntries()}>
               {(entry) => (
                 <div class="exercise-recent-item">
-                  <span class="exercise-recent-type">{entry.type}</span>
+                  <span class="exercise-recent-type">
+                    {EXERCISE_MENU.ran(entry.type)}
+                  </span>
                   {/* A stopped run was not scored: its percentage covers
                       only the rounds it reached. A Manual hold under five
                       sung seconds was not stopped early, only too short. */}
@@ -453,8 +408,8 @@ const ExerciseMenu: Component<ExerciseMenuProps> = (props) => {
                     fallback={
                       <span class="exercise-recent-score is-stopped">
                         {(entry.metrics.tooShort ?? 0) > 0
-                          ? 'Too short'
-                          : 'Stopped'}
+                          ? EXERCISE_MENU.tooShort
+                          : EXERCISE_MENU.stopped}
                       </span>
                     }
                   >
@@ -469,7 +424,8 @@ const ExerciseMenu: Component<ExerciseMenuProps> = (props) => {
                               : 'var(--exercise-score-low)',
                       }}
                     >
-                      {entry.score}%
+                      {entry.score}
+                      {percentSign()}
                     </span>
                   </Show>
                   <span class="exercise-recent-time">
@@ -498,17 +454,19 @@ const ExerciseMenu: Component<ExerciseMenuProps> = (props) => {
                 <div class="exercise-card-head">
                   <span class="exercise-card-icon">{card.icon()}</span>
                   <h3>
-                    {card.title}
+                    {EXERCISE_TITLES.title(card.type)}
                     <span
                       class={`exercise-card-difficulty diff-${EXERCISE_DIFFICULTY[card.type]}`}
                     >
-                      {DIFFICULTY_LABEL[EXERCISE_DIFFICULTY[card.type]]}
+                      {EXERCISE_MENU.difficulty(EXERCISE_DIFFICULTY[card.type])}
                     </span>
                   </h3>
                 </div>
-                <p>{card.description}</p>
+                <p>{EXERCISE_MENU.about(card.type)}</p>
                 <div class="exercise-card-tags">
-                  <For each={card.tags}>{(t) => <span>{t}</span>}</For>
+                  <For each={card.tags}>
+                    {(tag) => <span>{EXERCISE_MENU.tag(tag)}</span>}
+                  </For>
                 </div>
                 <Show when={stats().totalPlays > 0}>
                   <div class="exercise-card-stats">
@@ -518,10 +476,20 @@ const ExerciseMenu: Component<ExerciseMenuProps> = (props) => {
                       {gradeLabel(stats().bestScore)}
                     </span>
                     <span class="exercise-card-best">
-                      Best: {stats().bestScore}%
+                      {withSlots(EXERCISE_MENU.best(slots('percent')), {
+                        percent: () => (
+                          <>
+                            {stats().bestScore}
+                            {percentSign()}
+                          </>
+                        ),
+                      })}
                     </span>
                     <span class="exercise-card-plays">
-                      {stats().totalPlays}x
+                      {withSlots(
+                        EXERCISE_MENU.plays(stats().totalPlays, slots('n')),
+                        { n: () => stats().totalPlays },
+                      )}
                     </span>
                   </div>
                 </Show>
@@ -533,7 +501,7 @@ const ExerciseMenu: Component<ExerciseMenuProps> = (props) => {
                       props.onQuickStart?.(card.type)
                     }}
                   >
-                    Start
+                    {EXERCISE_SHELL.start}
                   </button>
                 </Show>
               </div>

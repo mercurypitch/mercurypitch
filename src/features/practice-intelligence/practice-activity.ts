@@ -68,20 +68,6 @@ export function activityByDay(
   return map
 }
 
-/** Human summary for a calendar cell's tooltip. */
-export function describeDay(day: DayActivity | undefined): string {
-  if (day === undefined || day.count === 0) return 'No practice'
-  const LABELS: Record<SessionSource, string> = {
-    practice: 'session',
-    exercise: 'exercise',
-    challenge: 'challenge',
-    weekly: 'weekly challenge',
-  }
-  const kinds = [...day.sources].map((s) => LABELS[s] ?? s).sort()
-  const runs = `${day.count} run${day.count === 1 ? '' : 's'}`
-  return `${runs} (${kinds.join(', ')}), best ${day.bestScore}%`
-}
-
 /**
  * Every practice record for the signed-in singer.
  *

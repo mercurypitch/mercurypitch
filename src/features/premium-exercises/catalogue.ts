@@ -253,3 +253,6 @@ export function bestLine(exercise: PremiumExercise): string | null {
   const note = exercise.note()
   return note === null ? null : EXERCISES.bestOnNote({ best, note })
 }
+
+/** A card's line, in the best's place, while Merc still sings first there. */
+export const mercFirstLine = (): string => EXERCISES.mercFirst

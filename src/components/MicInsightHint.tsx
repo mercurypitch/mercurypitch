@@ -1,7 +1,9 @@
-import type { Accessor, JSX } from 'solid-js'
+import type { Accessor, Component, JSX } from 'solid-js'
 import { Show } from 'solid-js'
 import type { MicInsight } from '@/features/mic-feedback/useMicInsights'
 import { dismissMicOffHint } from '@/features/mic-feedback/useMicInsights'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { MIC_INSIGHT_HINT } from './mic-insight-hint.messages'
 
 const BASE_STYLE: JSX.CSSProperties = {
   display: 'flex',
@@ -48,6 +50,13 @@ export const overTheNotes = (
   ...at,
 })
 
+interface MicInsightHintProps {
+  message: Accessor<string>
+  insight?: Accessor<MicInsight>
+  style?: JSX.CSSProperties
+  class?: string
+}
+
 /**
  * Subtle mic-feedback pill, shown when `message()` is non-empty. Tab-agnostic:
  * pass the message from a {@link useMicInsights} hook and position it within the
@@ -57,12 +66,7 @@ export const overTheNotes = (
  * Pass `insight` as well to make the persistent mic-off hint dismissible: it
  * renders a "Don't show again" control that silences that hint everywhere.
  */
-export function MicInsightHint(props: {
-  message: Accessor<string>
-  insight?: Accessor<MicInsight>
-  style?: JSX.CSSProperties
-  class?: string
-}) {
+function WebMicInsightHint(props: MicInsightHintProps): JSX.Element {
   const dismissible = () => props.insight?.() === 'mic-off'
   return (
     <Show when={props.message() !== ''}>
@@ -116,7 +120,7 @@ export function MicInsightHint(props: {
                 cursor: 'pointer',
               }}
             >
-              Don't show again
+              {MIC_INSIGHT_HINT.dontShowAgain}
             </button>
           </Show>
         </span>
@@ -124,3 +128,14 @@ export function MicInsightHint(props: {
     </Show>
   )
 }
+
+/**
+ * The website's stages have it. The app's rooms say what the microphone hears
+ * in their own places, and its Karaoke sings on the full-screen stage alone,
+ * where the mixer draws no pill. But the mixer is compiled in, and so are two
+ * screens the app never opens, Jam's and the challenge's, so there the
+ * constant leaves nothing of it (src/lib/native-build.ts).
+ */
+export const MicInsightHint: Component<MicInsightHintProps> = IS_NATIVE_BUILD
+  ? () => null
+  : WebMicInsightHint

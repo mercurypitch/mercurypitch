@@ -13,9 +13,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionRecord } from '@/db/entities'
 import type * as BadgeGrantEngine from '@/db/services/badge-grant-engine'
 import type { GrantContext } from '@/db/services/grant-context'
-import { STOPPED_EARLY_LINE, TOO_SHORT_LINE, unscoredRunLine, } from '@/features/exercises/feedback'
+import { EXERCISE_RESULT } from '@/features/exercises/exercise-result.messages'
 import type { RunTrace } from '@/features/exercises/last-run-trace'
 import type { ExerciseResult } from '@/features/exercises/types'
+import { unscoredRunLine } from '@/features/exercises/unscored-run-line'
 import type { BaseExerciseController } from '@/features/exercises/use-base-exercise'
 import { trackEvent } from '@/lib/analytics'
 
@@ -701,7 +702,9 @@ describe('a timed drill stopped before its timer runs out', () => {
       const manual = setUp(inTuneFor(6))()
 
       expect(runStoppedEarly(stopped.metrics)).toBe(true)
-      expect(unscoredRunLine(stopped.metrics)).toBe(STOPPED_EARLY_LINE)
+      expect(unscoredRunLine(stopped.metrics)).toBe(
+        EXERCISE_RESULT.stoppedEarly,
+      )
       expect(runStoppedEarly(timedOut.metrics)).toBe(false)
       expect(runStoppedEarly(manual.metrics)).toBe(false)
     },
@@ -715,7 +718,7 @@ describe('a timed drill stopped before its timer runs out', () => {
       const long = setUp(inTuneFor(6))()
 
       expect(runStoppedEarly(short.metrics)).toBe(true)
-      expect(unscoredRunLine(short.metrics)).toBe(TOO_SHORT_LINE)
+      expect(unscoredRunLine(short.metrics)).toBe(EXERCISE_RESULT.tooShort(5))
       expect(runStoppedEarly(long.metrics)).toBe(false)
       expect(long.metrics.tooShort).toBeUndefined()
     },

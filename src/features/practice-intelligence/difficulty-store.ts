@@ -11,6 +11,7 @@ import { createPersistedSignal } from '@/lib/storage'
 import { comparableExerciseHistory } from '@/stores/exercise-history-store'
 import { showNotification } from '@/stores/notifications-store'
 import { clampDifficulty, getSuggestedDifficulty } from './adaptive-difficulty'
+import { PRACTICE_SUGGESTIONS } from './practice-suggestions.messages'
 
 const STORAGE_KEY = 'mercurypitch_exercise_difficulty'
 const ADJUST_COUNT_KEY = 'mercurypitch_exercise_difficulty_adjusted_at'
@@ -91,8 +92,8 @@ export function updateDifficultyFromEma(type: ExerciseType): number | null {
     // the cheapest progression mechanic we have (UX audit finding 6).
     showNotification(
       difficulty > current
-        ? `Level up! This drill is now Lv ${difficulty}`
-        : `Level eased to Lv ${difficulty}. Keep at it`,
+        ? PRACTICE_SUGGESTIONS.levelUp({ level: difficulty })
+        : PRACTICE_SUGGESTIONS.levelEased({ level: difficulty }),
       difficulty > current ? 'success' : 'info',
     )
     return difficulty

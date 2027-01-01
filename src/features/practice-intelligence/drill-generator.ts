@@ -7,10 +7,15 @@
 //  - Interval drill: Practice missed intervals
 //  - Precision drill: Repeat weakest exercise at easier difficulty
 //  - Stamina drill: Long-note on weak pitches
+//
+// A drill's words are messages, filled in as it is made. WeaknessPanel makes
+// the drills in a memo, so they follow the page's language.
 
 import type { ExerciseConfig, ExerciseType } from '@/features/exercises/types'
 import { EXERCISE_INTERVAL_TRAINER, EXERCISE_LONG_NOTE, EXERCISE_SCALE_RUNNER, } from '@/features/exercises/types'
+import { centSign, formatHundredths, formatPlain } from '@/lib/i18n/format'
 import { getDifficulty } from './difficulty-store'
+import { PRACTICE_SUGGESTIONS } from './practice-suggestions.messages'
 import type { WeakExercise, WeakInterval, WeakPitch } from './weakness-analyzer'
 
 // ── Types ──────────────────────────────────────────────────────
@@ -35,14 +40,16 @@ export function generatePrecisionDrill(
 
   return {
     id: `precision-${exercise.type}`,
-    title: `${capitalize(exercise.type.replace(/-/g, ' '))} Focus`,
-    description: `Practice this exercise at a reduced difficulty to build accuracy.`,
+    title: PRACTICE_SUGGESTIONS.focus(exercise.type),
+    description: PRACTICE_SUGGESTIONS.focusAbout,
     exerciseType: exercise.type,
     config: {
       type: exercise.type,
       difficulty: reducedDifficulty,
     },
-    reason: `You're averaging ${exercise.recentAvg}% on this exercise.`,
+    reason: PRACTICE_SUGGESTIONS.focusWhy({
+      percent: formatHundredths(exercise.recentAvg),
+    }),
     icon: 'target',
   }
 }
@@ -54,18 +61,31 @@ export function generateRangeDrill(
 
   const top = weakPitches.slice(0, 3)
   const targetNotes = top.map((p) => p.noteName)
+  const worst = {
+    cents: inCents(Math.round(top[0].avgDeviation)),
+    note: top[0].noteName,
+  }
 
   return {
     id: 'range-weak-pitches',
-    title: 'Pitch Range Spot Check',
-    description: `Focus on ${targetNotes.join(', ')} (your weakest notes).`,
+    title: PRACTICE_SUGGESTIONS.notesTitle,
+    description: PRACTICE_SUGGESTIONS.notesAbout(targetNotes.length, {
+      notes: targetNotes.join(', '),
+    }),
     exerciseType: EXERCISE_SCALE_RUNNER,
     config: {
       type: EXERCISE_SCALE_RUNNER,
       targetNote: targetNotes[0],
       difficulty: Math.max(1, getDifficulty(EXERCISE_SCALE_RUNNER) - 1),
     },
-    reason: `You're ${Math.round(top[0].avgDeviation)}¢ off on ${top[0].noteName}.${targetNotes.length > 1 ? ` Range: ${targetNotes[targetNotes.length - 1]}-${targetNotes[0]}` : ''}`,
+    reason:
+      targetNotes.length > 1
+        ? PRACTICE_SUGGESTIONS.notesWhyRange({
+            ...worst,
+            from: targetNotes[targetNotes.length - 1],
+            to: targetNotes[0],
+          })
+        : PRACTICE_SUGGESTIONS.notesWhy(worst),
     icon: 'scale',
   }
 }
@@ -79,14 +99,14 @@ export function generateIntervalDrill(
 
   return {
     id: `interval-${worst.category}`,
-    title: `${worst.label} Focus`,
-    description: `Practice ${worst.range} (your weakest interval category).`,
+    title: PRACTICE_SUGGESTIONS.intervalsTitle(worst.category),
+    description: PRACTICE_SUGGESTIONS.intervalsAbout(worst.category),
     exerciseType: EXERCISE_INTERVAL_TRAINER,
     config: {
       type: EXERCISE_INTERVAL_TRAINER,
       difficulty: Math.max(1, getDifficulty(EXERCISE_INTERVAL_TRAINER) - 2),
     },
-    reason: `Only ${worst.accuracy}% accuracy on ${worst.label.toLowerCase()} (${worst.occurrences} sessions).`,
+    reason: intervalsWhy(worst),
     icon: 'arrow',
   }
 }
@@ -100,15 +120,18 @@ export function generateStaminaDrill(
 
   return {
     id: 'stamina-weak-pitch',
-    title: `Hold ${target.noteName}`,
-    description: `Practice sustaining ${target.noteName} with steady pitch to build control.`,
+    title: PRACTICE_SUGGESTIONS.holdTitle({ note: target.noteName }),
+    description: PRACTICE_SUGGESTIONS.holdAbout({ note: target.noteName }),
     exerciseType: EXERCISE_LONG_NOTE,
     config: {
       type: EXERCISE_LONG_NOTE,
       targetNote: target.noteName,
       difficulty: Math.max(1, getDifficulty(EXERCISE_LONG_NOTE) - 1),
     },
-    reason: `You average ${target.avgDeviation}¢ off on ${target.noteName} across ${target.occurrences} attempts.`,
+    reason: PRACTICE_SUGGESTIONS.holdWhy(target.occurrences, {
+      cents: inCents(target.avgDeviation),
+      note: target.noteName,
+    }),
     icon: 'target',
   }
 }
@@ -145,6 +168,24 @@ export function generateDrills(
 
 // ── Helpers ────────────────────────────────────────────────────
 
-function capitalize(s: string): string {
-  return s.replace(/\b\w/g, (c) => c.toUpperCase())
+/** How far off a note was: "32.5¢". */
+const inCents = (cents: number): string => `${formatPlain(cents)}${centSign()}`
+
+/** Why an interval drill: how much of that size landed, over how many runs. */
+function intervalsWhy(weak: WeakInterval): string {
+  const percent = formatHundredths(weak.accuracy)
+  switch (weak.category) {
+    case 'small':
+      return PRACTICE_SUGGESTIONS.smallIntervalsWhy(weak.occurrences, {
+        percent,
+      })
+    case 'medium':
+      return PRACTICE_SUGGESTIONS.mediumIntervalsWhy(weak.occurrences, {
+        percent,
+      })
+    case 'large':
+      return PRACTICE_SUGGESTIONS.largeIntervalsWhy(weak.occurrences, {
+        percent,
+      })
+  }
 }

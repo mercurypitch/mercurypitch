@@ -16,6 +16,7 @@ import { createSignal } from 'solid-js'
 import type { ExerciseResult } from '@/lib/domain/exercise-contracts'
 import { stoppedEarlyMark } from '@/lib/domain/exercise-contracts'
 import { createPersistedSignal } from '@/lib/storage'
+import { EXERCISE_SHELL } from './exercise-shell.messages'
 
 /**
  * The ladder, in seconds.
@@ -237,7 +238,9 @@ export function settleTimedRun(
  * with a timer the timer scores it, and a Stop before then ends it unscored.
  */
 export function stopLabelForTimer(): string {
-  return activeTimerSeconds() === null ? 'Stop & Score' : 'Stop'
+  return activeTimerSeconds() === null
+    ? EXERCISE_SHELL.stopAndScore
+    : EXERCISE_SHELL.stop
 }
 
 /** Reset to the shipped default. Exists for tests, which share module state. */

@@ -5,6 +5,7 @@
 import type { Component } from 'solid-js'
 import { createMemo, Show } from 'solid-js'
 import piStyles from '@/features/practice-intelligence/components/PracticeIntelligence.module.css'
+import { PRACTICE_ACTIVITY } from '../practice-activity.messages'
 
 interface SparklineChartProps {
   data: number[]
@@ -65,7 +66,7 @@ export const SparklineChart: Component<SparklineChartProps> = (props) => {
           height={h()}
           viewBox={`0 0 ${w()} ${h()}`}
           class={piStyles.sparklineChart}
-          aria-label="Score trend sparkline"
+          aria-label={PRACTICE_ACTIVITY.sparkline}
           role="img"
         >
           <path d={pts().fillPolygon} fill={fill()} stroke="none" />

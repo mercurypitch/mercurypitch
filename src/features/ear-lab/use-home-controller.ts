@@ -436,11 +436,7 @@ export function useHomeController(
       ...(centsOff !== undefined ? { centsOff } : {}),
     })
 
-    playTierSfx(
-      correct
-        ? { label: 'Perfect', className: 'perfect' }
-        : { label: 'Missed', className: 'missed' },
-    )
+    playTierSfx({ className: correct ? 'perfect' : 'missed' })
 
     // A miss hears the probe fall home first; the hold — and the next
     // round — count from the end of that, or the two would overlap. It

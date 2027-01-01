@@ -20,6 +20,7 @@ import { isAppleTouchDevice } from '@/lib/device-tier'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { soundPastHelp } from '@/lib/sound-start'
 import { showNotification } from '@/stores/notifications-store'
+import { EXERCISE_SHELL } from './exercise-shell.messages'
 import type { ExerciseStatus, ExerciseType } from './types'
 import { EXERCISE_ARPEGGIO_JUMPER, EXERCISE_CALL_RESPONSE, EXERCISE_CHORD_STACKER, EXERCISE_DRONE_INTONATION, EXERCISE_DYNAMIC_SWELL, EXERCISE_INTERVAL_TRAINER, EXERCISE_MIRROR_MELODY, EXERCISE_ROUTINE_RUNNER, EXERCISE_SCALE_RUNNER, EXERCISE_SING_IN_TIME, EXERCISE_SIREN, EXERCISE_STACCATO, } from './types'
 
@@ -45,9 +46,8 @@ export const GIVEN_UP_WITHIN_MS = 20_000
 /** How long the hint stays: two sentences to read, ms. */
 const HINT_MS = 10_000
 
-/** The website's alone, so English, as the website is. */
-export const unheardHint = (): string =>
-  `Could not hear Merc? Start again and press volume up while he sings. Your ${deviceNoun()} keeps a separate volume for when the mic is on.`
+/** What to try, in words for the device in hand. */
+export const unheardHint = (): string => EXERCISE_SHELL.unheard(deviceNoun())
 
 let said = false
 

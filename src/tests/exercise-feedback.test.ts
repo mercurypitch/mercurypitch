@@ -3,24 +3,19 @@ import { COMBO_THRESHOLD, gradeForScore, tierForScore, } from '@/features/exerci
 
 describe('tierForScore', () => {
   it('maps the four tiers at their boundaries', () => {
-    expect(tierForScore(100).label).toBe('Perfect')
-    expect(tierForScore(90).label).toBe('Perfect')
-    expect(tierForScore(89).label).toBe('Great')
-    expect(tierForScore(75).label).toBe('Great')
-    expect(tierForScore(74).label).toBe('Close')
-    expect(tierForScore(50).label).toBe('Close')
-    expect(tierForScore(49).label).toBe('Missed')
-    expect(tierForScore(0).label).toBe('Missed')
-  })
-
-  it('className mirrors the label for styling', () => {
-    expect(tierForScore(95).className).toBe('perfect')
-    expect(tierForScore(60).className).toBe('close')
+    expect(tierForScore(100).className).toBe('perfect')
+    expect(tierForScore(90).className).toBe('perfect')
+    expect(tierForScore(89).className).toBe('great')
+    expect(tierForScore(75).className).toBe('great')
+    expect(tierForScore(74).className).toBe('close')
+    expect(tierForScore(50).className).toBe('close')
+    expect(tierForScore(49).className).toBe('missed')
+    expect(tierForScore(0).className).toBe('missed')
   })
 
   it('combo threshold sits at the Great boundary', () => {
     expect(COMBO_THRESHOLD).toBe(75)
-    expect(tierForScore(COMBO_THRESHOLD).label).toBe('Great')
+    expect(tierForScore(COMBO_THRESHOLD).className).toBe('great')
   })
 })
 

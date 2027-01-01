@@ -1,4 +1,4 @@
-import type { Accessor } from 'solid-js'
+import type { Accessor, Component, JSX } from 'solid-js'
 import { createEffect, lazy, on, onCleanup, Show, Suspense, untrack, } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { IconChevronRight } from '@/components/exercise-icons'
@@ -9,6 +9,7 @@ import CallResponseExercise from '@/features/exercises/call-response/CallRespons
 import ChordStackerExercise from '@/features/exercises/chord-stacker/ChordStackerExercise'
 import DroneIntonationExercise from '@/features/exercises/drone-intonation/DroneIntonationExercise'
 import DynamicSwellExercise from '@/features/exercises/dynamic-swell/DynamicSwellExercise'
+import { EXERCISE_MENU } from '@/features/exercises/exercise-menu.messages'
 import ExerciseMenu from '@/features/exercises/ExerciseMenu'
 import IntervalTrainerExercise from '@/features/exercises/interval-trainer/IntervalTrainerExercise'
 import LongNoteExercise from '@/features/exercises/long-note/LongNoteExercise'
@@ -29,7 +30,7 @@ import VibratoExercise from '@/features/exercises/vibrato/VibratoExercise'
 import WarmupExercise from '@/features/exercises/warmup/WarmupExercise'
 import type { PracticeFrameListener } from '@/features/practice/usePracticeController'
 import { openKaraokeNight } from '@/lib/karaoke-night-link'
-import { WEB_ROOMS } from '@/lib/native-build'
+import { IS_NATIVE_BUILD, WEB_ROOMS } from '@/lib/native-build'
 import { exerciseEntered, exercisesTabLeft, exercisesTabShown, } from '@/stores/room-return-store'
 import styles from './ExercisesPage.module.css'
 
@@ -59,7 +60,7 @@ interface ExercisesPageProps {
 }
 
 /** Exercises tab (TAB_EXERCISES): the menu plus the selected exercise. */
-export function ExercisesPage(props: ExercisesPageProps) {
+function WebExercisesPage(props: ExercisesPageProps): JSX.Element {
   const { audioEngine, practiceEngine } = useEngines()
   // The tab keeps its place: an exercise left open by a switch to another
   // tab is open again on the way back, and a room that comes back this way
@@ -107,8 +108,10 @@ export function ExercisesPage(props: ExercisesPageProps) {
                   class={styles.zenChip}
                   onClick={() => props.onOpenZen?.()}
                 >
-                  <span class={styles.zenChipBadge}>New</span>
-                  <span class={styles.zenChipLabel}>Guided pitch loops</span>
+                  <span class={styles.zenChipBadge}>{EXERCISE_MENU.new}</span>
+                  <span class={styles.zenChipLabel}>
+                    {EXERCISE_MENU.pitchLoops}
+                  </span>
                   <IconChevronRight size={15} />
                 </button>
               </Show>
@@ -123,7 +126,7 @@ export function ExercisesPage(props: ExercisesPageProps) {
                 <Suspense
                   fallback={
                     <p class={styles.roomOpening} role="status">
-                      Opening the room
+                      {EXERCISE_MENU.openingRoom}
                     </p>
                   }
                 >
@@ -309,3 +312,14 @@ export function ExercisesPage(props: ExercisesPageProps) {
     </div>
   )
 }
+
+/**
+ * The website has it. A native build never opens this tab: its exercises are
+ * Merc's nine, on the Sing screen, and nothing the app draws leads to the
+ * drills here (exercises-page-fold.test.ts, in the app, lists what could).
+ * App.tsx compiles the page in, so there the constant leaves nothing of it, of
+ * the drills or of their words (src/lib/native-build.ts).
+ */
+export const ExercisesPage: Component<ExercisesPageProps> = IS_NATIVE_BUILD
+  ? () => null
+  : WebExercisesPage

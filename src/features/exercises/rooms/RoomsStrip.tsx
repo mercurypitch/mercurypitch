@@ -11,7 +11,7 @@ import type { JSX } from 'solid-js'
 import { For, onMount, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { Volume2 } from '@/components/icons'
-import { bestLine } from '@/features/premium-exercises/catalogue'
+import { bestLine, mercFirstLine } from '@/features/premium-exercises/catalogue'
 import { EXERCISE_ECHO_STARS, EXERCISE_HARMONY_LAKE, EXERCISE_HOME_NOTE_LIGHTHOUSE, EXERCISE_LEAP_CLIFFS, EXERCISE_LIP_ROLL_BAY, EXERCISE_LONG_NOTE_LANTERN, EXERCISE_NG_SLIDES_BRIDGE, EXERCISE_WARM_UP_PATH, } from '@/lib/domain/exercise-contracts'
 import echoArt from './art/echo.webp'
 import harmonyArt from './art/harmony.webp'
@@ -22,6 +22,7 @@ import longNoteArt from './art/long-note.webp'
 import ngSlidesArt from './art/ng-slides.webp'
 import warmUpArt from './art/warm-up.webp'
 import styles from './RoomsStrip.module.css'
+import { WEB_ROOM } from './web-room.messages'
 import type { WebRoomId } from './web-room-ids'
 import type { WebRoom } from './web-room-list'
 import { webRooms } from './web-room-list'
@@ -91,7 +92,7 @@ const Card = (props: {
         >
           <span class={styles.meta}>
             <Volume2 />
-            Merc sings it first
+            {mercFirstLine()}
           </span>
         </Show>
       </span>
@@ -122,12 +123,9 @@ export default function RoomsStrip(props: RoomsStripProps): JSX.Element {
     >
       <div class={styles.head}>
         <h3 id="exercise-rooms-title" class={styles.title}>
-          Sing with Merc
+          {WEB_ROOM.heading}
         </h3>
-        <p class={styles.lead}>
-          Each exercise is a place of its own. Merc shows you how, and it lights
-          up as you sing.
-        </p>
+        <p class={styles.lead}>{WEB_ROOM.lead}</p>
       </div>
       <ul ref={list} class={styles.cards}>
         <For each={webRooms()}>

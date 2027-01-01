@@ -2,6 +2,7 @@ import type { Component } from 'solid-js'
 import { Show } from 'solid-js'
 import { PitchOverTimeCanvas } from '@/components/PitchOverTimeCanvas'
 import { createPersistedSignal } from '@/lib/storage'
+import { EXERCISE_PITCH_TRACKER } from './exercise-pitch-tracker.messages'
 
 export interface ExercisePitchTrackerProps {
   pitchHistory: () => Array<{
@@ -37,8 +38,8 @@ export const ExercisePitchTracker: Component<ExercisePitchTrackerProps> = (
             type="button"
             class="exercise-pitch-tracker-toggle"
             onClick={toggle}
-            title="Hide pitch tracker"
-            aria-label="Hide pitch tracker"
+            title={EXERCISE_PITCH_TRACKER.hide}
+            aria-label={EXERCISE_PITCH_TRACKER.hide}
           >
             <svg
               width="14"
@@ -70,7 +71,7 @@ export const ExercisePitchTracker: Component<ExercisePitchTrackerProps> = (
           class="exercise-pitch-tracker-show"
           onClick={toggle}
         >
-          Show Tracker
+          {EXERCISE_PITCH_TRACKER.show}
         </button>
       </Show>
     </>

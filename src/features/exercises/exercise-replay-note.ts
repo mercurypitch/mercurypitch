@@ -10,6 +10,7 @@
 // Warmup) and a run stopped before its end show no score, so their lines
 // never promise that one is unchanged.
 
+import { EXERCISE_RESULT } from './exercise-result.messages'
 import type { ExerciseVoiceCaptureState } from './use-base-exercise'
 
 export function exerciseReplayNote(
@@ -18,13 +19,13 @@ export function exerciseReplayNote(
 ): string | null {
   if (captureState === 'unsupported') {
     return unscored
-      ? 'This browser cannot record a replay.'
-      : 'This browser can score the run but cannot record a replay.'
+      ? EXERCISE_RESULT.cannotRecordUnscored
+      : EXERCISE_RESULT.cannotRecord
   }
   if (captureState === 'error') {
     return unscored
-      ? 'No replay was captured.'
-      : 'No replay was captured. Your score is unchanged.'
+      ? EXERCISE_RESULT.noReplayUnscored
+      : EXERCISE_RESULT.noReplay
   }
   return null
 }

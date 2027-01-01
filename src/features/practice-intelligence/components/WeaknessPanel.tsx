@@ -7,8 +7,11 @@ import { createMemo, For, Show } from 'solid-js'
 import { IconArrowUpDown, IconLock, IconMusic, IconTarget, } from '@/components/exercise-icons'
 import type { ExerciseConfig, ExerciseType } from '@/features/exercises/types'
 import piStyles from '@/features/practice-intelligence/components/PracticeIntelligence.module.css'
+import { centSign, formatPlain } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { MicroDrill } from '../drill-generator'
 import { generateDrills } from '../drill-generator'
+import { PRACTICE_SUGGESTIONS } from '../practice-suggestions.messages'
 import { generateWeaknessReport } from '../weakness-analyzer'
 
 interface WeaknessPanelProps {
@@ -53,16 +56,18 @@ export const WeaknessPanel: Component<WeaknessPanelProps> = (props) => {
     <Show when={hasContent()} fallback={props.fallback}>
       <div class={piStyles.weaknessPanel}>
         <div class={piStyles.weaknessPanelTitleRow}>
-          <h3 class={piStyles.weaknessPanelTitle}>Practice Suggestions</h3>
+          <h3 class={piStyles.weaknessPanelTitle}>
+            {PRACTICE_SUGGESTIONS.heading}
+          </h3>
           <span
             class={piStyles.weaknessPanelHelp}
-            title="Your exercise scores and pitch accuracy are analyzed to find weak areas and suggest focused practice drills. Exercise difficulty adjusts automatically based on your performance trends."
+            title={PRACTICE_SUGGESTIONS.help}
           >
             ?
           </span>
         </div>
         <p class={piStyles.weaknessPanelSubtitle}>
-          Based on your recent practice sessions
+          {PRACTICE_SUGGESTIONS.lead}
         </p>
 
         {/* Micro-drills */}
@@ -89,7 +94,7 @@ export const WeaknessPanel: Component<WeaknessPanelProps> = (props) => {
                       props.onStartDrill?.(drill.exerciseType, drill.config)
                     }
                   >
-                    Practice
+                    {PRACTICE_SUGGESTIONS.practice}
                   </button>
                 </div>
               )}
@@ -100,7 +105,7 @@ export const WeaknessPanel: Component<WeaknessPanelProps> = (props) => {
         {/* Weak pitches summary */}
         <Show when={report().weakPitches.length > 0}>
           <div class={piStyles.weaknessPitchSummary}>
-            <h4>Weak Notes</h4>
+            <h4>{PRACTICE_SUGGESTIONS.weakNotes}</h4>
             <div class={piStyles.weaknessPitchList}>
               <For each={report().weakPitches.slice(0, 5)}>
                 {(pitch) => (
@@ -110,9 +115,22 @@ export const WeaknessPanel: Component<WeaknessPanelProps> = (props) => {
                       [piStyles.pitchBad]: pitch.avgDeviation >= 30,
                       [piStyles.pitchOk]: pitch.avgDeviation < 30,
                     }}
-                    title={`${pitch.avgDeviation}¢ avg deviation over ${pitch.occurrences} plays`}
+                    title={PRACTICE_SUGGESTIONS.weakNoteTip(pitch.occurrences, {
+                      cents: `${formatPlain(pitch.avgDeviation)}${centSign()}`,
+                    })}
                   >
-                    {pitch.noteName} ({pitch.avgDeviation}¢)
+                    {withSlots(
+                      PRACTICE_SUGGESTIONS.weakNote(slots('note', 'cents')),
+                      {
+                        note: () => pitch.noteName,
+                        cents: () => (
+                          <>
+                            {formatPlain(pitch.avgDeviation)}
+                            {centSign()}
+                          </>
+                        ),
+                      },
+                    )}
                   </span>
                 )}
               </For>

@@ -61,8 +61,6 @@ describe('generateIntervalDrill', () => {
     const intervals: WeakInterval[] = [
       {
         category: 'large',
-        label: 'Large Intervals',
-        range: '>8 semitones',
         accuracy: 30,
         occurrences: 5,
       },
@@ -72,7 +70,7 @@ describe('generateIntervalDrill', () => {
     expect(drill!.exerciseType).toBe('interval-trainer')
     expect(drill!.reason).toContain('30%')
     expect(drill!.description).toBe(
-      'Practice >8 semitones (your weakest interval category).',
+      'Practice >8 semitones (m7, M7, octave) (your weakest interval category).',
     )
   })
 })
@@ -113,8 +111,6 @@ describe('generateDrills', () => {
     const intervals: WeakInterval[] = [
       {
         category: 'large',
-        label: 'Large Intervals',
-        range: '>8 semitones',
         accuracy: 30,
         occurrences: 5,
       },

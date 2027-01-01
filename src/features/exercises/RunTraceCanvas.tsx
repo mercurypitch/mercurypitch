@@ -13,6 +13,9 @@
 import type { Component } from 'solid-js'
 import { createMemo, onCleanup, onMount, Show } from 'solid-js'
 import { renderScale } from '@/lib/device-tier'
+import { centSign, formatFixed, formatPlain } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { EXERCISE_RESULT } from './exercise-result.messages'
 import type { RunTrace } from './last-run-trace'
 import { traceBounds, worstMoment } from './run-trace-view'
 import styles from './RunTraceCanvas.module.css'
@@ -151,17 +154,31 @@ export const RunTraceCanvas: Component<RunTraceCanvasProps> = (props) => {
           <canvas ref={canvasRef} />
         </div>
         <figcaption class={styles.caption}>
-          <span class={styles.legend}>Your run</span>
+          <span class={styles.legend}>{EXERCISE_RESULT.yourRun}</span>
           <Show
             when={worst()}
-            fallback={<span class={styles.note}>No target to compare to</span>}
+            fallback={
+              <span class={styles.note}>{EXERCISE_RESULT.noTarget}</span>
+            }
           >
             {(bad) => (
               <span class={styles.note}>
-                Furthest off:{' '}
-                <strong>{Math.abs(Math.round(bad().cents))}¢</strong>{' '}
-                {bad().cents > 0 ? 'sharp' : 'flat'} of{' '}
-                {noteNameFromFreq(bad().target)} at {bad().t.toFixed(1)}s
+                {withSlots(
+                  EXERCISE_RESULT.furthestOff(
+                    bad().cents > 0 ? 'sharp' : 'flat',
+                    slots('cents', 'note', 'time'),
+                  ),
+                  {
+                    cents: () => (
+                      <strong>
+                        {formatPlain(Math.abs(Math.round(bad().cents)))}
+                        {centSign()}
+                      </strong>
+                    ),
+                    note: () => noteNameFromFreq(bad().target),
+                    time: () => formatFixed(bad().t, 1),
+                  },
+                )}
               </span>
             )}
           </Show>

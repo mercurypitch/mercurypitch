@@ -319,11 +319,7 @@ export function useThresholdRun(
       setTrackReversals(tracks.map((t) => t.state.reversals.length))
     }
 
-    playTierSfx(
-      correct
-        ? { label: 'Perfect', className: 'perfect' }
-        : { label: 'Missed', className: 'missed' },
-    )
+    playTierSfx({ className: correct ? 'perfect' : 'missed' })
 
     batch(() => {
       setTrials((t) => t + 1)

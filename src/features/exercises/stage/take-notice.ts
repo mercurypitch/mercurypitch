@@ -15,6 +15,7 @@
 // so in one quiet line (exercise-replay-note.ts).
 
 import type { ExerciseVoiceCaptureState } from '@/lib/domain/exercise-voice-capture'
+import { TAKE_NOTICE } from './take-notice.messages'
 
 /** Where the singer's Keep has got to for this run. */
 export type TakeKeepState = 'idle' | 'saving' | 'saved' | 'error'
@@ -48,17 +49,16 @@ export interface TakeNoticeInput {
 /** How long "Take kept" stays before it leaves and the brief is back. */
 export const TAKE_KEPT_LINGER_MS = 4000
 
-/** The close that throws the temporary copy away. */
-export const DISCARD_TAKE_LABEL = 'Discard take'
-
+/** What the notice says now. Read it in a memo: its words follow the
+ *  language. */
 export function takeNotice(input: TakeNoticeInput): TakeNotice | null {
   if (input.keep === 'saving') {
     return {
       kind: 'keeping',
       tone: 'ask',
-      title: 'Keeping your take',
-      line: 'Saving on this device…',
-      primary: 'Keeping',
+      title: TAKE_NOTICE.keeping,
+      line: TAKE_NOTICE.keepingLine,
+      primary: TAKE_NOTICE.keepingButton,
       primaryBusy: true,
       close: null,
     }
@@ -68,11 +68,11 @@ export function takeNotice(input: TakeNoticeInput): TakeNotice | null {
     return {
       kind: 'kept',
       tone: 'success',
-      title: 'Take kept',
-      line: 'Find it in Hear Yourself, on this device.',
+      title: TAKE_NOTICE.kept,
+      line: TAKE_NOTICE.keptLine,
       primary: null,
       primaryBusy: false,
-      close: 'Dismiss',
+      close: TAKE_NOTICE.dismiss,
     }
   }
   if (input.keep === 'error') {
@@ -80,20 +80,20 @@ export function takeNotice(input: TakeNoticeInput): TakeNotice | null {
       ? {
           kind: 'full',
           tone: 'warning',
-          title: 'Not enough storage',
-          line: 'Free some browser storage, then retry.',
-          primary: 'Retry',
+          title: TAKE_NOTICE.full,
+          line: TAKE_NOTICE.fullLine,
+          primary: TAKE_NOTICE.retry,
           primaryBusy: false,
-          close: DISCARD_TAKE_LABEL,
+          close: TAKE_NOTICE.discard,
         }
       : {
           kind: 'failed',
           tone: 'error',
-          title: 'Could not keep it',
-          line: 'The temporary copy stays until you retry or leave.',
-          primary: 'Retry',
+          title: TAKE_NOTICE.failed,
+          line: TAKE_NOTICE.failedLine,
+          primary: TAKE_NOTICE.retry,
           primaryBusy: false,
-          close: DISCARD_TAKE_LABEL,
+          close: TAKE_NOTICE.discard,
         }
   }
   // Nothing kept yet: only a take that is ready has a question to ask. One
@@ -103,10 +103,10 @@ export function takeNotice(input: TakeNoticeInput): TakeNotice | null {
   return {
     kind: 'ready',
     tone: 'ask',
-    title: 'Keep this take?',
-    line: 'Not saved unless you keep it.',
-    primary: 'Keep',
+    title: TAKE_NOTICE.ask,
+    line: TAKE_NOTICE.askLine,
+    primary: TAKE_NOTICE.keep,
     primaryBusy: false,
-    close: DISCARD_TAKE_LABEL,
+    close: TAKE_NOTICE.discard,
   }
 }

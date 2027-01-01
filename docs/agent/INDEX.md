@@ -75,11 +75,11 @@ These are the rules that break things when ignored.
 | Module | Entry point | LOC | What it is |
 |---|---|---|---|
 | `lessons` | [staff-draw.ts](../../src/features/lessons/kit/staff-draw.ts) | 124.9k | Staff drawing — staves, clefs, notes and the pitch line, engraved as SVG The staff toy's picture (staff.ts; Lesson 15's WEB-SPEC, Toys 1... |
-| `ear-lab` | [index.ts](../../src/features/ear-lab/merc/lit/index.ts) | 57.3k | The room's lit instruments, by the name each of the older stage's instruments exports itself under (instrument-skin.ts). |
+| `ear-lab` | [index.ts](../../src/features/ear-lab/merc/lit/index.ts) | 57.2k | The room's lit instruments, by the name each of the older stage's instruments exports itself under (instrument-skin.ts). |
 | `guitar-night` | [guitar-night-score-voice-commands.ts](../../src/features/guitar-night/guitar-night-score-voice-commands.ts) | 44.2k | Guitar Night score voice commands — hands-free Rehearse controls The score room and its command overlay share this one capability-shaped... |
 | `studio` | [StudioTimeline.tsx](../../src/features/studio/timeline/StudioTimeline.tsx) | 39.7k | Studio timeline — one aligned scroll surface for real audio clips, track headers and silent seeking. |
 | `drum-night` | [index.ts](../../src/features/drum-night/session/index.ts) | 32.4k | Drum Night session boundary — import, score, kit, and evidence coaching. |
-| `exercises` | [ExerciseShell.tsx](../../src/features/exercises/ExerciseShell.tsx) | 24.7k | ExerciseShell — shared chrome for every exercise runner Owns the layout that used to be duplicated across all 18 exercise components: the... |
+| `exercises` | [ExerciseShell.tsx](../../src/features/exercises/ExerciseShell.tsx) | 26.2k | ExerciseShell — shared chrome for every exercise runner Owns the layout that used to be duplicated across all 18 exercise components: the... |
 | `stem-mixer` | [stem-mixer-voice-commands.ts](../../src/features/stem-mixer/stem-mixer-voice-commands.ts) | 20.5k | StemMixer voice commands — the karaoke tab's own spoken set Registered by StemMixer for exactly its mount lifetime, which ends the global... |
 | `admin` | [AdminPremiumPerksPage.tsx](../../src/features/admin/AdminPremiumPerksPage.tsx) | 18.5k | AdminPremiumPerksPage — protected art and supporter access console THESIS: a premium background is not live until its exact art revision... |
 | `karaoke-room` | [karaoke-room-find.ts](../../src/features/karaoke-room/karaoke-room-find.ts) | 13.9k | Find a song by singing it, in the Karaoke room The web's Mercury Sing listens for every separated song and opens Karaoke Night by its add... |
@@ -115,12 +115,12 @@ These are the rules that break things when ignored.
 | `guitar-practice` | [useGuitarPracticeController.ts](../../src/features/guitar-practice/useGuitarPracticeController.ts) | 3.1k | useGuitarPracticeController — Guitar Hero-style game logic |
 | `mic-check` | [useMicCheckController.ts](../../src/features/mic-check/useMicCheckController.ts) | 3.1k | useMicCheckController — one mic check, from Start to cleanup Owns the check's capture and everything it watches. |
 | `routines` | [use-daily-routine.ts](../../src/features/routines/use-daily-routine.ts) | 2.5k | Runs banked against the segment now in progress, cleared when it ticks off. |
+| `practice-intelligence` | [RunCards.tsx](../../src/features/practice-intelligence/components/RunCards.tsx) | 2.3k | The cards a run ends with: its result, and a whole session's The website's alone. |
 | `path` | [PathWeekGuide.tsx](../../src/features/path/PathWeekGuide.tsx) | 2.2k | PathWeekGuide: the card a week of the Ascent opens into The guided path, week by week: what a week is for, the drills that serve it, and... |
 | `premium-exercises` | [catalogue.ts](../../src/features/premium-exercises/catalogue.ts) | 2.2k | The premium exercises the Sing screen offers, one entry each The exercise row and the picker read only this list: a name, one line about... |
 | `voice-constellation` | [useVoiceConstellation.ts](../../src/features/voice-constellation/useVoiceConstellation.ts) | 2.1k | Voice Constellation state — saved history read once, shared by every host. |
 | `analysis` | [AnalysisDashboard.tsx](../../src/features/analysis/AnalysisDashboard.tsx) | 2.0k | Analysis dashboard — one responsive page for every take Replaces VocalAnalysis.tsx (3,102 lines) and AnalysisMobileOverview.tsx. |
 | `mic-feedback` | [MicLatencyWizard.tsx](../../src/features/mic-feedback/MicLatencyWizard.tsx) | 2.0k | MicLatencyWizard — measure the speaker-to-microphone round trip Plays a short click track through the speakers and records what comes bac... |
-| `practice-intelligence` | [RunCards.tsx](../../src/features/practice-intelligence/components/RunCards.tsx) | 1.9k | The cards a run ends with: its result, and a whole session's The website's alone. |
 | `mercury-sing` | [mercury-sing-engine.ts](../../src/features/mercury-sing/mercury-sing-engine.ts) | 1.6k | Mercury Sing engine — listen, match, decide, hand off The headless controller behind the stage: owns its own AudioEngine + LivePitchBuffe... |
 | `sidebar` | [sidebar-registry.ts](../../src/features/sidebar/sidebar-registry.ts) | 1.6k | ── Sidebar panel registry One AppSidebar shell; WHAT it shows is this file's decision, per tab. |
 | `home` | [DestinationGallery.tsx](../../src/features/home/DestinationGallery.tsx) | 1.5k | DestinationGallery — the Home page's card grid `HOME_DESTINATIONS` is the content; the component is the renderer. |
@@ -298,6 +298,12 @@ These are the rules that break things when ignored.
 | [exercise-level.messages.hr.ts](../../src/stores/exercise-level.messages.hr.ts) | 50 | The exercise levels' names, in Croatian (hr-HR): Osnovno, Srednje, Pro The words and the rules are the glossary's (docs/i18n/glossary-hr.md). |
 | [exercise-level.messages.it.ts](../../src/stores/exercise-level.messages.it.ts) | 50 | The exercise levels' names, in Italian (it-IT): Base, Normale, Pro The words and the rules are the glossary's (docs/i18n/glossary-it.md). |
 | [exercise-level.messages.ts](../../src/stores/exercise-level.messages.ts) | 50 | The exercise levels' names, the messages: Learning, Singer, Professional TRANSLATOR NOTE. |
+| [exercise-names.messages.de.ts](../../src/stores/exercise-names.messages.de.ts) | 50 | The rooms of Merc's nine exercises by name, in German (de-DE) The names are the phone app's, word for word: the titles of the same rooms... |
+| [exercise-names.messages.es.ts](../../src/stores/exercise-names.messages.es.ts) | 50 | The rooms of Merc's nine exercises by name, in Spanish (es-ES) The names are the phone app's, word for word: the titles of the same rooms... |
+| [exercise-names.messages.fr.ts](../../src/stores/exercise-names.messages.fr.ts) | 50 | The rooms of Merc's nine exercises by name, in French (fr-FR) The names are the phone app's, word for word: the titles of the same rooms... |
+| [exercise-names.messages.hr.ts](../../src/stores/exercise-names.messages.hr.ts) | 50 | The rooms of Merc's nine exercises by name, in Croatian (hr-HR) The names are the phone app's, word for word: the titles of the same room... |
+| [exercise-names.messages.it.ts](../../src/stores/exercise-names.messages.it.ts) | 50 | The rooms of Merc's nine exercises by name, in Italian (it-IT) The names are the phone app's, word for word: the titles of the same rooms... |
+| [exercise-names.messages.ts](../../src/stores/exercise-names.messages.ts) | 50 | The rooms of Merc's nine exercises by name, the messages TRANSLATOR NOTE. |
 | [exercise-names.ts](../../src/stores/exercise-names.ts) | 50 | Merc's nine exercises by name, as the shell titles their rooms An exercise opens as a room the shell pushes, and the room's name is that... |
 | [karaoke-key-store.ts](../../src/stores/karaoke-key-store.ts) | 50 | Karaoke key store — the key each song was last sung in A per-song key shift (semitones, −6..+6), remembered on this device so a song come... |
 | [karaoke-settings-store.ts](../../src/stores/karaoke-settings-store.ts) | 50 | Karaoke Settings Store — the preferences the Karaoke tab actually honours These used to live behind the cogwheel in the Karaoke tab heade... |
@@ -349,8 +355,8 @@ These are the rules that break things when ignored.
 | [HomePage.tsx](../../src/pages/HomePage.tsx) | 800 | HomePage — the "today" landing surface One obvious next step: your streak (with forgiveness), today's generated 5–15 min session, this we... |
 | [PianoPage.tsx](../../src/pages/PianoPage.tsx) | 400 | Route-neutral facade over the App-owned falling-notes runtime. |
 | [EarLabPage.tsx](../../src/pages/EarLabPage.tsx) | 350 | EarLabPage — the Ear Lab tab: the Regulator Room around the bench and every drill stage. |
+| [ExercisesPage.tsx](../../src/pages/ExercisesPage.tsx) | 350 | The web's frame for an exercise room, in the web build alone. |
 | [PathPage.tsx](../../src/pages/PathPage.tsx) | 350 | PathPage — The Ascent: the guided learning path A serpentine trail of celestial week-orbs climbing a night sky — week 1 at the foot, week... |
-| [ExercisesPage.tsx](../../src/pages/ExercisesPage.tsx) | 300 | The web's frame for an exercise room, in the web build alone. |
 | [guitar-page.fixture.ts](../../src/pages/guitar-page.fixture.ts) | 200 | The Guitar page at rest, for its tests What the page reads of the guitar while no song is loaded and nothing plays: its controller, its f... |
 | [home-page.messages.ts](../../src/pages/home-page.messages.ts) | 200 | The website's Home, the messages: the head of the page, the streak and today's session TRANSLATOR NOTE. |
 | [HomePlanCardMount.tsx](../../src/pages/HomePlanCardMount.tsx) | 150 | HomePlanCardMount — how Home reaches its "Your plan" card, and what Home does for it "Your plan" is the first week's card (src/features/p... |
@@ -528,13 +534,13 @@ Grep for the symbol and read the surrounding range instead.
 | [src/stores/sync-store.ts](../../src/stores/sync-store.ts) | 1.4k |
 | [src/components/ShazamListen.tsx](../../src/components/ShazamListen.tsx) | 1.3k |
 | [src/components/StemMixerLyricsPanelBody.tsx](../../src/components/StemMixerLyricsPanelBody.tsx) | 1.3k |
-| [src/features/exercises/ExerciseShell.tsx](../../src/features/exercises/ExerciseShell.tsx) | 1.3k |
 | [src/features/guitar-night/GuitarNightScoreDebug.tsx](../../src/features/guitar-night/GuitarNightScoreDebug.tsx) | 1.3k |
 | [src/features/guitar-practice/useGuitarPracticeController.ts](../../src/features/guitar-practice/useGuitarPracticeController.ts) | 1.3k |
 | [src/features/karaoke-night/KaraokeNightApp.tsx](../../src/features/karaoke-night/KaraokeNightApp.tsx) | 1.3k |
 | [src/features/sing-room/SingRoomStage.tsx](../../src/features/sing-room/SingRoomStage.tsx) | 1.3k |
 | [workers/games-worker/games/debate/debate-core.ts](../../workers/games-worker/games/debate/debate-core.ts) | 1.3k |
 | [workers/games-worker/games/quiz/quiz-core.ts](../../workers/games-worker/games/quiz/quiz-core.ts) | 1.3k |
+| [src/features/exercises/ExerciseShell.tsx](../../src/features/exercises/ExerciseShell.tsx) | 1.2k |
 <!-- END:GENERATED heavy-files -->
 
 CSS is the other trap: `src/styles/uvr.css`, `vocal-analysis.css`,

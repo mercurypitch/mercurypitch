@@ -21,7 +21,8 @@ import { openStop, resetWarmUpForTests, WARM_UP_TODAY_KEY, warmUpDay, } from '@/
 import { PULSE_MS } from '@/features/warm-up/WarmUpPath'
 import { AUTO_CONTINUE_SECONDS } from '@/lib/auto-continue'
 import { EXERCISE_FIRST_NOTE_STAGE, EXERCISE_WARM_UP_PATH, } from '@/lib/domain/exercise-contracts'
-import { WEB_WARM_UP_LINE, webRooms } from './web-room-list'
+import { WEB_ROOM } from './web-room.messages'
+import { webRooms } from './web-room-list'
 import WebRoomHost from './WebRoomHost'
 
 // The web build: its routine, and its way in.
@@ -164,8 +165,8 @@ describe("the web's routine", () => {
   it("is what the card's line says: four stops, about three minutes", () => {
     const card = webRooms().find((room) => room.id === EXERCISE_WARM_UP_PATH)
 
-    expect(card?.entry.line).toBe(WEB_WARM_UP_LINE)
-    expect(WEB_WARM_UP_LINE).toMatch(/^Four stops, about three minutes/u)
+    expect(card?.entry.line).toBe(WEB_ROOM.warmUpLine)
+    expect(WEB_ROOM.warmUpLine).toMatch(/^Four stops, about three minutes/u)
     for (const level of ['learning', 'singer', 'professional'] as const) {
       expect(warmUpMinutes(WEB_ROUTINE, level)).toBe(3)
     }
