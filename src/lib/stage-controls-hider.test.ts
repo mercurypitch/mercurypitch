@@ -14,6 +14,9 @@ function pointerEvent(
     button: number
     clientX: number
     clientY: number
+    width: number
+    height: number
+    pressure: number
   }> = {},
 ): Event {
   const event = new Event(type, { bubbles: true, cancelable: true })
@@ -23,9 +26,15 @@ function pointerEvent(
     button: { value: init.button ?? 0 },
     clientX: { value: init.clientX ?? 0 },
     clientY: { value: init.clientY ?? 0 },
+    width: { value: init.width },
+    height: { value: init.height },
+    pressure: { value: init.pressure },
   })
   return event
 }
+
+const WINDOWS =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36 Edg/148.0.0.0'
 
 /** Run `setup` inside a Solid root, returning its value after effects flush. */
 function inRoot<T>(setup: () => T): { value: T; dispose: () => void } {
@@ -297,6 +306,34 @@ describe('bindStage interaction rules', () => {
     },
   )
 
+  it.each([
+    ["a screen reader's press", 0, 1],
+    ["a mouse's", 0.5, 0],
+  ])(
+    'in Chrome on a computer %s on a control that is away reaches it or not',
+    (_, pressure, times) => {
+      const agent = vi
+        .spyOn(navigator, 'userAgent', 'get')
+        .mockReturnValue(WINDOWS)
+      disposers.push(() => agent.mockRestore())
+      const { goes, hider } = stageOf(false)
+      const onNext = vi.fn()
+      goes.addEventListener('click', onNext)
+      vi.advanceTimersByTime(CONTROLS_HIDE_DELAY_MS)
+      expect(hider.hidden()).toBe(true)
+
+      const press = { pointerType: 'mouse', width: 1, height: 1, pressure }
+      goes.dispatchEvent(pointerEvent('pointerdown', press))
+      window.dispatchEvent(pointerEvent('pointerup', press))
+      goes.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }),
+      )
+
+      expect(onNext).toHaveBeenCalledTimes(times)
+      expect(hider.hidden()).toBe(false)
+    },
+  )
+
   it('on a TV, the first arrow or Enter wakes without moving focus, while Space and MediaPlayPause pass through', () => {
     const stage = document.createElement('div')
     const playBtn = document.createElement('button')
@@ -493,11 +530,11 @@ describe('bindStage interaction rules', () => {
     vi.advanceTimersByTime(CONTROLS_HIDE_DELAY_MS)
     expect(hider.hidden()).toBe(true)
 
-    const tap = pointerEvent('pointerdown', { pointerType: 'mouse' })
-    Object.defineProperties(tap, {
-      width: { value: 1 },
-      height: { value: 1 },
-      pressure: { value: 0 },
+    const tap = pointerEvent('pointerdown', {
+      pointerType: 'mouse',
+      width: 1,
+      height: 1,
+      pressure: 0,
     })
     goes.dispatchEvent(tap)
     window.dispatchEvent(pointerEvent('pointerup'))
@@ -516,11 +553,10 @@ describe('bindStage interaction rules', () => {
     vi.advanceTimersByTime(CONTROLS_HIDE_DELAY_MS)
     expect(hider.hidden()).toBe(true)
 
-    const tap = pointerEvent('pointerdown')
-    Object.defineProperties(tap, {
-      width: { value: 0 },
-      height: { value: 0 },
-      pressure: { value: 0 },
+    const tap = pointerEvent('pointerdown', {
+      width: 0,
+      height: 0,
+      pressure: 0,
     })
     goes.dispatchEvent(tap)
     window.dispatchEvent(pointerEvent('pointerup'))
@@ -558,11 +594,11 @@ describe('bindStage interaction rules', () => {
     })
     disposers.push(dispose)
 
-    const press = pointerEvent('pointerdown', { pointerType: 'mouse' })
-    Object.defineProperties(press, {
-      width: { value: 1 },
-      height: { value: 1 },
-      pressure: { value: 0 },
+    const press = pointerEvent('pointerdown', {
+      pointerType: 'mouse',
+      width: 1,
+      height: 1,
+      pressure: 0,
     })
     page.dispatchEvent(press)
     window.dispatchEvent(pointerEvent('pointerup'))
@@ -720,6 +756,13 @@ describe('isAssistiveClick', () => {
 describe('isAssistivePointer', () => {
   const TALKBACK = { pointerType: 'mouse', width: 1, height: 1, pressure: 0 }
   const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9)'
+
+  it("knows a screen reader's press in Chrome and Edge on a computer, and a mouse's there", () => {
+    expect(isAssistivePointer(TALKBACK, WINDOWS)).toBe(true)
+    expect(isAssistivePointer({ ...TALKBACK, pressure: 0.5 }, WINDOWS)).toBe(
+      false,
+    )
+  })
 
   it("tells TalkBack's double tap from a finger, a mouse, and Safari's mouse", () => {
     expect(isAssistivePointer(TALKBACK, ANDROID)).toBe(true)

@@ -142,7 +142,7 @@ export function isAssistiveClick(
   return true
 }
 
-/** The parts of a pointer event that tell TalkBack's double tap from a hand's. */
+/** The parts of a pointer event that tell a screen reader's press from a hand's. */
 export interface AssistivePointerSample {
   readonly pointerType: string
   readonly width: number
@@ -151,17 +151,18 @@ export interface AssistivePointerSample {
 }
 
 /**
- * True for the press a screen reader makes of a double tap. The click after it
- * follows a pointer like any other, so the click alone can't tell. TalkBack's
- * comes from Chrome on Android as a mouse of 1 by 1 with no pressure; only
- * there, since Safari reports no pressure for a real mouse. VoiceOver's has no
- * size at all (WebKit bug 222627), and no finger or mouse is that small.
+ * True for the press a screen reader makes. The click after it follows a
+ * pointer like any other, so the click alone can't tell. Chromium sends it as a
+ * mouse of 1 by 1 with no pressure, on Android (TalkBack) as on a computer; a
+ * real mouse presses with 0.5 there. Safari reports no pressure for a real
+ * mouse either, so this goes for Chromium alone. VoiceOver's has no size at all
+ * (WebKit bug 222627), and no finger or mouse is that small.
  */
 export function isAssistivePointer(
   sample: AssistivePointerSample,
   userAgent: string,
 ): boolean {
-  if (!/Android/i.test(userAgent)) {
+  if (!/Android|Chrome\//i.test(userAgent)) {
     return sample.width === 0 && sample.height === 0
   }
   return (
