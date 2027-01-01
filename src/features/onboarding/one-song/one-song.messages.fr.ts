@@ -51,6 +51,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.fr', {
 
   // ── Sing ──
   turnOn: 'Activer le micro',
+  opening: 'En attente du micro',
   listening: 'Chante. Merc t’écoute.',
   turnOff: 'Désactiver le micro',
   off: 'Désactiver',
@@ -58,6 +59,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.fr', {
   endExample: 'Arrêter l’exemple',
   exampleNote: 'Une voix d’exemple.',
   micRefused: 'Le micro est resté coupé. Écoute plutôt l’exemple.',
+  micTaken: 'Un autre onglet utilise le micro. Ferme-le d’abord.',
   micSilent: 'Ton micro ne donne aucun son. Est-il coupé\u00a0?',
   heard: 'Merc t’entend',
   notes: plural({
@@ -87,7 +89,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.fr', {
 
   // ── Karaoke Party ──
   song: 'Un mot',
-  scan: 'Les autres entrent ici',
+  scan: 'On te rejoint comme ça',
   guests: 'Invités d’exemple',
   cheer: '{name} applaudit',
 } satisfies Translation<OneSongMessages>)

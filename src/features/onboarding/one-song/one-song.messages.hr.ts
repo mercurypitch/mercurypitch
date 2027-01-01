@@ -52,6 +52,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.hr', {
 
   // ── Sing ──
   turnOn: 'Uključi mikrofon',
+  opening: 'Čekam mikrofon',
   listening: 'Pjevaj. Merc sluša.',
   turnOff: 'Isključi mikrofon',
   off: 'Isključi',
@@ -59,6 +60,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.hr', {
   endExample: 'Zaustavi primjer',
   exampleNote: 'Ovo je primjer glasa.',
   micRefused: 'Mikrofon je ostao isključen. Poslušaj primjer.',
+  micTaken: 'Mikrofon koristi druga kartica. Prvo nju zatvori.',
   micSilent: 'Tvoj mikrofon ne daje zvuk. Je li utišan?',
   heard: 'Merc te čuje',
   notes: plural({

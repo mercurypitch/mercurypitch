@@ -73,6 +73,20 @@ const STATES: Readonly<Record<string, () => Promise<HTMLElement>>> = {
     await settle()
     return page
   },
+  'Sing, the microphone in another tab': async () => {
+    Object.assign(mic, { opens: false, says: 'taken' })
+    const page = await open()
+    fireEvent.click(micButton())
+    await settle()
+    return page
+  },
+  'Sing, while the browser asks': async () => {
+    mic.asks = true
+    const page = await open()
+    fireEvent.click(micButton())
+    await settle()
+    return page
+  },
   'Sing, heard': async () => {
     mic.hears = { singing: true, level: 0.5 }
     const page = await open(true)

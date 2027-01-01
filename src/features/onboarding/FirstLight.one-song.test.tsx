@@ -30,6 +30,19 @@ vi.mock('@/lib/merc/gpu-gate', async (importOriginal) =>
 vi.mock('./one-song/newcomer', async () =>
   (await import('./FirstLight.fixture')).fake.newcomer(),
 )
+const account = vi.hoisted(() => ({ signIn: (_old: boolean | null) => {} }))
+vi.mock('@/db/services/auth-service', async (importOriginal) => {
+  const { createSignal } = await import('solid-js')
+  /** Whether the account held was there before; null without one. */
+  const [old, setOld] = createSignal<boolean | null>(null)
+  account.signIn = setOld
+  return {
+    ...(await importOriginal<object>()),
+    accountHeld: () => old() !== null,
+    hasUpgradedAccount: () => old() !== null,
+    oldAccountHeld: () => old() === true,
+  }
+})
 vi.mock('./beats/BeatOneSong', () => ({
   BeatOneSong: (props: BeatOneSongProps) => (
     <section data-beat="one-song" data-start={props.startRoom}>
@@ -45,7 +58,7 @@ import { planRecord } from '@/features/plan/plan-store'
 import { applyPersistedValue } from '@/lib/storage'
 import { armOnboardingResume, currentBeat, flowOpen, isFirstRun, markMicDenied, openBeat, openOneSong, recordVoiceprint, resetOnboarding, startOrResumeOnboarding, } from '@/stores/onboarding-store'
 import { keepOneSong, ONE_SONG_KEY, oneSongRecord, oneSongWaits, } from '@/stores/one-song-store'
-import { closeAuthModal, openAuthModal } from '@/stores/ui-store'
+import { authModalMode, closeAuthModal } from '@/stores/ui-store'
 import type { BeatOneSongProps } from './beats/BeatOneSong'
 import { FirstLight } from './FirstLight'
 import { mocks, skipAnyway, VOICEPRINT } from './FirstLight.fixture'
@@ -78,6 +91,8 @@ beforeEach(() => {
   forget()
   resetOnboarding()
   mocks.isNew = true
+  mocks.hasSongs = false
+  account.signIn(null)
   vi.spyOn(console, 'info').mockImplementation(() => undefined)
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
@@ -94,6 +109,8 @@ afterEach(() => {
   forget()
   resetOnboarding()
   mocks.isNew = false
+  mocks.hasSongs = false
+  account.signIn(null)
 })
 
 describe('One song comes up', () => {
@@ -127,6 +144,14 @@ describe('One song comes up', () => {
     expect(currentBeat()).toBe('questions')
   })
 
+  it('not for somebody with a song of their own', async () => {
+    mocks.hasSongs = true
+    await at('fork')
+    notNow()
+    skipAnyway()
+    expect(currentBeat()).toBe('questions')
+  })
+
   it('not in a replay', async () => {
     await at('fork', true)
     notNow()
@@ -149,17 +174,68 @@ describe('One song comes up', () => {
     expect(oneSongRecord()).toEqual({ end: 'shown' })
   })
 
-  it('waits for the sign-up opened from Keep', async () => {
+  /** Keep's button: the sign-up opens, and One song waits under it. */
+  async function signUp(): Promise<void> {
     recordVoiceprint(VOICEPRINT)
     await at('keep')
-    openAuthModal('register')
-    openBeat('one-song')
+    click('Create my free account')
     await Promise.resolve()
+    expect(authModalMode()).toBe('register')
+    expect(currentBeat()).toBe('one-song')
     expect(document.querySelector('[data-beat="one-song"]')).toBeNull()
+  }
+
+  it('waits for the sign-up opened from Keep, and has not come up before', async () => {
+    await signUp()
+    expect(oneSongRecord()).toBeNull()
+    expect(tracked()).not.toContain('onboarding_one_song')
     closeAuthModal()
     expect(await screen.findByText('One song')).toBeTruthy()
     expect(document.querySelector('[data-beat="one-song"]')).not.toBeNull()
+    expect(oneSongRecord()).toEqual({ end: 'shown' })
+    expect(tracked()).toContain('onboarding_one_song')
   })
+
+  it('for an account made there', async () => {
+    await signUp()
+    account.signIn(false)
+    closeAuthModal()
+    expect(await screen.findByText('One song')).toBeTruthy()
+  })
+
+  it('not for an account that was there before, signed in to there', async () => {
+    await signUp()
+    account.signIn(true)
+    expect(currentBeat()).toBe('questions')
+    closeAuthModal()
+    expect(screen.queryByText('One song')).toBeNull()
+    expect(oneSongRecord()).toBeNull()
+    expect(tracked()).not.toContain('onboarding_one_song')
+  })
+
+  it('and stays, where an account is signed in to once it is up', async () => {
+    await at('one-song')
+    account.signIn(true)
+    expect(currentBeat()).toBe('one-song')
+  })
+
+  it.each([
+    { account: 'made', old: false, next: 'one-song' },
+    { account: 'that was there before', old: true, next: 'questions' },
+  ])(
+    'or not, after Google comes back with an account $account',
+    ({ old, next }) => {
+      openBeat('one-song')
+      armOnboardingResume()
+      resetFlowOnly()
+      // A new page: the account is held as First Light opens.
+      mocks.isNew = false
+      account.signIn(old)
+      startOrResumeOnboarding()
+      render(() => <FirstLight />)
+      expect(currentBeat()).toBe(next)
+    },
+  )
 
   it('is where a sign-in with Google comes back to', () => {
     openBeat('one-song')
@@ -208,5 +284,13 @@ describe('leaving One song', () => {
     expect(flowOpen()).toBe(false)
     expect(oneSongWaits()).toBe(false)
     expect(planRecord()).toBeNull()
+  })
+
+  it('by its address is nobody’s way back', async () => {
+    openOneSong()
+    render(() => <FirstLight />)
+    await screen.findByText('One song')
+    expect(tracked()).toContain('onboarding_one_song')
+    expect(tracked()).not.toContain('onboarding_one_song_back')
   })
 })

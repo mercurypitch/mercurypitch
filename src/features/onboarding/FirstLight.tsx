@@ -12,7 +12,7 @@
 // See docs/plans/onboarding-first-light.md.
 
 import type { Component } from 'solid-js'
-import { createEffect, createSignal, Match, on, onMount, Show, Switch, untrack, } from 'solid-js'
+import { batch, createEffect, createSignal, Match, on, onMount, Show, Switch, untrack, } from 'solid-js'
 import { createRevealAhead } from '@/components/twin-reveal/reveal-loader'
 import type { RevealState } from '@/components/twin-reveal/TwinRevealDoor'
 import { accountHeld, hasUpgradedAccount } from '@/db/services/auth-service'
@@ -162,6 +162,8 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
   }
   const oneSong = createOneSongPart({
     replay: isReplay,
+    held: () => authModalMode() !== null,
+    passBy: () => afterFirstLight(),
     settlePlan: () => markPlanShown('first-light'),
     leave: () => leave(),
   })
@@ -372,8 +374,11 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     // (z 3200) opens above the flow (z 3000); underneath, the flow advances
     // to that next beat, so closing the modal lands exactly where the button
     // promised. A Google sign-up resumes there too (armOnboardingResume).
-    advanceBeat()
-    openAuthModal('register')
+    // Both at once: One song must not come up first and then be covered.
+    batch(() => {
+      advanceBeat()
+      openAuthModal('register')
+    })
   }
 
   /**

@@ -63,6 +63,7 @@ vi.mock('@/lib/mic-sentinel', () => ({
   },
 }))
 
+import { micBlockedBy, setMicBlockedBy } from '@/stores/mic-store'
 import { examplePitch, OTHER_PITCHES, singBed, until, wrap } from './song'
 import { createVoiceLine } from './sung-line'
 import { createVisitorVoice } from './visitor-voice'
@@ -315,6 +316,15 @@ describe('opening the microphone', () => {
     expect(mic.sessions).toHaveLength(2)
     mic.sessions[1].answer(true)
     expect(await again).toBe('open')
+  })
+
+  it('says that another tab has it, and leaves the app nothing to ask about', async () => {
+    const voice = createVisitorVoice()
+    const answer = voice.open(true)
+    setMicBlockedBy({ tabId: 'other', label: 'Karaoke', at: 0 })
+    mic.sessions[0].answer(false)
+    expect(await answer).toBe('taken')
+    expect(micBlockedBy()).toBeNull()
   })
 
   it('takes a microphone that hears nothing at all for none', async () => {

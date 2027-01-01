@@ -166,6 +166,18 @@ export function accountHeld(): boolean {
   return hasUpgradedAccount()
 }
 
+/** The account held was made on this page, in this visit. */
+let madeHere = false
+
+/**
+ * The account held was there before this visit: signed in to, here, in another
+ * tab, or days ago. Its owner knows the app, where somebody who has just made
+ * one may be seeing it for the first time. Reactive, as accountHeld is.
+ */
+export function oldAccountHeld(): boolean {
+  return accountHeld() && !madeHere
+}
+
 /** The provider the stored token names, expired or not; null without one. */
 export function storedTokenProvider(): string | null {
   return decodeToken(getAuthToken() ?? '')?.provider ?? null
@@ -427,10 +439,11 @@ async function postSignIn(
     return outcome
   }
   const auth = outcome
-  storeIssuedSession(auth.token)
   // Anonymous device provisioning is not a signup — only count real
   // account creation (register / first Google sign-in).
-  if (auth.isNew && route !== 'anonymous') trackEvent('signup')
+  const created = auth.isNew && route !== 'anonymous'
+  storeIssuedSession(auth.token, created)
+  if (created) trackEvent('signup')
   authChanged()
   return auth
 }
@@ -507,7 +520,8 @@ function setRequiresLogin(value: boolean): void {
 // Verification belongs to one exact credential, not just the current user.
 let serverVerifiedToken: string | null = null
 
-function storeIssuedSession(token: string): void {
+function storeIssuedSession(token: string, created = false): void {
+  madeHere = created
   setAuthToken(token)
   setRequiresLogin(false)
   serverVerifiedToken = token
@@ -963,7 +977,7 @@ export function consumeGoogleRedirect(): void {
   if (landed.drive !== null) driveConnectResult = landed.drive
 
   if (landed.token !== null) {
-    storeIssuedSession(landed.token)
+    storeIssuedSession(landed.token, landed.created)
     googleRedirectResult = { ok: true }
     rememberSignInMethod('google')
     authChanged()
