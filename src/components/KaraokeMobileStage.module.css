@@ -1360,6 +1360,8 @@
 
 .songLineButton:active {
   opacity: 0.8;
+  /* Its answer already: no smaller as well (the phone app's shell.css). */
+  --mp-press: 1;
 }
 
 .songLineButton > svg {

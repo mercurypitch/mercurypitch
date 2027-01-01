@@ -88,6 +88,9 @@
   border-radius: 4px;
   background: none;
   cursor: pointer;
+  /* Pressed in the phone app (its shell.css): far enough to see on a jewel
+     of 12 px. */
+  --mp-press: 0.8;
 }
 
 .orb:focus-visible {

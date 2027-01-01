@@ -98,6 +98,10 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+  /* Pressed in the phone app, as far as any row and no faster (its
+     shell.css), with its menu beside it or not. */
+  --mp-press: 0.985;
+  transition: transform 80ms ease;
 }
 
 .songRowCurrent {

@@ -1075,6 +1075,10 @@
   color: var(--room-text);
   text-align: left;
   cursor: pointer;
+  /* Pressed in the phone app, as any row (its shell.css): that rule leaves out
+     a control with a name of its own, which most often is a small one. */
+  --mp-press: 0.985;
+  transition: transform 80ms ease;
 }
 
 /* A row to be sung: the violet the mic answers in. */

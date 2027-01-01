@@ -101,7 +101,8 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0 10px;
-  transform: translateY(-100%);
+  /* And the phone app's press, which sets the scale (shell.css). */
+  transform: translateY(-100%) scale(var(--mp-press, 1));
   border: 0;
   background: transparent;
   color: #a9d6ff;
