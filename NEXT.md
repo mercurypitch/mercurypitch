@@ -11671,3 +11671,10 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - #1908 (small finds 5) MERGED 00:21 as 8c87f7fdec94b4f310b293bd80c3162e3d36de2a, tree as tested; worktree finds removed.
 - finds2 (/home/user/wt/finds2, feat/web-small-finds-2, on part 5's e6bd510ce): eight mends written and tested one by one (question's three answers wrap; Home fits 320 px: hall's pills wrap + Ascent's title two rows; password fields 240 px; setlist song without .mp3; character's own name; account section keeps its last answer, NO_ANSWER line at a first load; failureLine gives the screen's line for a CloudRequestError; describeWebAuthnError = failureLine). WIP commit. Left: (c) the line of the freezes keeps its place while the streak loads, on top of part 3's HomePage. Look tools: finds-6/{serve,question,home,min,cards,fields}.mjs (https://127.0.0.1:5588).
 - Part 5: tsc 0, related 0 (1049 s); app check then lane b run in bq0iq116v.
+
+## 01 Jan 00:59 UTC
+- CONTAINER RESTARTED at 00:57; disk whole; the three writers (parts 6, 9, 13) were resumed by the harness; my lanes were started again.
+- Part 5 (the account): #1910 open, head 9fd1feb25e8f151c0511fd587139e43123cec0fc on 8c87f7fde, all gates green (related 13,159 of 13,159 in 1,010 files; suite 4,338 of 4,341), lane c running (bt5ndjl29), wait-checks bdhfkspoz.
+- Part 3 (Home): rebased on part 5's e6bd510ce as f687558da765e96dee98811f7265aa3b22360581 (pins-after-1908 and gallery-names patches in, ratchet kept at 623); tsc, related, app, validate, i18n, build, appcat 0, lint 27 files bad=0, suite half 2 the known 3; half 1 and lane c running. Kept ref refs/keep/web-3-tested.
+- finds2 = 9f5c06f97 on f687558da, ten mends, COMMIT.txt, merge-message.txt, PR-BODY.md (CHECKS to fill) in finds-6/.
+- Part 13 (path) started at 00:30, agent (builder), /home/user/wt/web-13 on 8c87f7fde.
