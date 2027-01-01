@@ -1472,6 +1472,256 @@ describe('DrumNightApp', () => {
     expect(dispatchBeforeUnload().defaultPrevented).toBe(true)
   })
 
+  it('warns before leaving with an unsaved groove and clears on undo, reset, or save', async () => {
+    const project = projectHarness({ dirtyOnMutation: true })
+    renderRoom({ project })
+    const dispatchBeforeUnload = (): BeforeUnloadEvent => {
+      const event = new Event('beforeunload', {
+        bubbles: false,
+        cancelable: true,
+      }) as BeforeUnloadEvent
+      window.dispatchEvent(event)
+      return event
+    }
+
+    expect(dispatchBeforeUnload().defaultPrevented).toBe(false)
+
+    const drawer = await openGrooveDrawer()
+    const editor = await within(drawer).findByTestId('drum-groove-editor')
+    fireEvent.click(
+      within(editor).getByRole('button', {
+        name: 'Add Hi-Mid Tom at bar 1, beat 1 e',
+      }),
+    )
+    expect(project.createProjectController).not.toHaveBeenCalled()
+    expect(dispatchBeforeUnload().defaultPrevented).toBe(true)
+
+    // Switching to another variation keeps the guard while Classic is edited.
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Funk Open' }))
+    expect(dispatchBeforeUnload().defaultPrevented).toBe(true)
+
+    fireEvent.click(
+      within(drawer).getByRole('button', { name: 'Classic Open' }),
+    )
+    fireEvent.click(within(editor).getByRole('button', { name: /Undo/i }))
+    expect(dispatchBeforeUnload().defaultPrevented).toBe(false)
+
+    fireEvent.click(
+      within(editor).getByRole('button', {
+        name: 'Add Hi-Mid Tom at bar 1, beat 1 e',
+      }),
+    )
+    expect(dispatchBeforeUnload().defaultPrevented).toBe(true)
+    fireEvent.click(within(editor).getByRole('button', { name: 'Reset' }))
+    expect(dispatchBeforeUnload().defaultPrevented).toBe(false)
+
+    fireEvent.click(
+      within(editor).getByRole('button', {
+        name: 'Add Hi-Mid Tom at bar 1, beat 1 e',
+      }),
+    )
+    expect(dispatchBeforeUnload().defaultPrevented).toBe(true)
+
+    // Saving the edited groove clears the unsaved-groove guard.
+    fireEvent.click(
+      within(drawer).getByRole('button', { name: 'Save project' }),
+    )
+    const library = await screen.findByTestId('drum-project-library')
+    const nameInput = within(library).getByRole('textbox', {
+      name: 'Project name',
+    })
+    await waitFor(() => expect(nameInput).toHaveFocus())
+    fireEvent.input(nameInput, { target: { value: 'Unsaved Guard Pocket' } })
+    fireEvent.click(
+      within(library).getByRole('button', { name: 'Save on this device' }),
+    )
+    await waitFor(() =>
+      expect(within(library).getByText('Saved on this device')).toBeVisible(),
+    )
+    expect(dispatchBeforeUnload().defaultPrevented).toBe(false)
+
+    // Deleting the saved project leaves the live edited groove unsaved again.
+    fireEvent.click(
+      within(library).getByRole('button', {
+        name: 'Delete Unsaved Guard Pocket',
+      }),
+    )
+    fireEvent.click(
+      within(library).getByRole('button', { name: 'Delete project' }),
+    )
+    await waitFor(() => expect(project.controller.currentProject()).toBeNull())
+    expect(dispatchBeforeUnload().defaultPrevented).toBe(true)
+  })
+
+  const asksOnLeave = (): boolean => {
+    const event = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+
+  it('warns again once the saved project is deleted that held the groove', async () => {
+    const backing = preparedBackingHarness({
+      sessionId: 'copper-kites',
+      title: 'Copper Kites',
+      kind: 'two-stem',
+    })
+    const catalog = songPortHarness([backing])
+    const project = projectHarness({ dirtyOnMutation: true })
+    renderRoom({ loadSongPort: catalog.loadSongPort, project })
+    const drawer = await openGrooveDrawer()
+    const editor = await within(drawer).findByTestId('drum-groove-editor')
+    fireEvent.click(
+      within(editor).getByRole('button', {
+        name: 'Add Hi-Mid Tom at bar 1, beat 1 e',
+      }),
+    )
+    fireEvent.click(
+      within(drawer).getByRole('button', { name: 'Save project' }),
+    )
+    const library = await screen.findByTestId('drum-project-library')
+    const nameInput = within(library).getByRole('textbox', {
+      name: 'Project name',
+    })
+    await waitFor(() => expect(nameInput).toHaveFocus())
+    fireEvent.input(nameInput, { target: { value: 'Pocket A' } })
+    fireEvent.click(
+      within(library).getByRole('button', { name: 'Save on this device' }),
+    )
+    await waitFor(() =>
+      expect(within(library).getByText('Saved on this device')).toBeVisible(),
+    )
+    fireEvent.click(screen.getAllByRole('button', { name: 'Songs' })[0]!)
+    const songs = screen.getByRole('region', { name: 'Bring a song' })
+    fireEvent.click(
+      await within(songs).findByRole('button', {
+        name: /Copper Kites.*Load backing/i,
+      }),
+    )
+    await waitFor(() => expect(project.controller.currentProject()).toBeNull())
+    fireEvent.click(
+      await within(songs).findByRole('button', {
+        name: 'Clear Copper Kites backing',
+      }),
+    )
+    expect(asksOnLeave()).toBe(false)
+
+    fireEvent.click(
+      within(await openGrooveDrawer()).getByRole('button', {
+        name: 'Projects',
+      }),
+    )
+    const again = await screen.findByTestId('drum-project-library')
+    fireEvent.click(
+      within(again).getByRole('button', { name: 'Delete Pocket A' }),
+    )
+    fireEvent.click(
+      within(again).getByRole('button', { name: 'Delete project' }),
+    )
+    await waitFor(() => expect(project.controller.projects()).toHaveLength(0))
+    expect(asksOnLeave()).toBe(true)
+  })
+
+  it('has nothing to warn about when a project is deleted whose groove nobody edited', async () => {
+    const project = projectHarness({
+      dirtyOnMutation: true,
+      projects: (capture) => [
+        projectFromCapture(capture, { id: 'plain', title: 'Plain' }),
+      ],
+    })
+    renderRoom({ project })
+    fireEvent.click(
+      within(await openGrooveDrawer()).getByRole('button', {
+        name: 'Projects',
+      }),
+    )
+    const library = await screen.findByTestId('drum-project-library')
+    fireEvent.click(
+      await within(library).findByRole('button', { name: 'Open' }),
+    )
+    await waitFor(() =>
+      expect(project.controller.currentProject()?.id).toBe('plain'),
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Projects' }))
+    const again = await screen.findByTestId('drum-project-library')
+    fireEvent.click(within(again).getByRole('button', { name: 'Delete Plain' }))
+    fireEvent.click(
+      within(again).getByRole('button', { name: 'Delete project' }),
+    )
+    await waitFor(() => expect(project.controller.currentProject()).toBeNull())
+    expect(asksOnLeave()).toBe(false)
+  })
+
+  it('does not falsely warn after detaching a cleanly saved project for a prepared song', async () => {
+    const backing = preparedBackingHarness({
+      sessionId: 'night-drive-beforeunload',
+      title: 'Night Drive',
+      kind: 'two-stem',
+    })
+    const catalog = songPortHarness([backing])
+    const project = projectHarness({ dirtyOnMutation: true })
+    renderRoom({ loadSongPort: catalog.loadSongPort, project })
+    const dispatchBeforeUnload = (): BeforeUnloadEvent => {
+      const event = new Event('beforeunload', {
+        bubbles: false,
+        cancelable: true,
+      }) as BeforeUnloadEvent
+      window.dispatchEvent(event)
+      return event
+    }
+
+    const drawer = await openGrooveDrawer()
+    const editor = await within(drawer).findByTestId('drum-groove-editor')
+    fireEvent.click(
+      within(editor).getByRole('button', {
+        name: 'Add Hi-Mid Tom at bar 1, beat 1 e',
+      }),
+    )
+    expect(dispatchBeforeUnload().defaultPrevented).toBe(true)
+
+    fireEvent.click(
+      within(drawer).getByRole('button', { name: 'Save project' }),
+    )
+    const library = await screen.findByTestId('drum-project-library')
+    const nameInput = within(library).getByRole('textbox', {
+      name: 'Project name',
+    })
+    await waitFor(() => expect(nameInput).toHaveFocus())
+    fireEvent.input(nameInput, { target: { value: 'Saved Before Song' } })
+    fireEvent.click(
+      within(library).getByRole('button', { name: 'Save on this device' }),
+    )
+    await waitFor(() =>
+      expect(within(library).getByText('Saved on this device')).toBeVisible(),
+    )
+    expect(dispatchBeforeUnload().defaultPrevented).toBe(false)
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Songs' })[0])
+    const songsDrawer = screen.getByRole('region', { name: 'Bring a song' })
+    const song = await within(songsDrawer).findByRole('button', {
+      name: /Night Drive.*Load backing/i,
+    })
+    fireEvent.click(song)
+    await waitFor(() => expect(project.controller.currentProject()).toBeNull())
+    expect(dispatchBeforeUnload().defaultPrevented).toBe(false)
+
+    // Returning to First Pocket and making a new edit arms the guard again; Undo clears it.
+    const clearBacking = await within(songsDrawer).findByRole('button', {
+      name: 'Clear Night Drive backing',
+    })
+    fireEvent.click(clearBacking)
+    const grooveDrawer = await openGrooveDrawer()
+    const grooveEditor =
+      await within(grooveDrawer).findByTestId('drum-groove-editor')
+    fireEvent.click(
+      within(grooveEditor).getByRole('button', {
+        name: 'Add Ride Cymbal 1 at bar 1, beat 1 e',
+      }),
+    )
+    expect(dispatchBeforeUnload().defaultPrevented).toBe(true)
+    fireEvent.click(within(grooveEditor).getByRole('button', { name: /Undo/i }))
+    expect(dispatchBeforeUnload().defaultPrevented).toBe(false)
+  })
+
   it('reverses Back and Forward without applying their Drum URL during a local save', async () => {
     renderRoom()
     const dispatchBeforeUnload = (): BeforeUnloadEvent => {

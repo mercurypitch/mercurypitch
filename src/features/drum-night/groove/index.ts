@@ -32,6 +32,7 @@ export type {
 export {
   createDrumGrooveDraftController,
   DRUM_GROOVE_PAGE_SIZES,
+  grooveOf,
 } from './drum-groove-draft-controller'
 export type {
   DrumGrooveDraftChange,
