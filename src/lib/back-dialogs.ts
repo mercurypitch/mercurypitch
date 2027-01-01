@@ -2,11 +2,16 @@
 // Back closes the dialog on top, as Escape does
 // ============================================================
 //
-// Every dialog of the app goes through useFocusTrap, which closes it on
-// Escape. A phone has no Escape: there the same press is Back, which the
-// native shell answers (shell-navigation.ts performBack). So while a dialog
-// that can be closed is up, the trap puts its close here, and the shell asks
-// for the last one before it lets Back leave the screen under it.
+// The app's dialogs go through useFocusTrap, which closes them on Escape. A
+// phone has no Escape: there the same press is Back, which the native shell
+// answers (shell-navigation.ts performBack). So while a dialog that can be
+// closed is up, the trap puts its close here, and the shell asks for the last
+// one before it lets Back leave the screen under it.
+//
+// A question (role="alertdialog") always stands over the sheet or the list
+// that asked it, so the shell asks for one before it asks the room. It asks
+// for the rest after the room, which knows its own order: a result card that
+// comes up under an open sheet has opened last, and is not on top.
 //
 // A dialog belongs to the screen it opened over. One left open under a
 // pushed screen cannot be seen, so the press is not for it: each is kept
@@ -16,6 +21,7 @@
 
 interface OpenDialog {
   readonly close: () => void
+  readonly question: boolean
   readonly depth: number
 }
 
@@ -29,8 +35,11 @@ export function setScreensPushed(count: () => number): void {
 }
 
 /** While a dialog is up: Back is its to answer. Returns the release. */
-export function registerBackDialog(close: () => void): () => void {
-  const dialog = { close, depth: screensPushed() }
+export function registerBackDialog(
+  close: () => void,
+  question = false,
+): () => void {
+  const dialog = { close, question, depth: screensPushed() }
   open.push(dialog)
   return () => {
     const at = open.indexOf(dialog)
@@ -38,9 +47,12 @@ export function registerBackDialog(close: () => void): () => void {
   }
 }
 
-/** Close the dialog on top of the screen in view. False: there is none. */
-export function closeBackDialog(): boolean {
-  const top = open.at(-1)
+/** Close the dialog on top of the screen in view, or the question on top:
+ *  that one counts even if another dialog has opened since, which is then
+ *  under it. False: there is none. */
+export function closeBackDialog(only?: 'question'): boolean {
+  const asked = only === 'question' ? open.filter((one) => one.question) : open
+  const top = asked.at(-1)
   if (top === undefined || top.depth !== screensPushed()) return false
   top.close()
   return true

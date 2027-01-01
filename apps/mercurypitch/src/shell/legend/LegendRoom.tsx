@@ -157,7 +157,12 @@ export function LegendRoom(): JSX.Element {
   // Back from a take, or from its result, is the door it was started at;
   // only from the door does it leave the room.
   onCleanup(
+    // eslint-disable-next-line solid/reactivity -- answers each press of Back, like a handler
     registerPushedBack(() => {
+      if (consentOpen()) {
+        setConsentOpen(false)
+        return true
+      }
       if (phase() === 'idle') return false
       if (phase() === 'result' || phase() === 'blocked') take.done()
       else take.leave()
