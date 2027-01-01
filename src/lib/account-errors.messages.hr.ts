@@ -42,5 +42,7 @@ export const MESSAGES = registerCatalog('i18n:account-errors.hr', {
   deviceNotSignedOut: 'Odabrani uređaj nije odjavljen',
   newsNotOn: 'Novosti e-\u2060poštom nisu uključene',
   newsNotOff: 'Novosti e-\u2060poštom nisu isključene',
+  practiceMailsNotOn: 'E-\u2060pošta o\u00a0vježbanju nije uključena',
+  practiceMailsNotOff: 'E-\u2060pošta o\u00a0vježbanju nije isključena',
   deleteFailed: 'Račun nije izbrisan\u00a0({status})',
 } satisfies Translation<AccountErrorsMessages>)

@@ -222,11 +222,16 @@ describe('AuthModal', () => {
         'secret123',
         'Maff',
         '',
-        // The product-updates box, left alone. Pinned here as well as in
+        // The two mail boxes, left alone. Pinned here as well as in
         // newsletter-consent-ui.test.tsx: an account created by somebody who
-        // did not tick it must never arrive asking for mail. No voiceprint on
+        // ticked neither must never arrive asking for mail. No voiceprint on
         // this device, so nothing for the confirm mail to name.
-        { newsletterOptIn: false, voiceprintHint: undefined },
+        {
+          newsletterOptIn: false,
+          practiceMailOptIn: false,
+          practiceMailWords: 'Mail me: my practice week',
+          voiceprintHint: undefined,
+        },
       ),
     )
     await waitFor(() => expect(onAuthenticated).toHaveBeenCalledTimes(1))
@@ -272,6 +277,8 @@ describe('AuthModal', () => {
         '',
         {
           newsletterOptIn: false,
+          practiceMailOptIn: false,
+          practiceMailWords: 'Mail me: my practice week',
           voiceprintHint: {
             twin: 'Adele',
             lowMidi: 57,

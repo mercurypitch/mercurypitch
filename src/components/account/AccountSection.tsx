@@ -42,6 +42,7 @@ import styles from './AccountSection.module.css'
 import { EmailVerificationRow } from './EmailVerificationRow'
 import { HEADER_ACCOUNT } from './header-account.messages'
 import { PasskeySettings } from './PasskeySettings'
+import { PracticeMailRow } from './PracticeMailRow'
 import { SessionList } from './SessionList'
 import { TwoFactorSettings } from './TwoFactorSettings'
 import { VoiceSection } from './VoiceSection'
@@ -611,6 +612,14 @@ export const AccountSection: Component = () => {
             </MercuryCheckbox>
             <p class={styles.fieldHint}>{ACCOUNT_SECTION.newsNote}</p>
           </div>
+        </Show>
+
+        <Show when={me() != null && isUpgraded()}>
+          <PracticeMailRow
+            on={me()?.user.practiceMailOptIn === true}
+            disabled={busy()}
+            refresh={refreshMe}
+          />
         </Show>
 
         {/* Where this account is signed in. Only for a real account: a

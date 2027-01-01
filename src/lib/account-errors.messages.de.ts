@@ -39,5 +39,9 @@ export const MESSAGES = registerCatalog('i18n:account-errors.de', {
   deviceNotSignedOut: 'Das Gerät konnte nicht abgemeldet werden',
   newsNotOn: 'Neuigkeiten per E-\u2060Mail konnten nicht eingeschaltet werden',
   newsNotOff: 'Neuigkeiten per E-\u2060Mail konnten nicht ausgeschaltet werden',
+  practiceMailsNotOn:
+    'E-\u2060Mails zum Üben konnten nicht eingeschaltet werden',
+  practiceMailsNotOff:
+    'E-\u2060Mails zum Üben konnten nicht ausgeschaltet werden',
   deleteFailed: 'Das Konto konnte nicht gelöscht werden ({status})',
 } satisfies Translation<AccountErrorsMessages>)

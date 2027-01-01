@@ -38,8 +38,9 @@ export const MESSAGES = registerCatalog(
     emailCode: 'Recevoir un code',
     passkey: 'Utiliser une clé d’accès',
     forgot: 'Mot de passe oublié\u00a0?',
-    updates:
-      'Recevoir les nouveautés de l’app par e-\u2060mail. Tu peux te désinscrire à tout moment.',
+    mailMe: 'Par e-\u2060mail\u00a0:',
+    practiceWeek: 'ma semaine de pratique',
+    updates: 'les nouveautés de l’app',
     create: 'Créer mon compte',
     creating: 'Création du compte…',
     signingIn: 'Connexion…',

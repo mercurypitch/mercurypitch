@@ -10,8 +10,8 @@
 //   signing in      Google, a phone, or an email address and a password,
 //                   with three links under the password for somebody who
 //                   cannot or would rather not type one
-//   signing up      the same with a name, the password's rules and a box for
-//                   news by email
+//   signing up      the same with a name, the password's rules and two boxes
+//                   for emails
 //   a new password  the address to send a link to. Its words are those of
 //                   the page the link opens (reset-password.messages.ts)
 //   a code          the address to send six digits to, then the box for them
@@ -74,8 +74,14 @@ const EN = {
   emailCode: 'Email me a code',
   passkey: 'Use a passkey',
   forgot: 'Forgot password?',
-  // Beside a box to tick, for news of the app by email.
-  updates: 'Email me product updates. Unsubscribe anytime.',
+  // One row, and its two boxes to tick: first its start, then the words
+  // beside each box, which go on from it. The first brings an email a week at
+  // most about what the visitor has practiced, the second news of the app.
+  // Whoever ticks one agrees to the emails, so the row says that they come by
+  // email. Both stop again in the settings, or with a link in each email.
+  mailMe: 'Mail me:',
+  practiceWeek: 'my practice week',
+  updates: 'product updates',
   // The large button: what it does, and what it is busy with. `checking` is
   // a check that the visitor is a person, and later a check of the code.
   create: 'Create account',

@@ -18,6 +18,8 @@
 //   reset email    the one with the link to choose a new password
 //   product        news of the app by email, which a singer turns on or off
 //   updates        with a switch
+//   practice       emails about what a singer has practiced, with a switch of
+//   mails          their own (practice-mails.messages.ts)
 //
 // "Mercury Pitch" is the app's name and stays as it is.
 
@@ -56,6 +58,8 @@ const EN = {
   deviceNotSignedOut: 'Could not sign that device out',
   newsNotOn: 'Could not turn product updates on',
   newsNotOff: 'Could not turn product updates off',
+  practiceMailsNotOn: 'Could not turn practice mails on',
+  practiceMailsNotOff: 'Could not turn practice mails off',
   deleteFailed: 'Could not delete account ({status})',
 } as const
 
@@ -85,6 +89,8 @@ const BUDGETS = {
   deviceNotSignedOut: 72,
   newsNotOn: 72,
   newsNotOff: 72,
+  practiceMailsNotOn: 72,
+  practiceMailsNotOff: 72,
   deleteFailed: 72,
 } as const
 

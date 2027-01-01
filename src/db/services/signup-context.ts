@@ -35,4 +35,11 @@ export interface RegisterExtras extends SignupContext {
    * and the answer does not — and nothing to retry if the second call fails.
    */
   newsletterOptIn?: boolean
+  /**
+   * The practice mails' box on the form: ticked, or left alone. Either way the
+   * form has asked, so Home doesn't ask again.
+   */
+  practiceMailOptIn?: boolean
+  /** The words beside that box, which are kept with a yes. */
+  practiceMailWords?: string
 }

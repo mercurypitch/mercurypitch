@@ -6,7 +6,7 @@
 // fit, in terms a test can hold it to: each field's label sits inside its box
 // and is still the field's name, Google and the phone share one row, a
 // passkey is a link beside the mailed code instead of a row of its own, and
-// the product-updates box is one unticked sentence. The layout itself is
+// the two kinds of mail share one row, both unticked. The layout itself is
 // measured in src/e2e/auth-sheet.spec.ts.
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
@@ -162,21 +162,25 @@ describe('the ways in', () => {
   })
 })
 
-describe('the product-updates box', () => {
-  it('asks in one unticked sentence, apart from the Terms line', async () => {
+describe('the mail choices row', () => {
+  it('offers two unticked boxes on one row, apart from the Terms line', async () => {
     render(() => <AuthModal />)
     openAuthModal('register')
     await screen.findByTestId('auth-email')
 
-    const box = screen.getByTestId(
+    const row = screen.getByTestId('register-mail-row')
+    const practiceBox = screen.getByTestId(
+      'register-practice-mail-optin',
+    ) as HTMLInputElement
+    const updatesBox = screen.getByTestId(
       'register-newsletter-optin',
     ) as HTMLInputElement
-    expect(box.checked).toBe(false)
-    expect(labelOf(box).textContent).toBe(
-      'Email me product updates. Unsubscribe anytime.',
-    )
-    expect(labelOf(box).contains(screen.getByTestId('signup-legal-line'))).toBe(
-      false,
-    )
+
+    expect(practiceBox.checked).toBe(false)
+    expect(updatesBox.checked).toBe(false)
+    expect(labelOf(practiceBox).textContent).toBe('my practice week')
+    expect(labelOf(updatesBox).textContent).toBe('product updates')
+    expect(row.textContent).toContain('Mail me:')
+    expect(row.contains(screen.getByTestId('signup-legal-line'))).toBe(false)
   })
 })

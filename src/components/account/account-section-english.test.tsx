@@ -82,6 +82,12 @@ const NEWS = [
   'Off by default, and never your practice data. Unsubscribe anytime: every email has a link, and turning this off here stops them immediately.',
 ]
 
+/** The same, of the mails about one's own practice (PracticeMailRow.tsx). */
+const PRACTICE = [
+  'Practice mails',
+  "Two in your first week, then one a week at most: what you practiced, or that week's challenge. Every mail has a link that stops them.",
+]
+
 const out = (lead: string): string[] => [
   lead,
   'Create a free account to keep your progress, scores and credits across devices.',
@@ -123,6 +129,7 @@ const card = ({
   ...error,
   ...LISTING,
   ...NEWS,
+  ...PRACTICE,
   ...HELLO,
 ]
 

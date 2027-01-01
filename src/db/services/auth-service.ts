@@ -50,6 +50,10 @@ export interface AuthUserInfo {
   testAccountExpiresAt: string | null
   /** Asked for product updates. Absent on a worker older than migration 0047. */
   newsletterOptIn?: boolean
+  /** Asked for practice mails. Absent on a worker older than migration 0080. */
+  practiceMailOptIn?: boolean
+  /** The question on Home has been answered, or asked at sign-up. */
+  practiceMailPrompted?: boolean
 }
 
 export interface AuthResponse {

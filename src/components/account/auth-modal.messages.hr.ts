@@ -36,8 +36,9 @@ export const MESSAGES = registerCatalog('i18n:auth-modal.hr', {
   emailCode: 'Pošalji mi kod\u00a0e-\u2060poštom',
   passkey: 'Koristi pristupni\u00a0ključ',
   forgot: 'Ne znaš lozinku?',
-  updates:
-    'Šalji mi novosti o\u00a0aplikaciji e-\u2060poštom. Možeš ih isključiti kad\u00a0god\u00a0želiš.',
+  mailMe: 'E-\u2060poštom:',
+  practiceWeek: 'moj tjedan vježbanja',
+  updates: 'novosti o\u00a0aplikaciji',
   create: 'Izradi račun',
   creating: 'Izrada računa…',
   signingIn: 'Prijava u\u00a0tijeku…',

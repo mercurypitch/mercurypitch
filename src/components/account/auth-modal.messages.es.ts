@@ -35,8 +35,9 @@ export const MESSAGES = registerCatalog('i18n:auth-modal.es', {
   emailCode: 'Recibir código por correo',
   passkey: 'Usar una llave de acceso',
   forgot: '¿Contraseña olvidada?',
-  updates:
-    'Recibir por correo las novedades de la app. Puedes darte de baja cuando quieras.',
+  mailMe: 'Por correo:',
+  practiceWeek: 'mi semana de práctica',
+  updates: 'novedades de la app',
   create: 'Crear cuenta',
   creating: 'Creando tu cuenta…',
   signingIn: 'Iniciando sesión…',

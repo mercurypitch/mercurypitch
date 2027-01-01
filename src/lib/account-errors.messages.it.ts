@@ -39,5 +39,8 @@ export const MESSAGES = registerCatalog('i18n:account-errors.it', {
   deviceNotSignedOut: 'Il dispositivo scelto non è stato\u00a0disconnesso',
   newsNotOn: 'Le novità via email non sono state\u00a0attivate',
   newsNotOff: 'Le novità via email non sono state\u00a0disattivate',
+  practiceMailsNotOn: 'Le email sulla tua pratica non sono state\u00a0attivate',
+  practiceMailsNotOff:
+    'Le email sulla tua pratica non sono state\u00a0disattivate',
   deleteFailed: 'L’account non è stato eliminato\u00a0({status})',
 } satisfies Translation<AccountErrorsMessages>)

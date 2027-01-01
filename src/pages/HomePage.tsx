@@ -18,6 +18,7 @@ import { authVersion } from '@/db/services/user-service'
 import { WeeklyLegendHero } from '@/features/challenges/WeeklyLegendHero'
 import { createDailyGoalProgress, DAILY_GOAL_MIN, } from '@/features/home/daily-goal'
 import { DestinationGallery } from '@/features/home/DestinationGallery'
+import { PracticeMailAsk } from '@/features/home/PracticeMailAsk'
 import { weekDrillStats } from '@/features/home/week-drill-stats'
 import { dismissNudge, satisfyNudge, shouldShowNudge, } from '@/features/onboarding/account-nudge'
 import { AscentCard } from '@/features/path/AscentCard'
@@ -179,6 +180,8 @@ const HomePage: Component = () => {
     // `data-screen`: while Home is the screen, the home document's own h1
     // counts as the page's heading (entry-prelude.css `data-keeps`).
     <div class={styles.page} data-screen="home">
+      <PracticeMailAsk />
+
       {/* The page's heading, and on the web the only one: the band below
           carries it. Under the shell the band is gone and this is what is
           left, read but not drawn — a page with no <h1> is a document whose
