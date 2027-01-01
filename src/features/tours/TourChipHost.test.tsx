@@ -18,6 +18,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vit
 import { setCoachActive, setShowcaseOn } from '@/lib/coach-state'
 import type { CoachTour } from '@/lib/coach-types'
 import { setAppLocale } from '@/lib/i18n/locale'
+import { applyPersistedValue } from '@/lib/storage'
 import { tabName } from '@/lib/tab-names'
 import type { ActiveTab } from '@/types'
 
@@ -58,6 +59,9 @@ vi.mock('@/lib/use-viewport', () => ({
   isPhoneStage: () => false,
 }))
 
+const openOneSong = vi.hoisted(() => vi.fn())
+vi.mock('@/stores/onboarding-store', () => ({ openOneSong }))
+
 const coach = vi.hoisted(() => ({
   startCoachTour: vi.fn(async () => ({
     end: () => undefined,
@@ -78,6 +82,7 @@ const registry = vi.hoisted(() => ({
 }))
 vi.mock('./coach-tours', () => registry)
 
+import { keepOneSong, ONE_SONG_KEY, oneSongRecord, } from '@/stores/one-song-store'
 import { startRoomTour } from './room-tour'
 import { requestTourChip, TourChipHost, warmTourChip } from './TourChipHost'
 
@@ -572,5 +577,53 @@ describe('the host under createRoot', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
 
     expect(coach.endCoachTour).not.toHaveBeenCalled()
+  })
+})
+
+describe('TourChipHost: the way back into One song', () => {
+  const oneSong = (): HTMLElement =>
+    screen.getByRole('button', { name: /one song/i })
+
+  beforeEach(() => {
+    openOneSong.mockClear()
+    keepOneSong('later', 'karaoke')
+  })
+  afterEach(() => {
+    applyPersistedValue(ONE_SONG_KEY, 'null', { persist: false })
+  })
+
+  it("stands on Home in the place of Home's tour, which is not spent", () => {
+    mount('home')
+    expect(chip()).toHaveTextContent('Play one song')
+    expect(localStorage.getItem(KEY('home'))).toBeNull()
+    expect(store.trackTour).not.toHaveBeenCalled()
+  })
+
+  it('opens it on a tap', () => {
+    mount('home')
+    fireEvent.click(oneSong())
+    expect(openOneSong).toHaveBeenCalledOnce()
+    expect(chip()).toBeNull()
+  })
+
+  it('comes back with every visit to Home until it is closed', () => {
+    const { setTab } = mount('home')
+    setTab('piano')
+    expect(chip()).not.toHaveTextContent('Play one song')
+    setTab('home')
+    expect(chip()).toHaveTextContent('Play one song')
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
+    expect(oneSongRecord()).toEqual({ end: 'over' })
+    setTab('piano')
+    setTab('home')
+    expect(chip()).toHaveTextContent('New to Home? Take a quick tour.')
+  })
+
+  it('waits while First Light has the screen', async () => {
+    const { setPaused } = mount('home', true)
+    expect(chip()).toBeNull()
+    setPaused(false)
+    await settle()
+    expect(chip()).toHaveTextContent('Play one song')
   })
 })

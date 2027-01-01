@@ -22,13 +22,16 @@
  * screen is both the stronger moment and the politer one, and it leaves
  * the Map as the last thing they see either way.
  *
- * `one-song` (one song played room by room) is not walked to yet: only
- * `?onboarding=one-song` opens it (useFirstLight.ts).
+ * `one-song` (one song played room by room) is the end of a newcomer's walk
+ * (maff's decision D-128, its place settled on 1 January 2027): everybody new
+ * sees what the product does before anything is asked of them. It leads Home,
+ * where the plan's card asks the four questions. Whoever knows the place
+ * (one-song/newcomer.ts) never gets it by itself and walks on as before.
  *
- * `questions` (the four taps and the plan they make) sits between the two:
- * after the account ask, so nothing interrupts the offer the twin earned,
- * and before the Map, which stays the last screen. Its plan can send the
- * visitor into a room itself, or on to the Map's grid.
+ * `questions` (the four taps and the plan they make) sits between the account
+ * ask and the Map for them: nothing interrupts the offer the twin earned,
+ * and the Map stays the last screen. Its plan can send the visitor into a
+ * room itself, or on to the Map's grid.
  */
 export const BEAT_ORDER = [
   'sky',
@@ -44,6 +47,9 @@ export const BEAT_ORDER = [
 ] as const
 
 export type Beat = (typeof BEAT_ORDER)[number]
+
+/** What comes after the voiceprint and the account, by the words for it. */
+export type NextPart = 'song' | 'plan' | 'map'
 
 /**
  * `short` is the ~25s spine everyone walks; `full` adds the ~90s
@@ -73,6 +79,11 @@ export interface FlowState {
    * own walk.
    */
   planDue: boolean
+  /**
+   * One song is still to come for this visitor: somebody new, on a first
+   * run, who has not been through it. First Light says so as it opens.
+   */
+  oneSongDue: boolean
 }
 
 /**
@@ -81,16 +92,17 @@ export interface FlowState {
  * that is a build-phase concern, this is a product rule.
  */
 export function isBeatApplicable(beat: Beat, state: FlowState): boolean {
-  // Words and taps, never a take: a refused microphone is asked too, and the
-  // questions come before the mic rule so it cannot swallow them.
-  if (beat === 'questions') return state.planDue
-  if (beat === 'one-song') return false
+  // One song, the questions and the Map come before the mic rule, so a refused
+  // microphone cannot swallow them: One song has an example voice, the
+  // questions are words and taps. One song ends the walk it is in.
+  if (beat === 'one-song') return state.oneSongDue
+  if (beat === 'questions') return state.planDue && !state.oneSongDue
+  if (beat === 'map') return !state.oneSongDue
   if (state.micDenied) {
-    // Every remaining beat except the questions and the Map needs a working
-    // microphone. Offering "map my whole voice" to someone who just refused
-    // the mic is the kind of thing that makes a product feel like it wasn't
-    // paying attention.
-    return beat === 'map'
+    // Every other beat needs a working microphone. Offering "map my whole
+    // voice" to someone who just refused the mic is the kind of thing that
+    // makes a product feel like it wasn't paying attention.
+    return false
   }
   switch (beat) {
     // The voiceprint pair is the opt-in fork.

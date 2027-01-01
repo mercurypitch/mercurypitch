@@ -23,6 +23,7 @@ vi.mock('../one-song/visitor-voice', async () =>
   (await import('./one-song-stand-ins.fixture')).visitorVoiceStandIn(),
 )
 
+import { closeConsentSettings, openConsentSettings } from '@/lib/consent'
 import { setAppLocale } from '@/lib/i18n/locale'
 import { leftBehind, NOTHING } from '@/tests/helpers/left-behind'
 import { forgetAsked, neverAsked } from '@/tests/helpers/messages-asked'
@@ -40,20 +41,19 @@ const tab = async (index: number): Promise<void> => {
 const micButton = (): HTMLElement =>
   screen.getAllByRole('button').find((one) => one.ariaPressed !== null) ??
   document.body
+/** The small one beside it: hear an example, stop the example. */
+const exampleButton = (): HTMLElement => screen.getAllByRole('button')[1]
 
 const STATES: Readonly<Record<string, () => Promise<HTMLElement>>> = {
   'Sing with the example voice': async () => {
     const page = await open()
-    fireEvent.click(micButton())
+    fireEvent.click(exampleButton())
     await settle(2500)
     return page
   },
-  'Sing after the example voice': async () => {
-    const page = await open()
-    fireEvent.click(micButton())
-    await settle(6000)
-    fireEvent.click(micButton())
-    return page
+  'Sing with the cookie question open': async () => {
+    openConsentSettings()
+    return open()
   },
   'Sing on an iPhone': async () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone')
@@ -63,14 +63,14 @@ const STATES: Readonly<Record<string, () => Promise<HTMLElement>>> = {
   'Sing, the microphone without a sound': async () => {
     Object.assign(mic, { opens: false, says: 'silent' })
     const page = await open()
-    fireEvent.click(screen.getAllByRole('button')[1])
+    fireEvent.click(micButton())
     await settle()
     return page
   },
   'Sing, the microphone refused': async () => {
     mic.opens = false
     const page = await open()
-    fireEvent.click(screen.getAllByRole('button')[1])
+    fireEvent.click(micButton())
     await settle()
     return page
   },
@@ -78,6 +78,15 @@ const STATES: Readonly<Record<string, () => Promise<HTMLElement>>> = {
     mic.hears = { singing: true, level: 0.5 }
     const page = await open(true)
     await settle(300)
+    return page
+  },
+  'Sing, after a phrase': async () => {
+    mic.hears = { singing: true, level: 0.5 }
+    mic.midi = 62
+    const page = await open(true)
+    await settle(4000)
+    mic.hears = { singing: false, level: 0 }
+    await settle(1600)
     return page
   },
   'Sing with the microphone off': async () => {
@@ -124,6 +133,7 @@ const STATES: Readonly<Record<string, () => Promise<HTMLElement>>> = {
 beforeEach(begin)
 afterEach(() => {
   clearAway()
+  closeConsentSettings()
   setAppLocale('en')
 })
 
@@ -138,6 +148,7 @@ describe('One song, in the pseudo-language', () => {
     for (const state of Object.values(STATES)) {
       await state()
       clearAway()
+      closeConsentSettings()
       begin()
     }
     expect(neverAsked('i18n:one-song')).toEqual([])

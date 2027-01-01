@@ -73,6 +73,7 @@ export const BEAT_EVENT: Record<string, OnboardingEvent> = {
   map: 'onboarding_map',
   keep: 'onboarding_keep',
   prints: 'onboarding_prints',
+  'one-song': 'onboarding_one_song',
 }
 
 /**

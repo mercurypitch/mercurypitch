@@ -7,24 +7,15 @@ import { createExampleLine, createVoiceLine, foldToNote } from './sung-line'
 const FRAME = 1 / 60
 
 describe('the example voice', () => {
-  it('is on the line only while it was held', () => {
+  it('is on the line only while it sang', () => {
     const line = createExampleLine()
     const { at, length } = NOTES[0]
     expect(line.at(at + 0.2)).toBeNull()
-    line.hold(at)
+    line.start(at)
     expect(line.at(at + 0.2)).toBeCloseTo(examplePitch(at + 0.2) ?? 0)
-    line.letGo(at + length)
+    line.stop(at + length)
     expect(line.at(at + length + 0.05)).toBeNull()
     expect(line.at(at + 0.2)).not.toBeNull()
-  })
-
-  it('counts the notes it held, over the end of the loop too', () => {
-    const line = createExampleLine()
-    line.hold(0)
-    line.letGo(2 * LOOP_SEC)
-    expect(line.notesIn(0, LOOP_SEC)).toBe(NOTES.length)
-    const last = NOTES.at(-1)?.at ?? 0
-    expect(line.notesIn(last, LOOP_SEC + 1.2)).toBeGreaterThanOrEqual(2)
   })
 })
 
@@ -38,6 +29,12 @@ describe('the visitor’s voice', () => {
   it('counts every note sung as written', () => {
     const line = sing((at) => examplePitch(wrap(at)))
     expect(line.notesIn(0, LOOP_SEC)).toBe(NOTES.length)
+  })
+
+  it('counts over the end of the song, where it begins again', () => {
+    const line = sing((at) => examplePitch(wrap(at)), LOOP_SEC + 2)
+    const last = NOTES.at(-1)?.at ?? 0
+    expect(line.notesIn(last, LOOP_SEC + 1.2)).toBeGreaterThanOrEqual(2)
   })
 
   it('counts a low voice an octave down, on the same notes', () => {
@@ -80,7 +77,7 @@ describe('the gate between the song and a voice', () => {
     for (let at = 0; at < 10; at += FRAME) {
       const bed = singBed(at)
       const level = Math.hypot(bed * share + 0.001, voice(at))
-      if (gate.isVoice(level, bed)) open.push(at)
+      if (gate.look(level, bed) === 'voice') open.push(at)
     }
     return open
   }
@@ -97,7 +94,7 @@ describe('the gate between the song and a voice', () => {
       // up later, and hears it come in.
       const heard = Math.min(1, Math.max(0, (at - 0.15) / 0.2))
       const bed = singBed(at)
-      if (gate.isVoice(bed * 0.5 * heard + 0.001, bed)) open.push(at)
+      if (gate.look(bed * 0.5 * heard + 0.001, bed) === 'voice') open.push(at)
     }
     expect(open).toEqual([])
   })
@@ -110,7 +107,8 @@ describe('the gate between the song and a voice', () => {
       const heard = muted ? 0 : Math.min(1, Math.max(0, (at - 9.1) / 0.2))
       const share = at < 6 ? 1 : heard
       const level = singBed(at) * 0.5 * share + 0.001
-      if (gate.isVoice(level, muted ? null : singBed(at))) open.push(at)
+      const now = gate.look(level, muted ? null : singBed(at))
+      if (now === 'voice') open.push(at)
     }
     expect(open).toEqual([])
   })
@@ -130,9 +128,9 @@ describe('the gate between the song and a voice', () => {
 
   it('needs no song to hear a voice', () => {
     const gate = createBleedGate()
-    const heard = Array.from({ length: 12 }, () => gate.isVoice(0.05, null))
-    expect(heard.at(0)).toBe(false)
-    expect(heard.at(-1)).toBe(true)
+    const heard = Array.from({ length: 12 }, () => gate.look(0.05, null))
+    expect(heard.at(0)).toBe('quiet')
+    expect(heard.at(-1)).toBe('voice')
   })
 })
 

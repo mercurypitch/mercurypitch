@@ -14,6 +14,8 @@ const state = (over: Partial<FlowState> = {}): FlowState => ({
   savedPrints: 0,
   // A first run: the plan has not been answered.
   planDue: true,
+  // Somebody who knows the place; a newcomer's walk is tested by itself.
+  oneSongDue: false,
   ...over,
 })
 
@@ -216,7 +218,7 @@ describe('walkedBeats', () => {
       'map',
     ])
     // Every beat except the gallery, which belongs to the other fork, and
-    // One song, which only its own address opens for now.
+    // One song, which is a newcomer's.
     expect(
       walkedBeats(state({ track: 'full', hasVoiceprint: true }), ALL),
     ).toEqual(
@@ -268,5 +270,37 @@ describe('beatProgress', () => {
     expect(beatProgress('keep', full, ALL)).toBeCloseTo(5 / 7)
     expect(beatProgress('questions', full, ALL)).toBeCloseTo(6 / 7)
     expect(beatProgress('map', full, ALL)).toBe(1)
+  })
+})
+
+describe("a newcomer's walk", () => {
+  const isNew = { oneSongDue: true }
+
+  it('ends on One song, right after Keep', () => {
+    const full = state({ track: 'full', hasVoiceprint: true, ...isNew })
+    expect(nextBeat('keep', full, ALL)).toBe('one-song')
+    expect(nextBeat('one-song', full, ALL)).toBeNull()
+    expect(walkedBeats(full, ALL).at(-1)).toBe('one-song')
+  })
+
+  it('has One song after the last beat they had, without a voiceprint too', () => {
+    const short = state({ track: 'short', ...isNew })
+    expect(nextBeat('fork', short, ALL)).toBe('one-song')
+    const refused = state({ micDenied: true, ...isNew })
+    expect(nextBeat('first-light', refused, ALL)).toBe('one-song')
+  })
+
+  it('never has the questions or the Map, which Home and its card stand for', () => {
+    for (const planDue of [true, false]) {
+      const walk = walkedBeats(state({ track: 'full', planDue, ...isNew }), ALL)
+      expect(walk).not.toContain('questions')
+      expect(walk).not.toContain('map')
+    }
+  })
+
+  it('leaves everybody else the walk they had', () => {
+    const known = state({ track: 'full', hasVoiceprint: true })
+    expect(walkedBeats(known, ALL)).not.toContain('one-song')
+    expect(nextBeat('keep', known, ALL)).toBe('questions')
   })
 })

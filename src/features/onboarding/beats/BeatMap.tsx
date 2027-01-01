@@ -176,9 +176,6 @@ export const BeatMap: Component<BeatMapProps> = (props) => {
     >
       <p class={styles.eyebrow}>{FIRST_LIGHT_MAP.yourMap}</p>
       <h1 class={styles.headline}>{DESTINATION_GALLERY.heading}</h1>
-      <p class={`${styles.sub} ${styles.mapSub}`}>
-        {FIRST_LIGHT_MAP.everythingFree}
-      </p>
 
       {/* No `data-tour` hook here on purpose. The Map is not spotlight-
           toured: it lives in a modal overlay the Walkthrough has no way

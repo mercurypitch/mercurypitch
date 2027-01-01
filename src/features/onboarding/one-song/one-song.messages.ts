@@ -61,23 +61,26 @@ const EN = {
   // The last button, once the party has been seen.
   toHome: 'Go to Home',
 
+  // Where a room's control will be, while the cookie question is open at the
+  // foot of the window: the song waits for its answer.
+  afterCookies: 'Answer the cookie question and the song starts.',
+
   // ── Sing ──
-  // The round button without a microphone: an example voice sings as long as
-  // it is held. `exampleNote` says so above it.
-  hold: 'Hold to sing',
-  holding: 'Keep holding',
+  // The round button: it turns the microphone on, and then says what the
+  // microphone hears. Pressed again, it turns it off.
+  turnOn: 'Turn on the microphone',
+  micOn: 'Your microphone is on',
+  // Beside that button, small: an example voice sings the song until it is
+  // stopped. `exampleNote` says above it whose voice that is.
+  example: 'Hear an example',
+  endExample: 'Stop the example',
   exampleNote: "An example voice. With your microphone on, it's you.",
-  // Beside that button, small: it asks for the microphone, and from then on
-  // the voice on the line is the visitor's own. Where they say no, or the
-  // browser does, `micRefused` says so above the button.
-  ownVoice: 'Use my own voice',
-  micRefused: 'The microphone stayed off. You can allow it in your browser.',
+  // Above the button, where somebody said no to the microphone, or their
+  // browser did: what there is instead.
+  micRefused: 'The microphone stayed off. Hear the example instead.',
   // The microphone is on and gives no sound at all: it is muted, or another
   // app or a pair of earphones has it. In the same place as `micRefused`.
   micSilent: 'Your microphone gives no sound. Is it muted?',
-  // The same button with the microphone on: pressing it turns it off.
-  micOn: 'Your microphone is on',
-  micOff: 'Your microphone is off',
   heard: 'Merc can hear you',
   // How many notes of the song were held, after a phrase.
   notes: plural({ one: '{n} note in tune', other: '{n} notes in tune' }),
@@ -123,11 +126,10 @@ const BUDGETS = {
   karaokeDone: 29,
   toInstruments: 28,
   toHome: 28,
-  hold: 30,
-  holding: 30,
-  ownVoice: 22,
+  turnOn: 30,
   micOn: 32,
-  micOff: 32,
+  example: 22,
+  endExample: 22,
   heard: 30,
   notes: 30,
   singer: 8,

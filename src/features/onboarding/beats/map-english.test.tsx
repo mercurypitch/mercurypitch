@@ -40,7 +40,6 @@ const SAID: Record<MapState, string[]> = {
   'a first run, with nothing measured': [
     'Your map',
     'Choose your next room',
-    "Everything here is free and runs on your own device. Start where we've pointed you, or go anywhere you like: nothing is locked.",
     ...lit(
       'Singing',
       'The live singing stage: every note you sing, drawn and scored as it happens.',

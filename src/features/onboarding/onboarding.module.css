@@ -1835,11 +1835,6 @@
   gap: 14px;
 }
 
-/* Room for the Map's one sentence on two lines rather than three. */
-.mapSub {
-  max-width: 62ch;
-}
-
 /* A row of controls, not a row of outlines. At 6px/0.78rem on
    transparent these read as disabled text next to the room cards, and
    they are real destinations. */

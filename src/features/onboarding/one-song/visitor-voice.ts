@@ -9,8 +9,8 @@
 // What is drawn and counted has passed two questions, or the page would take
 // its own song, back from the speaker, for a singer: is it louder than the
 // song can be (bleed-gate.ts), and is it a person (song-or-singer.ts). The
-// second takes about a second to answer, so what was sung until then is drawn
-// once the answer is yes.
+// second takes about a second to answer, so what was sung in the last moments
+// is drawn once the answer is yes.
 
 import { registerMicIndicator } from '@/lib/mic-sentinel'
 import { CONF_MIN } from '@/lib/pitch-measurements/f0'
@@ -25,6 +25,9 @@ const CONSUMER = 'one-song'
 const LONGEST_TAKE_SEC = 30
 /** The gate counts moments, sixty to the second, whatever the screen does. */
 const MOMENT_SEC = 1 / 66
+/** What waits for the answer: the last second and a half. Older than that, it
+ *  was as likely the song as a person. */
+const WAITS = 90
 
 export interface Heard {
   singing: boolean
@@ -39,9 +42,9 @@ export type Opened = 'open' | 'refused' | 'silent' | 'gone'
 
 export interface VisitorVoice {
   /**
-   * Open the microphone. Taps while it opens share
-   * one answer. `inTap`: a finger is on it, which an iPhone needs; an attempt
-   * that was made without one is given up for it.
+   * Open the microphone. Taps while it opens share one answer. `inTap`: a
+   * finger is on it, which an iPhone needs; an attempt that was made without
+   * one is given up for it.
    */
   open: (inTap: boolean) => Promise<Opened>
   isOpen: () => boolean
@@ -81,7 +84,7 @@ export function createVisitorVoice(): VisitorVoice {
   let takeFrom = 0
   let lastClock = Number.NEGATIVE_INFINITY
   let lastHeard = NOTHING
-  let wasOver = false
+  let wasLoud = false
   /** Heard, and not yet known to be a person's. */
   let waiting: Array<{ clock: number; midi: number | null }> = []
 
@@ -112,7 +115,7 @@ export function createVisitorVoice(): VisitorVoice {
     session.arm()
     gate.wakeUp()
     judge.startOver()
-    wasOver = false
+    wasLoud = false
     waiting = []
     forget = registerMicIndicator(CONSUMER, isOpen, close)
     return 'open'
@@ -148,10 +151,11 @@ export function createVisitorVoice(): VisitorVoice {
       if (clock - lastClock < MOMENT_SEC) return lastHeard
       lastClock = clock
       const level = session.level()
-      const over = gate.isVoice(level, bed)
+      const loudness = gate.look(level, bed)
+      const over = loudness !== 'quiet'
       if (bed !== null) judge.addLoudness(level, bed)
-      if (over && !wasOver) judge.comeIn(clock)
-      wasOver = over
+      if (loudness === 'voice' && !wasLoud) judge.comeIn(clock)
+      wasLoud = loudness === 'voice'
       // The session keeps every moment of a take; nobody asks for this one.
       if (!over && clock - takeFrom > LONGEST_TAKE_SEC) {
         session.arm()
@@ -164,6 +168,8 @@ export function createVisitorVoice(): VisitorVoice {
           : null
       if (over) judge.add(midi, clock)
       waiting.push({ clock, midi })
+      const tooOld = waiting.length > WAITS ? waiting.shift() : undefined
+      if (tooOld !== undefined) line.add(tooOld.clock, null)
       const verdict = over ? judge.lately(bed !== null) : 'nobody'
       if (verdict !== 'unsure') draw(line, verdict === 'person')
       lastHeard = {

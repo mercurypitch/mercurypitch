@@ -15,6 +15,7 @@ import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import type { MirrorResult, RangeResult, SteadinessResult, } from '@/lib/mirror/metrics'
 import { browserIn } from '@/tests/helpers/browser-in'
 import { voiceprintCardIs } from '@/tests/helpers/voiceprint-card'
+import type { NextPart } from '../flow'
 import { BeatFork } from './BeatFork'
 import { BeatKeep } from './BeatKeep'
 import { BeatPrints } from './BeatPrints'
@@ -110,11 +111,11 @@ const fork = (
     />
   ))
 
-const prints = (records: VoiceprintRecord[], planDue: boolean): HTMLElement =>
+const prints = (records: VoiceprintRecord[], next: NextPart): HTMLElement =>
   drawn(() => (
     <BeatPrints
       records={records}
-      planDue={planDue}
+      next={next}
       onContinue={noop}
       onAnother={noop}
       onExplore={noop}
@@ -123,16 +124,11 @@ const prints = (records: VoiceprintRecord[], planDue: boolean): HTMLElement =>
 
 const twin = (
   result: MirrorResult,
-  planDue: boolean,
+  next: NextPart,
   share?: () => Promise<null>,
 ): HTMLElement =>
   drawn(() => (
-    <BeatTwin
-      result={result}
-      planDue={planDue}
-      onShare={share}
-      onContinue={noop}
-    />
+    <BeatTwin result={result} next={next} onShare={share} onContinue={noop} />
   ))
 
 const keep = (
@@ -158,7 +154,8 @@ export const STATES = {
     fork(null, 3, 'Oct 10, 2026'),
   'the fork, with three and no day': () => fork(null, 3, null),
 
-  'one take, before the plan': () => prints([taken('2026-10-10', null)], true),
+  'one take, before the plan': () =>
+    prints([taken('2026-10-10', null)], 'plan'),
   'three takes, drawn': async () => {
     voiceprintCardIs(CARD)
     const root = prints(
@@ -167,7 +164,7 @@ export const STATES = {
         taken('2026-09-01', null),
         taken('2026-08-02', 'David Bowie'),
       ],
-      false,
+      'map',
     )
     await waitFor(() => {
       if (root.querySelectorAll('img').length < 3)
@@ -177,10 +174,13 @@ export const STATES = {
   },
 
   'the twin, before the plan': () =>
-    twin(measured(BARITONE, 82, 74), true, () => Promise.resolve(null)),
-  'the twin, after the plan': () => twin(measured(BARITONE), false),
-  'no twin, and nothing measured': () => twin(measured(null), true),
-  'a range of one semitone': () => twin(measured(ONE_SEMITONE, 82), false),
+    twin(measured(BARITONE, 82, 74), 'plan', () => Promise.resolve(null)),
+  'the twin, after the plan': () => twin(measured(BARITONE), 'map'),
+  'the twin, before One song': () => twin(measured(BARITONE), 'song'),
+  'one take, before One song': () =>
+    prints([taken('2026-10-10', null)], 'song'),
+  'no twin, and nothing measured': () => twin(measured(null), 'plan'),
+  'a range of one semitone': () => twin(measured(ONE_SEMITONE, 82), 'map'),
 
   'to keep: a twin, with the gift until a day': () =>
     keep(

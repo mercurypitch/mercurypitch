@@ -50,6 +50,7 @@ export function begin(): void {
 export function clearAway(): void {
   cleanup()
   mocks.setOffer(null)
+  mocks.isNew = false
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   forgetThePlan()
@@ -118,6 +119,10 @@ export const QUESTIONS = {
   },
   'the intro, with a voiceprint saved': async () => {
     await withASavedPrint()
+    return leaveTheWelcome()
+  },
+  'the intro, for somebody new': () => {
+    mocks.isNew = true
     return leaveTheWelcome()
   },
   'the intro, with the plan answered': () => {

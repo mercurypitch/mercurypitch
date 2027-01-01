@@ -63,7 +63,7 @@ vi.mock('@/lib/mic-sentinel', () => ({
   },
 }))
 
-import { examplePitch, singBed, wrap } from './song'
+import { examplePitch, OTHER_PITCHES, singBed, until, wrap } from './song'
 import { createVoiceLine } from './sung-line'
 import { createVisitorVoice } from './visitor-voice'
 
@@ -151,6 +151,31 @@ describe("the page's own song in the microphone", () => {
     }
   })
 
+  it('is nobody through a speaker that gives the bass and the chords for the tune', async () => {
+    /** What such a speaker lets through: another of the song's own notes. */
+    const other = (at: number, which: number): number | null => {
+      const now = wrap(at)
+      const heard = OTHER_PITCHES.filter((one) => {
+        const ahead = until(one.at, now)
+        return ahead <= 0 && ahead + one.length >= 0
+      })
+      return heard.length === 0 ? null : 48 + heard[which % heard.length].tone
+    }
+    for (const which of [0, 1, 2]) {
+      mic.sessions = []
+      const voice = await opened()
+      const line = createVoiceLine()
+      for (let at = 0; at < 20; at += FRAME) {
+        const bed = singBed(at)
+        // Louder from the third second on: the first question is passed.
+        mic.level = bed * (at < 3 ? 0.3 : 1) + 0.001
+        mic.frame = frameOf(other(at, which))
+        expect(voice.hear(line, at, bed).singing).toBe(false)
+      }
+      expect(line.notesIn(0, 20)).toBe(0)
+    }
+  })
+
   it('is nobody on a screen of 120 frames a second', async () => {
     const voice = await opened()
     const line = createVoiceLine()
@@ -175,6 +200,30 @@ describe('a singer', () => {
     // Drawn back to where they came in, once it is known to be them.
     const first = singing[0]
     expect(line.at(first - 0.2)).not.toBeNull()
+  })
+
+  it('has it within two seconds when they sing as the microphone comes on', async () => {
+    const voice = await opened()
+    const { line, singing } = listen(voice, [0, 20], 0.3, 0.3)
+    expect(singing[0]).toBeLessThan(2)
+    expect(line.notesIn(0, 20)).toBeGreaterThan(8)
+  })
+
+  it('has it drawn back for a second and a half, and no further', async () => {
+    const voice = await opened()
+    listen(voice, [0, 3], 0.3, null)
+    // A hoarse voice has a pitch in every sixth moment, and is known late.
+    const line = createVoiceLine()
+    let first = Number.POSITIVE_INFINITY
+    for (let n = 0; first === Number.POSITIVE_INFINITY && n < 600; n += 1) {
+      const at = 3 + n * FRAME
+      mic.level = 0.5
+      mic.frame = frameOf(n % 6 === 0 ? 61.5 : null)
+      if (voice.hear(line, at, singBed(at)).singing) first = at
+    }
+    expect(first).toBeGreaterThan(5.5)
+    expect(line.at(first - 1.4)).not.toBeNull()
+    expect(line.at(first - 1.7)).toBeNull()
   })
 
   it.each([1.5, -3, -5])(

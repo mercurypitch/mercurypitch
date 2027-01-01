@@ -290,6 +290,11 @@ export const ONBOARDING_FUNNEL_EVENTS = [
   'onboarding_map',
   'onboarding_keep',
   'onboarding_prints',
+  /** One song, room by room: it came up; it was played to its last room; and
+   *  somebody who had said "Not now" took the way back on Home. */
+  'onboarding_one_song',
+  'onboarding_one_song_done',
+  'onboarding_one_song_back',
   // Choices and outcomes.
   'onboarding_track_short',
   'onboarding_track_full',

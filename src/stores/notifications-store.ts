@@ -213,6 +213,7 @@ export const UNLOCK_MOMENT_MS = 3000
 
 /** How many notices may be on screen at once, where they are drawn now. */
 function visibleCap(): number {
+  if (quietHolds > 0) return 0
   if (presenter() !== 'toast') return 1
   return isPhoneStage() ? MAX_VISIBLE_NARROW : Number.POSITIVE_INFINITY
 }
@@ -225,6 +226,9 @@ let stageHolds = 0
 
 /** A take's question has Merc's bubble; see the header. */
 let takeHolds = false
+
+/** How many screens are up that nothing may be said over. */
+let quietHolds = 0
 
 /** A room's hold on the pill: the bar the pill sits under. */
 interface PillHold {
@@ -341,6 +345,24 @@ export function presentNoticesInPill(
     if (!held) return
     held = false
     pillHolds.splice(pillHolds.indexOf(hold), 1)
+    present()
+  }
+}
+
+/**
+ * Say nothing until the returned release is called: the first visit's One
+ * song fills the window and plays, and a notice over it is in the way of both.
+ * What is on screen goes back to wait with what was left of its time, what
+ * arrives waits too, and all of it is said afterwards, in order.
+ */
+export function holdNotices(): () => void {
+  quietHolds += 1
+  present()
+  let held = true
+  return () => {
+    if (!held) return
+    held = false
+    quietHolds -= 1
     present()
   }
 }
@@ -776,6 +798,7 @@ export function resetNotifications(): void {
   waiting.length = 0
   resetUnlockClaims()
   stageHolds = 0
+  quietHolds = 0
   takeHolds = false
   pillHolds.length = 0
   chosen = 'toast'

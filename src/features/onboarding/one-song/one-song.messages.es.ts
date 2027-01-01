@@ -47,16 +47,17 @@ export const MESSAGES = registerCatalog('i18n:one-song.es', {
   instruments: 'Qué tocas',
   toInstruments: 'Piano, guitarra o batería',
   toHome: 'Ir a Inicio',
+  afterCookies:
+    'Responde a la pregunta sobre las cookies y empieza la canción.',
 
   // ── Sing ──
-  hold: 'Mantén pulsado para cantar',
-  holding: 'No sueltes',
-  exampleNote: 'Es una voz de ejemplo. Con el micrófono activado, eres tú.',
-  ownVoice: 'Usar mi voz',
-  micRefused: 'El micrófono sigue apagado. Permítelo en el navegador.',
-  micSilent: 'Tu micrófono no da sonido. ¿Está silenciado?',
+  turnOn: 'Activar el micrófono',
   micOn: 'Tu micrófono está activado',
-  micOff: 'Tu micrófono está desactivado',
+  example: 'Oír un ejemplo',
+  endExample: 'Parar el ejemplo',
+  exampleNote: 'Es una voz de ejemplo. Con el micrófono activado, eres tú.',
+  micRefused: 'El micrófono sigue apagado. Escucha el ejemplo.',
+  micSilent: 'Tu micrófono no da sonido. ¿Está silenciado?',
   heard: 'Merc te oye',
   notes: plural({
     one: '{n}\u00a0nota afinada',

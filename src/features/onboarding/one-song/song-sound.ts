@@ -264,7 +264,6 @@ export function createSongSound(
         shotsOff:
           findMark(shots.getChannelData(0), shots.sampleRate) - SOUND_MARK_SEC,
       }
-      lost = false
       say()
       setLevels(levels, 0.01)
       fade(!muted)

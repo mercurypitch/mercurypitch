@@ -39,6 +39,10 @@
 //   removeNotificationsByChannel on TOUR_OFFER_CHANNEL, which bumps
 //   tourOfferRetired) each retire it.
 //
+// - Home's offer is the way back into One song for somebody who said "Not
+//   now" to it (one-song-store.ts): the same chip, each time they come Home,
+//   until they take it or close it.
+//
 // What is new:
 //
 // - A tab with a Merc tour (COACH_TOURS) offers it with Merc's line; any
@@ -59,12 +63,16 @@
 import type { Component, JSX } from 'solid-js'
 import { createComponent, createEffect, createMemo, createSignal, on, Show, } from 'solid-js'
 import type { TourChipProps } from '@/components/coach/TourChip'
+import { ONE_SONG_BACK } from '@/features/onboarding/one-song/one-song-back.messages'
+import { TAB_HOME } from '@/features/tabs/constants'
 import { coachActive, coachBusy } from '@/lib/coach-state'
 import { trackTour } from '@/lib/guide-funnel'
 import { tabName } from '@/lib/tab-names'
 import type { TourKey } from '@/lib/tour-ids'
 import { tourDetours } from '@/lib/tour-screen'
 import { hasPageTour, pageTourKey, tourOfferRetired, walkthroughActive, } from '@/stores'
+import { openOneSong } from '@/stores/onboarding-store'
+import { keepOneSong, oneSongWaits } from '@/stores/one-song-store'
 import type { ActiveTab } from '@/types'
 import { COACH_TOURS } from './coach-tours'
 import { startRoomTour, tourOfferKey } from './room-tour'
@@ -214,12 +222,34 @@ export function TourChipHost(props: TourChipHostProps): JSX.Element {
     else if (tour !== null) trackTour('tour_offer', tour)
   }
 
+  const showWayBack = (tab: ActiveTab): void => {
+    if (chipView() === null) {
+      void warmTourChip().then((ready) => {
+        if (ready) offer(tab)
+      })
+      return
+    }
+    setChip({
+      line: ONE_SONG_BACK.line,
+      short: ONE_SONG_BACK.short,
+      start: openOneSong,
+      seen: () => undefined,
+      dismissed: () => keepOneSong('over'),
+    })
+  }
+
   const offer = (tab: ActiveTab): void => {
     // The microtask path can find the singer elsewhere already, or a
     // contextual offer on screen that came due as the pause lifted: that
     // one stays, and this tab's offer is not spent where nobody saw it.
     if (props.tab() !== tab || pausedNow() || chip() !== null) return
     if (walkthroughActive()) return
+    // Whoever said "Not now" to One song has the way back to it here, until
+    // they take it or close it. Home's own tour is offered after that.
+    if (tab === TAB_HOME && oneSongWaits()) {
+      showWayBack(tab)
+      return
+    }
     const entry = COACH_TOURS[tab]
     if (entry === undefined && !hasPageTour(tab)) return
     const key = tourOfferKey(tab)

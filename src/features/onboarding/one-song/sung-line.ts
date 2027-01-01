@@ -20,8 +20,6 @@ export interface SungLine {
 const HELD_SHARE = 0.4
 /** And when it is this near, in semitones: no one tunes before they sing. */
 const NEAR_SEMITONES = 0.9
-/** The example voice is always in tune; there the time alone counts. */
-const EXAMPLE_SHARE = 0.6
 /** How finely a held note is looked at. */
 const LOOK_SEC = 0.03
 /** What is off the left edge of the widest lane is forgotten. */
@@ -47,12 +45,7 @@ function heldFor(from: number, to: number, midi: number, holds: Holds): number {
   return held
 }
 
-function countNotes(
-  from: number,
-  to: number,
-  share: number,
-  holds: Holds,
-): number {
+function countNotes(from: number, to: number, holds: Holds): number {
   const first = Math.floor(from / LOOP_SEC) - 1
   const last = Math.floor(to / LOOP_SEC)
   const loops = Array.from({ length: last - first + 1 }, (_, n) => first + n)
@@ -65,7 +58,7 @@ function countNotes(
       note.midi,
       holds,
     )
-    return held >= note.length * share
+    return held >= note.length * HELD_SHARE
   }
   return loops.reduce(
     (count, loop) => count + NOTES.filter((note) => wasHeld(note, loop)).length,
@@ -108,34 +101,33 @@ export function createVoiceLine(): VoiceLine {
       pitches.splice(0, old)
     },
     notesIn: (from, to) =>
-      countNotes(from, to, HELD_SHARE, (clock, midi) => {
+      countNotes(from, to, (clock, midi) => {
         const sung = at(clock)
         return sung !== null && Math.abs(sung - midi) <= NEAR_SEMITONES
       }),
   }
 }
 
-export interface ExampleLine extends SungLine {
-  hold: (clock: number) => void
-  letGo: (clock: number) => void
+export interface ExampleLine extends Pick<SungLine, 'at'> {
+  start: (clock: number) => void
+  stop: (clock: number) => void
 }
 
-/** The example voice's line: there while the button was held. */
+/** The example voice's line: there while it sang. */
 export function createExampleLine(): ExampleLine {
-  const holds: Array<{ from: number; to: number }> = []
-  const letGo = (clock: number): void => {
-    const last = holds.at(-1)
+  const takes: Array<{ from: number; to: number }> = []
+  const stop = (clock: number): void => {
+    const last = takes.at(-1)
     if (last !== undefined) last.to = Math.min(last.to, clock)
   }
-  const heldAt = (clock: number): boolean =>
-    holds.some((hold) => clock >= hold.from && clock < hold.to)
+  const sangAt = (clock: number): boolean =>
+    takes.some((take) => clock >= take.from && clock < take.to)
   return {
-    hold: (clock) => {
-      letGo(clock)
-      holds.push({ from: clock, to: Number.POSITIVE_INFINITY })
+    start: (clock) => {
+      stop(clock)
+      takes.push({ from: clock, to: Number.POSITIVE_INFINITY })
     },
-    letGo,
-    at: (clock) => (heldAt(clock) ? examplePitch(wrap(clock)) : null),
-    notesIn: (from, to) => countNotes(from, to, EXAMPLE_SHARE, heldAt),
+    stop,
+    at: (clock) => (sangAt(clock) ? examplePitch(wrap(clock)) : null),
   }
 }
