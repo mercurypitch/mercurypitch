@@ -283,7 +283,7 @@ describe('at rest', () => {
     )
   })
 
-  it('has the place for a word in the page before there is one, or it is not read out', async () => {
+  it('has the place for a word in the page before there is one, or it is not read out, and on the screen', async () => {
     show()
     await stage()
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
@@ -293,6 +293,11 @@ describe('at rest', () => {
       'utf-8',
     )
     expect(css).not.toMatch(/\.note:empty/)
+    // A phone on its side has no room under the buttons: it goes above them.
+    const low = css.slice(css.indexOf('@media (max-height: 560px)'))
+    expect(low.slice(0, low.indexOf('\n}'))).toMatch(
+      /\[data-wide='on'\] \.note \{\s*top: auto;\s*bottom: 100%;/,
+    )
   })
 
   it('takes a word away after a moment, and leaves what keeps the way shut', async () => {

@@ -232,7 +232,8 @@
   outline-offset: 3px;
 }
 
-/* What a share left to say, over the buttons, so nothing moves for it. */
+/* What a share left to say, over the buttons, so nothing moves for it. It
+   covers words for that moment, so none of them may show through. */
 .note {
   position: absolute;
   right: 0;
@@ -248,7 +249,7 @@
   display: inline-block;
   padding: 9px 16px;
   border-radius: 999px;
-  background: rgba(9, 7, 20, 0.86);
+  background: #0e0b1f;
 }
 
 .stage[data-wide='on'] .note {
