@@ -2,6 +2,15 @@
    the karaoke stage's colours. */
 
 .body {
+  /* The stepper takes the app's own colours by these names, and on the stage
+     they are greys: here they are the sheet's, as its other buttons have them
+     (.segment in KaraokeMoreSheet.module.css). */
+  --fg-primary: #f4ecff;
+  --fg-secondary: #f4ecff;
+  --bg-tertiary: rgba(255, 255, 255, 0.08);
+  --border: rgba(183, 154, 224, 0.3);
+  --accent: #c9a2ff;
+
   display: flex;
   flex-direction: column;
   align-items: flex-start;
