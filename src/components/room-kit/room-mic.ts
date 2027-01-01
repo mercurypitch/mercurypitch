@@ -18,8 +18,9 @@
 //          mic never hears it as the singer's own.
 //   mic    the microphone itself
 //   clock  the audio clock, for a room that plays on it (Echo's call, the
-//          glide rooms' tones). A clock that will not start fails the
-//          start, as a mic that will not open does.
+//          glide rooms' tones). A clock that will not start, or not in
+//          time (CLOCK_BACK_MS), fails the start, as a mic that will
+//          not open does.
 //
 // Then the room hears how it went: `onOpen`, or `onFail` with the reason
 // (a CaptureError's, else 'unavailable'). An answer for a start that no
@@ -36,7 +37,7 @@
 import type { Accessor } from 'solid-js'
 import { untrack } from 'solid-js'
 import type { CaptureFailure, ExerciseCapture } from './useExerciseCapture'
-import { CaptureError } from './useExerciseCapture'
+import { CaptureError, CLOCK_BACK_MS } from './useExerciseCapture'
 
 /** What a room's machine says about its starts. */
 export interface RoomStartState {
@@ -49,7 +50,10 @@ export interface RoomStartState {
 /** One start's mic: the room's capture and state, and what it does next. */
 export interface RoomMicStart {
   /** The room's capture (useExerciseCapture.ts). */
-  readonly capture: Pick<ExerciseCapture, 'acquire' | 'audio' | 'playTone'>
+  readonly capture: Pick<
+    ExerciseCapture,
+    'acquire' | 'audio' | 'playTone' | 'release'
+  >
   /** False once the screen has gone (room-life.ts). */
   readonly alive: () => boolean
   /** The room's state, read untracked: its phase and its last start. */
@@ -99,10 +103,22 @@ export function openRoomMic(start: RoomMicStart): void {
     void mic.then(answer.open, answer.refused)
     return
   }
+  // No start waits for its clock for ever, with the mic on.
+  let late: ReturnType<typeof setTimeout> | undefined
+  const answered =
+    <T>(hear: (answer: T) => void) =>
+    (value: T): void => {
+      clearTimeout(late)
+      hear(value)
+    }
   // A take the app's leaving dropped meanwhile unlocks nothing.
   void mic
-    .then(() => (stands() ? capture.audio() : null))
-    .then(answer.clocked, answer.refused)
+    .then(() => {
+      if (!stands()) return null
+      late = setTimeout(() => answer.clocked(null), CLOCK_BACK_MS)
+      return capture.audio()
+    })
+    .then(answered(answer.clocked), answered(answer.refused))
 }
 
 /** What one start does with each answer, while the start stands. */
@@ -114,6 +130,11 @@ function answers(start: RoomMicStart, run: number, stands: () => boolean) {
       start.onHidden()
     }
   }
+  // The mic may be open by now: a room that failed to start holds none.
+  const fail = (block: CaptureFailure): void => {
+    start.capture.release()
+    start.onFail(run, block)
+  }
   return {
     /** The mic is open, for a room that asked for no clock. */
     open: (): void => {
@@ -122,12 +143,12 @@ function answers(start: RoomMicStart, run: number, stands: () => boolean) {
     /** The mic is open and the clock answered: running, or null. */
     clocked: (clock: AudioContext | null): void => {
       if (!stands()) return
-      if (clock === null) start.onFail(run, 'unavailable')
+      if (clock === null) fail('unavailable')
       else open(clock)
     },
     /** A step refused: the note, the mic or the clock. */
     refused: (error: unknown): void => {
-      if (stands()) start.onFail(run, captureFailure(error))
+      if (stands()) fail(captureFailure(error))
     },
   }
 }

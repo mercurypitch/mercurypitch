@@ -709,6 +709,8 @@ describe("the first tap on the mic, and the phone's question", () => {
     ['Back', () => dispatchSingRoom({ type: 'priming-cancel' })],
   ]
 
+  let allowAgain = (): void => undefined
+
   const tapAndAllow = async (
     running: () => boolean,
     meanwhile?: () => void,
@@ -723,6 +725,7 @@ describe("the first tap on the mic, and the phone's question", () => {
       asks: async () =>
         new Promise((resolve) => {
           allow = resolve
+          allowAgain = resolve
         }),
       mic: (what) => mic.push(what),
     })
@@ -779,6 +782,26 @@ describe("the first tap on the mic, and the phone's question", () => {
       expect(mic).toEqual(['open', 'shut'])
     },
   )
+
+  it('keeps its door where it was closed and opened again while the question stands', async () => {
+    const mic = await tapAndAllow(
+      () => true,
+      () => {
+        dispatchSingRoom({ type: 'priming-cancel' })
+        dispatchSingRoom({ type: 'sing-a-note' })
+      },
+    )
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(singRoomContext().state).toBe('priming')
+    expect(mic).toEqual(['shut'])
+
+    // Allowed by now: the same door, and this tap opens it.
+    screen.getByTestId('sing-priming-continue').click()
+    await vi.advanceTimersByTimeAsync(0)
+    allowAgain()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(singRoomContext().state).toBe('live')
+  })
 
   it('rests, with the mic given back, where the clock never comes', async () => {
     const mic = await tapAndAllow(() => false)

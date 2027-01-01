@@ -2086,7 +2086,9 @@ describe('low notes carry on a small speaker', () => {
       getAudioTracks: () => [],
     } as unknown as MediaStream
     /** The question stops the clock; `resume` is what starts it again. */
-    const stopsTheClock = (resume: (ctx: { state: string }) => void) => {
+    const stopsTheClock = (
+      resume: (ctx: { state: string }) => void | Promise<void>,
+    ) => {
       vi.spyOn(micManager, 'release').mockImplementation(() => undefined)
       vi.spyOn(micManager, 'getStream').mockReturnValue(stream)
       vi.spyOn(micManager, 'acquire').mockImplementation(async () => {
@@ -2111,21 +2113,26 @@ describe('low notes carry on a small speaker', () => {
 
     it('is not waited on for ever', async () => {
       vi.useFakeTimers()
-      await engine.init()
-      stopsTheClock(() => undefined)
-      const ctx = engine.getAudioContext() as unknown as {
-        resume: () => Promise<void>
-      }
-      const started = engine.startMic()
-      await vi.advanceTimersByTimeAsync(0)
-      ctx.resume = async () => new Promise(() => undefined)
-      await vi.advanceTimersByTimeAsync(3000)
-      expect(await started).toBe(true)
+      stopsTheClock(async () => new Promise(() => undefined))
+      let opened: boolean | null = null
+      void engine.startMic().then((ok) => {
+        opened = ok
+      })
+      await vi.advanceTimersByTimeAsync(2900)
+      expect(opened).toBeNull()
+      await vi.advanceTimersByTimeAsync(200)
+      expect(opened).toBe(true)
       engine.stopMic()
       vi.useRealTimers()
     })
 
     it('hears nothing of a mic taken away while it came back', async () => {
+      // Opened before: only then does the engine miss by itself that it went.
+      stopsTheClock((ctx) => {
+        ctx.state = 'running'
+      })
+      await engine.startMic()
+      engine.stopMic()
       stopsTheClock((ctx) => {
         vi.spyOn(micManager, 'getStream').mockReturnValue(null)
         ctx.state = 'running'
@@ -2133,6 +2140,21 @@ describe('low notes carry on a small speaker', () => {
       expect(await engine.startMic()).toBe(false)
       expect(engine.isMicActive()).toBe(false)
       expect(micManager.release).toHaveBeenCalled()
+    })
+
+    it('hears the mic that is there by then, where another took its place', async () => {
+      const heard = vi.spyOn(
+        engine.getAudioContext() as AudioContext,
+        'createMediaStreamSource',
+      )
+      const other = { ...stream } as unknown as MediaStream
+      stopsTheClock((ctx) => {
+        vi.spyOn(micManager, 'getStream').mockReturnValue(other)
+        ctx.state = 'running'
+      })
+      expect(await engine.startMic()).toBe(true)
+      expect(heard.mock.calls.map(([of]) => of === other)).toEqual([true])
+      engine.stopMic()
     })
 
     it('opens nothing for a singer who left while it came back', async () => {

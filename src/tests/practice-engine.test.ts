@@ -651,7 +651,19 @@ describe('PracticeEngine callback subscriptions', () => {
     expect(second).toEqual([true, false])
   })
 
-  it('lets go of a mic stopped while it opens, and calls it no failure', async () => {
+  it('asks for no mic where it was given up while the clock started', async () => {
+    const startMic = vi.fn(async () => Promise.resolve(true))
+    const engine = new PracticeEngine(
+      Object.assign(stubAudioEngine(), { startMic }),
+    )
+    const started = engine.startMic()
+    engine.giveMicUp()
+
+    expect(await started).toBe(false)
+    expect(startMic).not.toHaveBeenCalled()
+  })
+
+  it('lets go of a mic given up while it opens, and calls it no failure', async () => {
     let opened = (_ok: boolean): void => undefined
     const stopMic = vi.fn(() => opened(false))
     const engine = new PracticeEngine(
@@ -670,11 +682,20 @@ describe('PracticeEngine callback subscriptions', () => {
     await Promise.resolve()
     await Promise.resolve()
     await Promise.resolve()
-    engine.stopMic()
+    engine.giveMicUp()
 
     expect(await started).toBe(false)
     expect(stopMic).toHaveBeenCalled()
     expect(heard).not.toHaveBeenCalled()
+  })
+
+  it('leaves one on its way to whoever asked last, where a drill stops late', async () => {
+    const engine = new PracticeEngine(stubAudioEngine())
+    const started = engine.startMic()
+    engine.stopMic()
+
+    expect(await started).toBe(true)
+    expect(engine.isMicActive()).toBe(true)
   })
 
   it('unsubscribing removes only that listener', async () => {

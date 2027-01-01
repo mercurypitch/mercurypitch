@@ -1250,7 +1250,7 @@ function expectAllAloud(said) {
 /**
  * Skip, tapped by somebody who has seen the step it is on: in the moment after
  * a step comes up a tap is passed over, as meant for the step before
- * (src/onboarding/moment.ts SKIP_SETTLE_MS).
+ * (src/onboarding/moment.ts TAP_SETTLE_MS).
  */
 async function tapSkip(page) {
   await page.waitForTimeout(650)

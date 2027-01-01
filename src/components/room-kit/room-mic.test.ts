@@ -42,6 +42,7 @@ function room(options: Partial<RoomMicStart> = {}) {
   const tones: Pending<void>[] = []
   const mics: Pending<void>[] = []
   const clocks: Pending<AudioContext | null>[] = []
+  const released = vi.fn()
   const capture: RoomMicStart['capture'] = {
     playTone: (midi) => {
       log.push(`tone ${midi}`)
@@ -54,6 +55,9 @@ function room(options: Partial<RoomMicStart> = {}) {
       const step: Pending<void> = pending()
       mics.push(step)
       return step.promise
+    },
+    release: () => {
+      released()
     },
     audio: () => {
       log.push('clock')
@@ -81,6 +85,7 @@ function room(options: Partial<RoomMicStart> = {}) {
   }
   return {
     log,
+    released,
     tones,
     mics,
     clocks,
@@ -126,6 +131,25 @@ describe('openRoomMic: the mic, then the clock', () => {
     await settle()
     r.clocks[0].resolve(null)
     await settle()
+    expect(r.log).toEqual(['mic', 'clock', 'fail 1 unavailable'])
+  })
+
+  it('fails the start when the clock has no answer in time, and hears none later', async () => {
+    vi.useFakeTimers()
+    const r = room({ clock: true })
+    r.open()
+    r.mics[0].resolve()
+    await vi.advanceTimersByTimeAsync(2900)
+    const early = [...r.log]
+    await vi.advanceTimersByTimeAsync(200)
+    // The room has answered the failed start, as each does.
+    r.setState({ phase: 'blocked', run: 1 })
+    r.clocks[0].resolve(CLOCK)
+    await settle()
+    vi.useRealTimers()
+    expect(early).toEqual(['mic', 'clock'])
+    // Nor does it keep the mic it had.
+    expect(r.released).toHaveBeenCalledTimes(1)
     expect(r.log).toEqual(['mic', 'clock', 'fail 1 unavailable'])
   })
 

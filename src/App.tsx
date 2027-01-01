@@ -3543,7 +3543,7 @@ const AppShell: Component<AppProps> = (props) => {
                       micActive={micActive}
                       micLevel={() => practiceEngine.getInputLevel()}
                       startMic={() => practiceEngine.startMic()}
-                      stopMic={() => practiceEngine.stopMic()}
+                      stopMic={() => practiceEngine.giveMicUp()}
                       primeAudio={() => {
                         // Inside the room's own gesture, before its first
                         // await: iOS resumes a context, and promotes the page

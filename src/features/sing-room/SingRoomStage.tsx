@@ -363,14 +363,16 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
    * until the answer is settled, and wants the mic all the same: it used to
    * shut the one the singer had just allowed, and open it again.
    */
-  const [asking, setAsking] = createSignal(false)
+  const [asking, setAsking] = createSignal<object | null>(null)
   const wantsMic = (): boolean =>
-    micIntent(ctx()) || (asking() && ctx().active && state() === 'priming')
+    micIntent(ctx()) ||
+    (asking() !== null && ctx().active && state() === 'priming')
   /** The one on its way, which is let go of where the room wants it no more. */
   let opening: object | null = null
   const letMicGo = (): void => {
     if (!props.micActive() && opening === null) return
     opening = null
+    setAsking(null)
     props.stopMic()
   }
 
@@ -417,30 +419,33 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
     opening = mine
     try {
       const granted = await props.startMic()
+      // Let go of meanwhile: a later one, if any, has the answer.
+      if (opening !== mine) return false
       if (!granted) {
         if (untrack(wantsMic)) micFailed()
         return false
       }
-      if (untrack(asking)) setSingMicGranted(true)
-      return await claimLive()
+      if (untrack(asking) !== null) setSingMicGranted(true)
+      return (await claimLive()) && opening === mine
     } finally {
       if (opening === mine) opening = null
     }
   }
 
   const requestMic = async (): Promise<void> => {
-    setAsking(true)
+    const mine = {}
+    setAsking(mine)
     try {
       if (await openMic()) dispatchSingRoom({ type: 'mic-granted' })
     } finally {
-      setAsking(false)
+      if (untrack(asking) === mine) setAsking(null)
     }
   }
 
   createEffect(() => {
     if (!wantsMic()) letMicGo()
     // The door's own ask is on its way.
-    else if (!props.micActive() && !asking()) void openMic()
+    else if (!props.micActive() && asking() === null) void openMic()
   })
   onCleanup(() => {
     if (opening !== null) letMicGo()

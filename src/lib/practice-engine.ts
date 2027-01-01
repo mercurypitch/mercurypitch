@@ -73,7 +73,7 @@ export class PracticeEngine {
 
   // State
   private micActive = false
-  /** The mic was asked for, and not stopped since. */
+  /** The mic was asked for, and not given up since. */
   private micWanted = false
   private sensitivity = 5
   private sampleRate = 44100
@@ -278,6 +278,9 @@ export class PracticeEngine {
         })
       }
 
+      // Given up while the clock started: nobody is asked for a mic.
+      if (!this.wantsMic()) return false
+
       const ok = await this.audioEngine.startMic(PRACTICE_MIC_OWNER)
       if (ok) {
         this.micActive = true
@@ -291,7 +294,7 @@ export class PracticeEngine {
         if (soundMayStand()) void this.soundReady()
         return true
       }
-      // Stopped while it opened: nothing went wrong.
+      // Given up while it opened: nothing went wrong.
       if (!this.wantsMic()) return false
       const fault = micManager.getError()
       const message =
@@ -307,17 +310,25 @@ export class PracticeEngine {
     }
   }
 
-  /** Read after a wait, in which it may have been stopped. */
+  /** Read after a wait, in which it may have been given up. */
   private wantsMic(): boolean {
     return this.micWanted
   }
 
-  stopMic(): void {
+  /**
+   * Stops the mic, or the one still on its way, which then opens nothing.
+   * `stopMic` leaves that one alone: the engine is the page's, and a drill
+   * that ends late stops a mic the next one may be opening by then.
+   */
+  giveMicUp(): void {
     this.micWanted = false
+    if (this.micActive) this.stopMic()
+    else this.audioEngine.stopMic(PRACTICE_MIC_OWNER)
+  }
+
+  stopMic(): void {
     if (!this.micActive) {
       console.info('[PracticeEngine] Mic already stopped')
-      // One still opening is let go of as it opens.
-      this.audioEngine.stopMic(PRACTICE_MIC_OWNER)
       return
     }
     console.info('[PracticeEngine] Stopping mic...')
