@@ -66,11 +66,13 @@ const EN = {
   afterCookies: 'Answer the cookie question and the song starts.',
 
   // ── Sing ──
-  // The round button: it turns the microphone on, and then says what the
-  // microphone hears. Pressed again, it turns it off.
+  // The round button. Once the microphone is on it is no button any more but
+  // a sign, which says `listening` until it hears somebody; `turnOff` is the
+  // small button beside it then.
   turnOn: 'Turn on the microphone',
-  micOn: 'Your microphone is on',
-  // Beside that button, small: an example voice sings the song until it is
+  listening: 'Sing. Merc is listening.',
+  turnOff: 'Turn off the microphone',
+  // Beside the round button, small: an example voice sings the song until it is
   // stopped. `exampleNote` says above it whose voice that is.
   example: 'Hear an example',
   endExample: 'Stop the example',
@@ -109,9 +111,12 @@ const EN = {
   }),
 
   // ── Karaoke Party ──
-  // The song's name on the TV, and the line under the code to scan there.
+  // The song's name on the TV, and the line under the code there: it is for
+  // the phones of the others.
   song: 'One Word',
-  scan: 'Scan to join',
+  scan: 'Friends scan to join',
+  // Over the four guests, who are nobody in particular.
+  guests: 'Example guests',
   // A guest's button: their phone sends something up to the TV.
   cheer: '{name} cheers',
 } as const
@@ -127,7 +132,8 @@ const BUDGETS = {
   toInstruments: 28,
   toHome: 28,
   turnOn: 30,
-  micOn: 32,
+  listening: 32,
+  turnOff: 26,
   example: 22,
   endExample: 22,
   heard: 30,
@@ -136,6 +142,7 @@ const BUDGETS = {
   timing: 18,
   song: 14,
   scan: 26,
+  guests: 24,
 } as const
 
 export const ONE_SONG = /* @__PURE__ */ defineCopy(

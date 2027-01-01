@@ -25,13 +25,32 @@ const LOOK_SEC = 0.03
 /** What is off the left edge of the widest lane is forgotten. */
 const KEPT_SEC = 30
 
+/** The lane from its lowest note to its highest, with a semitone around. */
+const LOWEST = Math.min(...NOTES.map((note) => note.midi)) - 1
+const HIGHEST = Math.max(...NOTES.map((note) => note.midi)) + 1
+
 /**
- * The octave of `midi` nearest to what is being sung: a low voice sings the
- * same melody an octave down, and its line belongs on the same notes.
+ * `midi` in an octave that is on the lane: a low voice sings the same melody
+ * an octave down, and its line belongs on the same notes. Where the lane has
+ * room for it twice it is the octave of the note that it holds, or else the
+ * one it was in (`before`): a tone that is held must not jump because the
+ * song moved.
  */
-export function foldToNote(midi: number, clock: number): number {
+function foldToLane(
+  midi: number,
+  clock: number,
+  before: number | null,
+): number {
+  const low = midi + 12 * Math.ceil((LOWEST - midi) / 12)
+  const high = low + 12
+  if (high > HIGHEST) return low
+  const isNearer = (to: number): boolean =>
+    Math.abs(high - to) < Math.abs(low - to)
   const target = noteNear(wrap(clock)).midi
-  return midi - 12 * Math.round((midi - target) / 12)
+  const nearest = isNearer(target) ? high : low
+  const isOnNote = Math.abs(nearest - target) <= NEAR_SEMITONES
+  if (isOnNote || before === null) return nearest
+  return isNearer(before) ? high : low
 }
 
 type Holds = (clock: number, midi: number) => boolean
@@ -94,7 +113,8 @@ export function createVoiceLine(): VoiceLine {
     add(clock, midi) {
       if (clock <= (clocks.at(-1) ?? Number.NEGATIVE_INFINITY)) return
       clocks.push(clock)
-      pitches.push(midi === null ? null : foldToNote(midi, clock))
+      const before = pitches.at(-1) ?? null
+      pitches.push(midi === null ? null : foldToLane(midi, clock, before))
       if (clocks[0] > clock - KEPT_SEC * 2) return
       const old = clocks.findIndex((one) => one > clock - KEPT_SEC)
       clocks.splice(0, old)

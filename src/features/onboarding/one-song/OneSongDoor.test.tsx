@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
 
 /** One song as the door finds it: there, or not to be had. */
 const comes = (): void => {
@@ -33,6 +33,11 @@ async function open(onLeave = vi.fn()) {
   ))
   return { onLeave, page, setHeld }
 }
+
+// The first load on a busy machine takes longer than a test may.
+beforeAll(async () => {
+  await import('./OneSongDoor')
+}, 30_000)
 
 describe('the door to One song', () => {
   it('draws One song once it is here, and hands over what it knows', async () => {

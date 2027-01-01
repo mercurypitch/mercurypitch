@@ -6,12 +6,13 @@
 // drum that is hit lights up, and a word over it says how the hit sat on the
 // beat.
 
-import { clamp, easeOut, roundRect, setFont, TONES } from '../canvas-ink'
+import { TONES } from '../canvas-ink'
 import { drumSpot } from '../drum-kit'
 import type { DrumTap } from '../play-state'
 import type { Drum } from '../song'
 import { DRUM_HITS, until } from '../song'
 import type { Drawing, Scene } from './scene'
+import { drawTimingWord, WORD_SEC } from './timing-word'
 
 const COLORS: Readonly<Record<Drum, string>> = {
   kick: '#ff9a82',
@@ -24,9 +25,8 @@ const COLORS: Readonly<Record<Drum, string>> = {
   ride: '#ffe2a0',
 }
 
-/** How early a ring starts to close, and how long a word stands, seconds. */
+/** How early a ring starts to close, seconds. */
 const RING_SEC = 0.72
-const WORD_SEC = 1
 const FLASH_SEC = 0.35
 
 /** The melody has no notes here: they melt into the drums as rooms change. */
@@ -77,17 +77,10 @@ function drawTap(d: Drawing, tap: DrumTap): void {
     )
     ctx.fill()
   }
-  ctx.globalAlpha = d.alpha * clamp((WORD_SEC - since) * 2.4)
-  setFont(ctx, 600, d.layout.shape === 'tall' ? 17 : 22, 'center', 'middle')
-  const w = ctx.measureText(tap.word).width + 22
-  const x = clamp(spot.x, w / 2 + 10, d.layout.w - w / 2 - 10)
-  const rise = d.still ? 0 : easeOut(clamp(since * 2)) * 14
-  const y = spot.y - spot.ry - 22 - rise
-  ctx.fillStyle = 'rgba(8, 8, 11, 0.82)'
-  roundRect(ctx, x - w / 2, y - 15, w, 30, 15)
-  ctx.fill()
-  ctx.fillStyle = '#fff'
-  ctx.fillText(tap.word, x, y + 1)
+  drawTimingWord(d, tap.word, since, {
+    x: spot.x,
+    foot: spot.y - spot.ry - 22,
+  })
 }
 
 export const drums: Scene = {

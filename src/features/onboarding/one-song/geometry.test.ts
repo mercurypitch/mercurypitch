@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { drumSpot, drumUnder, offTheBeat, timingOf } from './drum-kit'
+import { drumSpot, drumUnder, offTheBeat } from './drum-kit'
 import type { Box, Layout } from './geometry'
 import { FLATTEST, isBlack, keyBox, keyUnder, laneY, layoutFor, shapeOf, } from './geometry'
 import { DRUM_HITS, DRUMS, NOTES } from './song'
+import { timingOf } from './taps'
 
 const WINDOWS = [
   [320, 568],

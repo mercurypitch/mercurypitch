@@ -229,7 +229,7 @@ test.describe('One song and the microphone', () => {
     const own = song.getByRole('button', { name: 'Turn on the microphone' })
     await own.tap()
     await own.tap()
-    const on = song.getByRole('button', { name: /microphone is on|hear you/ })
+    const on = song.getByText(/Merc is listening|Merc can hear you/)
     await expect(on).toBeVisible({ timeout: 15_000 })
     expect((await asked())[0]).toBe(1)
     await expect(song.getByText('The microphone stayed off')).toBeHidden()
