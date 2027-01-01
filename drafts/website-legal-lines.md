@@ -186,13 +186,29 @@ The English is what the website says today. `{n}` and `{goal}` stand for a numbe
 
 ## The sign-in window: news by email, and the code we mail
 
-**Email me product updates. Unsubscribe anytime.**
+**Mail me:**
 
-- Spanish: Recibir por correo las novedades de la app. Puedes darte de baja cuando quieras.
-- German: Neuigkeiten zur App per E-Mail bekommen. Du kannst sie jederzeit abbestellen.
-- French: Recevoir les nouveautés de l’app par e-mail. Tu peux te désinscrire à tout moment.
-- Italian: Ricevi le novità dell’app via email. Puoi disattivarle quando vuoi.
-- Croatian: Šalji mi novosti o aplikaciji e-poštom. Možeš ih isključiti kad god želiš.
+- Spanish: Por correo:
+- German: Per E-Mail:
+- French: Par e-mail :
+- Italian: Via email:
+- Croatian: E-poštom:
+
+**my practice week**
+
+- Spanish: mi semana de práctica
+- German: meine Übungswoche
+- French: ma semaine de pratique
+- Italian: la mia settimana di pratica
+- Croatian: moj tjedan vježbanja
+
+**product updates**
+
+- Spanish: novedades de la app
+- German: Neuigkeiten zur App
+- French: les nouveautés de l’app
+- Italian: le novità dell’app
+- Croatian: novosti o aplikaciji
 
 **If an account exists for {email}, a six-digit code is on its way. It expires in 10 minutes.**
 
