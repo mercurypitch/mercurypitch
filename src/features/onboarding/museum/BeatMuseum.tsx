@@ -13,10 +13,12 @@ import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, 
 import { LEGAL_LINKS } from '@/components/legal-links.messages'
 import { DESTINATION_GALLERY } from '@/features/home/destination-gallery.messages'
 import { currentLesson } from '@/lib/current-lesson'
+import { FIRST_VISIT_SPACE, publishFootSpace } from '@/lib/foot-space'
 import { PRIVACY_URL, TERMS_URL } from '@/lib/legal-links'
 import type { MercState } from '@/lib/merc/constants'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { tabName } from '@/lib/tab-names'
+import { isNarrow, isShortTouchLandscape } from '@/lib/use-viewport'
 import { practiceScope, uiMode } from '@/stores/settings-store'
 import { theme, themeSource } from '@/stores/theme-store'
 import type { RoomTarget } from '../rooms'
@@ -350,7 +352,21 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
       </div>
 
       {/* Bottom UI Stack: display:contents on desktop, non-overlapping flex column on mobile */}
-      <div class={styles.bottomStack}>
+      <div
+        class={styles.bottomStack}
+        ref={(el) => {
+          // The notices stand on it while it spans the foot, upright: they lay
+          // over the card's button. On its side it is a column beside them, and
+          // on a wide screen it has no box: they stand in the top corner there.
+          if (IS_NATIVE_BUILD) return
+          publishFootSpace(
+            el,
+            FIRST_VISIT_SPACE,
+            'self',
+            () => isNarrow() && !isShortTouchLandscape(),
+          )
+        }}
+      >
         {/* Floating Glassworks Room Card (first focusable CTA in DOM order) */}
         <div
           class={styles.roomCard}

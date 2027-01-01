@@ -69,8 +69,32 @@ describe('REQ-TMV-001 — Mobile toast container respects tab bar clearance', ()
     )
   })
 
+  // The first visit's card, rooms and doors are the layer a new visitor has
+  // there (src/e2e/toast-clear-of-first-visit.spec.ts).
+  it("stands on the first visit's controls too", () => {
+    expect(block).toMatch(
+      /--toast-floor\s*:\s*max\([\s\S]*?--first-visit-space[\s\S]*?\)/,
+    )
+  })
+
+  // With the cookie question open in a low window the layers were taller than
+  // the window, and the stack's height came out at 0.
+  it('keeps room for one notice however much the layers take', () => {
+    expect(block).toMatch(
+      /--toast-foot\s*:\s*min\(\s*var\(--toast-floor\),\s*calc\(100dvh - env\(safe-area-inset-top\) - 4\.6rem\)\s*\)/,
+    )
+  })
+
+  // `bottom` reads the cap through a var(), so a browser without dvh would
+  // lose the whole declaration, and every notice with it.
+  it('stands on the plain floor in a browser without dvh', () => {
+    expect(block).toMatch(
+      /@supports not \(height: 1dvh\) \{\s*\.notificationContainer \{\s*--toast-foot\s*:\s*var\(--toast-floor\);/,
+    )
+  })
+
   it('sets max-height using the toast floor', () => {
-    expect(block).toMatch(/max-height\s*:[\s\S]*?--toast-floor/)
+    expect(block).toMatch(/max-height\s*:[\s\S]*?--toast-foot/)
   })
 
   it('uses dynamic viewport height (dvh)', () => {
@@ -88,7 +112,7 @@ describe('REQ-TMV-001 — Mobile toast container respects tab bar clearance', ()
   // The bottom edge is the strip a phone already reserves for chrome.
   it('anchors to the bottom, not the top', () => {
     expect(block).toMatch(/top\s*:\s*auto/)
-    expect(block).toMatch(/bottom\s*:[\s\S]*?--toast-floor/)
+    expect(block).toMatch(/bottom\s*:[\s\S]*?--toast-foot/)
   })
 
   // Two specs pin this from opposite ends of the screen: room-chip-busy taps

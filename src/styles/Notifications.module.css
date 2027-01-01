@@ -353,18 +353,29 @@
        --verify-banner-space. A page's own transport docked on the tab bar
        (the Studio's phone dock, or the transport at the foot of its open
        sheet) publishes its room, tab bar included, as --page-dock-space, so
-       a tour offer no longer covers its play button. The whole stack is in
-       lib/foot-space.ts.
-       Pinned by src/e2e/toast-above-confirm-bar.spec.ts. */
+       a tour offer no longer covers its play button. The first visit's card,
+       rooms and doors publish theirs as --first-visit-space, so "Start
+       singing" stays in sight. The whole stack is in lib/foot-space.ts.
+       Pinned by src/e2e/toast-above-confirm-bar.spec.ts and
+       src/e2e/toast-clear-of-first-visit.spec.ts. */
     --toast-floor: max(
       var(--tabbar-total, 54px),
       var(--page-dock-space, 0px),
+      var(--first-visit-space, 0px),
       var(--consent-banner-space, 0px),
       var(--verify-banner-space, 0px)
     );
 
+    /* In a low window the layers can take nearly all of it. One notice keeps
+       its room at the top then: covering something is better than a message
+       nobody sees. */
+    --toast-foot: min(
+      var(--toast-floor),
+      calc(100dvh - env(safe-area-inset-top) - 4.6rem)
+    );
+
     top: auto;
-    bottom: calc(var(--toast-floor) + 0.6rem);
+    bottom: calc(var(--toast-foot) + 0.6rem);
     right: max(0.5rem, var(--safe-right, 0px));
     left: max(0.5rem, var(--safe-left, 0px));
     width: auto;
@@ -374,10 +385,19 @@
        screen: budget the safe area and the tab bar out of the height, and
        scroll so every toast and its buttons remain reachable. */
     max-height: calc(
-      100dvh - env(safe-area-inset-top) - var(--toast-floor) - 1.3rem
+      100dvh - env(safe-area-inset-top) - var(--toast-foot) - 1.3rem
     );
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  /* A browser with no dvh (Chrome before 108, Safari before 15.4) finds one
+     it can't read inside a var() only when it uses it, and `bottom` would be
+     auto: every notice under the window. It stands on the plain floor. */
+  @supports not (height: 1dvh) {
+    .notificationContainer {
+      --toast-foot: var(--toast-floor);
+    }
   }
 
   .notification {
