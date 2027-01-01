@@ -508,9 +508,8 @@ describe('a song of this phone', () => {
       s: state({ current: item('a', { arrival: 'coming' }) }),
     })
     socket.says({ t: 'want', itemId: 'a', songId: 'song-a' })
-    sent[0].events.onDone()
-    expect(isSendingNow()).toBe(false)
     sent[0].events.onVoice?.(true)
+    sent[0].events.onDone()
     expect(isSendingNow()).toBe(true)
     sent[0].events.onVoice?.(false)
     expect(isSendingNow()).toBe(false)

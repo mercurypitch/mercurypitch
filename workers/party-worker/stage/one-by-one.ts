@@ -18,14 +18,14 @@ function overOrLate(work: Promise<unknown>, limitMs: number): Promise<void> {
 }
 
 /** Gives each piece of work its turn. One that never ends holds the others up
- * for `limitMs` and no longer. */
+ * for `limitMs` from its own start, and no longer. */
 export function oneByOne(
   limitMs: number,
 ): <T>(work: () => T | Promise<T>) => Promise<T> {
   let last: Promise<void> = Promise.resolve()
   return (work) => {
     const turn = last.then(work)
-    last = overOrLate(turn, limitMs)
+    last = last.then(() => overOrLate(turn, limitMs))
     return turn
   }
 }

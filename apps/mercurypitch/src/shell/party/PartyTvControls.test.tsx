@@ -32,9 +32,14 @@ function show(over: Partial<PublicState>): (next: typeof over) => void {
   return (next) => setNow(state({ current: song, ...next }))
 }
 
-function drag(level: number): void {
+function theSlider(): HTMLInputElement {
   const slider = at<HTMLInputElement>('party-original-level')
   if (slider === null) throw new Error('no slider')
+  return slider
+}
+
+function drag(level: number): void {
+  const slider = theSlider()
   slider.value = String(level)
   slider.dispatchEvent(new InputEvent('input', { bubbles: true }))
 }
@@ -106,9 +111,13 @@ describe('the original singer', () => {
     drag(60)
     drag(70)
     drag(80)
-    expect(told).toEqual([{ t: 'original', level: 60 }])
+    expect(told).toEqual([])
     vi.advanceTimersByTime(250)
-    expect(told.at(-1)).toEqual({ t: 'original', level: 80 })
+    expect(told).toEqual([{ t: 'original', level: 80 }])
+    drag(70)
+    drag(60)
+    vi.advanceTimersByTime(250)
+    expect(told.at(-1)).toEqual({ t: 'original', level: 60 })
     vi.advanceTimersByTime(1000)
     expect(told).toHaveLength(2)
   })
@@ -133,6 +142,28 @@ describe('the original singer', () => {
     view = null
     expect(told.at(-1)).toEqual({ t: 'original', level: 90 })
     vi.advanceTimersByTime(3000)
-    expect(told).toHaveLength(2)
+    expect(told).toHaveLength(1)
+  })
+
+  it('goes with its song in mid-drag, and its last place still counts', () => {
+    const says = show({ original: { on: true, level: 50, here: true } })
+    drag(80)
+    says({ original: { on: true, level: 50, here: false } })
+    expect(at('party-original')).toBeNull()
+    expect(told).toEqual([{ t: 'original', level: 80 }])
+
+    says({ original: { on: true, level: 80, here: true } })
+    expect(place()).toBe('80')
+  })
+
+  it('goes back, and tells the room nothing, when the finger scrolls the page', () => {
+    show({ original: { on: true, level: 50, here: true } })
+    const slider = theSlider()
+    slider.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    drag(30)
+    slider.dispatchEvent(new Event('pointercancel', { bubbles: true }))
+    expect(place()).toBe('50')
+    vi.advanceTimersByTime(3000)
+    expect(told).toEqual([])
   })
 })

@@ -38,7 +38,7 @@ export const MESSAGES = registerCatalog('i18n:party.it', {
   onTv: 'Sulla TV',
   layoutBoth: 'Entrambi',
   layoutLyrics: 'Testo grande',
-  layoutPitch: 'Curva grande',
+  layoutPitch: 'Intonazione grande',
   thisSongOnly: 'Solo per questa canzone',
   keepForAll: 'Per tutte le canzoni',
   originalSinger: 'Voce originale',

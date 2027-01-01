@@ -9,10 +9,9 @@ import type { OpenedPlaylist, OpenedSong, PhoneSongsModule, Sending, SendingEven
 import type { SongHeader, VoiceHeader } from '../client/song-link'
 import { AND_VOICE, FULL, GO_ON, GOT_IT, HOLD, isRelayed, offerOf, openLink, troubleBetween, } from '../client/song-link'
 import type { IceServer } from '../src/protocol'
-import { oneByOne } from './one-by-one'
 import { isInDrive, listDrive, listDrivePlaylists, readDriveSong, } from './phone-drive'
 import { listLibrary, listLibraryPlaylists, readLibrarySong, } from './phone-library'
-import type { PartSound, SongFile } from './song-file'
+import type { ReadVoice, SongFile } from './song-file'
 import { readSongFile, sourceOf } from './song-file'
 
 /** From the offer to an open channel. The TV gives up after the same time. */
@@ -23,8 +22,6 @@ const MAX_SONGS = 12
 /** So much of a voice goes out before it asks whether another song comes. */
 const VOICE_PART = 64 * 1024
 const HELD_MS = 200
-/** Reading a sound has no end of its own on a phone that lost its way in it. */
-const READ_MS = 60_000
 
 interface KeptSong {
   readonly header: SongHeader
@@ -34,8 +31,6 @@ interface KeptSong {
 }
 
 const songs = new Map<string, KeptSong>()
-/** Songs and original singers: one of them is read and packed at a time. */
-const inTurn = oneByOne(READ_MS)
 
 function measure(audio: Blob): Promise<number> {
   return new Promise((resolve) => {
@@ -55,16 +50,16 @@ function measure(audio: Blob): Promise<number> {
 }
 
 /** Sends the original singer once the TV has the song. Whenever another song
- * comes in there, this one waits. */
+ * comes in there, this one waits. Once the TV hangs up, its packing ends too:
+ * the next song is in line behind it. */
 async function sendVoice(
   channel: RTCDataChannel,
-  read: () => Promise<PartSound>,
+  read: ReadVoice,
   signal: { aborted: boolean },
   isHeld: () => boolean,
 ): Promise<void> {
-  const voice = await inTurn(() => (signal.aborted ? null : read()))
-  if (voice === null || signal.aborted) return
-  const { audio, mime } = voice
+  const { audio, mime } = await read(signal)
+  if (signal.aborted) return
   const header: VoiceHeader = { voiceBytes: audio.byteLength, mime }
   channel.send(JSON.stringify(header))
   for (let from = 0; from < audio.byteLength; from += VOICE_PART) {
@@ -132,8 +127,9 @@ function sendSong(
     if (word === HOLD || word === GO_ON) isHeld = word === HOLD
     if (word === AND_VOICE && song.voice !== null && !isThere) {
       isThere = true
-      events.onDone()
+      // In this order, so that the phone is never without something to send.
       events.onVoice?.(true)
+      events.onDone()
       sendVoice(channel, song.voice, signal, () => isHeld).catch(fail)
     }
     if (word !== GOT_IT && word !== FULL) return
@@ -215,12 +211,12 @@ const module: PhoneSongsModule = {
   drivePlaylists: listDrivePlaylists,
   async take(songId, onProgress) {
     const options = { measure, onProgress }
-    const read = await inTurn(async () => {
-      const here = await readLibrarySong(songId, options)
-      return here === 'not_here' && isInDrive(songId)
-        ? readDriveSong(songId, options)
-        : here
-    })
+    let read: Awaited<ReturnType<typeof readDriveSong>> = await readLibrarySong(
+      songId,
+      options,
+    )
+    if (read === 'not_here' && isInDrive(songId))
+      read = await readDriveSong(songId, options)
     return typeof read === 'string' ? { ok: false, problem: read } : keep(read)
   },
   prune(keepIds) {

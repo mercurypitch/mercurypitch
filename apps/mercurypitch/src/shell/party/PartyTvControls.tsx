@@ -26,7 +26,10 @@ const OWN_MS = 2000
 function SingerLevel(props: { level: number }): JSX.Element {
   /** Where the finger put it, until the room has said so too. */
   const [own, setOwn] = createSignal<number | null>(null)
+  /** What the room has, or is about to have. */
   let sent: number | null = null
+  /** Where it stood when the finger came down. */
+  let before: number = ORIGINAL.least
   let sendTimer: ReturnType<typeof setTimeout> | undefined
   let ownTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -39,14 +42,18 @@ function SingerLevel(props: { level: number }): JSX.Element {
     sendTimer = setTimeout(send, SEND_MS)
   }
   const move = (level: number): void => {
+    // Read here and not in `send`, which still runs when the song has gone.
+    sent ??= props.level
     setOwn(level)
     clearTimeout(ownTimer)
     ownTimer = setTimeout(() => {
       sent = null
       setOwn(null)
     }, OWN_MS)
-    if (sendTimer === undefined) send()
+    // Not at once: the finger may turn out to move the page.
+    sendTimer ??= setTimeout(send, SEND_MS)
   }
+  const now = (): number => own() ?? props.level
   onCleanup(() => {
     clearTimeout(ownTimer)
     if (sendTimer === undefined) return
@@ -63,9 +70,15 @@ function SingerLevel(props: { level: number }): JSX.Element {
         min={ORIGINAL.least}
         max={ORIGINAL.most}
         step={ORIGINAL.step}
-        value={own() ?? props.level}
+        value={now()}
         aria-label={PARTY.singerLevel}
         onInput={(event) => move(Number(event.currentTarget.value))}
+        onPointerDown={() => (before = now())}
+        // The browser took the finger to scroll the page. The slider went to
+        // where it came down all the same.
+        onPointerCancel={() => {
+          if (now() !== before) move(before)
+        }}
         data-testid="party-original-level"
       />
       <span>{PARTY.levelSinger}</span>

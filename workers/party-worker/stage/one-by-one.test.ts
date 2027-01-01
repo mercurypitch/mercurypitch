@@ -62,4 +62,18 @@ describe('one by one', () => {
     await vi.advanceTimersByTimeAsync(1)
     expect(next.ran).toBe(true)
   })
+
+  it('counts nobody’s time while they wait: the third waits for a slow second', async () => {
+    const inTurn = oneByOne(1000)
+    const [first, second, third] = [held(), held(), held()]
+    for (const each of [first, second, third]) void inTurn(each.work)
+    await vi.advanceTimersByTimeAsync(900)
+    first.end()
+    // Asked for 1800 ms ago, begun 900 ms ago.
+    await vi.advanceTimersByTimeAsync(900)
+    expect([second.ran, third.ran]).toEqual([true, false])
+    second.end()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(third.ran).toBe(true)
+  })
 })

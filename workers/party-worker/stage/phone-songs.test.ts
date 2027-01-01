@@ -56,7 +56,11 @@ const heard = {
 async function sending(parts = [VOCAL, BACKING, PREP]) {
   const opened = await songs.open(new File([songFile(parts)], 'one.mpsong'))
   if (!opened.ok) throw new Error(opened.problem)
-  songs.send(opened.song.id, heard, null)
+  return sendingOf(opened.song.id)
+}
+
+async function sendingOf(id: string) {
+  songs.send(id, heard, null)
   const link = FakeLink.last
   link.channel.onopen()
   const header = JSON.parse(String(link.channel.sent[0])) as object
@@ -94,6 +98,8 @@ describe('a song a phone sends', () => {
     say(AND_VOICE)
     say(HOLD)
     expect(heard.onDone).toHaveBeenCalledTimes(1)
+    // First this, so that the phone never seems to have nothing to send.
+    expect(heard.onVoice).toHaveBeenCalledBefore(heard.onDone)
     await vi.waitFor(() => expect(sent).toHaveLength(count + 1))
     expect(JSON.parse(String(sent[count]))).toEqual({
       voiceBytes: 300,
@@ -121,24 +127,27 @@ describe('a song a phone sends', () => {
     expect(heard.onVoice.mock.calls).toEqual([[true], [false]])
   })
 
-  it('reads no original singer while another song is read', async () => {
-    const { say, sent } = await sending()
-    const count = sent.length
-    let readIt = (_problem: string): void => undefined
-    library.read.mockReturnValueOnce(
-      new Promise((resolve) => {
-        readIt = resolve
-      }),
+  it('packs no further for a TV that has hung up', async () => {
+    const voice = vi.fn(
+      (_signal: { aborted: boolean }) => new Promise<never>(() => undefined),
     )
-    const taken = songs.take('another', () => undefined)
+    library.read.mockResolvedValueOnce({
+      id: 'skipped',
+      title: 'Skipped',
+      stage: {},
+      audio: new ArrayBuffer(8),
+      mime: 'audio/mp4',
+      voice,
+    })
+    await songs.take('skipped', () => undefined)
+    const { link, say } = await sendingOf('skipped')
     say(AND_VOICE)
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(library.read).toHaveBeenCalledTimes(1)
-    expect(sent).toHaveLength(count)
-
-    readIt('not_packed')
-    expect(await taken).toEqual({ ok: false, problem: 'not_packed' })
-    await vi.waitFor(() => expect(sent.length).toBeGreaterThan(count))
+    await vi.waitFor(() => expect(voice).toHaveBeenCalledTimes(1))
+    const [signal] = voice.mock.calls[0]
+    expect(signal.aborted).toBe(false)
+    link.channel.onclose()
+    expect(signal.aborted).toBe(true)
+    expect(heard.onFailed).not.toHaveBeenCalled()
   })
 
   it('names no original singer where the file has none', async () => {
