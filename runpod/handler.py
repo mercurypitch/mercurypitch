@@ -19,7 +19,9 @@
 #     "source_stem":   "original",                         # or "instrumental"
 #     "drop_stems":    ["vocal"],                          # optional
 #     "reconcile_residual": true,                          # optional
-#     "residual_stem": "other"                             # optional
+#     "residual_stem": "other",                            # optional
+#     "lyrics_lines":  [["first", "line"], ...]            # optional: the words
+#                                      # to time on the voice (word_times.py)
 #   }
 #
 # `model` is a REGISTRY name (roformer | mdx | karaoke | ensemble |
@@ -41,7 +43,11 @@
 #     ],
 #     "model": "...", "output_format": "FLAC", "device": "cuda",
 #     "timings": {"download": .., "load_model": .., "separate": .., "upload": .., "total": ..},
-#     "cost": {"gpu_usd_per_hr": 0.69, "billed_secs": 162.0, "usd": 0.031}
+#     "cost": {"gpu_usd_per_hr": 0.69, "billed_secs": 162.0, "usd": 0.031},
+#     # only when the job brought lyrics and the endpoint times words:
+#     "word_times": {"lines": [{"s": [12.3, ..], "e": [12.6, ..],
+#                               "score": 0.83, "sure": true}, ..]}
+#                   or {"error": "<code>"}
 #   }
 #
 # The `timings` + `cost` block exists so cost-per-song can be measured
@@ -61,6 +67,8 @@ import uuid
 from typing import Any, Optional
 
 import runpod
+
+import word_times
 
 logging.basicConfig(
     level=logging.INFO,
@@ -603,6 +611,7 @@ def init_worker() -> None:
         )
     except Exception:
         logger.exception("Eager model load failed; will lazy-load on first job")
+    word_times.init_worker(_detect_device())
 
 
 def _safe_name_stem(filename: str) -> str:
@@ -1079,6 +1088,23 @@ def handler(job: dict) -> dict:
             detail = f" ({_lib_errors[-1]})" if _lib_errors else ""
             return {"error": f"Separation produced no output stems{detail}"}
 
+        # Last, once the stems are safe: for_job never raises and has its own
+        # time limit, so lyrics that can't be timed leave the job as it is.
+        # A second pass has no voice to time, and older callers send no lyrics.
+        timed_words = None
+        if (
+            job_input.get("lyrics_lines") is not None
+            and source_stem == "original"
+            and word_times.enabled(_detect_device())
+        ):
+            t0 = time.time()
+            timed_words = word_times.for_job(
+                next((path for path, stem in kept if stem == "vocal"), None),
+                job_input["lyrics_lines"],
+                _detect_device(),
+            )
+            timings["word_times"] = round(time.time() - t0, 3)
+
         timings["total"] = round(time.time() - t_start, 3)
         billed = timings["total"]
         # Matching end line: grep "Job <id>" in the RunPod console gives the
@@ -1094,6 +1120,7 @@ def handler(job: dict) -> dict:
             billed / 3600.0 * GPU_USD_PER_HR,
         )
         return {
+            **({"word_times": timed_words} if timed_words is not None else {}),
             "stems": stems,
             "model": model_key,
             "model_files": model_spec["files"],

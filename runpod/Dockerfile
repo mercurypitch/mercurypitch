@@ -61,7 +61,14 @@ RUN python -m pip install torch torchvision torchaudio --index-url https://downl
 COPY bake_models.py .
 RUN python bake_models.py
 
-COPY handler.py .
+# The word-times model (word_times.py), fetched at one fixed revision, checked
+# and kept in half precision: 1.95 GB. In its own layer with the two files it
+# needs, so that a change to the handler doesn't fetch it again. It stays
+# unused until the endpoint sets UVR_WORD_TIMES=1.
+COPY word_model.py bake_word_model.py ./
+RUN python bake_word_model.py
+
+COPY handler.py word_times.py ./
 COPY test_input.json .
 
 # Route Python ssl, requests, and boto3/botocore through the refreshed OS CA
