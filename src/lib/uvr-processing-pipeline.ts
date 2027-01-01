@@ -20,7 +20,7 @@ import { deviceNoun } from './device-noun'
 import { IS_NATIVE_BUILD } from './native-build'
 import { splitsHere } from './splits-here'
 import type { OutputFile, UploadProgress } from './uvr-api'
-import { DEFAULT_PROCESS_REQUEST, deleteSession, getOutputFile, pollForCompletion, processAudio, TerminalPollError, } from './uvr-api'
+import { DEFAULT_PROCESS_REQUEST, deleteSession, getOutputFile, KEEP_POLLING, pollForCompletion, processAudio, TerminalPollError, } from './uvr-api'
 import { VocalSeparator } from './vocal-separator'
 import type { LyricsLines, WordTimesLine } from './word-times-contract'
 import type * as WordTimesSong from './word-times-song'
@@ -37,10 +37,14 @@ export interface ProcessingCallbacks {
   onError: (message: string) => void
 }
 
-/** MONEY: the song is separated and paid for; another try only fetches it. */
-/** Our server lost one of the two parts, so no further try brings it. */
+/** Our server has one of the two parts, and the other is not coming. */
 const HALF_A_SONG_MESSAGE =
-  'Only part of this song reached our servers. Delete it and add it again. That costs a credit.'
+  'Our servers have only part of this song. Separating it again costs credits.'
+/** How long the second part may come after the first. The server lists a song
+ *  from its storage while the parts are still being put there, one by one
+ *  (the same wait as EMPTY_SPLIT_LISTING_PATIENCE_MS). */
+const HALF_A_SONG_PATIENCE_MS = 90_000
+/** MONEY: the song is separated and paid for; another try only fetches it. */
 export const STEMS_NOT_DOWNLOADED_MESSAGE =
   'Your song is ready, but its download stopped. Try again: it uses no second credit.'
 
@@ -391,6 +395,17 @@ export function isServerPollActive(apiSessionId: string): boolean {
   return true
 }
 
+/** Ends the poll of a job, and the download of its stems, at once. */
+const pollStops = new Map<string, () => void>()
+/** Call-offs on their way to the server. */
+const callOffs = new Map<string, Promise<void>>()
+
+/** Resolves once the server has been told, or could not be. Until then its
+ *  answer about the job is an old one. */
+export async function serverJobCalledOff(apiSessionId: string): Promise<void> {
+  await callOffs.get(apiSessionId)
+}
+
 /** Jobs whose last answer said that they wait or work. */
 const unfinishedJobs = new Set<string>()
 
@@ -486,14 +501,21 @@ async function pollAndPersistServer(
   apiSessionId: string,
   callbacks: ProcessingCallbacks,
   estimatedSecs?: number,
-  signal?: AbortSignal,
+  cancel?: AbortSignal,
 ): Promise<void> {
   if (isServerPollActive(apiSessionId)) return
   renewServerPoll(apiSessionId)
+  const run = new AbortController()
+  const { signal } = run
+  const stop = () => run.abort()
+  if (cancel?.aborted === true) stop()
+  cancel?.addEventListener('abort', stop, { once: true })
+  pollStops.set(apiSessionId, stop)
 
   const startTime = Date.now()
   // Deleted, or cancelled while an answer or the stems were on their way.
-  const unwanted = () => isDeleted(sessionId) || signal?.aborted === true
+  const unwanted = () => isDeleted(sessionId) || signal.aborted
+  let halfSince: number | null = null
 
   try {
     await pollForCompletion(
@@ -501,6 +523,7 @@ async function pollAndPersistServer(
       (progress, indeterminate, phase) => {
         renewServerPoll(apiSessionId)
         unfinishedJobs.add(apiSessionId)
+        halfSince = null
         const elapsed = Date.now() - startTime
         updateUvrSessionProgress(
           sessionId,
@@ -512,8 +535,19 @@ async function pollAndPersistServer(
         callbacks.onProgress(progress)
       },
       async (files: OutputFile[], wordTimes) => {
+        if (unwanted()) return undefined
+        const both = (['vocal', 'instrumental'] as const).every((stem) =>
+          files.some((f) => f.stem === stem),
+        )
+        if (!both) {
+          halfSince ??= Date.now()
+          // Thrown, the job is given up: no further try would bring the rest.
+          if (Date.now() - halfSince >= HALF_A_SONG_PATIENCE_MS)
+            throw new Error(HALF_A_SONG_MESSAGE)
+          renewServerPoll(apiSessionId)
+          return KEEP_POLLING
+        }
         unfinishedJobs.delete(apiSessionId)
-        if (unwanted()) return
         // The completed status arrives without a progress tick, and the stem
         // downloads below can legitimately run toward their 120s deadlines —
         // renew ownership here so a foreground re-kick can't start a second
@@ -537,7 +571,7 @@ async function pollAndPersistServer(
             meta[f.stem] = { duration: f.duration, size: f.size }
             try {
               const blob = await downloadStem(apiSessionId, f.path, signal)
-              renewServerPoll(apiSessionId)
+              if (!signal.aborted) renewServerPoll(apiSessionId)
               const res = await saveStemBlobDurable(
                 sessionId,
                 f.stem,
@@ -568,25 +602,21 @@ async function pollAndPersistServer(
           // too, or the next try would save it a second time, on a device
           // that may be full.
           await dropStems([...saved.values()])
-          if (dropped) return
-          const both = (['vocal', 'instrumental'] as const).every((stem) =>
-            files.some((f) => f.stem === stem),
-          )
+          if (dropped) return undefined
           callbacks.onError(
             quotaHit
               ? 'Storage is full. Free up space and try again.'
               : !arrived
                 ? STEMS_NOT_DOWNLOADED_MESSAGE
-                : both
-                  ? 'Could not save the separated stems locally. Please try again.'
-                  : HALF_A_SONG_MESSAGE,
+                : 'Could not save the separated stems locally. Please try again.',
           )
-          return
+          return undefined
         }
 
         // Before the song counts as done, so the stage opens with them.
         await keepWordTimes(sessionId, wordTimes)
         await callbacks.onComplete({ outputs, stemMeta: meta })
+        return undefined
       },
       callbacks.onError,
       1000,
@@ -601,6 +631,8 @@ async function pollAndPersistServer(
     if (err instanceof TerminalPollError) clearUvrSessionApiId(sessionId)
     throw err
   } finally {
+    cancel?.removeEventListener('abort', stop)
+    pollStops.delete(apiSessionId)
     activeServerPolls.delete(apiSessionId)
     unfinishedJobs.delete(apiSessionId)
   }
@@ -762,10 +794,15 @@ export function cancelUvrPipeline(
   if (mode === 'local') {
     separator?.cancel()
   } else if (apiSessionId !== undefined && apiSessionId !== '') {
+    pollStops.get(apiSessionId)?.()
     // Server mode cancellation: delete the session on the backend
-    deleteSession(apiSessionId).catch((err) => {
-      console.warn('Failed to delete server session on cancel:', err)
-    })
+    const told = deleteSession(apiSessionId)
+      .then(() => undefined)
+      .catch((err) => {
+        console.warn('Failed to delete server session on cancel:', err)
+      })
+      .finally(() => callOffs.delete(apiSessionId))
+    callOffs.set(apiSessionId, told)
   }
 }
 

@@ -892,6 +892,16 @@ export async function pollForCompletion(
   let queuedSince: number | null = null
 
   return new Promise((resolve, reject) => {
+    // At once, so that the next try finds the job free. Only while the stems
+    // are being stored does the end wait for that.
+    let storing = false
+    signal?.addEventListener(
+      'abort',
+      () => {
+        if (!storing) reject(new DOMException('Polling aborted', 'AbortError'))
+      },
+      { once: true },
+    )
     const poll = async () => {
       if (signal?.aborted ?? false) {
         reject(new DOMException('Polling aborted', 'AbortError'))
@@ -924,8 +934,10 @@ export async function pollForCompletion(
           // own try/catch: a completion-handler throw is TERMINAL, not a
           // transient network blip the outer catch would otherwise retry.
           let verdict: unknown
+          storing = true
           try {
             verdict = await onComplete(status.files, status.word_times)
+            storing = false
           } catch (completionErr) {
             const msg =
               completionErr instanceof Error

@@ -26,6 +26,8 @@ const server = vi.hoisted(() => ({
   /** What it answers instead of a stem it no longer has. */
   refuses: 0,
   fetched: [] as string[],
+  /** Until the page asks again for a song that it did not take as done. */
+  untilAskedAgain: async (): Promise<void> => Promise.resolve(),
   /** What the singer does while the server works on the song. */
   whileSeparating: async (): Promise<void> => Promise.resolve(),
   /** What the singer does while a stem is on its way to the device. */
@@ -41,10 +43,17 @@ vi.mock('@/lib/uvr-api', async (importOriginal) => ({
   pollForCompletion: async (
     _id: string,
     _onProgress: unknown,
-    onComplete: (files: OutputFile[]) => Promise<void>,
+    onComplete: (files: OutputFile[]) => Promise<unknown>,
+    onError: (message: string) => void,
   ) => {
     await server.whileSeparating()
-    return onComplete(server.files)
+    try {
+      while ((await onComplete(server.files)) === 'keep-polling')
+        await server.untilAskedAgain()
+    } catch (error) {
+      onError((error as Error).message)
+      throw error
+    }
   },
   getOutputFile: async (_id: string, path: string) => {
     server.fetched.push(path)
@@ -78,6 +87,7 @@ beforeEach(async () => {
   server.breaks = 0
   server.refuses = 0
   server.fetched = []
+  server.untilAskedAgain = async () => Promise.resolve()
   server.whileSeparating = async () => Promise.resolve()
   server.whileArriving = async () => Promise.resolve()
 })
@@ -180,13 +190,37 @@ describe('collecting a separated song', () => {
     },
   )
 
-  it('fails to save when the server sent one stem', async () => {
+  // The server puts the parts into its storage one by one, and lists them so.
+  it('waits for the second stem', async () => {
     server.files = [stem('vocal')]
+    server.untilAskedAgain = async () => {
+      server.files = [stem('vocal'), stem('instrumental')]
+      return Promise.resolve()
+    }
 
     const callbacks = await collect()
 
-    expect(callbacks.onComplete).not.toHaveBeenCalled()
-    expect(callbacks.onError).toHaveBeenCalledTimes(1)
+    expect(callbacks.onError).not.toHaveBeenCalled()
+    expect(callbacks.onComplete).toHaveBeenCalledTimes(1)
+    expect(await storedStems()).toEqual(['instrumental', 'vocal'])
+  })
+
+  it('says after a while that the second one is not coming', async () => {
+    server.files = [stem('vocal')]
+    let now = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now)
+    server.untilAskedAgain = async () => {
+      now += 30_000
+      return Promise.resolve()
+    }
+    const song = await songOnTheServer()
+
+    await expect(song.collectIt()).rejects.toThrow('only part of this song')
+
+    expect(song.callbacks.onComplete).not.toHaveBeenCalled()
+    expect(song.callbacks.onError).toHaveBeenCalledTimes(1)
+    expect(server.fetched).toEqual([])
+    clock.mockRestore()
   })
 })
 

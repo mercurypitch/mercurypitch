@@ -12,7 +12,7 @@ import { audioUploadValidationError, LOCAL_MAX_UPLOAD_BYTES, SERVER_MAX_UPLOAD_B
 import { computeFileHash } from '@/lib/file-hash'
 import { failureText } from '@/lib/no-answer-copy'
 import { offlineCloudSeparationMessage } from '@/lib/uvr-api'
-import { cancelSong, jobLeftByCancel, startCollecting, stopCollecting, } from '@/lib/uvr-paid-song'
+import { cancelSong, songLeftByCancel, startCollecting, stopCollecting, } from '@/lib/uvr-paid-song'
 import type { ProcessingCallbacks, ProcessingResult, } from '@/lib/uvr-processing-pipeline'
 import { isServerPollActive, resumeServerSession, runUvrPipeline, } from '@/lib/uvr-processing-pipeline'
 import type { UvrProcessingMode, UvrSession } from '@/stores/uvr-store'
@@ -378,6 +378,9 @@ async function separate(
   }
 }
 
+const sameSong = (hash: string): UvrSession[] =>
+  getAllUvrSessions().filter((session) => session.fileHash === hash)
+
 /** True where `file` is in the library, on its way there from our servers, or
  *  paid for and waiting there: preparing it again costs nothing. */
 export async function songIsHere(file: File): Promise<boolean> {
@@ -391,7 +394,8 @@ export async function songIsHere(file: File): Promise<boolean> {
       collectableJob(match ?? undefined) !== null ||
       (match?.processingMode === 'server' &&
         (match.apiSessionId ?? '') !== '' &&
-        (match.status === 'processing' || match.status === 'finalizing'))
+        (match.status === 'processing' || match.status === 'finalizing')) ||
+      (await songLeftByCancel(sameSong(hash))) !== null
     )
   } catch {
     return false
@@ -469,18 +473,13 @@ export async function prepareUvrSong(
       if (!later || options.mode === 'server') return result
     }
 
-    const calledOff =
-      options.mode === 'server'
-        ? getAllUvrSessions().find(
-            (session) =>
-              session.fileHash === hash && session.status === 'cancelled',
-          )
-        : undefined
-    const left = await jobLeftByCancel(calledOff)
+    const left =
+      options.mode === 'server' ? await songLeftByCancel(sameSong(hash)) : null
     if (signalAborted(options.signal)) return { status: 'cancelled' }
+    const calledOff = getUvrSession(left?.sessionId ?? '')
     if (calledOff !== undefined && left !== null) {
       options.onSessionCreated?.(calledOff.sessionId)
-      return (await collect(calledOff, left, options)).result
+      return (await collect(calledOff, left.job, options)).result
     }
 
     if (dbMatch !== null) {

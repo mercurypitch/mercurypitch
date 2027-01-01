@@ -485,7 +485,7 @@ describe('getProcessStatus error handling (REQ-UV-063)', () => {
     } as Response)
 
     await expect(getProcessStatus('missing-session')).rejects.toThrow(
-      'Failed to get status: Not Found',
+      "Our server can't say how the song is doing (404).",
     )
   })
 
