@@ -396,11 +396,14 @@
 /* A shorter screen (a tablet on its side, a laptop's half window) keeps
    the shell's row, the tune beside Start, and sizes the tune by the height
    there is: the staff is about 2.15 times as wide as it is tall, and the
-   rest of the setup and the sheet's chrome take about 444 px. */
+   rest of the setup and the sheet's chrome take about 444 px. It gives way
+   to Start where the row is short of width, which it is on a tablet with the
+   rail open. */
 @media (min-width: 769px) and (max-height: 859.98px) {
   .setup {
     width: min(520px, calc((100dvh - 444px) * 2.15));
     min-width: 220px;
+    max-width: 100%;
   }
 }
 

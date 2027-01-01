@@ -955,7 +955,12 @@
    the rest. Without one, the row stays content-sized so the two groups sit
    together in the middle rather than at opposite ends of a slab. That is what
    short-viewport.css already concluded for screens under 720px tall, for the
-   same reason; the two now agree instead of one overriding the other. */
+   same reason; the two now agree instead of one overriding the other.
+
+   This asks the window, and the panel has only what the rail leaves of it. So
+   the row stops at the panel, and its columns are shares of the panel where
+   they can be. What is still too wide for it, a dial on an upright tablet, is
+   stacked by the sheet itself (launch-pin.ts). */
 @media (min-width: 700px) {
   .exercise-idle-body {
     flex-direction: row;
@@ -963,6 +968,7 @@
     justify-content: center;
     gap: 28px;
     width: auto;
+    max-width: 100%;
   }
 
   /* Definite, not shrink-to-fit. A content-sized row hands the column widths
@@ -985,11 +991,13 @@
   /* Launch takes a column of its own and fills it, so the timer chips and
      Start line up at one width instead of each finding their own. Stretched
      around a lone Start button it would instead make a 300px slab floating in
-     space next to the dial, so it stays gated on there being segments. */
+     space next to the dial, so it stays gated on there being segments. The
+     share of the row is for a panel the rail has narrowed: beside 330px, the
+     684px panel of a 1024px window cut 10px off the dial's frame. */
   .exercise-idle-body:has(.exercise-timer-field) .exercise-idle-launch {
     align-items: stretch;
     flex: 0 0 auto;
-    width: min(330px, 40vw);
+    width: min(330px, 40vw, 42%);
   }
 
   /* Whatever is in it, the launch column never claims more room than the

@@ -45,23 +45,53 @@ const DRILLS = [
   'Sing It in Time',
 ] as const
 
+/** Each screen, whether its panel must fit without a scroll, and the least
+ *  a dial may be drawn on it. */
 const VIEWPORTS = [
   // A desktop, where the panel has room and simply should not look broken.
-  { name: 'desktop', width: 1440, height: 900, mustFit: true },
+  { name: 'desktop', width: 1440, height: 900, mustFit: true, dial: 200 },
   // The device the report came from: a Tab S9+ in landscape is 1400x876 CSS
   // px, and about 806 of that survives the browser chrome. Note the height —
   // it is ABOVE the 720px line that short-viewport.css keys on, so none of
   // the short-screen rules reach it. Everything that fixes this one has to
   // be either unconditional or keyed on width.
-  { name: 'tablet-landscape', width: 1400, height: 806, mustFit: true },
+  {
+    name: 'tablet-landscape',
+    width: 1400,
+    height: 806,
+    mustFit: true,
+    dial: 200,
+  },
   // The same tablet with more chrome, or a half-height desktop window. Here
-  // the short-viewport rules do apply.
-  { name: 'short-laptop', width: 1024, height: 560, mustFit: true },
+  // the short-viewport rules do apply, and a dial beside a picker is small so
+  // that Start stays in sight.
+  { name: 'short-laptop', width: 1024, height: 560, mustFit: true, dial: 120 },
+  // A small tablet on its side. The rail leaves the sheet 684 px, and the row
+  // stood in it as wide as the window allows: the tune of Sing It in Time
+  // lost its clef at one side and Start its end at the other.
+  {
+    name: 'small-tablet-landscape',
+    width: 1024,
+    height: 768,
+    mustFit: true,
+    dial: 120,
+  },
+  // A tablet held upright. The window has the width for a setup beside Start
+  // and the sheet, 480 px, has not. The row was drawn all the same, which cut
+  // twelve drills at the sheet's sides and squeezed the dial of five more to
+  // under 70 px.
+  {
+    name: 'tablet-upright',
+    width: 820,
+    height: 1180,
+    mustFit: true,
+    dial: 180,
+  },
   // A phone in portrait. This one is allowed to scroll: `.exercise-idle-start`
   // is sticky to the bottom of the card on phones by design (mobile-polish.css),
   // so the panel scrolls under a Start button that never leaves. What must
   // hold here is that Start is on screen, which is checked for every viewport.
-  { name: 'phone', width: 390, height: 780, mustFit: false },
+  { name: 'phone', width: 390, height: 780, mustFit: false, dial: 180 },
 ] as const
 
 interface IdleShape {
@@ -71,8 +101,11 @@ interface IdleShape {
   placeholderIcon: boolean
   dial: Box | null
   launch: Box | null
-  /** How far the setup, or a dial in it, sticks out of the sheet's sides. */
-  setupOverhang: number
+  /** How far the setup, a dial in it with its frame, or a button beside it
+   *  sticks out of the sheet's sides. */
+  overhang: number
+  /** The narrowest dial's face; null where the setup has none. */
+  narrowestDial: number | null
 }
 
 interface Box {
@@ -102,6 +135,15 @@ async function idleShape(
     // overflow, so a Start button 40px below the card's bottom edge is
     // invisible even when the window still has room for it.
     const cardBox = card?.getBoundingClientRect()
+    const parts = [
+      dial,
+      ...(dial?.children ?? []),
+      ...(dial?.querySelectorAll('svg') ?? []),
+      ...(launch?.querySelectorAll('button') ?? []),
+    ].filter((part) => part !== null)
+    const faces = [...(dial?.querySelectorAll('svg[class*="face"]') ?? [])].map(
+      (face) => face.getBoundingClientRect().width,
+    )
     return {
       startInView:
         startBox !== undefined &&
@@ -115,16 +157,17 @@ async function idleShape(
       placeholderIcon: el('.exercise-idle-placeholder svg') !== null,
       dial: box(dial),
       launch: box(launch),
-      setupOverhang:
-        cardBox === undefined || dial === null
+      overhang:
+        cardBox === undefined
           ? 0
           : Math.max(
               0,
-              ...[dial, ...dial.querySelectorAll('svg')].flatMap((part) => {
+              ...parts.flatMap((part) => {
                 const b = part.getBoundingClientRect()
                 return [cardBox.left - b.left, b.right - cardBox.right]
               }),
             ),
+      narrowestDial: faces.length === 0 ? null : Math.min(...faces),
     }
   })
 }
@@ -184,9 +227,18 @@ test.describe('the setup screen fits, for every drill', () => {
         // The sheet clips what is wider than it, so a setup that sticks out
         // is not a scrollbar, it is a dial with its side cut off: Slide's two
         // dials on a phone, 127 px too wide between them.
-        if (shape.setupOverhang > 1) {
+        if (shape.overhang > 1) {
           problems.push(
-            `${drill}: the setup sticks ${Math.round(shape.setupOverhang)}px out of the sheet`,
+            `${drill}: the setup sticks ${Math.round(shape.overhang)}px out of the sheet`,
+          )
+        }
+
+        // Inside the sheet is not enough: beside a picker the dial gives its
+        // width away first, and twelve notes on 60 px cannot be told apart,
+        // let alone pressed.
+        if (shape.narrowestDial !== null && shape.narrowestDial < vp.dial) {
+          problems.push(
+            `${drill}: its dial is ${Math.round(shape.narrowestDial)}px wide`,
           )
         }
 
@@ -407,10 +459,10 @@ test.describe('the gallery header', () => {
       if (shape.chip !== null) {
         // A chip, not a banner.
         expect(shape.chip.height).toBeLessThan(46)
-        // Beside the title on anything wider than a phone, under it below
-        // that — never above it either way.
+        // Beside the title where the row holds both, under it on a phone and
+        // on a tablet held upright, where the header wraps; never above it.
         expect(shape.chip.bottom).toBeGreaterThan(shape.titleTop)
-        if (vp.width > 768) {
+        if (vp.width > 820) {
           expect(shape.chip.left).toBeGreaterThan(shape.titleRight)
         }
       }

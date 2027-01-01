@@ -533,8 +533,15 @@
   }
 
   /* The setup is the sheet's own child now, and a child of a centred column
-     is as wide as its content unless told otherwise: it stops at the sheet. */
-  .stage :global(.exercise-idle-setup) {
+     is as wide as its content unless told otherwise: it stops at the sheet.
+     Beside a timer's column it takes the rest of the row; in a column that
+     would be the rest of the sheet's height, with the dial in the middle of
+     it and the timer pushed to the foot. */
+  .stage
+    :global(.exercise-idle-center)
+    :global(.exercise-idle-body)
+    :global(.exercise-idle-setup) {
+    flex: none;
     max-width: 100%;
   }
 
@@ -638,7 +645,7 @@
   }
 }
 
-/* ── A sheet that cannot show its launch stacks as a phone's ─ */
+/* ── A sheet too short or too narrow stacks as a phone's ───── */
 
 /* Off a phone the launch stands beside the setup or under it, last in the
    sheet, and nothing held it in sight: a result taller than what the sheet
@@ -649,7 +656,9 @@
    (launch-pin.ts) and is marked `data-stacked` where its launch would be:
    it is then laid out as a phone's sheet is (above), the result first, the
    button next and held to the sheet's edge over its scrim, the setup after
-   it. A sheet that shows its launch is never marked, so every setup and
+   it. So is a sheet too narrow for its row: an upright tablet's, whose
+   window has the width for one and whose sheet, beside the rail, has not. A
+   sheet that its own layout serves is never marked, so every setup and
    result that fits its window is as it was. */
 .stage
   :global(.exercise-canvas-area[data-stacked])
@@ -663,6 +672,7 @@
 .stage
   :global(.exercise-canvas-area[data-stacked])
   :global(.exercise-idle-setup) {
+  flex: none;
   max-width: 100%;
 }
 

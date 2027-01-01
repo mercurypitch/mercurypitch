@@ -1,11 +1,12 @@
 // ============================================================
 // The launch button in its sheet: pinned only with something beyond it,
-// and a sheet stacked only where its own layout would hide it
+// and a sheet stacked only where its own layout would hide it, or is too
+// wide for the sheet
 // ============================================================
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { LaunchPinMeasure } from './launch-pin'
-import { launchFits, launchPin, watchLaunchPin } from './launch-pin'
+import { launchFits, launchPin, watchLaunchPin, widthFits } from './launch-pin'
 
 /** A sheet from 200 to 700 px with a 56 px button in it. */
 const sheet = (over: Partial<LaunchPinMeasure>): LaunchPinMeasure => ({
@@ -86,25 +87,57 @@ describe('whether a sheet shows its launch before any scroll', () => {
   })
 })
 
+describe('whether a sheet is as wide as what it holds', () => {
+  it('is while every part stands between its sides, to the pixel', () => {
+    const sheet = { sheetLeft: 340, sheetRight: 820 }
+    expect(widthFits({ ...sheet, parts: [] })).toBe(true)
+    expect(widthFits({ ...sheet, parts: [{ left: 340, right: 820 }] })).toBe(
+      true,
+    )
+    // A sub-pixel of rounding cuts nothing.
+    expect(
+      widthFits({ ...sheet, parts: [{ left: 339.4, right: 820.6 }] }),
+    ).toBe(true)
+  })
+
+  it('is not once one part is past either side', () => {
+    const sheet = { sheetLeft: 340, sheetRight: 820 }
+    const inside = { left: 360, right: 700 }
+    // Slide's Start on a tablet of 820 x 1180, as the dev site had it.
+    expect(
+      widthFits({ ...sheet, parts: [inside, { left: 622, right: 822 }] }),
+    ).toBe(false)
+    // Long Note's dial there, which no scroll would have brought back.
+    expect(
+      widthFits({ ...sheet, parts: [{ left: 252, right: 552 }, inside] }),
+    ).toBe(false)
+  })
+})
+
 // ── The watcher, on a sheet whose boxes the test lays out ─────────────
 
 interface Box {
   top: number
   bottom: number
+  /** The sheet's own sides, 0 and 800, where a box names none. */
+  left?: number
+  right?: number
 }
 
-const rect = (box: Box): DOMRect =>
-  ({
-    top: box.top,
-    bottom: box.bottom,
-    left: 0,
-    right: 800,
-    x: 0,
-    y: box.top,
-    width: 800,
-    height: box.bottom - box.top,
+const rect = (box: Box): DOMRect => {
+  const { top, bottom, left = 0, right = 800 } = box
+  return {
+    top,
+    bottom,
+    left,
+    right,
+    x: left,
+    y: top,
+    width: right - left,
+    height: bottom - top,
     toJSON: () => box,
-  }) as DOMRect
+  } as DOMRect
+}
 
 interface Laid {
   sheet: HTMLElement
@@ -117,6 +150,8 @@ interface Laid {
     own: Box
     /** The button's box once the sheet is stacked. */
     stacked: Box
+    /** The dial's face in the sheet's own layout: its sides. */
+    face?: { left: number; right: number }
     /** How far the stacked sheet can still scroll. */
     remaining?: number
     /** What told the watcher: a new size, or something new in the sheet. */
@@ -144,7 +179,9 @@ function sheetOn(phone: boolean): Laid {
     <div class="exercise-idle-center">
       <div class="exercise-launch-scrim"></div>
       <div class="exercise-idle-body">
-        <div class="exercise-idle-setup"></div>
+        <div class="exercise-idle-setup">
+          <div class="hash_dial"><svg class="hash_face"></svg></div>
+        </div>
         <div class="exercise-idle-launch">
           <button class="exercise-idle-start"></button>
         </div>
@@ -160,13 +197,18 @@ function sheetOn(phone: boolean): Laid {
   const group = find('.exercise-idle-launch')
   const button = find('.exercise-idle-start')
   const center = find('.exercise-idle-center')
+  const frame = find('.hash_dial')
+  const dial = sheet.querySelector('svg')
+  if (dial === null) throw new Error('no dial')
   let own: Box = { top: 400, bottom: 510 }
   let stacked: Box = { top: 300, bottom: 356 }
+  let face = { left: 60, right: 360 }
   let remaining = 0
   let asked = 0
   const isStacked = (): boolean => sheet.hasAttribute('data-stacked')
   sheet.getBoundingClientRect = () => rect({ top: 100, bottom: 800 })
   Object.defineProperty(sheet, 'clientHeight', { value: 700 })
+  Object.defineProperty(sheet, 'clientWidth', { value: 800 })
   Object.defineProperty(sheet, 'scrollHeight', {
     get: () => 700 + (isStacked() || phone ? remaining : 0),
   })
@@ -179,6 +221,19 @@ function sheetOn(phone: boolean): Laid {
   }
   button.getBoundingClientRect = () =>
     rect(isStacked() || phone ? stacked : { ...own, bottom: own.top + 56 })
+  // Stacked, the dial has the sheet's width to itself. Its frame stands
+  // 23 px around its face, as NoteDial's does.
+  const faceNow = (): { left: number; right: number } =>
+    isStacked() || phone ? { left: 250, right: 550 } : face
+  dial.getBoundingClientRect = () =>
+    rect({ top: 300, bottom: 600, ...faceNow() })
+  frame.getBoundingClientRect = () =>
+    rect({
+      top: 260,
+      bottom: 660,
+      left: faceNow().left - 23,
+      right: faceNow().right + 23,
+    })
   const stop = watchLaunchPin(sheet)
   const look = (by: 'resize' | 'change'): void => {
     if (by === 'resize') window.dispatchEvent(new Event('resize'))
@@ -200,6 +255,7 @@ function sheetOn(phone: boolean): Laid {
     lay: (to) => {
       own = to.own
       stacked = to.stacked
+      face = to.face ?? { left: 60, right: 360 }
       remaining = to.remaining ?? 0
       look(to.by ?? 'change')
     },
@@ -307,6 +363,91 @@ describe('the watcher', () => {
     })
     expect(sheet.hasAttribute('data-stacked')).toBe(false)
     expect(scrim.hasAttribute('data-pinned')).toBe(false)
+  })
+
+  it('stacks a sheet that cuts its dial at the side, whatever the stack costs', () => {
+    const { sheet, lay } = start()
+    const launch = {
+      own: { top: 400, bottom: 510, left: 430, right: 780 },
+      stacked: { top: 120, bottom: 176 },
+      remaining: 77,
+    }
+    lay({ ...launch, face: { left: -88, right: 212 } })
+    expect(sheet.hasAttribute('data-stacked')).toBe(true)
+    expect(sheet.hasAttribute('data-measuring')).toBe(false)
+    // The rail closes, and the row has its width again.
+    lay({ ...launch, face: { left: 60, right: 360 }, by: 'resize' })
+    expect(sheet.hasAttribute('data-stacked')).toBe(false)
+  })
+
+  it('stacks a sheet whose launch ends past its side', () => {
+    const { sheet, lay } = start()
+    lay({
+      own: { top: 400, bottom: 510, left: 604, right: 804 },
+      stacked: { top: 120, bottom: 176 },
+    })
+    expect(sheet.hasAttribute('data-stacked')).toBe(true)
+  })
+
+  it('stacks a sheet that squeezes its dial, where the whole stack is in sight', () => {
+    const { sheet, lay } = start()
+    lay({
+      own: { top: 400, bottom: 510 },
+      stacked: { top: 120, bottom: 176 },
+      face: { left: 60, right: 128 },
+      by: 'resize',
+    })
+    expect(sheet.hasAttribute('data-stacked')).toBe(true)
+  })
+
+  it("does the same where only the dial's frame is cut", () => {
+    const { sheet, lay } = start()
+    // The face stands 8 px inside the sheet, its frame 15 px outside.
+    const cut = {
+      own: { top: 400, bottom: 510 },
+      stacked: { top: 120, bottom: 176 },
+      face: { left: 8, right: 308 },
+    }
+    lay({ ...cut, by: 'resize' })
+    expect(sheet.hasAttribute('data-stacked')).toBe(true)
+    lay({ ...cut, remaining: 54, by: 'resize' })
+    expect(sheet.hasAttribute('data-stacked')).toBe(false)
+  })
+
+  it('leaves a small dial beside Start where the stack would need a scroll', () => {
+    const { sheet, lay } = start()
+    const marked = vi.spyOn(sheet, 'setAttribute')
+    const tries = (): number =>
+      marked.mock.calls.filter(([name]) => name === 'data-stacked').length
+    const small = {
+      own: { top: 400, bottom: 510 },
+      stacked: { top: 120, bottom: 176 },
+      remaining: 54,
+      face: { left: 60, right: 170 },
+    }
+    lay({ ...small, by: 'resize' })
+    expect(sheet.hasAttribute('data-stacked')).toBe(false)
+    expect(sheet.hasAttribute('data-measuring')).toBe(false)
+    // The stack is tried on the sheet once for its size, and not again with
+    // every change in it.
+    expect(tries()).toBe(1)
+    lay(small)
+    lay(small)
+    expect(tries()).toBe(1)
+    lay({ ...small, by: 'resize' })
+    expect(tries()).toBe(2)
+    expect(sheet.hasAttribute('data-stacked')).toBe(false)
+  })
+
+  it('leaves a dial at its floor as it is', () => {
+    const { sheet, lay } = start()
+    lay({
+      own: { top: 400, bottom: 510 },
+      stacked: { top: 120, bottom: 176 },
+      face: { left: 60, right: 260 },
+      by: 'resize',
+    })
+    expect(sheet.hasAttribute('data-stacked')).toBe(false)
   })
 
   it('never stacks a phone, whose sheet the style sheet stacks itself', () => {
