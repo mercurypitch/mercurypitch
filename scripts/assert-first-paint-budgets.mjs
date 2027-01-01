@@ -66,7 +66,10 @@ export const FIRST_PAINT_BUDGETS_KB = {
   // the receiver, nothing of the app. Measured 40 on 2026-11-06. Google's
   // Web Receiver SDK, which it also loads, comes from gstatic and is not
   // weighed here.
-  'cast-receiver.html': 50,
+  // Raised to 51 on 2027-01-01: the stage draws the singer's dot by rules it
+  // shares with the Zen view (src/lib/singer-dot.ts), some 1.7 KB that a cast
+  // song needs from its first picture on: 51,720 B against 51,200.
+  'cast-receiver.html': 51,
 
   // The Voice Mirror and the three pages that open it. Measured 315 on
   // 2026-12-31, and 3149 before the broad manualChunks rules were deleted,
