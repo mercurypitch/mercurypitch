@@ -577,6 +577,8 @@
 
 /* ── The silent / demo trace (R0, R1, D) ─────────────────── */
 
+/* The drawing stretches to its box. Its strokes keep their width and their
+   dots stay round, and the note names stand beside it as text. */
 .trace {
   display: block;
   width: 100%;
@@ -586,15 +588,20 @@
 .traceGrid line {
   stroke: rgb(230 237 243 / 8%);
   stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
-.traceGrid text {
-  fill: rgb(230 237 243 / 55%);
-  font: 500 10px var(--font-body, sans-serif);
+.traceName {
+  position: absolute;
+  left: 4px;
+  transform: translateY(calc(-100% - 2px));
+  color: rgb(230 237 243 / 55%);
+  font: 500 12px/1 var(--font-body, sans-serif);
 }
 
 .traceSilent {
   fill: none;
+  vector-effect: non-scaling-stroke;
   stroke: rgb(230 237 243 / 20%);
   stroke-width: 3;
   stroke-linecap: round;
@@ -603,6 +610,7 @@
 
 .traceDemo {
   fill: none;
+  vector-effect: non-scaling-stroke;
   stroke: rgb(168 179 191 / 75%);
   stroke-width: 3;
   stroke-linecap: round;
@@ -611,6 +619,7 @@
 
 .traceTarget {
   fill: none;
+  vector-effect: non-scaling-stroke;
   stroke: rgb(230 237 243 / 28%);
   stroke-width: 2;
   stroke-dasharray: 2 6;
@@ -620,6 +629,14 @@
 .traceWrap {
   position: relative;
   height: 100%;
+  container-type: size;
+}
+
+/* Under 56 px the rows stand closer than a name is tall. */
+@container (max-height: 56px) {
+  .traceName {
+    display: none;
+  }
 }
 
 /* In the stage's corner, or, where a short phone leaves the stage less than
