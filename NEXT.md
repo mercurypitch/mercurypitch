@@ -11678,3 +11678,9 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Part 3 (Home): rebased on part 5's e6bd510ce as f687558da765e96dee98811f7265aa3b22360581 (pins-after-1908 and gallery-names patches in, ratchet kept at 623); tsc, related, app, validate, i18n, build, appcat 0, lint 27 files bad=0, suite half 2 the known 3; half 1 and lane c running. Kept ref refs/keep/web-3-tested.
 - finds2 = 9f5c06f97 on f687558da, ten mends, COMMIT.txt, merge-message.txt, PR-BODY.md (CHECKS to fill) in finds-6/.
 - Part 13 (path) started at 00:30, agent (builder), /home/user/wt/web-13 on 8c87f7fde.
+
+## 01 Jan 01:03 UTC (hourly check done)
+- Five pages: 0 answers each. #1902, #1871, #1827 clean. Main's PR Gate on 4f6a79d26 success, on 8c87f7fde in progress. Limit allowed, disk 11 GB.
+- Part 3 (Home) f687558da: suite 4,338 of 4,341 (known 3); its lane c (browser) runs in bhrsjxevh. NEXT: after #1910 merges, rebase web-3 with: bash $S/i18n-next/tools/rebase-onto.sh /home/user/wt/web-3 <main full> <part 5's old e6bd510ce full>, same tree expected, push feat/web-i18n-home, PR title 'feat(i18n): The website's Home reads its English from messages' with web-3/PR-BODY-post.md (fill the browser row and the related number 1,0xx from my lanes), merge with web-3/merge-message.txt.
+- finds2 (9f5c06f97): gates a,b,c due after Home's: specs home-museum-card-drag settings settings-touch-targets critical-flows plan-card-comes-back accessibility-axe onboarding + a karaoke playlist spec; then fill CHECKS in finds-6/PR-BODY.md, rebase after part 3's merge (old base f687558da).
+- Part 7 (First Light) may start when Home is on main and a place is free: python3 -I $S/briefs/prompts/make-web-7-8-9.py <main> (copy sent-web-9.txt aside first).
