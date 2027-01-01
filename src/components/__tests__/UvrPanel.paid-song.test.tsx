@@ -255,6 +255,7 @@ describe('a song the server is still at, cancelled', () => {
     openStudio('processing')
     fireEvent.click(await screen.findByText('Cancel'))
     await calledOff()
+    expect(server.jobs).toBe(1)
   })
 })
 

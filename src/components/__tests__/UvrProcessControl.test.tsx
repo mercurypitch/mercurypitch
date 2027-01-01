@@ -228,9 +228,8 @@ describe('UvrProcessControl Component', () => {
     it('names the price when there is nothing left to fetch', () => {
       const song = { ...defaultProps, processingMode: 'server' as const }
       render(() => <UvrProcessControl {...song} status="error" retryCost={1} />)
-      expect(
-        screen.getByText('Separate again (from 1 credit)'),
-      ).toBeInTheDocument()
+      fireEvent.click(screen.getByText('Separate again (from 1 credit)'))
+      expect(defaultProps.onRetry).toHaveBeenCalledOnce()
     })
 
     it('does not render retry button for other states', () => {
