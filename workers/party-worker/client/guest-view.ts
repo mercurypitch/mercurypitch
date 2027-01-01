@@ -16,6 +16,7 @@ import { onLayoutTap, stageLayoutHtml } from './guest-layout'
 import { inkAttr, inkOf, namesHtml } from './guest-light'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
 import { onOriginalTap, originalButton, originalSlider, showLevel, } from './guest-original'
+import { boardCardHtml, boardMessage, renderEndRow } from './guest-scoreboard'
 import type { SongNews } from './guest-songs'
 import { hasLibrarySource, hasSong, retry, slidingWindowSummary, transferProgress, tripNews, } from './guest-songs'
 import { hidesTvPage, isHost, isMine, isUploader, phone } from './guest-state'
@@ -46,7 +47,6 @@ const ICON_BIN = `<svg ${ICON_ATTRS}><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.
 const ICON_PAUSE = `<svg ${ACT_ICON_ATTRS}><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>`
 const ICON_PLAY = `<svg ${ACT_ICON_ATTRS}><polygon points="6 3 20 12 6 21 6 3" /></svg>`
 const ICON_SKIP = `<svg ${ACT_ICON_ATTRS}><polygon points="5 4 15 12 5 20 5 4" /><line x1="19" y1="5" x2="19" y2="19" /></svg>`
-const ICON_POWER = `<svg ${ACT_ICON_ATTRS}><path d="M18.1 6.2a8.4 8.4 0 1 1-12.2 0" /><line x1="12" y1="2.2" x2="12" y2="11.6" /></svg>`
 const ICON_STAGE_UP = `<svg class="turn-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4" /></svg>`
 const ICON_SRC_YT = `<svg ${SRC_ICON_ATTRS}><rect x="2" y="5" width="20" height="14" rx="3" /><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none" /></svg>`
 const ICON_SRC_MP = `<svg ${SRC_ICON_ATTRS}><path d="M2 12c3.2-5 6.8-5 10 0s6.8 5 10 0" /></svg>`
@@ -104,6 +104,7 @@ function tapMessage(act: string, id: string): ClientMessage | null {
   if (act === 'continue') return { t: 'continue', itemId: id }
   if (act === 'show-played') return { t: 'showPlayed', itemId: id }
   if (act === 'videos') return { t: 'videos', play: true }
+  if (act === 'scoreboard') return boardMessage(id)
   return null
 }
 
@@ -338,17 +339,21 @@ function renderNowAfter(
   syncAfterCountdown(state)
 }
 
+/** The free stage, or what stands in its place: `html` with a kicker. */
 function renderNowIdle(
   now: HTMLElement,
   state: PublicState,
   hint: string,
+  html = '',
 ): void {
   now.className = 'card now'
   now.style.removeProperty('--singer')
   const line = state.history.length === 0 ? 'Nobody yet' : 'The stage is free'
   setHtml(
     'now-main',
-    `<div class="now-kicker">On stage</div><div class="now-title">${line}</div>${hint}`,
+    html !== ''
+      ? html
+      : `<div class="now-kicker">On stage</div><div class="now-title">${line}</div>${hint}`,
   )
   renderHostVideoLyrics(state)
   renderPartySetting(state)
@@ -402,6 +407,12 @@ function renderNow(state: PublicState): void {
   const current = state.current
   const why = nowHint(state)
   const hint = why === '' ? '' : `<div class="now-hint">${why}</div>`
+  if (state.scoreboard !== undefined) {
+    stopAfterCountdown()
+    stopOrbWatch()
+    renderNowIdle(now, state, '', boardCardHtml(isHost(), hint))
+    return
+  }
   if (current === null && state.after !== undefined) {
     renderNowAfter(now, state, why)
     return
@@ -733,12 +744,7 @@ function renderPeople(state: PublicState): void {
     return `<li>${dot}<span class="name" ${inkAttr(guest.id)}>${name}</span>${role}${share}</li>`
   })
   setHtml('people', rows.join(''))
-  const end = byId('end')
-  end.hidden = !host
-  setHtml(
-    'end',
-    `${ICON_POWER}<span>${isArmed('end') ? 'Tap again to end the party' : 'End party'}</span>`,
-  )
+  renderEndRow(state, host, isArmed('end'))
 }
 
 /** After the party: who sang what, and this phone's best. */
