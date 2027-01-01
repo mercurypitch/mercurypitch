@@ -18,6 +18,7 @@
 
 import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
+import type { SingerArt } from '@/components/twin-reveal/twin-picture'
 import { LEGEND_PORTRAITS } from '@/lib/native-build'
 import { LEGEND_EPITHETS } from './legend-epithets.messages'
 
@@ -47,7 +48,7 @@ export interface LegendArt {
 
 // Portrait canvas is 220 × 280. A single connected bust so every legend reads
 // as the same "person", varied only by hair / accessory + constellation.
-export const LEGEND_BUST =
+const LEGEND_BUST =
   'M110,52 C86,52 72,72 72,98 C72,118 82,134 94,142 L94,150 ' +
   'C58,158 40,200 34,280 L186,280 C180,200 162,158 126,150 L126,142 ' +
   'C138,134 148,118 148,98 C148,72 134,52 110,52 Z'
@@ -769,7 +770,7 @@ export function legendArt(name: string): LegendDrawing {
  * What is drawn when there is no picture: the singer's own constellation, or
  * the shared one for a singer nobody has drawn yet.
  */
-export function legendConstellation(name: string): LegendDrawing {
+function legendConstellation(name: string): LegendDrawing {
   const own = legendArt(name)
   return own.stars.length > 0 ? own : FALLBACK
 }
@@ -815,6 +816,18 @@ export function legendTierSrc(
   const src = LEGENDS[name]?.imageSrc
   if (src == null || src === '') return undefined
   return src.replace('/legends/', TIER_DIR[tier])
+}
+
+/** A singer as the twin's reveal takes them (components/twin-reveal). */
+export function legendSingerArt(name: string): SingerArt {
+  const { silhouette, accent, stars, lines } = legendConstellation(name)
+  return {
+    portrait: legendTierSrc(name, 'full'),
+    shapes: [LEGEND_BUST, ...(silhouette ?? [])],
+    marks: accent ?? [],
+    stars,
+    lines: lines ?? [],
+  }
 }
 
 /** The portrait sized for a thumbnail box, or undefined when there is no art. */

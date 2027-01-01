@@ -18,6 +18,7 @@ const world = vi.hoisted(() => ({
   paper: true,
   linked: true,
   renderers: [] as {
+    start: ReturnType<typeof vi.fn>
     upload: ReturnType<typeof vi.fn>
     draw: ReturnType<typeof vi.fn>
     resize: ReturnType<typeof vi.fn>
@@ -33,6 +34,7 @@ vi.mock('./card-renderer', () => ({
   ): CardRenderer | null => {
     if (!world.gl) return null
     const made = {
+      start: vi.fn(),
       upload: vi.fn(),
       draw: vi.fn(),
       resize: vi.fn(),

@@ -13,20 +13,23 @@ import type { RangeResult } from '@/lib/mirror/metrics'
 import { singerForRange } from '@/lib/mirror/singer-match'
 import type { PreparedReveal } from './prepare-reveal'
 import type { TwinMatch } from './twin-card'
-
-type RevealModule = typeof import('./TwinReveal')
+import type { SingerArt } from './twin-picture'
+import type * as RevealModule from './TwinReveal'
 
 /** The reveal's code with one match's card in it. */
 export interface ReadyReveal {
-  readonly View: RevealModule['TwinReveal']
+  readonly View: typeof RevealModule.TwinReveal
   readonly prepared: PreparedReveal
 }
 
 export interface RevealAhead {
   /** The code only: for any moment the network is free. */
   readonly fetch: () => void
-  /** Prints this match's card; another match takes its place. */
-  readonly prepare: (match: TwinMatch) => void
+  /**
+   * Prints the card for the twin this range leads to; another range's takes
+   * its place. Nothing for a range without a twin.
+   */
+  readonly prepare: (range: RangeResult | null) => void
   /**
    * The card for this match, made now if nobody asked before. Whoever takes
    * it lets go of it. Null when it cannot be had, or not in time.
@@ -57,8 +60,13 @@ const letGo = (made: ReadyReveal | null): void => {
   made?.prepared.reveal.dispose()
 }
 
-/** Made in a component; what nobody took goes with it. */
-export function createRevealAhead(): RevealAhead {
+/**
+ * Made in a component; what nobody took goes with it. `artOf` draws a singer:
+ * the surface has them, and a component does not reach into a feature.
+ */
+export function createRevealAhead(
+  artOf: (twin: string) => SingerArt,
+): RevealAhead {
   let gone = false
   let waiting: {
     readonly match: TwinMatch
@@ -69,7 +77,7 @@ export function createRevealAhead(): RevealAhead {
     if (!canDrawReveal()) return null
     try {
       const { TwinReveal, prepareReveal } = await import('./TwinReveal')
-      const prepared = gone ? null : prepareReveal(match)
+      const prepared = gone ? null : prepareReveal(match, artOf(match.twin))
       return prepared === null ? null : { View: TwinReveal, prepared }
     } catch {
       // Offline, or a deploy took the file away: the surface has its own view.
@@ -83,7 +91,7 @@ export function createRevealAhead(): RevealAhead {
     void last?.made.then(letGo)
   }
 
-  const prepare = (match: TwinMatch): void => {
+  const keepFor = (match: TwinMatch): void => {
     if (waiting !== null && sameMatch(waiting.match, match)) return
     drop()
     waiting = { match, made: make(match) }
@@ -98,9 +106,12 @@ export function createRevealAhead(): RevealAhead {
     fetch: () => {
       if (canDrawReveal()) void import('./TwinReveal').catch(() => undefined)
     },
-    prepare,
+    prepare: (range) => {
+      const match = twinMatch(range)
+      if (match !== null) keepFor(match)
+    },
     take: (match) => {
-      prepare(match)
+      keepFor(match)
       const made = waiting?.made ?? Promise.resolve(null)
       waiting = null
       return new Promise((resolve) => {

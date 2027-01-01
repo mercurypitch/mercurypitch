@@ -7,6 +7,7 @@ import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
 import { fakeWorld, pretendCanvas, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
 import { createRevealAhead } from './reveal-loader'
+import { nobody } from './singer-art.test-fixtures'
 import type { RevealState, TwinRevealDoorProps } from './TwinRevealDoor'
 import { TwinRevealDoor } from './TwinRevealDoor'
 
@@ -25,7 +26,7 @@ const states: RevealState[] = []
 function show(over: Partial<TwinRevealDoorProps> = {}) {
   return render(() => (
     <TwinRevealDoor
-      ahead={createRevealAhead()}
+      ahead={createRevealAhead(nobody)}
       match={MATCH}
       onGo={() => undefined}
       onState={(state) => states.push(state)}
@@ -40,7 +41,7 @@ const stage = () => screen.findByTestId('twin-reveal')
 // The reveal is its own file on a page. Here it is compiled on the first ask,
 // which can take longer than a test waits for an element.
 beforeAll(async () => {
-  await import('@/features/twin-reveal/TwinReveal')
+  await import('@/components/twin-reveal/TwinReveal')
 })
 
 beforeEach(() => {
@@ -185,6 +186,8 @@ describe('where it cannot be shown', () => {
   it('has it for a range without a voice type', async () => {
     show({ match: { range: { lowMidi: 20, highMidi: 27 }, twin: '' } })
     expect(await screen.findByText('In words')).toBeInTheDocument()
+    expect(states.at(-1)).toBe('away')
+    expect(reveals).toHaveLength(0)
   })
 })
 

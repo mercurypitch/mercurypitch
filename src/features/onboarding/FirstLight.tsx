@@ -13,25 +13,23 @@
 
 import type { Component } from 'solid-js'
 import { createEffect, createSignal, Match, on, onMount, Show, Switch, untrack, } from 'solid-js'
+import { createRevealAhead } from '@/components/twin-reveal/reveal-loader'
+import type { RevealState } from '@/components/twin-reveal/TwinRevealDoor'
 import { accountHeld, hasUpgradedAccount } from '@/db/services/auth-service'
 import { listVoiceprints, saveVoiceprint, } from '@/db/services/voiceprint-service'
-import { shareVoiceprintRecord } from '@/features/mirror/voiceprint-share'
+import { legendSingerArt } from '@/features/mirror/LegendCaricature'
 import { BeatPlan, PLAN_SKIP_ASK } from '@/features/plan/BeatPlan'
 import { stopTarget } from '@/features/plan/build-plan'
 import { markPlanShown, planRecord } from '@/features/plan/plan-store'
-import { createRevealAhead, twinMatch, } from '@/features/twin-reveal/reveal-loader'
-import type { RevealState } from '@/features/twin-reveal/TwinRevealDoor'
 import { openVoiceConstellation } from '@/features/voice-constellation/navigation'
-import { shareOutcomeStatus } from '@/lib/card-share'
 import { formatDate } from '@/lib/i18n/format'
 import { isolateKeys } from '@/lib/keyboard-isolation'
 import { giftOfferLine } from '@/lib/launch-gift-copy'
-import type { F0Frame, MirrorResult, RangeResult } from '@/lib/mirror/metrics'
+import type { F0Frame, MirrorResult } from '@/lib/mirror/metrics'
 import { summarize } from '@/lib/mirror/metrics'
-import { cleanRange, singerForRange } from '@/lib/mirror/singer-match'
+import { singerForRange } from '@/lib/mirror/singer-match'
 import { leaveFor, onShownAgain } from '@/lib/page-leave'
 import { startTabTour } from '@/lib/room-tour-door'
-import type { StageInsets } from '@/lib/twin-reveal/reveal-frame'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { claimGiftNow, giftWaiting, rememberGiftOffered, } from '@/stores/launch-gift-store'
 import { advanceBeat, chooseTrack, closeOnboarding, comingBeat, currentBeat, deferOnboarding, finishOnboarding, firstNote, leaveOnboardingByLink, markMicDenied, micDenied, onboardingBeads, onboardingProgress, openBeat, recordFirstNote, recordSavedVoiceprints, recordVoiceprint, replayMode, savedVoiceprints, setBeatsAvailable, setPlanDue, voiceprint, voiceStrip, } from '@/stores/onboarding-store'
@@ -45,7 +43,7 @@ import { BeatKeep } from './beats/BeatKeep'
 import type { MapGift } from './beats/BeatMap'
 import { BeatMap } from './beats/BeatMap'
 import { BeatPrints } from './beats/BeatPrints'
-import { BeatReveal } from './beats/BeatReveal'
+import { BeatReveal, railInsets } from './beats/BeatReveal'
 import { BeatVoiceprint } from './beats/BeatVoiceprint'
 import { pickFirstStop } from './first-stop'
 import type { Beat, OnboardingTrack } from './flow'
@@ -57,6 +55,7 @@ import { plateFor, platesAhead, plateSrc, TALL_QUERY } from './plates'
 import type { EnteredRoomId, RoomId, RoomTarget } from './rooms'
 import { SIDE_DOORS } from './rooms'
 import type { SettledNote } from './settled-note'
+import { shareFreshVoiceprint } from './share-fresh-voiceprint'
 import { createSkipConfirm } from './skip-confirm'
 import { StarField } from './StarField'
 import { glideStrip } from './voice-strip'
@@ -98,23 +97,12 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
 
   // The twin's reveal has the whole screen while it is up. Its code comes as
   // the voiceprint starts, its card is printed before the last step.
-  const ahead = createRevealAhead()
+  const ahead = createRevealAhead(legendSingerArt)
   const [reveal, setReveal] = createSignal<RevealState>('away')
   const staged = (): boolean => reveal() !== 'away'
   createEffect(() => {
     if (currentBeat() === 'voiceprint') ahead.fetch()
   })
-  /** What the rail keeps of the reveal's stage: its button reaches lowest. */
-  const stageInsets = (): StageInsets => {
-    const way = railRef?.querySelector('button')
-    if (way == null || overlayRef === undefined) return { top: 0, bottom: 0 }
-    const { top } = overlayRef.getBoundingClientRect()
-    return { top: way.getBoundingClientRect().bottom - top, bottom: 0 }
-  }
-  const handleRange = (range: RangeResult): void => {
-    const match = twinMatch(range)
-    if (match !== null) ahead.prepare(match)
-  }
 
   // The four questions are asked while the person's plan is due: not answered
   // and not turned down. Read once, as the flow opens, and handed to the walk
@@ -258,41 +246,6 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     chooseTrack('short')
     trackOnboarding(TRACK_EVENT.short)
     afterFirstLight()
-  }
-
-  /** Share the voiceprint that was just made. Resolves to a line worth
-   *  saying afterwards, and only for the one outcome nothing else announces:
-   *  the share sheet speaks for itself and a saved file shows in the browser,
-   *  but a link on the clipboard is silent. Its range goes only when the
-   *  read was clean (isCleanRange), as the twin's own card shows it. */
-  const handleShareVoiceprint = async (): Promise<
-    ReturnType<typeof shareOutcomeStatus>
-  > => {
-    const result = voiceprint()
-    if (result == null) return null
-    const outcome = await shareVoiceprintRecord(
-      {
-        id: 'fresh',
-        summary: summarize({ ...result, range: cleanRange(result.range) }),
-        twin: twin(),
-        source: 'onboarding',
-        takenAt: new Date().toISOString(),
-      },
-      'face',
-    )
-    // First Light's own share count. Not the Mirror's `card_shared`: that one
-    // is a live Google Ads conversion and has to go on meaning a share from
-    // the Voice Mirror. Counted whichever way the card left, but not when the
-    // sheet was opened and dismissed, and not when there was nothing to share.
-    if (
-      outcome === 'shared' ||
-      outcome === 'downloaded' ||
-      outcome === 'downloaded-link-copied'
-    )
-      trackOnboarding('onboarding_share')
-    return outcome === 'downloaded-link-copied'
-      ? shareOutcomeStatus(outcome)
-      : null
   }
 
   /** A returning singer's fresh take: the Voice Mirror, where a voiceprint
@@ -710,7 +663,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
             <BeatVoiceprint
               onComplete={handleVoiceprint}
               onDenied={handleMicDenied}
-              onRange={handleRange}
+              onRange={ahead.prepare}
             />
           </Match>
           <Match when={currentBeat() === 'twin' && voiceprint() !== null}>
@@ -720,10 +673,12 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
               planDue={planDueAtOpen}
               ahead={ahead}
               keeps={comingBeat() === 'keep'}
-              insets={stageInsets()}
+              insets={railInsets(overlayRef, railRef)}
               onState={setReveal}
               onContinue={() => advanceBeat()}
-              onShare={handleShareVoiceprint}
+              onShare={() =>
+                shareFreshVoiceprint(voiceprint() as MirrorResult, twin())
+              }
             />
           </Match>
           <Match when={currentBeat() === 'map'}>

@@ -2,7 +2,7 @@
 // First Light's twin: the reveal has the screen, and gives it back
 // ============================================================
 //
-// The reveal itself has its tests in src/features/twin-reveal. Here: what the
+// The reveal itself has its tests in src/components/twin-reveal. Here: what the
 // flow does around it. The bar with Not now steps aside while the card turns
 // and is back as it rests, the star field stops behind it, the button says
 // what it does, and a visitor whose browser cannot draw it reads the twin.
@@ -78,7 +78,7 @@ const stage = (): Promise<HTMLElement> => screen.findByTestId('twin-reveal')
 // The reveal is its own file on a page. Here it is compiled on the first ask,
 // which can take longer than a test waits for an element.
 beforeAll(async () => {
-  await import('@/features/twin-reveal/TwinReveal')
+  await import('@/components/twin-reveal/TwinReveal')
 })
 
 beforeEach(() => {
@@ -113,7 +113,9 @@ describe('the twin beat as a reveal', () => {
 
     expect(bar()).not.toHaveClass(styles.railAway)
     expect(
-      screen.getByRole('heading', { name: /^You and .+ share \d+ .+ notes$/u }),
+      screen.getByRole('heading', {
+        name: /^You and .+\sshare\s\d+\s.+\snotes$/u,
+      }),
     ).toHaveFocus()
   })
 

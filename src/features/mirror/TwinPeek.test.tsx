@@ -4,9 +4,10 @@
 
 import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
-import { createRevealAhead } from '@/features/twin-reveal/reveal-loader'
+import { createRevealAhead } from '@/components/twin-reveal/reveal-loader'
 import type { RangeResult } from '@/lib/mirror/metrics'
 import { fakeWorld, pretendCanvas, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
+import { legendSingerArt } from './LegendCaricature'
 import type { TwinPeekProps } from './TwinPeek'
 import { TwinPeek } from './TwinPeek'
 
@@ -29,7 +30,7 @@ function show(over: Partial<TwinPeekProps> = {}) {
   return render(() => (
     <TwinPeek
       range={RANGE}
-      ahead={createRevealAhead()}
+      ahead={createRevealAhead(legendSingerArt)}
       seen={false}
       micTrouble={null}
       shareStatus={null}
@@ -43,7 +44,7 @@ function show(over: Partial<TwinPeekProps> = {}) {
 // The reveal is its own file on a page. Here it is compiled on the first ask,
 // which can take longer than a test waits for an element.
 beforeAll(async () => {
-  await import('@/features/twin-reveal/TwinReveal')
+  await import('@/components/twin-reveal/TwinReveal')
 })
 
 beforeEach(() => {

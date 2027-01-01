@@ -77,8 +77,9 @@ const EN = {
   }),
 
   // ── Beside the card, on a wide screen ──
-  // The heading. `{notes}` is in gold.
-  share: 'You and {twin} share {notes}',
+  // The heading. `{notes}` is in gold, on a line of its own beside a long
+  // name: the no-break space keeps "share" from standing alone over it.
+  share: 'You and {twin}\u00a0share {notes}',
   rangeLine: '{low} to {high} \u00b7 {span}',
 
   // ── The buttons ──

@@ -65,8 +65,8 @@ const HOSTS = [
     name: "the Voice Mirror's twin",
     entry: 'src/features/mirror/TwinPeek.tsx',
     reaches: [
-      'src/features/twin-reveal/TwinRevealDoor.tsx',
-      'src/features/twin-reveal/RevealStage.tsx',
+      'src/components/twin-reveal/TwinRevealDoor.tsx',
+      'src/components/twin-reveal/RevealStage.tsx',
       'src/lib/use-focus-trap.ts',
     ],
   },

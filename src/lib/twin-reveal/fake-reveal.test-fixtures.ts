@@ -69,6 +69,6 @@ export function createTwinReveal(options: TwinRevealOptions): FakeReveal {
 
 /** jsdom has no canvas: says it has one, and hands out no context. */
 export function pretendCanvas(): void {
-  vi.stubGlobal('CanvasRenderingContext2D', class {})
+  vi.stubGlobal('CanvasRenderingContext2D', vi.fn())
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
 }

@@ -61,10 +61,15 @@ export function RevealStage(props: RevealStageProps): JSX.Element {
       host,
       pool,
       ring,
-      needs: () => ({
-        ...(props.insets ?? NO_INSETS),
-        foot: end.offsetHeight,
-      }),
+      needs: () => {
+        const { top, bottom } = props.insets ?? NO_INSETS
+        const edge = parseFloat(window.getComputedStyle(stage).paddingBottom)
+        return {
+          top,
+          bottom: Math.max(bottom, Number.isFinite(edge) ? edge : 0),
+          foot: end.offsetHeight,
+        }
+      },
       onLayout: (next) => {
         const last = layout()
         if (last?.width !== next.width || last.height !== next.height) {

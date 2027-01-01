@@ -41,6 +41,9 @@ const NEAR = 0.5
 const FAR = 6
 
 export interface CardRenderer {
+  /** Hands the driver the program to compile. Apart from the context, since
+   *  each of the two can hold a slow phone for a tenth of a second. */
+  readonly start: () => void
   /** True once the driver has finished the program; asking never waits. */
   readonly linked: () => boolean
   /** Sends one printed sheet up; the caller may let go of it after. */
@@ -130,7 +133,7 @@ export function createCardRenderer(
   }
 
   const parallel = gl.getExtension('KHR_parallel_shader_compile')
-  const program = startProgram(gl)
+  let program: WebGLProgram | null = null
   const mesh = cardMesh()
   const triangles = mesh.length / VERTEX_SIZE
   const buffer = gl.createBuffer()
@@ -149,29 +152,36 @@ export function createCardRenderer(
   }
   canvas.addEventListener('webglcontextlost', lost)
 
+  const start = (): void => {
+    if (!gone) program ??= startProgram(gl)
+  }
+
   const linked = (): boolean =>
     !gone &&
+    program !== null &&
     (parallel === null ||
       gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR) === true)
 
   // The first read of the program waits for the driver, so it is left until
   // somebody draws.
-  const begin = (): Record<Uniform, WebGLUniformLocation | null> => {
-    if (gl.getProgramParameter(program, gl.LINK_STATUS) !== true) {
-      throw new Error(`Card program: ${gl.getProgramInfoLog(program)}`)
+  const begin = (
+    made: WebGLProgram,
+  ): Record<Uniform, WebGLUniformLocation | null> => {
+    if (gl.getProgramParameter(made, gl.LINK_STATUS) !== true) {
+      throw new Error(`Card program: ${gl.getProgramInfoLog(made)}`)
     }
-    gl.useProgram(program)
+    gl.useProgram(made)
     for (const [name, size, offset] of [
       ['p', 3, 0],
       ['n', 3, 12],
       ['k', 1, 24],
     ] as const) {
-      const at = gl.getAttribLocation(program, name)
+      const at = gl.getAttribLocation(made, name)
       gl.enableVertexAttribArray(at)
       gl.vertexAttribPointer(at, size, gl.FLOAT, false, VERTEX_SIZE * 4, offset)
     }
     CARD_SHEETS.forEach((name, unit) => {
-      gl.uniform1i(gl.getUniformLocation(program, name), unit)
+      gl.uniform1i(gl.getUniformLocation(made, name), unit)
     })
     gl.enable(gl.DEPTH_TEST)
     gl.enable(gl.CULL_FACE)
@@ -179,7 +189,7 @@ export function createCardRenderer(
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
     gl.clearColor(0, 0, 0, 0)
     return Object.fromEntries(
-      UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)]),
+      UNIFORMS.map((name) => [name, gl.getUniformLocation(made, name)]),
     ) as Record<Uniform, WebGLUniformLocation | null>
   }
 
@@ -224,7 +234,9 @@ export function createCardRenderer(
 
   const draw = (f: CardFrame): void => {
     if (gone || sheets.size < CARD_SHEETS.length || f.height <= 0) return
-    places ??= begin()
+    start()
+    if (program === null) return
+    places ??= begin(program)
     const at = places
     // One unit is the card's height, and the eye keeps its distance, so the
     // card's size on the stage is exact at its middle.
@@ -297,6 +309,7 @@ export function createCardRenderer(
     gl.deleteBuffer(buffer)
     const finish = (polls: number): void => {
       const busy =
+        program !== null &&
         parallel !== null &&
         polls > 0 &&
         !gl.isContextLost() &&
@@ -315,5 +328,5 @@ export function createCardRenderer(
     finish(300)
   }
 
-  return { linked, upload, resize, draw, dispose }
+  return { start, linked, upload, resize, draw, dispose }
 }

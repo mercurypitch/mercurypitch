@@ -4,7 +4,7 @@
 //
 // The range just measured lights up on a card, the card turns, and there is
 // the legend it led to: the same reveal the website plays
-// (src/features/twin-reveal). It has the whole screen: the layer keeps its
+// (src/components/twin-reveal). It has the whole screen: the layer keeps its
 // own row away while the card turns, and Merc's line waits for its end.
 //
 // For a range no voice type overlaps, and where the card cannot be drawn, the
@@ -12,9 +12,9 @@
 
 import type { JSX } from 'solid-js'
 import { Show } from 'solid-js'
-import type { RevealAhead } from '@/features/twin-reveal/reveal-loader'
-import { twinMatch } from '@/features/twin-reveal/reveal-loader'
-import { TwinRevealDoor } from '@/features/twin-reveal/TwinRevealDoor'
+import type { RevealAhead } from '@/components/twin-reveal/reveal-loader'
+import { twinMatch } from '@/components/twin-reveal/reveal-loader'
+import { TwinRevealDoor } from '@/components/twin-reveal/TwinRevealDoor'
 import type { StageInsets } from '@/lib/twin-reveal/reveal-frame'
 import { RefreshIcon } from '../shell/icons'
 import styles from './NativeOnboarding.module.css'
@@ -27,6 +27,17 @@ export interface TwinRevealViewProps extends RevealViewProps {
   ahead: RevealAhead
   /** What the layer's row and the phone's edges keep of the screen. */
   insets: StageInsets
+}
+
+/** What the layer's own row and the phone's edges keep of the stage. */
+export function layerInsets(layer: HTMLElement | undefined): StageInsets {
+  const row = layer?.firstElementChild
+  if (layer === undefined || row == null) return { top: 0, bottom: 0 }
+  const edge = parseFloat(window.getComputedStyle(layer).paddingBottom)
+  return {
+    top: row.getBoundingClientRect().bottom - layer.getBoundingClientRect().top,
+    bottom: Number.isFinite(edge) ? edge : 0,
+  }
 }
 
 export function TwinRevealView(props: TwinRevealViewProps): JSX.Element {

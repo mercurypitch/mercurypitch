@@ -8,6 +8,7 @@ import type { RangeResult } from '@/lib/mirror/metrics'
 import { fakeWorld, pretendCanvas, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
 import type { RevealAhead } from './reveal-loader'
 import { createRevealAhead, LONGEST_WAIT_MS, twinMatch } from './reveal-loader'
+import { nobody } from './singer-art.test-fixtures'
 
 vi.mock(
   '@/lib/twin-reveal/twin-reveal',
@@ -24,14 +25,15 @@ const range = (lowMidi: number, highMidi: number): RangeResult => ({
   voiceHint: 'Tenor',
 })
 
-const matchOf = (lowMidi: number, highMidi: number) => {
-  const match = twinMatch(range(lowMidi, highMidi))
+const matchOf = (sung: RangeResult) => {
+  const match = twinMatch(sung)
   if (match === null) throw new Error('No twin')
   return match
 }
 
-const TENOR = matchOf(48, 72)
-const OTHER = matchOf(50, 71)
+const SUNG = range(48, 72)
+const SUNG_AGAIN = range(50, 71)
+const TENOR = matchOf(SUNG)
 
 let ahead: RevealAhead
 let leave: () => void
@@ -41,7 +43,7 @@ beforeEach(() => {
   reveals.length = 0
   fakeWorld.kind = 'live'
   createRoot((dispose) => {
-    ahead = createRevealAhead()
+    ahead = createRevealAhead(nobody)
     leave = dispose
   })
 })
@@ -63,8 +65,8 @@ describe('the twin of a range', () => {
 
 describe('made ahead', () => {
   it('prints a match once, and hands that one over', async () => {
-    ahead.prepare(TENOR)
-    ahead.prepare({ ...TENOR })
+    ahead.prepare(SUNG)
+    ahead.prepare({ ...SUNG })
     const ready = await ahead.take(TENOR)
     expect(reveals).toHaveLength(1)
     expect(ready?.prepared.reveal).toBe(reveals[0])
@@ -79,16 +81,16 @@ describe('made ahead', () => {
   })
 
   it('lets go of a card for another range: the singer sang it again', async () => {
-    ahead.prepare(TENOR)
+    ahead.prepare(SUNG)
     await vi.waitFor(() => expect(reveals).toHaveLength(1))
-    ahead.prepare(OTHER)
+    ahead.prepare(SUNG_AGAIN)
     await vi.waitFor(() => expect(reveals).toHaveLength(2))
     expect(reveals[0].disposed).toBe(true)
     expect(reveals[1].disposed).toBe(false)
   })
 
   it('lets go of what nobody took when the surface goes', async () => {
-    ahead.prepare(TENOR)
+    ahead.prepare(SUNG)
     await vi.waitFor(() => expect(reveals).toHaveLength(1))
     leave()
     await vi.waitFor(() => expect(reveals[0].disposed).toBe(true))
@@ -112,7 +114,7 @@ describe('where it cannot be had', () => {
     const fresh = await import('./reveal-loader')
     return createRoot((dispose) => {
       leave = dispose
-      return fresh.createRevealAhead()
+      return fresh.createRevealAhead(nobody)
     })
   }
 

@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { VOICE_TYPE_BANDS } from '@/lib/mirror/legend-catalog'
 import type { NoteSpan } from './card-keys'
-import { bandLabelY, KEYS_BOTTOM, KEYS_TOP, linePitch, lineReaches, noteY, notesInCommon, WHITE_KEYS, } from './card-keys'
+import { bandLabelY, KEYS_BOTTOM, KEYS_TOP, linePitch, lineReaches, notesInCommon, noteY, WHITE_KEYS, } from './card-keys'
 
 describe('a note on the piano', () => {
   it('stands higher the higher it is, black keys between their neighbours', () => {

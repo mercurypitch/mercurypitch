@@ -2,16 +2,16 @@
 // Voice Mirror — the twin, met mid-run
 // ============================================================
 //
-// The reveal the first visit and the app play (src/features/twin-reveal),
+// The reveal the first visit and the app play (src/components/twin-reveal),
 // over the whole page: the singer's range lights up, the card turns, and
 // there is the legend. Where it cannot be shown, the same twin in a panel.
 
 import type { Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, Show } from 'solid-js'
-import type { RevealAhead } from '@/features/twin-reveal/reveal-loader'
-import { twinMatch } from '@/features/twin-reveal/reveal-loader'
-import type { RevealState } from '@/features/twin-reveal/TwinRevealDoor'
-import { TwinRevealDoor } from '@/features/twin-reveal/TwinRevealDoor'
+import type { RevealAhead } from '@/components/twin-reveal/reveal-loader'
+import { twinMatch } from '@/components/twin-reveal/reveal-loader'
+import type { RevealState } from '@/components/twin-reveal/TwinRevealDoor'
+import { TwinRevealDoor } from '@/components/twin-reveal/TwinRevealDoor'
 import type { ShareStatus } from '@/lib/card-share'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { isolateKeys } from '@/lib/keyboard-isolation'

@@ -3,7 +3,7 @@
 // ============================================================
 //
 // The singer's own notes light up, the card turns, and there is the legend
-// those notes led to (src/features/twin-reveal, the same one the app plays).
+// those notes led to (src/components/twin-reveal, the same one the app plays).
 // It has the whole screen: FirstLight opens the frame for it and keeps the
 // bar with Not now away while the card turns.
 //
@@ -12,10 +12,10 @@
 
 import type { Component } from 'solid-js'
 import { createSignal, Show } from 'solid-js'
-import type { RevealAhead } from '@/features/twin-reveal/reveal-loader'
-import { twinMatch } from '@/features/twin-reveal/reveal-loader'
-import type { RevealState } from '@/features/twin-reveal/TwinRevealDoor'
-import { TwinRevealDoor } from '@/features/twin-reveal/TwinRevealDoor'
+import type { RevealAhead } from '@/components/twin-reveal/reveal-loader'
+import { twinMatch } from '@/components/twin-reveal/reveal-loader'
+import type { RevealState } from '@/components/twin-reveal/TwinRevealDoor'
+import { TwinRevealDoor } from '@/components/twin-reveal/TwinRevealDoor'
 import type { ShareStatus } from '@/lib/card-share'
 import type { StageInsets } from '@/lib/twin-reveal/reveal-frame'
 import type { BeatTwinProps } from './BeatTwin'
@@ -29,6 +29,17 @@ export interface BeatRevealProps extends BeatTwinProps {
   /** What the bar at the top keeps of the screen. */
   insets: StageInsets
   onState: (state: RevealState) => void
+}
+
+/** What the overlay's rail keeps of the stage: its button reaches lowest. */
+export function railInsets(
+  overlay: HTMLElement | undefined,
+  rail: HTMLElement | undefined,
+): StageInsets {
+  const way = rail?.querySelector('button')
+  if (way == null || overlay === undefined) return { top: 0, bottom: 0 }
+  const { top } = overlay.getBoundingClientRect()
+  return { top: way.getBoundingClientRect().bottom - top, bottom: 0 }
 }
 
 export const BeatReveal: Component<BeatRevealProps> = (props) => {
