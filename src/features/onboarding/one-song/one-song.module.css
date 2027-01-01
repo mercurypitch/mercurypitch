@@ -292,11 +292,6 @@
   font: 500 20px/1.2 var(--display);
 }
 
-.free {
-  color: #d3d8e6;
-  font-weight: 400;
-}
-
 .head h1 {
   margin: 12px 0 0;
   color: #fff;
@@ -321,12 +316,6 @@
 /* The title keeps clear of the instruments' frame. */
 .kick:has(.pick) + h1 {
   margin-top: 10px;
-}
-
-.pick + .free {
-  margin-left: 3px;
-  color: #fff;
-  font-weight: 500;
 }
 
 .root .pick button {
@@ -707,6 +696,12 @@
   font-size: 44px;
 }
 
+/* One line in every language: under it stands the TV. The longest, the
+   Spanish one, is 8.2 times as wide as its letters are high. */
+[data-shape='tall'][data-room='party'] .head h1 {
+  font-size: min(44px, calc((100vw - 40px) / 8.4));
+}
+
 [data-shape='tall'] .kick:has(.pick) {
   margin: -6px -4px 0;
   gap: 12px;
@@ -802,9 +797,13 @@
   line-height: 1.08;
 }
 
-/* Beside the TV, which begins at 250 (geometry.ts). */
+/* Beside the TV, which begins at 250 (geometry.ts), the title on one line. */
 [data-shape='low'][data-room='party'] .head {
   max-width: 212px;
+}
+
+[data-shape='low'][data-room='party'] .head h1 {
+  font-size: 25px;
 }
 
 /* The smallest phones: the name gives way, and the logo stays. */

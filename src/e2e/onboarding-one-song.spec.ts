@@ -92,7 +92,7 @@ test.describe('One song with a mouse', () => {
     await expect.poll(() => shots(page)).toBe(before + 1)
 
     await song.getByRole('button', { name: 'Karaoke Party' }).click()
-    await song.getByRole('button', { name: 'Mila cheers' }).click()
+    await song.getByRole('button', { name: 'Grace cheers' }).click()
     await expect.poll(() => shots(page)).toBe(before + 2)
 
     await song.getByRole('button', { name: 'Not now' }).click()
@@ -265,7 +265,9 @@ test.describe('One song in a first visit', () => {
     await expect(song.getByRole('heading', { level: 1 })).toBeVisible({
       timeout: 30_000,
     })
-    await song.getByRole('button', { name: 'Karaoke', exact: true }).tap()
+    // Who has just turned down singing begins at the singer's slider.
+    await expect(song).toHaveAttribute('data-room', 'karaoke')
+    await song.getByRole('button', { name: 'Piano', exact: true }).tap()
     await song.getByRole('button', { name: 'Not now' }).tap()
     await expect(song).toBeHidden()
 
@@ -275,7 +277,7 @@ test.describe('One song in a first visit', () => {
 
     // The way back opens it in the room it was left in.
     await page.getByRole('button', { name: 'Play one song' }).tap()
-    await expect(song).toHaveAttribute('data-room', 'karaoke')
+    await expect(song).toHaveAttribute('data-room', 'piano')
     await song.getByRole('button', { name: 'Not now' }).tap()
 
     // Closed once, it is gone, and a reload brings neither back.
