@@ -42,6 +42,17 @@ export function historyLine(previous: SingTake | null): string | null {
   })
 }
 
+/** Under the heading: the room, then the day and the take's two times, or the
+    one time of a take that ends in the minute it began. */
+function captionLine(room: string, startedAt: number, endedAt: number): string {
+  const date = formatTakeDate(endedAt)
+  const start = clock(startedAt)
+  const end = clock(endedAt)
+  if (start !== end) return SING_TAKE.caption({ room, date, start, end })
+  const when = SING_TAKE.when({ date, time: end })
+  return SING_TAKE.captionOneTime({ room, when })
+}
+
 interface SingTakeSheetProps {
   isOpen: boolean
   summary: TakeSummary | null
@@ -69,12 +80,7 @@ export const SingTakeSheet: Component<SingTakeSheetProps> = (props) => (
         <div class={styles.takeSheet} data-testid="sing-take-sheet">
           <h2 class={styles.head}>{SING_TAKE.title}</h2>
           <p class={styles.caption}>
-            {SING_TAKE.caption({
-              room: props.roomLabel,
-              date: formatTakeDate(props.endedAt),
-              start: clock(props.startedAt),
-              end: clock(props.endedAt),
-            })}
+            {captionLine(props.roomLabel, props.startedAt, props.endedAt)}
           </p>
 
           <div class={styles.stats}>

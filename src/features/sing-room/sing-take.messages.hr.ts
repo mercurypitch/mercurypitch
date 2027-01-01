@@ -15,6 +15,7 @@ export const MESSAGES = registerCatalog('i18n:sing-take.hr', {
   // ── The card after a take ──
   title: 'Tvoja izvedba',
   caption: 'Pjevanje · {room} · {date}, od\u00a0{start} do\u00a0{end}',
+  captionOneTime: 'Pjevanje · {room} · {when}',
   duration: 'Trajanje',
   thisSession: 'Ovo vježbanje',
   rangeTouched: 'Raspon izvedbe',

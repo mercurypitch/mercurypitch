@@ -32,6 +32,8 @@ const EN = {
   title: 'Your take',
   // Under the heading: the room, then the day and the times the take ran.
   caption: 'Sing · {room} · {date}, {start} to {end}',
+  // The same for a take that ends in the minute it began: `{when}` is `when`.
+  captionOneTime: 'Sing · {room} · {when}',
   // The labels under the four numbers. "This session" is under how many
   // takes the singer has sung since the room opened.
   duration: 'Duration',

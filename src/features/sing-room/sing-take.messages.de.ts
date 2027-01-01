@@ -16,6 +16,7 @@ export const MESSAGES = registerCatalog('i18n:sing-take.de', {
   // ── The card after a take ──
   title: 'Dein Durchgang',
   caption: 'Singen · {room} · {date}, {start} bis {end}',
+  captionOneTime: 'Singen · {room} · {when}',
   duration: 'Dauer',
   thisSession: 'Durchgänge der Sitzung',
   rangeTouched: 'Tonumfang',

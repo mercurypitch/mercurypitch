@@ -19,6 +19,7 @@ export const MESSAGES = registerCatalog(
     // ── The card after a take ──
     title: 'Tu toma',
     caption: 'Canto · {room} · {date}, de {start} a {end}',
+    captionOneTime: 'Canto · {room} · {when}',
     duration: 'Duración',
     thisSession: 'Esta sesión',
     rangeTouched: 'Rango alcanzado',
