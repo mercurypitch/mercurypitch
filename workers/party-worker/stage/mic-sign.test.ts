@@ -14,6 +14,8 @@ const RESOLUTIONS = [
   { width: 1920, height: 1080 },
   { width: 3840, height: 2160 },
 ] as const
+/** From the panel's right border to the sign's words, as C4's on the left. */
+const INSET = 30
 
 describe('TV mic sign placement', () => {
   const MODES = ['both', 'big-lyrics', 'big-pitch'] as const
@@ -29,7 +31,8 @@ describe('TV mic sign placement', () => {
         const bounds = micSignBounds(layout, 180 * layout.unit)
 
         expect(bounds.left).toBeGreaterThan(chipRight)
-        expect(bounds.right).toBeLessThanOrEqual(layout.lane.x + layout.lane.w)
+        const panelRight = layout.lane.x + layout.lane.w
+        expect(panelRight - bounds.right).toBeCloseTo(INSET * layout.unit)
         expect(bounds.top).toBeGreaterThanOrEqual(layout.lane.y)
         expect(bounds.bottom).toBeLessThanOrEqual(highestNoteTop)
         expect(bounds.right).toBeLessThanOrEqual(layout.safe.x + layout.safe.w)

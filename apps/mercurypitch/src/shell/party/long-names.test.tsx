@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LONG_NAMES, placesNamed, uncutNames, } from '../../../../../workers/party-worker/client/testing/long-names'
 import type { RenderedShell } from '../render-for-test'
 import { renderShell } from '../render-for-test'
@@ -163,5 +164,28 @@ describe.each(Object.entries(LONG_NAMES))('a %s name', (_, name) => {
     })
     await look('between two songs')
     expect(found).toEqual({})
+  })
+
+  it('is cut in a question’s own title, with its quotes', async () => {
+    view = renderShell(() => (
+      <ConfirmDialog
+        open
+        title={
+          <>
+            Delete "<strong>{name}</strong>"?
+          </>
+        }
+        message={
+          <>
+            Delete <strong>{name}</strong>?
+          </>
+        }
+        onConfirm={() => undefined}
+        onCancel={() => undefined}
+      />
+    ))
+    await settle()
+    expect(placesNamed()).toBe(2)
+    expect(uncutNames(CSS, '.mp-sr-only')).toEqual([])
   })
 })

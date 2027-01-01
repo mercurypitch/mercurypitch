@@ -599,7 +599,8 @@ button.link {
   font-size: 0.875rem;
   color: var(--ink-2);
 }
-.status-name {
+.status-name,
+.mp-signin-who {
   display: -webkit-inline-box;
   max-width: calc(100% - 1.5em);
   overflow: hidden;
@@ -651,6 +652,7 @@ button.link {
   margin-top: 0.35rem;
 }
 .now-who-name {
+  display: block;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

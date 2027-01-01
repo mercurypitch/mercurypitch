@@ -18,24 +18,68 @@ export const LONG_NAMES: Readonly<Record<'spaced' | 'solid', string>> = {
   solid: WORD.repeat(10),
 }
 
-/** The rules that hold on every screen; one for a small one cuts only there. */
+/** What a cut is made of. */
+const PARTS = [
+  'display',
+  'overflow',
+  'text-overflow',
+  'white-space',
+  '-webkit-line-clamp',
+]
+
+/** The rules for a cut that hold on every screen; one for a small one cuts
+ * only there. A `::` is a part of an element, which no name stands in. */
 function rulesOf(css: string): CSSStyleRule[] {
   const sheet = document.createElement('style')
   sheet.textContent = css
   document.head.append(sheet)
-  const rules = [...(sheet.sheet?.cssRules ?? [])].filter(
-    (rule): rule is CSSStyleRule => 'selectorText' in rule,
-  )
+  const rules = [...(sheet.sheet?.cssRules ?? [])]
+    .filter((rule): rule is CSSStyleRule => 'selectorText' in rule)
+    .filter(
+      ({ selectorText, style }) =>
+        !selectorText.includes('::') &&
+        PARTS.some((part) => style.getPropertyValue(part) !== ''),
+    )
   sheet.remove()
   return rules
 }
 
-/** An ellipsis shows only where the rest is hidden. */
-const cuts = ({ style }: CSSStyleRule): boolean =>
-  style.getPropertyValue('overflow') === 'hidden' &&
-  (style.getPropertyValue('text-overflow') === 'ellipsis' ||
-    (style.getPropertyValue('-webkit-line-clamp') !== '' &&
-      style.getPropertyValue('display').startsWith('-webkit-')))
+/** What the rules say of an element, the later one over the earlier. */
+function styleOf(rules: CSSStyleRule[], el: Element) {
+  const own = rules.filter((rule) => el.matches(rule.selectorText))
+  return (property: string): string =>
+    own
+      .map(({ style }) => style.getPropertyValue(property))
+      .filter((value) => value !== '')
+      .pop() ?? ''
+}
+
+/** `white-space`, which an element without its own takes from its parent. */
+const wraps = (rules: CSSStyleRule[], el: Element | null): string =>
+  el === null
+    ? ''
+    : styleOf(rules, el)('white-space') || wraps(rules, el.parentElement)
+
+/** Words in a line have no edge to be cut at, unless a flex row or a grid
+ * makes a box of them. */
+function isInline(rules: CSSStyleRule[], el: Element): boolean {
+  const display = styleOf(rules, el)('display')
+  if (display !== '') return display === 'inline'
+  if (!/^(a|b|em|i|small|span|strong)$/i.test(el.tagName)) return false
+  const row = el.parentElement
+  return row === null || !/flex|grid/.test(styleOf(rules, row)('display'))
+}
+
+/** An ellipsis shows only where the rest is hidden: on a line that can't go on
+ * to a second, or after the last line of a clamp. */
+function cuts(rules: CSSStyleRule[], el: Element): boolean {
+  const says = styleOf(rules, el)
+  if (says('overflow') !== 'hidden' || isInline(rules, el)) return false
+  return says('display').startsWith('-webkit-')
+    ? says('-webkit-line-clamp') !== ''
+    : says('text-overflow') === 'ellipsis' &&
+        /^(nowrap|pre)$/.test(wraps(rules, el))
+}
 
 const nameOf = (el: Element): string =>
   el.tagName.toLowerCase() +
@@ -47,9 +91,7 @@ const nameOf = (el: Element): string =>
  * it, as a path. Words for a screen reader alone are whole on purpose.
  */
 export function uncutNames(css: string, spokenOnly = '.sr-only'): string[] {
-  const cutting = rulesOf(css).filter(cuts)
-  const isCut = (el: Element): boolean =>
-    cutting.some((rule) => el.matches(rule.selectorText))
+  const rules = rulesOf(css)
   const found = new Set<string>()
   const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   while (words.nextNode() !== null) {
@@ -59,7 +101,8 @@ export function uncutNames(css: string, spokenOnly = '.sr-only'): string[] {
     const path: Element[] = []
     for (let up: Element | null = el; up !== null; up = up.parentElement)
       path.unshift(up)
-    if (!path.some(isCut)) found.add(path.slice(-3).map(nameOf).join(' > '))
+    if (!path.some((up) => cuts(rules, up)))
+      found.add(path.slice(-3).map(nameOf).join(' > '))
   }
   return [...found]
 }

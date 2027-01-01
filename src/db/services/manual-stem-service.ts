@@ -10,6 +10,7 @@
 import { dropEmptyPitchAnalysis } from '@/db/services/session-pitch-analysis-service'
 import { stemsIdentity } from '@/db/services/song-identity-service'
 import { deleteOtherStemBlobs, hydrateStemUrls, saveStemBlobDurable, } from '@/db/services/uvr-service'
+import { forgetNotesOutcome } from '@/features/karaoke-room/karaoke-notes-wanted'
 import { stripAudioExtension } from '@/lib/audio-file-name'
 import { completeUvrSession, deleteUvrSession, getUvrSession, setUvrSessionProvider, startUvrSession, } from '@/stores/app-store'
 
@@ -106,7 +107,10 @@ export async function setSessionStem(
   if (saved.value !== undefined) {
     await deleteOtherStemBlobs(sessionId, stemType, saved.value)
   }
-  if (stemType === 'vocal') await dropEmptyPitchAnalysis(sessionId)
+  if (stemType === 'vocal') {
+    await dropEmptyPitchAnalysis(sessionId)
+    forgetNotesOutcome(sessionId)
+  }
 
   const urls = await hydrateStemUrls(sessionId)
   const session = getUvrSession(sessionId)

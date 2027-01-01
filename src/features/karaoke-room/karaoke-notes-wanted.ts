@@ -122,6 +122,17 @@ export function keepNotesOutcome(
 }
 
 /**
+ * The song's vocal was replaced: what the old one came to says nothing of the
+ * new one, which may well be as long and as large (`vocalKeyOf`).
+ */
+export function forgetNotesOutcome(sessionId: string): void {
+  const { [sessionId]: old, ...staying } = untrack(outcomes)
+  if (old === undefined) return
+  setOutcomes(staying)
+  writeOutcomes(staying)
+}
+
+/**
  * Let go of everything kept for the songs `gone` says have left the phone,
  * so what is kept stays as long as the songs are.
  */
