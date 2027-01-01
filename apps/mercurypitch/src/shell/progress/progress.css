@@ -205,6 +205,12 @@
   );
 }
 
+/* Nothing of the empty page runs under the tabs, and the fade dimmed its
+   buttons on a small phone. */
+.mp-prog:has(.mp-prog-empty) .mp-prog__fade {
+  display: none;
+}
+
 .mp-prog__col {
   display: flex;
   flex-direction: column;

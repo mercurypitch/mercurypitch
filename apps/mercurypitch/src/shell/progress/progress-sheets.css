@@ -287,11 +287,21 @@
   text-align: center;
 }
 
-/* An orb with three bars in it, drawn: the first run's place. */
+/* Both buttons stand clear of the tabs on a phone 568 px high too: there the
+   orb and the gaps are at their smallest, and from 768 px on at their full
+   size. */
+.mp-prog-empty {
+  --spare: clamp(0px, 100dvh - 568px, 200px);
+  padding-top: calc(0.24 * var(--spare));
+}
+
+/* An orb with three bars in it, drawn: the first run's place. 160 px wide
+   where there is the height for it; --u is one of those. */
 .mp-prog-empty__art {
+  --u: calc(0.6px + 0.002 * var(--spare));
   position: relative;
-  width: 160px;
-  height: 160px;
+  width: calc(160 * var(--u));
+  height: calc(160 * var(--u));
   border: 1.5px solid var(--prog-chip-line);
   border-radius: 50%;
   background: radial-gradient(
@@ -305,9 +315,9 @@
 .mp-prog-empty__art::after {
   content: '';
   position: absolute;
-  left: 44px;
-  right: 44px;
-  bottom: 47px;
+  left: calc(44 * var(--u));
+  right: calc(44 * var(--u));
+  bottom: calc(47 * var(--u));
   height: 2px;
   border-radius: 1px;
   background: var(--prog-week-dot);
@@ -315,20 +325,20 @@
 
 .mp-prog-empty__art i {
   position: absolute;
-  bottom: 48px;
-  width: 12px;
+  bottom: calc(48 * var(--u));
+  width: calc(12 * var(--u));
   border-radius: 6px;
   background: var(--prog-week-dot);
 }
 
 .mp-prog-empty__art i:nth-child(1) {
-  left: 52px;
-  height: 16px;
+  left: calc(52 * var(--u));
+  height: calc(16 * var(--u));
 }
 
 .mp-prog-empty__art i:nth-child(2) {
-  left: 74px;
-  height: 40px;
+  left: calc(74 * var(--u));
+  height: calc(40 * var(--u));
   background: linear-gradient(
     180deg,
     var(--prog-week-top),
@@ -337,16 +347,16 @@
 }
 
 .mp-prog-empty__art i:nth-child(3) {
-  left: 96px;
-  height: 24px;
+  left: calc(96 * var(--u));
+  height: calc(24 * var(--u));
 }
 
 .mp-prog-empty__art b {
   position: absolute;
-  left: 75px;
-  top: 51px;
-  width: 10px;
-  height: 10px;
+  left: calc(75 * var(--u));
+  top: calc(51 * var(--u));
+  width: calc(10 * var(--u));
+  height: calc(10 * var(--u));
   border-radius: 50%;
   background: var(--prog-week-now-top);
 }
@@ -358,6 +368,10 @@
   letter-spacing: -0.01em;
   color: var(--prog-ink);
   text-wrap: pretty;
+}
+
+.mp-prog-empty__title {
+  margin-top: calc(18px + 0.04 * var(--spare));
 }
 
 .mp-prog-empty__text,
@@ -374,7 +388,7 @@
   gap: 12px;
   width: 100%;
   max-width: 360px;
-  margin-top: 40px;
+  margin-top: calc(22px + 0.09 * var(--spare));
 }
 
 .mp-prog-empty__actions .mp-prog-button {
