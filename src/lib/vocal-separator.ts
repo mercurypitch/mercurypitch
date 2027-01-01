@@ -3,7 +3,8 @@
 // ============================================================
 
 import type { WorkerCancelMessage, WorkerDestroyMessage, WorkerInitMessage, WorkerOutMessage, WorkerSeparateMessage, } from '../workers/vocal-separator.worker'
-import { SPLITTER_NOT_STARTED_MESSAGE } from './splitter-engine'
+import { pageIsOutdated } from './page-age'
+import { PAGE_OUTDATED_MESSAGE, SPLITTER_NOT_LOADED_MESSAGE, SPLITTER_NOT_STARTED_MESSAGE, } from './splitter-engine'
 
 export interface SeparateOptions {
   /** If true, returns instrumental instead of vocals as primary output. */
@@ -48,6 +49,12 @@ export const GPU_LOST_RUN_MESSAGE =
 
 export const WORKER_CRASH_MESSAGE =
   'This device stopped splitting the song, maybe because its memory ran out. Close other tabs and apps, then try again.'
+
+/** Why the worker's file did not come: a release, the connection, or else. */
+const notArrived = (outdated: boolean | null): string => {
+  if (outdated === null) return SPLITTER_NOT_LOADED_MESSAGE
+  return outdated ? PAGE_OUTDATED_MESSAGE : SPLITTER_NOT_STARTED_MESSAGE
+}
 
 // Once the graphics card has hung in this page, every separator after it
 // starts on the CPU: trying it again would only repeat the wait.
@@ -258,18 +265,18 @@ export class VocalSeparator {
       this._moveToCpu()
       return
     }
-    const crash = new Error(
-      reason === undefined || reason === ''
-        ? SPLITTER_NOT_STARTED_MESSAGE
-        : WORKER_CRASH_MESSAGE,
-    )
+    const waiting = [this.readyReject, this.pendingRequest?.reject]
     this._dropWorker()
     this._status = 'idle'
-    this.readyReject?.(crash)
     this.readyResolve = null
     this.readyReject = null
-    this.pendingRequest?.reject(crash)
     this.pendingRequest = null
+    const end = (message: string): void =>
+      waiting.forEach((reject) => reject?.(new Error(message)))
+    // Without a reason, the worker's own file never came.
+    if (reason === undefined || reason === '')
+      void pageIsOutdated().then((outdated) => end(notArrived(outdated)))
+    else end(WORKER_CRASH_MESSAGE)
   }
 
   /** Give up on the graphics card for the rest of the page. */

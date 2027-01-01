@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SPLITTER_NOT_STARTED_MESSAGE } from '@/lib/splitter-engine'
+import { pageIsOutdated } from '@/lib/page-age'
+import { PAGE_OUTDATED_MESSAGE, SPLITTER_NOT_LOADED_MESSAGE, SPLITTER_NOT_STARTED_MESSAGE, } from '@/lib/splitter-engine'
 import { VocalSeparator, WORKER_CRASH_MESSAGE } from '@/lib/vocal-separator'
+
+vi.mock('@/lib/page-age', () => ({ pageIsOutdated: vi.fn() }))
 
 class MockWorker {
   static instances: MockWorker[] = []
@@ -17,6 +20,7 @@ class MockWorker {
 
 beforeEach(() => {
   vi.useFakeTimers()
+  vi.mocked(pageIsOutdated).mockResolvedValue(false)
   MockWorker.instances = []
   vi.stubGlobal('Worker', MockWorker)
 })
@@ -114,6 +118,16 @@ describe('VocalSeparator lifecycle', () => {
     MockWorker.instances[1].onerror?.({} as ErrorEvent)
     await expect(again).rejects.toThrow(SPLITTER_NOT_STARTED_MESSAGE)
     expect(MockWorker.instances).toHaveLength(2)
+  })
+
+  it.each([
+    ['the page is older than the site', true, PAGE_OUTDATED_MESSAGE],
+    ['nobody answers', null, SPLITTER_NOT_LOADED_MESSAGE],
+  ])('says so when %s', async (_why, outdated, message) => {
+    vi.mocked(pageIsOutdated).mockResolvedValue(outdated)
+    const initialization = new VocalSeparator().initialize('/models/v.onnx')
+    MockWorker.instances[0].onerror?.({} as ErrorEvent)
+    await expect(initialization).rejects.toThrow(message)
   })
 
   it('ends a separation that the worker crashed in', async () => {
