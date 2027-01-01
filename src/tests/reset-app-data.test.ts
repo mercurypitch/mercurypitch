@@ -18,6 +18,7 @@ import { LEGACY_MIDI_STORAGE_KEY } from '@/features/piano-project/legacy-midi-mi
 import { SINGERS_OWN_KEYS } from '@/lib/clear-settings'
 import { LESSON_DONE_KEY } from '@/lib/lesson-done'
 import { MODEL_CACHE_DB_NAME } from '@/lib/model-cache'
+import { PARTY_COLLECTIONS_DB_NAME } from '@/lib/party-game-packs'
 import type { ResetEnv } from '@/lib/reset-app-data'
 import { PRESERVED_KEY_PREFIX, RESET_STEPS, resetAppData, } from '@/lib/reset-app-data'
 import { STORAGE_KEY_LIBRARY, STORAGE_KEY_SEEDED } from '@/stores/melody-store'
@@ -166,6 +167,8 @@ describe('resetAppData — scopes', () => {
       'close',
       `delete:${MERCURY_PITCH_DB_NAME}`,
       `delete:${MODEL_CACHE_DB_NAME}`,
+      // The games page keeps a second copy of somebody's collections there.
+      `delete:${PARTY_COLLECTIONS_DB_NAME}`,
       // Before the localStorage clear, not instead of it: inside an app shell
       // the identity keys live in Preferences, which a localStorage clear does
       // not touch, and a factory reset that left them would hand the device

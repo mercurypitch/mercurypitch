@@ -38,6 +38,7 @@ import { MERCURY_PITCH_DB_NAME } from '@/db/adapters/dexie-adapter'
 import { markSettingsReset } from '@/db/services/settings-reset'
 import { clearSettingsKeys, SINGERS_OWN_KEYS } from './clear-settings'
 import { MODEL_CACHE_DB_NAME } from './model-cache'
+import { PARTY_COLLECTIONS_DB_NAME } from './party-game-packs'
 import { flushStoragePort, PORTED_KEYS, removeStored } from './storage-port'
 import { unregisterWorkers } from './unregister-workers'
 
@@ -226,6 +227,7 @@ export async function resetAppData(
         env.markReset()
         break
       case 'storage':
+        await env.deleteIdb(PARTY_COLLECTIONS_DB_NAME, hooks.onBlocked)
         // The port first: it is the one that can fail, and a half-cleared
         // reset should stop before it has already thrown the local copies
         // away.
