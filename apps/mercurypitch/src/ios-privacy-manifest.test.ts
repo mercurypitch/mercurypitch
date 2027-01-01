@@ -107,8 +107,9 @@ const ANSWERS: Record<string, Answer> = {
   // What Apple or Google sends at sign-in.
   Name: { linked: true, purposes: ['AppFunctionality'] },
   UserID: { linked: true, purposes: ['AppFunctionality'] },
-  // The random id a usage count carries.
-  DeviceID: { linked: true, purposes: ['Analytics'] },
+  // The random id a usage count carries, and the random key by which a party
+  // on a TV knows this phone again.
+  DeviceID: { linked: true, purposes: ['Analytics', 'AppFunctionality'] },
   PurchaseHistory: { linked: true, purposes: ['AppFunctionality'] },
   // An imported song. The microphone's sound stays on the phone.
   AudioData: { linked: true, purposes: ['AppFunctionality'] },
