@@ -1691,13 +1691,14 @@ export function useStemMixerLyricsController(
     URL.revokeObjectURL(url)
   }
 
-  /** The loaded lyrics' file name without its extension. */
+  /** The loaded lyrics' file name without what a download puts after it. */
   const lyricsBaseName = () =>
-    (loadPersistedLyrics()?.filename ?? 'lyrics').replace(/\.[^.]+$/, '')
+    (loadPersistedLyrics()?.filename ?? 'lyrics')
+      .replace(/\.[^.]+$/, '')
+      .replace(/\.mercurypitch$/, '')
 
   const handleDownloadLrc = () => {
     let lrcText = ''
-    const filename = loadPersistedLyrics()?.filename ?? 'lyrics.lrc'
     const wt = wordTimings()
 
     if (lrcLines().length > 0) {
@@ -1716,9 +1717,7 @@ export function useStemMixerLyricsController(
 
     saveTextFile(
       lrcText,
-      filename.endsWith('.lrc')
-        ? filename
-        : `${filename.replace(/\.[^.]+$/, '')}.lrc`,
+      `${lyricsBaseName()}.mercurypitch.lrc`,
       'text/plain;charset=utf-8',
     )
   }
@@ -1747,19 +1746,18 @@ export function useStemMixerLyricsController(
       {
         wordTimings: wordTimings(),
         wordEndTimings: wordEndTimings(),
-        // A block counts the rows the panel showed when it was marked: with
-        // the app's own rests in timed lyrics, without them in untimed ones.
-        // Which of the two isn't saved, so both lines go without an end.
-        sungAgain: new Set(
-          repeatRanges().flatMap(({ endLrc }) => [
-            endLrc - 1,
-            rows[endLrc - 1]?.lrcIndex ?? -1,
-          ]),
-        ),
+        // A block marked before the lyrics were timed counted the lines
+        // alone. Which of the two isn't saved, so both lines go without an
+        // end.
+        sungAgain: new Set([
+          ...repeatRanges().map(({ endLrc }) => endLrc - 1),
+          ...repeatedRows().map(({ startRow, len }) => startRow + len - 1),
+        ]),
         title: title === 'Unknown' ? undefined : title,
       },
     )
     if (text === '') return
+    // The song's own name: a player finds the lyrics beside a song by it.
     saveTextFile(text, `${lyricsBaseName()}.lrc`, 'text/plain;charset=utf-8')
   }
 
@@ -1793,10 +1791,11 @@ export function useStemMixerLyricsController(
           }
     if (timed.lines.length === 0) return
 
+    const title = stripAudioExtension(deps.songTitle ?? '').trim()
     const text = serialiseLyricsfile({
       ...timed,
       metadata: {
-        title: deps.songTitle === '' ? undefined : deps.songTitle,
+        title: title === '' || title === 'Unknown' ? undefined : title,
         durationMs: deps.duration() > 0 ? deps.duration() * 1000 : undefined,
       },
     })
