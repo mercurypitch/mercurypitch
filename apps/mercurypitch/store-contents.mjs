@@ -35,7 +35,8 @@
 // build a release would make with that row off, built and checked before
 // anyone has to change this table. PR Gate builds the store contents less
 // KARAOKE_IMPORT, Cloud's fallback, LEGEND_PORTRAITS, the portraits', and
-// PIANO_GUITAR, the two rooms', in one build on every pull request. It is
+// PIANO_GUITAR, the two rooms', with PARTY_HOST, the party's, in one build on
+// every pull request. It is
 // refused where the column is (the production worker), and for a row this
 // table does not have, an empty item, a row named twice, or a row the column
 // already has off: a build's name never claims a change it did not make, and
@@ -130,14 +131,13 @@ export const SWITCHES = Object.freeze([
     store: false,
     all: true,
   }),
-  // A karaoke party on a TV, joined and hosted from the Karaoke room. A store
-  // binary joins the live site's parties, so this row goes on once a release
-  // has brought that site's setting for the app (APP_ORIGINS in
-  // workers/party-worker/wrangler.jsonc) and the owner has tried a party.
+  // A karaoke party on a TV, joined and hosted from the Karaoke room. The
+  // store binary joins the live site's parties, so that site has to let the
+  // app in first (APP_ORIGINS in workers/party-worker/wrangler.jsonc).
   Object.freeze({
     name: 'PARTY_HOST',
     what: 'the party on a TV',
-    store: false,
+    store: true,
     all: true,
   }),
 ])

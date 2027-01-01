@@ -12,8 +12,8 @@ name: Mercury Pitch Mobile
 #   missed (an iOS-only Vite failure, 25 Oct). PR Gate's `mercurypitch` job
 #   builds and asserts the same bundle on Linux for every pull request that
 #   can change it: the store contents, all of them and the store contents
-#   without Cloud, the singers' portraits, Piano or Guitar on the dev
-#   worker, and the store binary on the production one. A push to main builds
+#   without Cloud, the singers' portraits, Piano, Guitar or the party on the
+#   dev worker, and the store binary on the production one. A push to main builds
 #   Android here, and archives iOS when what Xcode builds changed; for an
 #   installable APK from a branch, dispatch this workflow on it. The link to
 #   it is then in the comment of the branch's pull request, beside the

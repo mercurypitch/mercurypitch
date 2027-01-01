@@ -847,8 +847,7 @@ export const KARAOKE_STAGE_2 = [
   // The row's two-people chip (PeopleIcon, shell/icons.tsx): its last
   // stroke's path data, written verbatim into the template that draws it.
   ['M17.6 13.7a6.5 6.5 0 0 1 3.4 5.8', "the Community row's chip"],
-  // The party on a TV (PARTY_HOST), held back from the store build for now
-  // (its row in store-contents.mjs says until when): its screen is a lazy chunk
+  // The party on a TV (PARTY_HOST): its screen is a lazy chunk
   // behind it, with the party's own sending and listening
   // (workers/party-worker/stage), and the words of the way in are on the
   // native config's list of modules free of side effects.
