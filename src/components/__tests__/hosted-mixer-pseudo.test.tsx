@@ -111,6 +111,8 @@ describe('the hosted mixer in the pseudo-language', () => {
     const restore = act()
     try {
       mountHosted()
+      // The stems never decode here, and the notice of that comes by itself.
+      await waitFor(() => expect(raised()).toHaveLength(1))
       const mic = screen.getByLabelText('Toggle your microphone')
       expect(await raisedOutside(mic)).toEqual([''])
     } finally {
