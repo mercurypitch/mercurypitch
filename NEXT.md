@@ -11891,3 +11891,9 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 ## 01 Jan 11:03 UTC
 - SMALL PASS 6 = #1957 OPEN, head 582850b5e5b0f0c75e9ee37d4feff7640320c9f4 on main 8d2fea064 (refs/keep/copy-6-pushed), subscribed, wait-checks runs; gates on the same patch: types 0, lint 0, related 3,150 in 216 files (one test mended), app check 0, suite 4,530 of 4,533, 54 browser tests, joined with the plan 1,847 of 1,847. Merge with its title and copy-6/merge-message.txt. Worktree removed.
 - Writers at work: part 10 (web-10), part 11 (web-11), menus in five languages (lang-menus: all five written, polishing).
+
+## 01 Jan 11:10 UTC
+- MENUS PACKAGE HANDED BACK: branch feat/web-i18n-menus-languages in /home/user/wt/lang-menus, one commit bc6a9313d on fa93d7a80 (refs/keep/lang-menus-handed). 151 messages in sixteen modules, 181 texts a language (German 178). Papers /tmp/claude-0/s/005646870485/scratchpad/lang-menus/{HANDBACK.md,side.txt,COMMIT.txt,merge-message.txt,PR-BODY.md,shots/sheets/}.
+- Second readers: table entries menus-a (es, fr, it) and menus-b (de, hr) in start-web-reader.py; start texts briefs/prompts/sent-reader-menus-{a,b}.txt (mended by hand: each has only its own open questions). Reader a STARTED now (xhigh); reader b starts with the next free place.
+- My decisions so far: Croatian app button Otvori tablicu -> Otvori poredak (progress-record.messages.hr.ts, open.leaderboard) goes into the same pull request; German Startseite/Lernpfad or Start/Pfad: waits for reader b; French Sentier/Parcours and Italian Sentiero/Percorso: waits for reader a; App Mode and General as in 4.11 bind the Settings package; the tour's question needs one message per tour (parts 40 to 43).
+- #1957 (small pass 6) in GitHub's checks.

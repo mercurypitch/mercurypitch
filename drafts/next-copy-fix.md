@@ -202,3 +202,12 @@ Each of these is English on main; the translations already say it right.
 - DONE in the pass of 1 January (branch feat/web-copy-small-finds-6): the capital letters, the input without a name, 1 semitone, "quieten", one voiceprint, "Claim my gift", the lesson's number, the microphone's users, the space before the gift's last day, the tag at 320 px.
 - Still open: "Find My Voice Type" beside "Find my voice type", "Try Again" beside "Try again" (Title Case against sentence case: one pass over the whole site, or none).
 - ONE PAGE, THREE NAMES: the menu and the page say "Singing", Home and the plan's card "Sing", First Light's map "Practice". To settle before the package `home` is translated: the menu's name everywhere, as #1946 did for the drills.
+
+## 21. From the menus' translation (1 January)
+
+- `INSTALL_APP.name` ("Install MercuryPitch as an app", what a screen reader and voice control hear) lacks the words on its button ("Install app"): whoever steers by voice cannot press it by what they see. Mend the English: start the spoken name with the button's words ("Install app: MercuryPitch on this device", or the button's words alone).
+- "New in 0.9" stands over the heading "What's new" and says it twice.
+- "Setlist" and "playlist", "take history" and "voice history": two names each for one thing (open point 14 has the first).
+- `DESKTOP_HINT.copied`: two sentences, no period at the end.
+- Compose's row of views is too wide in English at 769 px and from 1,541 to 1,663 px of window width.
+- The tour's question "Leave {exercise} for the Exercises tour?" and `tourName()` build a sentence from a tab's name: one message per tour (parts 40 to 43).
