@@ -7,7 +7,7 @@
 // quietly turn first paint into a permission or heavy-runtime boundary.
 
 import { cleanup, fireEvent, render, screen, waitFor, within, } from '@solidjs/testing-library'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
 import type { SaveVoiceTakeResult } from '@/db/services/voice-take-service'
 import { isLocalSaveNavigationLocked } from '@/lib/local-save-navigation-lock'
 import { ownsHeldFinger } from '@/tests/helpers/held-finger'
@@ -163,6 +163,13 @@ let getUserMedia: ReturnType<typeof vi.spyOn>
 let requestMidiAccess: ReturnType<typeof vi.fn>
 let originalMatchMedia: PropertyDescriptor | undefined
 let originalRequestMidiAccess: PropertyDescriptor | undefined
+
+// The room loads its Music panel when somebody opens it, and on a loaded
+// machine that first import can outlast the 1,000 ms that `findByRole` waits.
+// It is paid for here.
+beforeAll(async () => {
+  await import('./PianoNightMusicPanel')
+}, 30_000)
 
 beforeEach(() => {
   localStorage.clear()
