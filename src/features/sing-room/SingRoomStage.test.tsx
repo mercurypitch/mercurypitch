@@ -112,6 +112,8 @@ interface Room {
   log: string[]
   /** One detection frame into the room, as the app's controller sends it. */
   frame: (atMs: number, freq: number) => void
+  /** The mic, taken from the room by something else. */
+  loseMic: () => void
 }
 
 /** What the phone does with the first tap on the mic. */
@@ -237,6 +239,7 @@ function mountRoom(phone: Phone = {}): Room {
     picker,
     log,
     frame,
+    loseMic: () => setMicActive(false),
   }
 }
 
@@ -744,6 +747,8 @@ describe("the first tap on the mic, and the phone's question", () => {
   })
   afterEach(() => {
     vi.useRealTimers()
+    vi.restoreAllMocks()
+    setSingMicGranted(false)
   })
 
   it('goes live with the answer, on the mic that was opened', async () => {
@@ -801,6 +806,75 @@ describe("the first tap on the mic, and the phone's question", () => {
     allowAgain()
     await vi.advanceTimersByTimeAsync(0)
     expect(singRoomContext().state).toBe('live')
+  })
+
+  /** The page, hidden behind something or shown again. */
+  const page = (state: DocumentVisibilityState): void => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+  /** A note sung with the mic allowed on an earlier day: no door. */
+  const singAgain = async (phone: Phone): Promise<Room> => {
+    setSingMicGranted(true)
+    resetSingRoom()
+    const room = mountRoom(phone)
+    dispatchSingRoom({ type: 'enter', hasSummary: false })
+    dispatchSingRoom({ type: 'sing-a-note' })
+    await vi.advanceTimersByTimeAsync(100)
+    return room
+  }
+
+  it('asks once, though its question hides the page and shows it again', async () => {
+    let allow = (): void => undefined
+    const asks = vi.fn(
+      async () =>
+        new Promise<void>((resolve) => {
+          allow = resolve
+        }),
+    )
+    await singAgain({ asks })
+    page('hidden')
+    page('visible')
+    allow()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(asks).toHaveBeenCalledTimes(1)
+    expect(singRoomContext().state).toBe('live')
+  })
+
+  it('opens a mic again that was lost while its clock was waited for', async () => {
+    const mic: string[] = []
+    let runs = false
+    const room = await singAgain({
+      audioRunning: () => runs,
+      mic: (what) => mic.push(what),
+    })
+    room.loseMic()
+    runs = true
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(mic).toEqual(['open', 'open'])
+    expect(singRoomContext().state).toBe('live')
+  })
+
+  it('opens a mic given back behind another app once the singer is there', async () => {
+    const mic: string[] = []
+    const room = await singAgain({ mic: (what) => mic.push(what) })
+    expect(mic).toEqual(['open'])
+
+    page('hidden')
+    room.loseMic()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(mic).toEqual(['open'])
+
+    page('visible')
+    await vi.advanceTimersByTimeAsync(100)
+    expect(mic).toEqual(['open', 'open'])
+    expect(singRoomContext().state).toBe('live')
+  })
+
+  it('gives up the mic on its way when the room itself goes', async () => {
+    const mic = await tapAndAllow(() => true, cleanup)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(mic).toEqual(['shut'])
   })
 
   it('rests, with the mic given back, where the clock never comes', async () => {
