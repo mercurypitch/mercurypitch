@@ -68,9 +68,9 @@ export function failureLine(reason: ImportFailure): string {
 
 /**
  * MONEY. What another try uses, said under the reason. A song that expired, or
- * that our server has only part of, is separated again, and one the server still has is only fetched, as in
- * `retryImport`. The other reasons say themselves that nothing was used, or
- * that the song was given back.
+ * that our server has only part of, is separated again, and one the server
+ * still has is only fetched, as in `retryImport`. The other reasons say
+ * themselves that nothing was used, or that the song was given back.
  */
 export function againLine(reason: ImportFailure | null): string | undefined {
   if (reason === 'expired' || reason === 'partial')
