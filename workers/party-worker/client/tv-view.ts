@@ -70,6 +70,8 @@ export interface TvView {
   /** The browser won't start this song without a press. */
   stuck: boolean
   notice: string
+  /** Stands there where no notice does. */
+  thanks: string
   introLine: string
   /** Remaining intro countdown in ms while counting, else null. */
   introLeftMs?: number | null
@@ -750,12 +752,15 @@ const PILL_SCREENS: readonly Screen[] = [
 /** A notice takes the row; the buttons come back when it clears. On the
  * scoreboard the one that closes it stays. */
 function renderRow(view: TvView): void {
-  setText('hint-text', view.notice)
+  const said = view.notice || view.thanks
+  setText('hint-text', said)
+  byId('hint-text').className =
+    `hint-text${view.notice === '' && said !== '' ? ' is-thanks' : ''}`
   const pills =
-    (view.notice === '' || view.screen === 'board') &&
+    (said === '' || view.screen === 'board') &&
     PILL_SCREENS.indexOf(view.screen) !== -1
   byId('hint').className =
-    `hint${view.notice === '' ? '' : ' is-alert'}${pills ? ' has-controls' : ''}`
+    `hint${said === '' ? '' : ' is-alert'}${pills ? ' has-controls' : ''}`
   if (pills) renderPills(view)
 }
 

@@ -2053,6 +2053,9 @@ p {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+.hint-text.is-thanks {
+  color: var(--ink);
+}
 .hint-text:empty {
   display: none;
 }
