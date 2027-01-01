@@ -1,0 +1,116 @@
+// ============================================================
+// The Legend's fixed buttons cover only what they stand on
+// ============================================================
+//
+// "Sing it" and "Practice" float over the foot of the Legend's page. Their
+// ground was still half clear at the buttons' top edge, so a past Legend's
+// own "Practice" showed through between them, and on a phone 320 by 568 the
+// clear strip lay on "Hear the line": a tap on it opened "Sing it". jsdom
+// lays nothing out, so this holds the rules as written. Here rather than
+// beside legend.css, because src/shell/ runs under jsdom, which gives no file
+// URL to read from.
+
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+const css = readFileSync(
+  new URL('./shell/legend/legend.css', import.meta.url),
+  'utf8',
+)
+  .replace(/\/\*[\s\S]*?\*\//gu, '')
+  .replace(/\s+/gu, ' ')
+
+/** A declaration of the rule written for exactly this selector. */
+function declared(selector: string, property: string, from = css): string {
+  const rule = [...from.matchAll(/([^{}]+)\{([^{}]*)\}/gu)].find(
+    ([, written]) => written.trim() === selector,
+  )
+  const value = new RegExp(`(?:^|;) ?${property}: ([^;]+);`, 'u').exec(
+    rule?.[2].trim() ?? '',
+  )
+  return value?.[1] ?? ''
+}
+
+const DOCK = '.mp-legend-dock'
+
+describe("the ground under the Legend's fixed buttons", () => {
+  it('is solid from their top edge down, and under a note over them', () => {
+    // One colour with no clear part, and the note stands inside it.
+    expect(declared(DOCK, 'background')).toBe('#05081a')
+    expect(declared(DOCK, 'padding')).toMatch(/^0 /u)
+    expect(
+      Number.parseFloat(
+        declared(`${DOCK}:has(> .mp-legend-note:first-child)`, 'padding-top'),
+      ),
+    ).toBeGreaterThan(0)
+  })
+
+  it('fades out above them, over a strip that leaves taps to the page', () => {
+    const strip = `${DOCK}::before`
+    expect(declared(strip, 'bottom')).toBe('100%')
+    expect(declared(strip, 'pointer-events')).toBe('none')
+  })
+})
+
+/** The height of a button, and the room a phone leaves under the last one. */
+const BUTTON = Number.parseFloat(declared('.mp-legend-btn', 'height'))
+const UNDER = Number.parseFloat(
+  /^0 .*? calc\((\d+)px/u.exec(declared(DOCK, 'padding'))?.[1] ?? '',
+)
+const GAP = Number.parseFloat(declared('.mp-legend-pair', 'gap'))
+
+/** The rules of one size of phone alone. */
+function only(media: string): string {
+  const at = css.indexOf(`${media} {`)
+  expect(at, media).toBeGreaterThan(0)
+  return css.slice(at + media.length + 2, css.indexOf('} }', at) + 1)
+}
+
+describe('"Hear the line" on a short phone', () => {
+  // How far down it ends depends on how much is written about the Legend.
+  // Measured in the built app with the words of two of ours. The note that
+  // steps aside is also in the sheet that asks before the first ranked take.
+  it('has the room of the note under the buttons', () => {
+    const note = `${DOCK} > .mp-legend-note:last-child`
+    expect(declared(note, 'display', only('@media (max-height: 660px)'))).toBe(
+      'none',
+    )
+    // "Hold the Night", on the lowest phone, 320 by 568.
+    expect(568 - UNDER - BUTTON).toBeGreaterThan(491)
+    // "Old Acquaintance", on 360 by 640 with 24 px of Android's own bar.
+    expect(640 - 24 - UNDER - BUTTON).toBeGreaterThan(536)
+  })
+
+  it('has it on higher ones too signed out, over two buttons', () => {
+    const note = ".mp-legend-pair[data-stack='true'] + .mp-legend-note"
+    expect(declared(note, 'display', only('@media (max-height: 760px)'))).toBe(
+      'none',
+    )
+    // "Hold the Night", on an iPhone SE, 375 by 667. "Old Acquaintance"
+    // ends at 540 there, 3 px under the buttons' edge.
+    expect(667 - UNDER - BUTTON - GAP - BUTTON).toBeGreaterThan(518)
+    // "Old Acquaintance", on 360 by 740.
+    expect(740 - 24 - UNDER - BUTTON - GAP - BUTTON).toBeGreaterThan(570)
+  })
+})
+
+describe("the foot of the Legend's page", () => {
+  it('scrolls clear of the buttons, signed in and signed out', () => {
+    const room = (selector: string) =>
+      Number.parseFloat(
+        declared(selector, 'padding-bottom').replace('calc(', ''),
+      )
+    // The note's two lines and the gap over them, and the strip of the fade.
+    const rest = UNDER + 12 + 36 + 20
+    const scroller = '.mp-legend__scroller'
+    expect(room(scroller)).toBeGreaterThan(rest + BUTTON)
+    expect(
+      room(`${scroller}:has(+ ${DOCK} [data-stack='true'])`),
+    ).toBeGreaterThan(rest + BUTTON + GAP + BUTTON)
+  })
+
+  it('keeps the buttons out of the strip beside the notch', () => {
+    expect(declared(DOCK, 'padding')).toContain('var(--safe-left, 0px)')
+    expect(declared(DOCK, 'padding')).toContain('var(--safe-right, 0px)')
+  })
+})

@@ -474,24 +474,4 @@ describe("the Legend's room on a small phone", () => {
       ),
     ).toBeGreaterThanOrEqual(510 + 28 + 2)
   })
-
-  it('starts a note over the buttons where the ground is solid', () => {
-    const dock = '.mp-legend-dock'
-    const top = Number.parseFloat(
-      declaration(
-        `${dock}:has(> .mp-legend-note:first-child)`,
-        'padding-top',
-        LEGEND,
-      ) ?? '',
-    )
-    // The last stop has no alpha, so nothing under the dock shows from there.
-    const stop = /, #05081a (\d+)%\)$/u.exec(
-      declaration(dock, 'background', LEGEND) ?? '',
-    )
-    expect(stop).not.toBeNull()
-    // Under the note's top: its line, the buttons, the line under them, the
-    // gaps between and the dock's foot, as on a phone.
-    const below = 17 + 12 + 52 + 12 + 36 + 16
-    expect(((top + below) * Number(stop?.[1])) / 100).toBeLessThanOrEqual(top)
-  })
 })
