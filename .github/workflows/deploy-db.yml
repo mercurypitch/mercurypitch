@@ -150,7 +150,7 @@ jobs:
       - uses: pnpm/action-setup@v4
         if: env.DEPLOY_ENV == 'prod'
         with:
-          version: 11.12.0
+          version: 11.29.1
 
       - name: Setup Node.js
         if: env.DEPLOY_ENV == 'prod'
@@ -208,7 +208,7 @@ jobs:
 
       - uses: pnpm/action-setup@v4
         with:
-          version: 11.12.0
+          version: 11.29.1
 
       - name: Setup Node.js
         uses: actions/setup-node@v6

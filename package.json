@@ -3,7 +3,7 @@
   "version": "0.9.43",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.12.0",
+  "packageManager": "pnpm@11.29.1",
   "scripts": {
     "dev": "cross-env VITE_OVERRIDE_ONNX_MODEL= vite",
     "dev:host": "cross-env VITE_OVERRIDE_ONNX_MODEL= vite --host",
