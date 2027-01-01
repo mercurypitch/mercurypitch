@@ -71,7 +71,10 @@ describe('the party on a TV, in the sources', () => {
 
   it('is refused by pushScreen on a build without it', () => {
     expect(read('./shell/run-shell-store.ts')).toContain(
-      "if (screen === 'party' && !PARTY_HOST) return",
+      'if (!screenInBuild(screen)) return',
+    )
+    expect(read('./shell/screens-in-build.ts')).toContain(
+      "if (screen === 'party' && !PARTY_HOST) return false",
     )
   })
 })
