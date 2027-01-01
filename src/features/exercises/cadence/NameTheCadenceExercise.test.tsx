@@ -9,7 +9,8 @@ import type { AudioEngine } from '@/lib/audio-engine'
 import { clearExerciseHistory, exerciseHistory, flushExerciseHistoryWrites, } from '@/stores/exercise-history-store'
 import { EXERCISE_CADENCE } from '../types'
 import type { CadenceRound } from './cadence-rounds'
-import { CADENCE_NAME, chordsOf, planCadences } from './cadence-rounds'
+import { chordsOf, planCadences } from './cadence-rounds'
+import { NAME_THE_CADENCE } from './name-the-cadence.messages'
 import NameTheCadenceExercise from './NameTheCadenceExercise'
 import { AFTER_REPLAY_MS, CHORD_MS, GAP_MS, playbackMs, RIGHT_MS, } from './use-cadence-controller'
 
@@ -233,7 +234,7 @@ describe('Name the Cadence', () => {
     drill.start()
     for (const round of drill.rounds) {
       drill.toEnding()
-      drill.name(CADENCE_NAME[round.type])
+      drill.name(NAME_THE_CADENCE.name(round.type))
       vi.advanceTimersByTime(RIGHT_MS)
     }
 

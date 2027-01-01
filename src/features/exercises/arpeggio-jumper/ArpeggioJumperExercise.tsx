@@ -2,22 +2,29 @@ import type { Component } from 'solid-js'
 import { createEffect, createSignal, onCleanup, onMount, untrack, } from 'solid-js'
 import { For, Show } from 'solid-js'
 import { IconLayers, IconMic, IconMusic } from '@/components/exercise-icons'
+import { GUITAR_MODES } from '@/components/guitar/guitar-modes.messages'
 import { NoteDial } from '@/components/NoteDial'
 import { updateDifficultyFromEma } from '@/features/practice-intelligence/difficulty-store'
 import { launchTargetNote } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
+import { EAR_BANKS } from '@/lib/ear/banks.messages'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { micLatencyMs } from '@/stores/mic-latency-store'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { DRILL_WORDS } from '../drill-words.messages'
 import { EXERCISE_RESULT } from '../exercise-result.messages'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseFeedback } from '../ExerciseFeedback'
 import { ExerciseShell } from '../ExerciseShell'
 import { createNoteDemo } from '../stage/note-demo'
 import { EXERCISE_ARPEGGIO_JUMPER } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
+import { ARPEGGIO_JUMPER } from './arpeggio-jumper.messages'
 import type { ArpeggioMode } from './use-arpeggio-jumper-controller'
 import { arpeggioNotes, arpeggioRunHeard, arpeggioRunStopped, octaveLine, useArpeggioJumperController, } from './use-arpeggio-jumper-controller'
 
@@ -30,11 +37,11 @@ interface ArpeggioJumperExerciseProps {
 
 type ArpeggioType = 'major' | 'minor' | 'diminished' | 'augmented'
 
-const ARPEGGIO_TYPES: { value: ArpeggioType; label: string }[] = [
-  { value: 'major', label: 'Major' },
-  { value: 'minor', label: 'Minor' },
-  { value: 'diminished', label: 'Diminished' },
-  { value: 'augmented', label: 'Augmented' },
+const ARPEGGIO_TYPES: readonly ArpeggioType[] = [
+  'major',
+  'minor',
+  'diminished',
+  'augmented',
 ]
 
 const ArpeggioJumperExercise: Component<ArpeggioJumperExerciseProps> = (
@@ -154,7 +161,8 @@ const ArpeggioJumperExercise: Component<ArpeggioJumperExerciseProps> = (
   return (
     <ExerciseShell
       type={EXERCISE_ARPEGGIO_JUMPER}
-      title="Arpeggio Jumper"
+      title={EXERCISE_TITLES.title(EXERCISE_ARPEGGIO_JUMPER)}
+      takeTitle="Arpeggio Jumper"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => scoredRun()?.score ?? null}
@@ -171,7 +179,10 @@ const ArpeggioJumperExercise: Component<ArpeggioJumperExerciseProps> = (
           ),
         stop: demo.stop,
         line: () =>
-          `Listen: the ${ARPEGGIO_TYPES.find((t) => t.value === arpeggioType())?.label ?? arpeggioType()} arpeggio, ${direction() === 'up' ? 'up from' : 'down to'} ${startNote()}.`,
+          ARPEGGIO_JUMPER.example(direction(), {
+            arpeggio: ARPEGGIO_JUMPER.theArpeggio(arpeggioType()),
+            note: startNote(),
+          }),
       }}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
@@ -179,30 +190,29 @@ const ArpeggioJumperExercise: Component<ArpeggioJumperExerciseProps> = (
             <p class="arpeggio-not-scored" role="status">
               {arpeggioRunStopped(base.result()?.metrics)
                 ? EXERCISE_RESULT.stoppedEarly
-                : "We didn't hear any singing, so this run was not scored. Check the microphone, then try again."}
+                : ARPEGGIO_JUMPER.notHeard}
             </p>
           </Show>
-          <p>
-            {mode() === 'echo'
-              ? 'Hear the whole arpeggio, then sing it back from memory. It trains your inner ear, not just your pitch.'
-              : 'Sing chord tones one at a time. Master the leaps between root, third, fifth, and octave.'}
-          </p>
+          <p>{ARPEGGIO_JUMPER.brief(mode())}</p>
           <span class="idle-hint">
-            4 notes · {arpeggioType()} · {direction()} ·{' '}
-            {mode() === 'echo' ? 'echo the phrase' : 'note by note'}
+            {withSlots(ARPEGGIO_JUMPER.facts(slots('chord', 'way', 'mode')), {
+              chord: () => ARPEGGIO_JUMPER.chordFact(arpeggioType()),
+              way: () => DRILL_WORDS.wayFact(direction()),
+              mode: () => ARPEGGIO_JUMPER.modeFact(mode()),
+            })}
           </span>
         </div>
       }
       idleSettings={
         <>
           <NoteDial
-            label="Root Note"
+            label={DRILL_WORDS.rootNote}
             notes={getNoteOptions(vocalRangePreset())}
             selected={startNote()}
             onChange={setStartNote}
           />
           <label class="exercise-target-selector">
-            <span>Chord</span>
+            <span>{GUITAR_MODES.chord}</span>
             <select
               value={arpeggioType()}
               onChange={(e) =>
@@ -210,50 +220,50 @@ const ArpeggioJumperExercise: Component<ArpeggioJumperExerciseProps> = (
               }
             >
               <For each={ARPEGGIO_TYPES}>
-                {(s) => <option value={s.value}>{s.label}</option>}
+                {(type) => <option value={type}>{EAR_BANKS[type]}</option>}
               </For>
             </select>
           </label>
           <label class="exercise-target-selector">
-            <span>Direction</span>
+            <span>{DRILL_WORDS.direction}</span>
             <select
               value={direction()}
               onChange={(e) =>
                 setDirection(e.currentTarget.value as 'up' | 'down')
               }
             >
-              <option value="up">Ascending</option>
-              <option value="down">Descending</option>
+              <option value="up">{DRILL_WORDS.way('up')}</option>
+              <option value="down">{DRILL_WORDS.way('down')}</option>
             </select>
           </label>
           <div
             class="exercise-timer-toggle"
             role="group"
-            aria-label="Interaction mode"
+            aria-label={ARPEGGIO_JUMPER.modes}
           >
             <button
               type="button"
               class="exercise-timer-segment"
               classList={{ active: mode() === 'steps' }}
               onClick={() => setMode('steps')}
-              title="One note plays, you sing it back, then the next"
+              title={ARPEGGIO_JUMPER.modeTip('steps')}
             >
-              Note by note
+              {ARPEGGIO_JUMPER.mode('steps')}
             </button>
             <button
               type="button"
               class="exercise-timer-segment"
               classList={{ active: mode() === 'echo' }}
               onClick={() => setMode('echo')}
-              title="The whole arpeggio plays first, then you repeat it from memory"
+              title={ARPEGGIO_JUMPER.modeTip('echo')}
             >
-              Echo the phrase
+              {ARPEGGIO_JUMPER.mode('echo')}
             </button>
           </div>
         </>
       }
       onStart={() => void handleStart()}
-      stopLabel="Stop"
+      stopLabel={EXERCISE_SHELL.stop}
       onStop={handleStop}
       tracker={{
         pitchHistory: base.pitchHistory,
@@ -266,14 +276,12 @@ const ArpeggioJumperExercise: Component<ArpeggioJumperExerciseProps> = (
             {phase() === 1 ? (
               <>
                 <IconMusic size={16} />{' '}
-                {isEcho()
-                  ? 'Listen to the whole arpeggio...'
-                  : 'Listen to the note...'}
+                {isEcho() ? ARPEGGIO_JUMPER.listenAll : DRILL_WORDS.listen}
               </>
             ) : phase() === 2 ? (
               <>
                 <IconMic size={16} />{' '}
-                {isEcho() ? 'Now sing it all back!' : 'Sing it back!'}
+                {isEcho() ? ARPEGGIO_JUMPER.singAll : DRILL_WORDS.singBack}
               </>
             ) : (
               '...'
@@ -339,9 +347,20 @@ const ArpeggioJumperExercise: Component<ArpeggioJumperExerciseProps> = (
         <>
           {/* The grade is the note average, so it is not repeated here; the
               best note is praise, outside the grade. */}
-          Best note: {resultMetric('bestNote')}% · Landed:{' '}
-          {resultMetric('notesHit')} of {resultMetric('notesTotal')}
-          <Show when={notesNotSung() > 0}> · Not sung: {notesNotSung()}</Show>
+          {withSlots(
+            ARPEGGIO_JUMPER.summary(slots('best', 'landed', 'notes')),
+            {
+              best: () => resultMetric('bestNote'),
+              landed: () => resultMetric('notesHit'),
+              notes: () => resultMetric('notesTotal'),
+            },
+          )}
+          <Show when={notesNotSung() > 0}>
+            {withSlots(
+              ` · ${ARPEGGIO_JUMPER.notSung(notesNotSung(), slots('n'))}`,
+              { n: notesNotSung },
+            )}
+          </Show>
           <Show when={octaveLine(base.result()?.metrics.octaveOffset)}>
             {(line) => <span class="arpeggio-octave-line">{line()}</span>}
           </Show>
@@ -351,8 +370,6 @@ const ArpeggioJumperExercise: Component<ArpeggioJumperExerciseProps> = (
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change Settings"
     />
   )
 }

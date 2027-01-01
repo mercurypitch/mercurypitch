@@ -1,22 +1,28 @@
 import type { Component } from 'solid-js'
 import { createEffect, createSignal, onCleanup, onMount, untrack, } from 'solid-js'
-import { For, Show } from 'solid-js'
+import { For } from 'solid-js'
 import { IconArrowUpDown, IconMic, IconMusic, } from '@/components/exercise-icons'
 import { NoteDial } from '@/components/NoteDial'
 import { updateDifficultyFromEma } from '@/features/practice-intelligence/difficulty-store'
 import { launchDifficulty, launchIntervals, launchTargetNote, } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
+import { percentSign } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { DRILL_WORDS } from '../drill-words.messages'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseFeedback } from '../ExerciseFeedback'
 import { ExerciseShell } from '../ExerciseShell'
 import { createNoteDemo } from '../stage/note-demo'
 import { EXERCISE_INTERVAL_TRAINER, runStoppedEarly } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
-import { exampleInterval, intervalRangeLabel, intervalWithArticle, plannedRounds, useIntervalTrainerController, } from './use-interval-trainer-controller'
+import { INTERVAL_TRAINER } from './interval-trainer.messages'
+import { exampleInterval, intervalRangeLabel, intervalWithArticle, plannedRounds, POOL_INTERVALS, useIntervalTrainerController, } from './use-interval-trainer-controller'
 
 interface IntervalTrainerExerciseProps {
   audioEngine: AudioEngine
@@ -102,7 +108,11 @@ const IntervalTrainerExercise: Component<IntervalTrainerExerciseProps> = (
   const answerLine = (): string => {
     const low = base.state().metrics.answerLow ?? 0
     const high = base.state().metrics.answerHigh ?? 0
-    return `That was ${midiToNoteName(high)}, ${intervalWithArticle(high - low)} above ${midiToNoteName(low)}. Listen.`
+    return INTERVAL_TRAINER.answer({
+      low: midiToNoteName(low),
+      high: midiToNoteName(high),
+      interval: intervalWithArticle(high - low),
+    })
   }
   /** "Hear it first": one pair from the chosen starting note. */
   const example = () => exampleInterval(noteToMidi(startNote()))
@@ -114,6 +124,8 @@ const IntervalTrainerExercise: Component<IntervalTrainerExerciseProps> = (
       launchDifficulty(EXERCISE_INTERVAL_TRAINER),
       launchedIntervals(),
     )
+  const promisedIntervals = () =>
+    intervalRangeLabel(launchedIntervals() ?? POOL_INTERVALS)
 
   const pitch = () => base.currentPitch()
   const currentCents = () => {
@@ -128,7 +140,8 @@ const IntervalTrainerExercise: Component<IntervalTrainerExerciseProps> = (
   return (
     <ExerciseShell
       type={EXERCISE_INTERVAL_TRAINER}
-      title="Interval Trainer"
+      title={EXERCISE_TITLES.title(EXERCISE_INTERVAL_TRAINER)}
+      takeTitle="Interval Trainer"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => base.result()?.score ?? null}
@@ -142,36 +155,34 @@ const IntervalTrainerExercise: Component<IntervalTrainerExerciseProps> = (
         stop: demo.stop,
         line: () => {
           const [low, high] = example()
-          return `Listen: ${midiToNoteName(low)}, then ${midiToNoteName(high)}. That is ${intervalWithArticle(high - low)}.`
+          return INTERVAL_TRAINER.example({
+            low: midiToNoteName(low),
+            high: midiToNoteName(high),
+            interval: intervalWithArticle(high - low),
+          })
         },
       }}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
-          <p>
-            Hear two notes, then sing them back. Train your ear to recognize
-            intervals.
-          </p>
+          <p>{INTERVAL_TRAINER.brief}</p>
           <span class="idle-hint">
-            {promisedRounds()} rounds ·{' '}
-            <Show
-              when={launchedIntervals()}
-              fallback="Major 2nd through Octave"
-            >
-              {(given) => intervalRangeLabel(given())}
-            </Show>
+            {withSlots(
+              INTERVAL_TRAINER.facts(promisedRounds(), slots('n', 'intervals')),
+              { n: promisedRounds, intervals: promisedIntervals },
+            )}
           </span>
         </div>
       }
       idleSettings={
         <NoteDial
-          label="Starting Note"
+          label={DRILL_WORDS.startingNote}
           notes={getNoteOptions(vocalRangePreset())}
           selected={startNote()}
           onChange={setStartNote}
         />
       }
       onStart={() => void handleStart()}
-      stopLabel="Stop"
+      stopLabel={EXERCISE_SHELL.stop}
       onStop={handleStop}
       tracker={{
         pitchHistory: base.pitchHistory,
@@ -188,11 +199,17 @@ const IntervalTrainerExercise: Component<IntervalTrainerExerciseProps> = (
           >
             {phase() === 1 ? (
               <>
-                <IconMusic size={16} /> Listen: note {noteIndex() + 1} of 2...
+                <IconMusic size={16} />
+                {withSlots(` ${INTERVAL_TRAINER.listen(slots('n'))}`, {
+                  n: () => noteIndex() + 1,
+                })}
               </>
             ) : phase() === 2 ? (
               <>
-                <IconMic size={16} /> Sing note {noteIndex() + 1} of 2
+                <IconMic size={16} />
+                {withSlots(` ${INTERVAL_TRAINER.sing(slots('n'))}`, {
+                  n: () => noteIndex() + 1,
+                })}
               </>
             ) : phase() === 3 ? (
               <>
@@ -255,24 +272,31 @@ const IntervalTrainerExercise: Component<IntervalTrainerExerciseProps> = (
 
           {roundsCompleted() > 0 && lastRoundScore() > 0 && (
             <div class="mirror-melody-note-feedback">
-              Last round: <span>{lastRoundScore()}%</span>
+              {withSlots(DRILL_WORDS.lastRound(slots('score')), {
+                score: () => (
+                  <span>
+                    {lastRoundScore()}
+                    {percentSign()}
+                  </span>
+                ),
+              })}
             </div>
           )}
         </>
       }
       resultSummary={
         <>
-          Avg Accuracy: {base.result()?.metrics.avgAccuracy}% · Best Round:{' '}
-          {base.result()?.metrics.bestRound}% · Rounds:{' '}
-          {base.result()?.metrics.roundsCompleted}
+          {withSlots(DRILL_WORDS.rounds(slots('average', 'best', 'rounds')), {
+            average: () => base.result()?.metrics.avgAccuracy,
+            best: () => base.result()?.metrics.bestRound,
+            rounds: () => base.result()?.metrics.roundsCompleted,
+          })}
         </>
       }
       onTryAgain={() => {
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change Note"
     />
   )
 }

@@ -217,7 +217,7 @@ export interface ExerciseShellProps {
   /** Metrics line shown under the score in the result overlay. */
   resultSummary: JSX.Element
   onTryAgain: () => void
-  onChangeTarget: () => void
+  onChangeTarget?: () => void
   changeTargetLabel?: string
 
   /** A drill nothing listens to (Read the Note). Its header carries no

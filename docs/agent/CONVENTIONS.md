@@ -795,9 +795,9 @@ value beside words.**
   `src/features/progress/progress-share-model.ts`): `formatDate` alone writes
   "9 Aug 2026" on a phone set to British English, where the card said "Aug 9,
   2026". Run a pin that holds a day with `LC_ALL=en_GB.UTF-8` as well. A
-  list whose English never had a comma before "and" does the same with
-  `Intl.ListFormat('en-GB')` (`listed` in `src/lib/warm-up-days.ts`):
-  `formatList` writes one on a phone set to American English.
+  list whose English never had a comma before "and" takes `formatPlainList`
+  of the same file ("Perfect, Imperfect and Plagal"): `formatList` writes one
+  on a phone set to American English.
 - Where the base drew a value beside JSX text
   (`Keys found at {props.level}`, `{row.landed} of {row.notes.length}`),
   read the message with its slots left as written and draw the value

@@ -26,7 +26,9 @@
 // raised or lowered syllable: fi, si, ra, te.
 //
 // A key's name is read by the parser the key pickers and the Singing tab's
-// addresses use (`parseKeyName`, src/lib/key-names.ts).
+// addresses use (`parseKeyName`, src/lib/key-names.ts). What the page calls
+// the key is in the drill's messages: a key holds its scale's id, never its
+// words, so a key that was read in one language is named in the next.
 //
 // Pure: no page, no sound.
 
@@ -34,6 +36,7 @@ import { parseKeyName } from '@/lib/key-names'
 import { parseCustomScaleDegrees, SCALE_DEFINITIONS } from '@/lib/scale-data'
 import type { KeySig, Letter, Spelled } from '../note-reading/staff-kit'
 import { diatonicOf, keyOfScale, midiOf, SOLFA, spellOn, spellScale, } from '../note-reading/staff-kit'
+import { SIGHT_SINGING } from './sight-singing.messages'
 
 const LETTERS: readonly Letter[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
 const NATURAL_PC: Readonly<Record<Letter, number>> = {
@@ -58,22 +61,25 @@ const SCALE_ALIASES: Readonly<Record<string, string>> = {
   pentatonic: 'pentatonic-major',
 }
 
-/** A scale in words, for Merc and the sheet's label: "harmonic minor". */
-const SCALE_WORDS: Readonly<Record<string, string>> = {
-  major: 'major',
-  'natural-minor': 'minor',
-  'harmonic-minor': 'harmonic minor',
-  'melodic-minor': 'melodic minor',
-  'pentatonic-major': 'major pentatonic',
-  'pentatonic-minor': 'minor pentatonic',
-  blues: 'blues',
-  chromatic: 'chromatic',
-  dorian: 'dorian',
-  phrygian: 'phrygian',
-  lydian: 'lydian',
-  mixolydian: 'mixolydian',
-  locrian: 'locrian',
-}
+/** The scales a key is named by. */
+const SCALES = [
+  'major',
+  'natural-minor',
+  'harmonic-minor',
+  'melodic-minor',
+  'pentatonic-major',
+  'pentatonic-minor',
+  'blues',
+  'chromatic',
+  'dorian',
+  'phrygian',
+  'lydian',
+  'mixolydian',
+  'locrian',
+] as const
+
+/** A scale by its id, or one the singer built, with a name of theirs or without. */
+export type SightScale = (typeof SCALES)[number] | 'named' | 'unnamed'
 
 const mod = (n: number, m: number): number => ((n % m) + m) % m
 
@@ -89,8 +95,9 @@ export interface SightKey {
   /** Whether the signature is the minor key's: the scale's third is minor. */
   readonly minor: boolean
   readonly sig: KeySig
-  /** The scale in words: "major", "harmonic minor". */
-  readonly scaleWords: string
+  readonly scale: SightScale
+  /** The name of a scale the singer built; empty for every other. */
+  readonly ownName: string
   /**
    * For each of the twelve semitones above do, how many letters above do's
    * letter a note there is written: 0 do's own, 6 ti's.
@@ -109,13 +116,17 @@ export function scaleSteps(scaleType: string): number[] {
   return steps.includes(0) ? steps : [0, ...steps]
 }
 
-/** A scale in words: "harmonic minor"; a scale the singer built, by its name. */
-export function scaleWordsOf(scaleType: string): string {
+/** What the singer called a scale they built (`custom:<name>:<notes>`), or nothing. */
+const ownNameOf = (scaleType: string): string =>
+  scaleType.startsWith('custom:') ? scaleType.split(':')[1] : ''
+
+/** The scale a key is named by; major where the name is not one it knows. */
+export function scaleOf(scaleType: string): SightScale {
+  if (scaleType.startsWith('custom:')) {
+    return ownNameOf(scaleType) === '' ? 'unnamed' : 'named'
+  }
   const id = SCALE_ALIASES[scaleType] ?? scaleType
-  const known = SCALE_WORDS[id]
-  if (known !== undefined) return known
-  if (id.startsWith('custom:')) return id.split(':')[1] || 'own scale'
-  return 'major'
+  return SCALES.find((scale) => scale === id) ?? 'major'
 }
 
 /** Whether a scale's signature is the minor key's: a minor third and no major one. */
@@ -216,7 +227,8 @@ export function sightKey(keyName: string, scaleType: string): SightKey {
     steps,
     minor,
     sig,
-    scaleWords: scaleWordsOf(scaleType),
+    scale: scaleOf(scaleType),
+    ownName: ownNameOf(scaleType),
     letters: lettersOf(
       tonic,
       steps,
@@ -229,7 +241,11 @@ export function sightKey(keyName: string, scaleType: string): SightKey {
 
 /** The key in words: "A harmonic minor", "B♭ major". */
 export const keyLabel = (key: SightKey): string =>
-  `${key.name} ${key.scaleWords}`
+  SIGHT_SINGING.key(key.scale, { root: key.name, scale: key.ownName })
+
+/** The same inside a sentence: "in A harmonic minor". */
+export const inKey = (key: SightKey): string =>
+  SIGHT_SINGING.inKey(key.scale, { root: key.name, scale: key.ownName })
 
 /** How a note is written in the key: its letter by the key, its sign, its octave. */
 export function spellIn(key: SightKey, midi: number): Spelled {

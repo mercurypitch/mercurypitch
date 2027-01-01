@@ -16,18 +16,25 @@ import { updateDifficultyFromEma } from '@/features/practice-intelligence/diffic
 import { launchChords, launchInversions, launchTargetNote, } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
+import { percentSign } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { createPersistedSignal } from '@/lib/storage'
 import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { DRILL_WORDS } from '../drill-words.messages'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
 import { SetupChoice, SetupChoices } from '../SetupChoice'
 import { createNoteDemo } from '../stage/note-demo'
 import { EXERCISE_CHORD_STACKER, runStoppedEarly } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
+import { CHORD_STACKER } from './chord-stacker.messages'
 import type { ChordSet, ChordStackerChord } from './chord-stacker-chords'
-import { CHORD_SET_OPTIONS, CHORD_SETS, CHORD_STACKER_CHORDS, CHORD_STACKER_ROUNDS, chordName, chordNotes, chordQuality, chordSetFor, chordsInWords, chordsOfMask, chordStackerRecord, DEFAULT_CHORD_SET, isChordSet, isChordStackerChord, positionsInWords, } from './chord-stacker-chords'
+import { CHORD_SETS, CHORD_STACKER_CHORDS, CHORD_STACKER_ROUNDS, chordNotes, chordSetFor, chordsOfMask, chordStackerRecord, DEFAULT_CHORD_SET, isChordSet, isChordStackerChord, } from './chord-stacker-chords'
+import { CHORD_SET_OPTIONS, chordName, chordsSaid, positionsSaid, } from './chord-words'
 import styles from './ChordStacker.module.css'
 import { useChordStackerController } from './use-chord-stacker-controller'
 
@@ -44,11 +51,12 @@ type InversionsChoice = 'off' | 'on'
 const isInversionsChoice = (value: unknown): value is InversionsChoice =>
   value === 'off' || value === 'on'
 
-const INVERSION_OPTIONS: readonly { value: InversionsChoice; label: string }[] =
-  [
-    { value: 'off', label: 'Off' },
-    { value: 'on', label: 'On' },
-  ]
+const INVERSION_OPTIONS = (['off', 'on'] as const).map((value) => ({
+  value,
+  get label(): string {
+    return CHORD_STACKER.inversionsAre(value)
+  },
+}))
 
 const CHORDS_KEY = 'pitchperfect_chord_stacker_chords'
 const INVERSIONS_KEY = 'pitchperfect_chord_stacker_inversions'
@@ -64,10 +72,6 @@ export function chordStackerLaunchChords(): ChordStackerChord[] | undefined {
   )
   return named !== undefined && named.length > 0 ? named : undefined
 }
-
-/** "a major seventh", "an augmented": a quality with its article. */
-const withArticle = (quality: string): string =>
-  `${/^[aeiou]/i.test(quality) ? 'an' : 'a'} ${quality}`
 
 const ChordStackerExercise: Component<ChordStackerExerciseProps> = (props) => {
   const [startNote, setStartNote] = createSignal(
@@ -202,7 +206,7 @@ const ChordStackerExercise: Component<ChordStackerExerciseProps> = (props) => {
     const m = base.result()?.metrics
     const chords = chordsOfMask(m?.chordMask ?? 0)
     if (chords.length === 0) return ''
-    return `${chordsInWords(chords)} · ${positionsInWords(m?.inversions === 1)}`
+    return `${chordsSaid(chords)} · ${positionsSaid(m?.inversions === 1)}`
   }
 
   const pitch = () => base.currentPitch()
@@ -218,7 +222,8 @@ const ChordStackerExercise: Component<ChordStackerExerciseProps> = (props) => {
   return (
     <ExerciseShell
       type={EXERCISE_CHORD_STACKER}
-      title="Chord Stacker"
+      title={EXERCISE_TITLES.title(EXERCISE_CHORD_STACKER)}
+      takeTitle="Chord Stacker"
       record={() => chordStackerRecord(runChords(), turnsOver()).key}
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
@@ -230,13 +235,19 @@ const ChordStackerExercise: Component<ChordStackerExerciseProps> = (props) => {
       icon={<IconLayers size={20} />}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
-          <p>
-            Hear a chord one note at a time, from the bottom note up, then sing
-            each note back on its own.
-          </p>
+          <p>{CHORD_STACKER.brief}</p>
           <span class="idle-hint">
-            {CHORD_STACKER_ROUNDS} chords · {chordsInWords(runChords())} ·{' '}
-            {positionsInWords(turnsOver())}
+            {withSlots(
+              CHORD_STACKER.facts(
+                CHORD_STACKER_ROUNDS,
+                slots('n', 'chords', 'positions'),
+              ),
+              {
+                n: () => CHORD_STACKER_ROUNDS,
+                chords: () => chordsSaid(runChords()),
+                positions: () => positionsSaid(turnsOver()),
+              },
+            )}
           </span>
         </div>
       }
@@ -248,25 +259,28 @@ const ChordStackerExercise: Component<ChordStackerExerciseProps> = (props) => {
           }),
         stop: demo.stop,
         line: () =>
-          `Listen: ${withArticle(chordQuality(exampleChord()))} chord, up from ${startNote()}.`,
+          CHORD_STACKER.example({
+            chord: CHORD_STACKER.aChord(exampleChord()),
+            note: startNote(),
+          }),
       }}
       idleSettings={
         <>
           <NoteDial
-            label="Root Note"
+            label={DRILL_WORDS.rootNote}
             notes={getNoteOptions(vocalRangePreset())}
             selected={startNote()}
             onChange={setStartNote}
           />
           <SetupChoices>
             <SetupChoice
-              label="Chords"
+              label={CHORD_STACKER.chords}
               options={CHORD_SET_OPTIONS}
               value={chordSet()}
               onChange={pickSet}
             />
             <SetupChoice
-              label="Inversions"
+              label={CHORD_STACKER.inversions}
               options={INVERSION_OPTIONS}
               value={inversions()}
               onChange={pickInversions}
@@ -275,7 +289,7 @@ const ChordStackerExercise: Component<ChordStackerExerciseProps> = (props) => {
         </>
       }
       onStart={() => void handleStart()}
-      stopLabel="Stop"
+      stopLabel={EXERCISE_SHELL.stop}
       onStop={handleStop}
       tracker={{
         pitchHistory: base.pitchHistory,
@@ -286,12 +300,22 @@ const ChordStackerExercise: Component<ChordStackerExerciseProps> = (props) => {
           <span classList={{ listen: phase() === 1, sing: phase() === 2 }}>
             {phase() === 1 ? (
               <>
-                <IconMusic size={16} /> Listen: {roundChord()}
+                <IconMusic size={16} />
+                {withSlots(` ${CHORD_STACKER.listen(slots('chord'))}`, {
+                  chord: roundChord,
+                })}
               </>
             ) : (
               <>
-                <IconMic size={16} /> Sing note {noteIndex() + 1} of{' '}
-                {chordLength()}: {midiToNoteName(currentMidi())}
+                <IconMic size={16} />
+                {withSlots(
+                  ` ${CHORD_STACKER.sing(slots('n', 'total', 'note'))}`,
+                  {
+                    n: () => noteIndex() + 1,
+                    total: chordLength,
+                    note: () => midiToNoteName(currentMidi()),
+                  },
+                )}
               </>
             )}
           </span>
@@ -348,7 +372,14 @@ const ChordStackerExercise: Component<ChordStackerExerciseProps> = (props) => {
 
           {roundsCompleted() > 0 && lastRoundScore() > 0 && (
             <div class="mirror-melody-note-feedback">
-              Last chord: <span>{lastRoundScore()}%</span>
+              {withSlots(CHORD_STACKER.lastChord(slots('score')), {
+                score: () => (
+                  <span>
+                    {lastRoundScore()}
+                    {percentSign()}
+                  </span>
+                ),
+              })}
             </div>
           )}
         </>
@@ -363,17 +394,20 @@ const ChordStackerExercise: Component<ChordStackerExerciseProps> = (props) => {
               </span>
             )}
           </Show>
-          Avg Accuracy: {base.result()?.metrics.avgAccuracy}% · Best Chord:{' '}
-          {base.result()?.metrics.bestRound}% · Rounds:{' '}
-          {base.result()?.metrics.roundsCompleted}
+          {withSlots(
+            CHORD_STACKER.summary(slots('average', 'best', 'rounds')),
+            {
+              average: () => base.result()?.metrics.avgAccuracy,
+              best: () => base.result()?.metrics.bestRound,
+              rounds: () => base.result()?.metrics.roundsCompleted,
+            },
+          )}
         </>
       }
       onTryAgain={() => {
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change Note"
     />
   )
 }

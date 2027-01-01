@@ -2,19 +2,26 @@ import type { Component } from 'solid-js'
 import { createEffect, createSignal, onCleanup, onMount, untrack, } from 'solid-js'
 import { For } from 'solid-js'
 import { IconArrowUpDown, IconMic, IconMusic, } from '@/components/exercise-icons'
+import { GUITAR_MODES } from '@/components/guitar/guitar-modes.messages'
 import { NoteDial } from '@/components/NoteDial'
 import { updateDifficultyFromEma } from '@/features/practice-intelligence/difficulty-store'
 import { launchTargetNote } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
+import { percentSign } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { fitScaleBaseNote, getDefaultNote, getNoteOptions, } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { DRILL_WORDS } from '../drill-words.messages'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
 import { createNoteDemo } from '../stage/note-demo'
 import { EXERCISE_SCALE_RUNNER, runStoppedEarly } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
+import { SCALE_RUNNER } from './scale-runner.messages'
 import type { ScaleRunDirection, ScaleRunnerScale } from './scale-runner-scales'
 import { SCALE_RUNNER_SCALES, scaleRunnerLaunchScale, scaleRunnerScaleLabel, scaleRunNotes, } from './scale-runner-scales'
 import { useScaleRunnerController } from './use-scale-runner-controller'
@@ -123,7 +130,8 @@ const ScaleRunnerExercise: Component<ScaleRunnerExerciseProps> = (props) => {
   return (
     <ExerciseShell
       type={EXERCISE_SCALE_RUNNER}
-      title="Scale Runner"
+      title={EXERCISE_TITLES.title(EXERCISE_SCALE_RUNNER)}
+      takeTitle="Scale Runner"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => base.result()?.score ?? null}
@@ -140,30 +148,36 @@ const ScaleRunnerExercise: Component<ScaleRunnerExerciseProps> = (props) => {
           ),
         stop: demo.stop,
         line: () =>
-          `Listen: the ${scaleRunnerScaleLabel(scaleType())} scale, ${direction() === 'up' ? 'up from' : 'down to'} ${startNote()}.`,
+          SCALE_RUNNER.example(direction(), {
+            scale: SCALE_RUNNER.theScale(scaleType()),
+            note: startNote(),
+          }),
       }}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
-          <p>
-            Sing each note of the scale in tune. Build your scale fluency note
-            by note.
-          </p>
+          <p>{SCALE_RUNNER.brief}</p>
           <span class="idle-hint">
-            {idleNoteCount()} notes · {scaleRunnerScaleLabel(scaleType())} ·{' '}
-            {direction()}
+            {withSlots(
+              SCALE_RUNNER.facts(idleNoteCount(), slots('n', 'scale', 'way')),
+              {
+                n: idleNoteCount,
+                scale: () => scaleRunnerScaleLabel(scaleType()),
+                way: () => DRILL_WORDS.wayFact(direction()),
+              },
+            )}
           </span>
         </div>
       }
       idleSettings={
         <>
           <NoteDial
-            label="Starting Note"
+            label={DRILL_WORDS.startingNote}
             notes={getNoteOptions(vocalRangePreset())}
             selected={startNote()}
             onChange={setStartNote}
           />
           <label class="exercise-target-selector">
-            <span>Scale</span>
+            <span>{GUITAR_MODES.scale}</span>
             <select
               value={scaleType()}
               onChange={(e) =>
@@ -176,21 +190,21 @@ const ScaleRunnerExercise: Component<ScaleRunnerExerciseProps> = (props) => {
             </select>
           </label>
           <label class="exercise-target-selector">
-            <span>Direction</span>
+            <span>{DRILL_WORDS.direction}</span>
             <select
               value={direction()}
               onChange={(e) =>
                 setDirection(e.currentTarget.value as ScaleRunDirection)
               }
             >
-              <option value="up">Ascending</option>
-              <option value="down">Descending</option>
+              <option value="up">{DRILL_WORDS.way('up')}</option>
+              <option value="down">{DRILL_WORDS.way('down')}</option>
             </select>
           </label>
         </>
       }
       onStart={() => void handleStart()}
-      stopLabel="Stop"
+      stopLabel={EXERCISE_SHELL.stop}
       onStop={handleStop}
       tracker={{
         pitchHistory: base.pitchHistory,
@@ -202,11 +216,11 @@ const ScaleRunnerExercise: Component<ScaleRunnerExerciseProps> = (props) => {
           <span classList={{ listen: phase() === 1, sing: phase() === 2 }}>
             {phase() === 1 ? (
               <>
-                <IconMusic size={16} /> Listen to the note...
+                <IconMusic size={16} /> {DRILL_WORDS.listen}
               </>
             ) : phase() === 2 ? (
               <>
-                <IconMic size={16} /> Sing it back!
+                <IconMic size={16} /> {DRILL_WORDS.singBack}
               </>
             ) : (
               '...'
@@ -263,24 +277,31 @@ const ScaleRunnerExercise: Component<ScaleRunnerExerciseProps> = (props) => {
 
           {notesCompleted() > 0 && lastNoteScore() > 0 && (
             <div class="mirror-melody-note-feedback">
-              Last note: <span>{lastNoteScore()}%</span>
+              {withSlots(DRILL_WORDS.lastNote(slots('score')), {
+                score: () => (
+                  <span>
+                    {lastNoteScore()}
+                    {percentSign()}
+                  </span>
+                ),
+              })}
             </div>
           )}
         </>
       }
       resultSummary={
         <>
-          Avg Accuracy: {base.result()?.metrics.avgAccuracy}% · Best Note:{' '}
-          {base.result()?.metrics.bestNote}% · Notes:{' '}
-          {base.result()?.metrics.notesCompleted}
+          {withSlots(DRILL_WORDS.notes(slots('average', 'best', 'notes')), {
+            average: () => base.result()?.metrics.avgAccuracy,
+            best: () => base.result()?.metrics.bestNote,
+            notes: () => base.result()?.metrics.notesCompleted,
+          })}
         </>
       }
       onTryAgain={() => {
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change Settings"
     />
   )
 }

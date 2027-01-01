@@ -18,13 +18,17 @@ import { updateDifficultyFromEma } from '@/features/practice-intelligence/diffic
 import { launchDifficulty } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToFrequency } from '@/lib/frequency-to-note'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { soundMayStand } from '@/lib/sound-start'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
 import { EXERCISE_CADENCE, runStoppedEarly } from '../types'
 import { createCadenceDemo, EXAMPLE_CADENCE, exampleLine } from './cadence-demo'
-import { CADENCE_NAME, CADENCE_ROUNDS, CADENCE_SAYS, chordsOf, typesFor, typesLabel, } from './cadence-rounds'
+import { CADENCE_ROUNDS, chordsOf, typesFor, typesLabel, } from './cadence-rounds'
 import { CadenceChords } from './CadenceChords'
+import { NAME_THE_CADENCE } from './name-the-cadence.messages'
 import styles from './NameTheCadence.module.css'
 import { useCadenceController } from './use-cadence-controller'
 
@@ -127,9 +131,13 @@ const NameTheCadenceExercise: Component<NameTheCadenceExerciseProps> = (
     const round = quiz.round()
     if (round === null) return ''
     const shown = quiz.feedback()
-    if (shown === null) return quiz.heard() ? 'How does it end?' : 'Listen.'
-    const told = `${CADENCE_NAME[round.type].toLowerCase()}: ${chordsOf(round)}, ${CADENCE_SAYS[round.type]}.`
-    return shown.right ? `Yes, ${told}` : `That was ${told}`
+    if (shown === null) {
+      return quiz.heard() ? NAME_THE_CADENCE.question : NAME_THE_CADENCE.listen
+    }
+    const told = { chords: chordsOf(round) }
+    return shown.right
+      ? NAME_THE_CADENCE.right(round.type, told)
+      : NAME_THE_CADENCE.missed(round.type, told)
   }
 
   const metrics = () => quiz.result()?.metrics
@@ -137,7 +145,8 @@ const NameTheCadenceExercise: Component<NameTheCadenceExerciseProps> = (
   return (
     <ExerciseShell
       type={EXERCISE_CADENCE}
-      title="Name the Cadence"
+      title={EXERCISE_TITLES.title(EXERCISE_CADENCE)}
+      takeTitle="Name the Cadence"
       status={quiz.status}
       currentScore={quiz.score}
       resultScore={() => quiz.result()?.score ?? null}
@@ -147,12 +156,12 @@ const NameTheCadenceExercise: Component<NameTheCadenceExerciseProps> = (
       icon={<IconCadence size={20} />}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
-          <p>
-            A phrase ends on two chords: its cadence. Hear the key's own chord,
-            then the ending, and name it. Nothing listens here.
-          </p>
+          <p>{NAME_THE_CADENCE.brief}</p>
           <span class="idle-hint">
-            {CADENCE_ROUNDS} cadences · {typesLabel(types())}
+            {withSlots(
+              NAME_THE_CADENCE.facts(CADENCE_ROUNDS, slots('n', 'names')),
+              { n: () => CADENCE_ROUNDS, names: () => typesLabel(types()) },
+            )}
           </span>
         </div>
       }
@@ -171,13 +180,15 @@ const NameTheCadenceExercise: Component<NameTheCadenceExerciseProps> = (
           />
           <p class={styles.previewNote}>
             {exampleHeard()
-              ? `${chordsOf(EXAMPLE_CADENCE)}: a ${CADENCE_NAME[EXAMPLE_CADENCE.type].toLowerCase()} cadence.`
-              : "A round is three chords: the key's own, then the two of an ending."}
+              ? NAME_THE_CADENCE.exampleHeard({
+                  chords: chordsOf(EXAMPLE_CADENCE),
+                })
+              : NAME_THE_CADENCE.round}
           </p>
         </div>
       }
       onStart={() => void handleStart()}
-      stopLabel="Stop"
+      stopLabel={EXERCISE_SHELL.stop}
       onStop={() => quiz.stop()}
       activePhase={
         <div
@@ -226,7 +237,7 @@ const NameTheCadenceExercise: Component<NameTheCadenceExerciseProps> = (
               <div
                 class={styles.answers}
                 role="group"
-                aria-label="Name the cadence"
+                aria-label={NAME_THE_CADENCE.answers}
                 // Space on an answer gives the answer; it does not stop
                 // the run, as the shell's Space would.
                 data-exercise-native-space="true"
@@ -247,7 +258,7 @@ const NameTheCadenceExercise: Component<NameTheCadenceExerciseProps> = (
                       data-cadence={type}
                       onClick={() => quiz.answer(type)}
                     >
-                      {CADENCE_NAME[type]}
+                      {NAME_THE_CADENCE.name(type)}
                     </button>
                   )}
                 </For>
@@ -259,7 +270,7 @@ const NameTheCadenceExercise: Component<NameTheCadenceExerciseProps> = (
                 disabled={quiz.feedback() !== null}
                 onClick={() => quiz.replay()}
               >
-                Hear it again
+                {NAME_THE_CADENCE.again}
               </button>
             </div>
           )}
@@ -267,14 +278,16 @@ const NameTheCadenceExercise: Component<NameTheCadenceExerciseProps> = (
       }
       resultSummary={
         <>
-          Named right: {metrics()?.correct ?? 0} of {metrics()?.answered ?? 0}
+          {withSlots(NAME_THE_CADENCE.summary(slots('right', 'all')), {
+            right: () => metrics()?.correct ?? 0,
+            all: () => metrics()?.answered ?? 0,
+          })}
         </>
       }
       onTryAgain={() => {
         reset()
         void handleStart()
       }}
-      onChangeTarget={reset}
     />
   )
 }

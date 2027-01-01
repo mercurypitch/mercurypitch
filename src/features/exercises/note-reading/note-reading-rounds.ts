@@ -11,10 +11,12 @@
 // the staff's bottom line, so 0 is the bottom line and 8 the top one, even
 // places are lines and odd ones spaces, and a place outside 0 to 8 hangs on
 // ledger lines. The drill reads the staff exactly as Lesson 15 teaches it,
-// so it borrows that file's notes and its words for a place.
+// so it borrows that file's notes.
 
+import { NOTE_READING } from './note-reading.messages'
 import type { Clef, Letter, Spelled } from './staff-kit'
-import { noteAt, placeWords } from './staff-kit'
+import { noteAt } from './staff-kit'
+import { placeSaid } from './staff-words'
 
 /** The notes a run asks for. Ten is about a minute at a reader's pace. */
 export const NOTE_READING_ROUNDS = 10
@@ -62,8 +64,8 @@ export function spanFor(difficulty: number): NoteReadingSpan {
 
 /** A span in the setup screen's words. */
 export function spanLabel(span: NoteReadingSpan): string {
-  if (span.lowest >= 0) return 'lines and spaces'
-  return span.lowest >= -2 ? 'up to one ledger line' : 'up to two ledger lines'
+  if (span.lowest >= 0) return NOTE_READING.reach('staff')
+  return NOTE_READING.reach(span.lowest >= -2 ? 'one' : 'two')
 }
 
 /** One note of a run: its staff, its place on it, and the note that is. */
@@ -144,4 +146,4 @@ export const answerIsRight = (
  * reader is given in place of the picture, since it names no letter.
  */
 export const placeOfRound = (round: NoteReadingRound): string =>
-  placeWords(round.place, round.clef)
+  placeSaid(round.place, round.clef)

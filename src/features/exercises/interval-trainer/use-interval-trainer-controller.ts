@@ -1,13 +1,16 @@
 import { batch } from 'solid-js'
 import { difficultyFactor } from '@/features/practice-intelligence/difficulty-scaling'
 import { launchDifficulty, launchIntervals, } from '@/features/practice-intelligence/launch-override'
+import { EAR_BANKS } from '@/lib/ear/banks.messages'
 import { midiToFrequency as midiToFreq } from '@/lib/frequency-to-note'
+import { formatPlainList } from '@/lib/i18n/format'
 import { EMPTY_NOTE_TALLY, tallyFromDeviations } from '../exercise-note-tally'
 import { noteDeviationCentsInRange, scoreNoteInRange, } from '../exercise-scoring-utils'
 import { drawIntervalRounds } from '../interval-rounds'
 import type { ExerciseResult } from '../types'
 import { EXERCISE_INTERVAL_TRAINER, stoppedEarlyMark } from '../types'
 import type { BaseExerciseController } from '../use-base-exercise'
+import { INTERVAL_TRAINER } from './interval-trainer.messages'
 
 /** Span-weighted mean of the per-round scores (larger intervals weigh more),
  *  on a 0-100 scale. It must NOT be scaled by the round count — an earlier
@@ -50,6 +53,11 @@ const INTERVAL_POOL: ReadonlyArray<readonly [number, number]> = [
   [0, 12], // Octave
 ]
 
+/** The intervals a run draws from where a launch brought none of its own. */
+export const POOL_INTERVALS: readonly number[] = INTERVAL_POOL.map(
+  ([low, high]) => high - low,
+)
+
 /** Rounds a run will ask for at this difficulty. The pool is the ceiling —
  *  `slice` used to hide that, and the idle hint promised six regardless.
  *  A launch's own intervals may repeat, so they set no ceiling: two of them
@@ -82,35 +90,34 @@ function generateIntervals(
   return shuffled.slice(0, rounds).map(([a, b]) => [baseMidi + a, baseMidi + b])
 }
 
-/** Interval names by span in semitones, from the unison to the octave. */
-const INTERVAL_NAMES: readonly string[] = [
-  'Unison',
-  'Minor 2nd',
-  'Major 2nd',
-  'Minor 3rd',
-  'Major 3rd',
-  'Perfect 4th',
-  'Tritone',
-  'Perfect 5th',
-  'Minor 6th',
-  'Major 6th',
-  'Minor 7th',
-  'Major 7th',
-  'Octave',
-]
+/** The intervals a run may hold, one semitone to twelve. */
+const INTERVALS = [
+  'minorSecond',
+  'majorSecond',
+  'minorThird',
+  'majorThird',
+  'perfectFourth',
+  'tritone',
+  'perfectFifth',
+  'minorSixth',
+  'majorSixth',
+  'minorSeventh',
+  'majorSeventh',
+  'octave',
+] as const
 
 /** An interval's name by its span in semitones: "Perfect 5th". */
-export const intervalName = (span: number): string =>
-  INTERVAL_NAMES[span] ?? `${span} semitones`
+export function intervalName(span: number): string {
+  const interval = INTERVALS[span - 1]
+  return interval === undefined ? '' : EAR_BANKS[interval]
+}
 
 /**
- * The name with its article, for a sentence: "a Perfect 5th", "an Octave".
- * By sound, not by letter: "a Unison" opens on a consonant's sound.
+ * The name with its article, for a sentence: "a Perfect 5th", "an Octave",
+ * and "a Unison" for the same note twice.
  */
-export function intervalWithArticle(span: number): string {
-  const name = intervalName(span)
-  return `${/^[AEIO]/.test(name) ? 'an' : 'a'} ${name}`
-}
+export const intervalWithArticle = (span: number): string =>
+  INTERVAL_TRAINER.anInterval(INTERVALS[span - 1] ?? 'unison')
 
 /**
  * The pair "Hear it first" plays from a starting note: the first interval of
@@ -122,18 +129,16 @@ export function exampleInterval(baseMidi: number): [number, number] {
   return [baseMidi, baseMidi + (given?.[0] ?? 7)]
 }
 
-/** The idle hint's words for a launch's own intervals, in place of the
- *  pool's: named outright when the list holds three or fewer, or else from
- *  its narrowest interval to its widest. Three still fit the hint's line,
- *  and "Perfect 4th through Octave" would promise the tritone that lies
- *  between a list of the fourth, the fifth and the octave. */
+/** The idle hint's words for a run's intervals, the pool's or a launch's
+ *  own: named outright when there are three or fewer, or else from the
+ *  narrowest to the widest. Three still fit the hint's line, and "Perfect
+ *  4th through Octave" would promise the tritone that lies between a list of
+ *  the fourth, the fifth and the octave. */
 export function intervalRangeLabel(intervals: readonly number[]): string {
-  const names = [...new Set(intervals)]
-    .sort((a, b) => a - b)
-    .map((s) => INTERVAL_NAMES[s] ?? `${s} semitones`)
-  if (names.length <= 2) return names.join(' and ')
-  if (names.length === 3) return `${names[0]}, ${names[1]} and ${names[2]}`
-  return `${names[0]} through ${names[names.length - 1]}`
+  const names = [...new Set(intervals)].sort((a, b) => a - b).map(intervalName)
+  return names.length <= 3
+    ? formatPlainList(names)
+    : INTERVAL_TRAINER.range({ from: names[0], to: names[names.length - 1] })
 }
 
 export function useIntervalTrainerController(

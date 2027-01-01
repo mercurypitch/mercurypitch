@@ -16,7 +16,9 @@ import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
 import styles from './NoteReading.module.css'
 import type { Clef } from './staff-kit'
-import { F_CLEF_PATH, G_CLEF_PATH, ledgersOf, NOTEHEAD_PATH, NOTO_GLYPHS, placeWords, } from './staff-kit'
+import { F_CLEF_PATH, G_CLEF_PATH, ledgersOf, NOTEHEAD_PATH, NOTO_GLYPHS, } from './staff-kit'
+import { placeSaid } from './staff-words'
+import { STAFF_WORDS } from './staff-words.messages'
 
 /** The picture's box, in its own units. */
 const WIDTH = 240
@@ -57,7 +59,7 @@ export interface NoteStaffProps {
 
 /** What a screen reader hears for the picture: the staff and the place. */
 export const staffWords = (clef: Clef, place: number): string =>
-  `${clef === 'treble' ? 'Treble' : 'Bass'} staff. A note: ${placeWords(place, clef)}.`
+  STAFF_WORDS.oneNote(clef, { place: placeSaid(place, clef) })
 
 export function NoteStaff(props: NoteStaffProps): JSX.Element {
   const y = () => yOf(props.place)

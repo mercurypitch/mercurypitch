@@ -35,6 +35,7 @@ import { averageDeviationCents, scoreSamples } from '../exercise-scoring-utils'
 import type { ExerciseResult } from '../types'
 import { EXERCISE_ARPEGGIO_JUMPER, runStoppedEarly, stoppedEarlyMark, } from '../types'
 import type { BaseExerciseController } from '../use-base-exercise'
+import { ARPEGGIO_JUMPER } from './arpeggio-jumper.messages'
 
 type ArpeggioType = 'major' | 'minor' | 'diminished' | 'augmented'
 
@@ -165,8 +166,8 @@ export function scoreSungNotes(
 
 /** What the result line says about the octave, or null in the guide's. */
 export function octaveLine(offset: number | undefined): string | null {
-  if (offset === 1) return 'Scored an octave above the guide tone.'
-  if (offset === -1) return 'Scored an octave below the guide tone.'
+  if (offset === 1) return ARPEGGIO_JUMPER.octave('above')
+  if (offset === -1) return ARPEGGIO_JUMPER.octave('below')
   return null
 }
 

@@ -1,10 +1,10 @@
 // ============================================================
-// Chord Stacker's chords: spellings, inversions, names and a run's deal
+// Chord Stacker's chords: spellings, inversions, a run's deal and its record
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
 import type { ChordStackerChord } from './chord-stacker-chords'
-import { CHORD_SETS, CHORD_STACKER_CHORDS, chordMask, chordName, chordNotes, chordSetFor, chordsInWords, chordsOfMask, chordStackerRecord, dealChordRounds, } from './chord-stacker-chords'
+import { CHORD_SETS, CHORD_STACKER_CHORDS, chordMask, chordNotes, chordSetFor, chordsInWords, chordsOfMask, chordStackerRecord, dealChordRounds, } from './chord-stacker-chords'
 
 /** A seeded generator, so a deal can be read again (mulberry32). */
 function seeded(seed: number): () => number {
@@ -64,19 +64,6 @@ describe('the chords Chord Stacker plays', () => {
         expect([...turned].sort((a, b) => a - b)).toEqual(turned)
       }
     }
-  })
-})
-
-describe('what a round calls its chord', () => {
-  it('names the root, the quality and the position plainly', () => {
-    expect(chordName(C4, 'major', 1)).toBe('C major, first inversion')
-    expect(chordName(55, 'dom7', 3)).toBe('G dominant seventh, third inversion')
-    expect(chordName(C4, 'min7', 0)).toBe('C minor seventh, root position')
-  })
-
-  it('leaves the position unsaid while a run plays root position only', () => {
-    expect(chordName(61, 'augmented', null)).toBe('C# augmented')
-    expect(chordName(57, 'maj6', null)).toBe('A major sixth')
   })
 })
 

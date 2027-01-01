@@ -19,18 +19,24 @@ import { updateDifficultyFromEma } from '@/features/practice-intelligence/diffic
 import { launchDifficulty } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToFrequency } from '@/lib/frequency-to-note'
+import { formatFixed } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { soundMayStand } from '@/lib/sound-start'
 import { createPersistedSignal } from '@/lib/storage'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import type { VocalRangePreset } from '@/stores/settings-store'
 import { VOCAL_RANGES, vocalRangePreset } from '@/stores/settings-store'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
 import { EXERCISE_NOTE_READING, runStoppedEarly } from '../types'
+import { NOTE_READING } from './note-reading.messages'
 import type { ClefChoice } from './note-reading-rounds'
-import { ANSWER_LETTERS, isAnswerLetter, isClefChoice, NOTE_READING_ROUNDS, placeOfRound, spanFor, spanLabel, } from './note-reading-rounds'
+import { ANSWER_LETTERS, CLEF_CHOICES, isAnswerLetter, isClefChoice, NOTE_READING_ROUNDS, placeOfRound, spanFor, spanLabel, } from './note-reading-rounds'
 import styles from './NoteReading.module.css'
 import { NoteStaff } from './NoteStaff'
 import type { Clef, Letter } from './staff-kit'
+import { STAFF_WORDS } from './staff-words.messages'
 import { useNoteReadingController } from './use-note-reading-controller'
 
 interface NoteReadingExerciseProps {
@@ -62,22 +68,19 @@ const BASS_CLEF_BELOW_MIDI = 48
 export const clefForRange = (preset: VocalRangePreset): Clef =>
   VOCAL_RANGES[preset].lowMidi < BASS_CLEF_BELOW_MIDI ? 'bass' : 'treble'
 
-const CLEF_OPTIONS: readonly { value: ClefChoice; label: string }[] = [
-  { value: 'treble', label: 'Treble' },
-  { value: 'bass', label: 'Bass' },
-  { value: 'both', label: 'Both' },
-]
+const CLEF_OPTIONS = CLEF_CHOICES.map((value) => ({
+  value,
+  get label(): string {
+    return STAFF_WORDS.clefName(value)
+  },
+}))
 
-const ANSWER_OPTIONS: readonly { value: AnswerStyle; label: string }[] = [
-  { value: 'letters', label: 'Letters' },
-  { value: 'keys', label: 'Piano keys' },
-]
-
-const CLEF_HINT: Readonly<Record<ClefChoice, string>> = {
-  treble: 'Treble staff',
-  bass: 'Bass staff',
-  both: 'Treble and bass staves',
-}
+const ANSWER_OPTIONS = (['letters', 'keys'] as const).map((value) => ({
+  value,
+  get label(): string {
+    return value === 'letters' ? STAFF_WORDS.letters : NOTE_READING.pianoKeys
+  },
+}))
 
 /** The white keys with a black key at their right shoulder. */
 const SHARP_AFTER: ReadonlySet<Letter> = new Set(['C', 'D', 'F', 'G', 'A'])
@@ -195,18 +198,24 @@ const NoteReadingExercise: Component<NoteReadingExerciseProps> = (props) => {
   const say = (): string => {
     const shown = quiz.feedback()
     const round = quiz.round()
-    if (shown === null || round === null) return 'Which note is this?'
+    if (shown === null || round === null) return NOTE_READING.question
     return shown.right
-      ? `Yes, ${shown.letter}.`
-      : `That is ${shown.letter}: ${placeOfRound(round)}.`
+      ? NOTE_READING.right({ letter: shown.letter })
+      : NOTE_READING.missed({
+          letter: shown.letter,
+          place: placeOfRound(round),
+        })
   }
 
   const metrics = () => quiz.result()?.metrics
+  /** The seconds an answer took on average, 0 where none was given. */
+  const pace = () => (metrics()?.avgMs ?? 0) / 1000
 
   return (
     <ExerciseShell
       type={EXERCISE_NOTE_READING}
-      title="Read the Note"
+      title={EXERCISE_TITLES.title(EXERCISE_NOTE_READING)}
+      takeTitle="Read the Note"
       status={quiz.status}
       currentScore={quiz.score}
       resultScore={() => quiz.result()?.score ?? null}
@@ -216,13 +225,19 @@ const NoteReadingExercise: Component<NoteReadingExerciseProps> = (props) => {
       icon={<IconStaff size={20} />}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
-          <p>
-            A note appears on the staff. Name it by its letter. Nothing listens
-            here: you read, and tap.
-          </p>
+          <p>{NOTE_READING.brief}</p>
           <span class="idle-hint">
-            {NOTE_READING_ROUNDS} notes · {CLEF_HINT[clef()]} ·{' '}
-            {spanLabel(spanFor(level()))}
+            {withSlots(
+              NOTE_READING.facts(
+                NOTE_READING_ROUNDS,
+                slots('n', 'staff', 'reach'),
+              ),
+              {
+                n: () => NOTE_READING_ROUNDS,
+                staff: () => NOTE_READING.staff(clef()),
+                reach: () => spanLabel(spanFor(level())),
+              },
+            )}
           </span>
         </div>
       }
@@ -231,13 +246,13 @@ const NoteReadingExercise: Component<NoteReadingExerciseProps> = (props) => {
         // the run from anywhere else on the page.
         <div class={styles.setup} data-exercise-native-space="true">
           <Choice
-            label="Clef"
+            label={STAFF_WORDS.clef}
             options={CLEF_OPTIONS}
             value={clef()}
             onChange={setClef}
           />
           <Choice
-            label="Answer with"
+            label={NOTE_READING.answerWith}
             options={ANSWER_OPTIONS}
             value={answerWith()}
             onChange={setAnswerWith}
@@ -245,7 +260,7 @@ const NoteReadingExercise: Component<NoteReadingExerciseProps> = (props) => {
         </div>
       }
       onStart={handleStart}
-      stopLabel="Stop"
+      stopLabel={EXERCISE_SHELL.stop}
       onStop={() => quiz.stop()}
       activePhase={
         <div
@@ -289,7 +304,7 @@ const NoteReadingExercise: Component<NoteReadingExerciseProps> = (props) => {
                 class={styles.answers}
                 classList={{ [styles.keys]: answerWith() === 'keys' }}
                 role="group"
-                aria-label="Name the note"
+                aria-label={NOTE_READING.answers}
                 // Space on an answer gives the answer; it does not stop
                 // the run, as the shell's Space would.
                 data-exercise-native-space="true"
@@ -324,10 +339,14 @@ const NoteReadingExercise: Component<NoteReadingExerciseProps> = (props) => {
       }
       resultSummary={
         <>
-          Read right: {metrics()?.correct ?? 0} of {metrics()?.answered ?? 0}
-          <Show when={(metrics()?.avgMs ?? 0) > 0}>
-            {' '}
-            · {((metrics()?.avgMs ?? 0) / 1000).toFixed(1)} s a note
+          {withSlots(NOTE_READING.summary(slots('right', 'all')), {
+            right: () => metrics()?.correct ?? 0,
+            all: () => metrics()?.answered ?? 0,
+          })}
+          <Show when={pace() > 0}>
+            {withSlots(` · ${NOTE_READING.pace(slots('seconds'))}`, {
+              seconds: () => formatFixed(pace(), 1),
+            })}
           </Show>
         </>
       }
@@ -335,8 +354,6 @@ const NoteReadingExercise: Component<NoteReadingExerciseProps> = (props) => {
         quiz.reset()
         handleStart()
       }}
-      onChangeTarget={() => quiz.reset()}
-      changeTargetLabel="Change Clef"
     />
   )
 }

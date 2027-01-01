@@ -13,6 +13,7 @@ import { For, Show } from 'solid-js'
 import { romanOf } from '@/lib/ear/progressions'
 import type { CadenceRound } from './cadence-rounds'
 import { stepsOf } from './cadence-rounds'
+import { NAME_THE_CADENCE } from './name-the-cadence.messages'
 import styles from './NameTheCadence.module.css'
 
 export interface CadenceChordsProps {
@@ -58,7 +59,9 @@ export function CadenceChords(props: CadenceChordsProps): JSX.Element {
                   : '?'}
               </span>
               <span class={styles.role}>
-                {step.role === 'home' ? 'home' : 'the ending'}
+                {step.role === 'home'
+                  ? NAME_THE_CADENCE.home
+                  : NAME_THE_CADENCE.ending}
               </span>
             </div>
           </>

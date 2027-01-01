@@ -13,7 +13,7 @@ import { isDroneTuning } from '@/features/exercises/drone-intonation/drone-tunin
 import { droneIntervalLabel } from '@/features/exercises/drone-intonation/use-drone-intonation-controller'
 import { isWebRoom } from '@/features/exercises/rooms/web-room-ids'
 import { SCALE_RUNNER_SCALES } from '@/features/exercises/scale-runner/scale-runner-scales'
-import { keyLabel, scaleWordsOf, sightKey, } from '@/features/exercises/sight-singing/sight-key'
+import { keyLabel, scaleOf, sightKey, } from '@/features/exercises/sight-singing/sight-key'
 import { hintLine } from '@/features/exercises/sing-in-time/in-time-words'
 import type { ExerciseLaunch } from '@/features/exercises/slug-map'
 import { EXERCISE_SLUG_PATH, EXERCISE_SLUGS, slugLaunchConfig, } from '@/features/exercises/slug-map'
@@ -456,7 +456,7 @@ describe('EXERCISE_SLUGS', () => {
 
     const misplaced = withScale.filter(({ exercise, scale }) =>
       exercise === EXERCISE_SIGHT_SINGING
-        ? scale !== 'major' && scaleWordsOf(scale) === 'major'
+        ? scale !== 'major' && scaleOf(scale) === 'major'
         : exercise !== EXERCISE_SCALE_RUNNER || !listed.includes(scale),
     )
 
