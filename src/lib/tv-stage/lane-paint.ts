@@ -20,8 +20,8 @@
 // context; lane-glow.test.ts holds the light's edge.
 
 import type { Verdict } from './lane-judge'
-import type { CapsuleSprite, Sprite, SpriteCache } from './sprites'
-import { horizontalGradient, roundedPath, verticalGradient } from './sprites'
+import type { CapsuleSprite, LongCapsuleSprite, Sprite, SpriteCache, } from './sprites'
+import { horizontalGradient, longCapsule, roundedPath, verticalGradient, } from './sprites'
 
 /** The ribbon's colours for the singer: on the note, off it, and free. */
 export const VERDICT_COLORS: Record<
@@ -225,6 +225,19 @@ export function noteSprite(
     },
   )
   return sprite === null ? null : { sprite, height, pad }
+}
+
+/** The same note, stretched as far as the lane is wide. */
+export function longNoteSprite(
+  sprites: SpriteCache,
+  look: NoteLook,
+  unit: number,
+  laneWidth: number,
+): LongCapsuleSprite | null {
+  const note = noteSprite(sprites, look, unit)
+  if (note === null) return null
+  const key = `long:${look}:${String(note.height)}`
+  return longCapsule(sprites, key, note, laneWidth)
 }
 
 function paintNote(

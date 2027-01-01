@@ -129,6 +129,23 @@ const heightAt = (position: number, midi: number): number =>
   pitchY(LANE, laneFrame(stateWith([]), position).band, midi)
 
 describe('the dot of somebody who sings', () => {
+  it('stays in the panel on the lowest line of big lyrics', () => {
+    const layout = tvStageLayout(1920, 1080, { mode: 'big-lyrics' })
+    const { cut } = laneGeometry(layout)
+    const lowest = NOTES.find(({ midi }) => midi === Math.min(...MELODY))!
+    const { ctx, images } = recordingContext()
+    const sprites = createSpriteCache(recordingSprites().factory)
+    const trail = sing((note) => note.midi - 5, 0).filter(
+      ([time]) => time <= lowest.t0 + 0.4,
+    )
+    const moment = { position: lowest.t0 + 0.4, silentFor: 0 }
+    drawLane(ctx, layout, stateWith(trail), moment, sprites)
+
+    const dot = images.find(({ key }) => key.startsWith('dot:'))!.box
+    expect(dot.y + dot.h).toBe(cut.y + cut.h)
+    expect(dot.h).toBeLessThan(dot.w)
+  })
+
   it.each(Object.entries(SINGERS))(
     'sits at the end of their line all through the song: %s',
     (_, sung) => {

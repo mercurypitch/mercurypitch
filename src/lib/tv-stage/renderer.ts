@@ -17,7 +17,9 @@
 // real pitch in an eased band, in yellow glass, the singer's pitch as one
 // smooth curve judged as the ribbon judges it. Its glass is painted once
 // per screen size into sprites the view keeps (sprites.ts), so a frame
-// stamps them rather than paint them again.
+// stamps them rather than paint them again. So does text that stands still
+// (stills.ts, lyric-rows.ts), and what has been measured is remembered
+// (remembered.ts): a TV's browser pays for each text and each order it gets.
 //
 // Plain canvas calls and no fonts of its own: the stage page loads nothing
 // but itself.
@@ -26,20 +28,26 @@
 // lane.test.ts, pause-screen.test.ts.
 
 import type { LyricWindowSegment } from '@/lib/lyric-window-script'
+import type { LyricSpots } from './big-lyrics-plan'
+import { planBigLyrics } from './big-lyrics-plan'
 import { drawLane, drawStageBackdrop } from './lane'
 import type { TvStageLayout, TvStageLayoutMode, TvStageSize } from './layout'
 import { fitText, stageFont as font, tvStageLayout } from './layout'
-import type { LyricPiece, LyricRowsInView, LyricWrap, MeasureAt, } from './lyric-wrap'
-import { ELLIPSIS, lyricRowsInView, pieceFill, wrapLyricLine, } from './lyric-wrap'
+import type { LyricPaint } from './lyric-rows'
+import { drawLyricRow } from './lyric-rows'
+import type { LyricRowsInView, LyricWrap, MeasureAt } from './lyric-wrap'
+import { lyricRowsInView, wrapLyricLine } from './lyric-wrap'
 import type { TvStageState } from './model'
 import { silentFor, tvStagePosition } from './model'
 import { drawNameAlone, drawNoVocals, hasNoVocals } from './no-vocals'
 import { drawPauseScreen } from './pause-paint'
 import { pauseScreenOf } from './pause-screen'
+import { remembered } from './remembered'
 import type { SpriteCache, SpriteCanvasFactory } from './sprites'
 import { createSpriteCache } from './sprites'
 import type { TvStageWords } from './stage-words'
 import { stageLine } from './stage-words'
+import { drawStillText } from './stills'
 
 /** The stage's colours: the lyrics' gold is the notes' yellow glass. */
 export const TV_STAGE_COLORS = {
@@ -177,6 +185,32 @@ function drawIdle(
   )
 }
 
+/** How much of the title's line it may take, beside what a page puts there. */
+function titleRoom(
+  ctx: CanvasRenderingContext2D,
+  layout: TvStageLayout,
+  view: TvStageView,
+): number {
+  const { header, unit } = layout
+  if (view.headerRightWidth === undefined) return header.w * 0.6
+  const reserved = view.headerRightWidth(ctx, layout)
+  return reserved > 0
+    ? Math.max(header.w * 0.45, header.w - reserved - 44 * unit)
+    : header.w
+}
+
+const fittedTitle = remembered(
+  (
+    ctx: CanvasRenderingContext2D,
+    title: string,
+    titleFont: string,
+    room: number,
+  ): string => {
+    ctx.font = titleFont
+    return fitText(ctx, title, room)
+  },
+)
+
 /**
  * The title and the score along the top. `titleShown` (0 to 1) fades the
  * title out as the paused screen comes, which writes it large itself: one
@@ -191,42 +225,49 @@ function drawHeader(
   view: TvStageView,
 ): void {
   if (layout.header.h <= 0) return
-  const middle = layout.header.y + layout.header.h / 2
-  const right = layout.header.x + layout.header.w
-  ctx.textBaseline = 'middle'
+  const { header, unit } = layout
+  const middle = header.y + header.h / 2
+  const { stills } = view.sprites
   if (titleShown > 0) {
     const alpha = ctx.globalAlpha
+    const titleFont = font(600, 44 * unit)
+    const room = titleRoom(ctx, layout, view)
     ctx.globalAlpha = alpha * Math.min(1, titleShown)
-    let titleMaxWidth = layout.header.w * 0.6
-    if (view.headerRightWidth !== undefined) {
-      const reserved = view.headerRightWidth(ctx, layout)
-      titleMaxWidth =
-        reserved > 0
-          ? Math.max(
-              layout.header.w * 0.45,
-              layout.header.w - reserved - 44 * layout.unit,
-            )
-          : layout.header.w
-    }
-    ctx.textAlign = 'left'
-    ctx.fillStyle = TV_STAGE_COLORS.title
-    ctx.font = font(600, 44 * layout.unit)
-    ctx.fillText(fitText(ctx, title, titleMaxWidth), layout.header.x, middle)
+    drawStillText(ctx, stills, {
+      slot: 'title',
+      text: fittedTitle(ctx, title, titleFont, room),
+      font: titleFont,
+      px: 44 * unit,
+      color: TV_STAGE_COLORS.title,
+      align: 'left',
+      x: header.x,
+      y: middle,
+    })
     ctx.globalAlpha = alpha
   }
   // Nothing to score, so no promise of one.
   if (layout.noLane === true) return
-  ctx.textAlign = 'right'
+  const at = { align: 'right', x: header.x + header.w, y: middle } as const
   if (score === null) {
-    ctx.fillStyle = TV_STAGE_COLORS.quiet
-    ctx.font = font(500, 32 * layout.unit)
-    ctx.fillText(stageLine(words, 'sing'), right, middle)
+    drawStillText(ctx, stills, {
+      slot: 'score',
+      text: stageLine(words, 'sing'),
+      font: font(500, 32 * unit),
+      px: 32 * unit,
+      color: TV_STAGE_COLORS.quiet,
+      ...at,
+    })
     return
   }
-  ctx.fillStyle = TV_STAGE_COLORS.sung
-  ctx.font = font(700, 64 * layout.unit)
   const share = `${String(score.pct)}${stageLine(words, 'percent')}`
-  ctx.fillText(`${share}  ${score.grade}`, right, middle)
+  drawStillText(ctx, stills, {
+    slot: 'score',
+    text: `${share}  ${score.grade}`,
+    font: font(700, 64 * unit),
+    px: 64 * unit,
+    color: TV_STAGE_COLORS.sung,
+    ...at,
+  })
 }
 
 /** The least whole size a lyric may take on this screen (REQ-TV-022). */
@@ -239,12 +280,7 @@ export function lyricFloorPx(
 }
 
 /** Where the lyrics' lines are centred for the active layout mode. */
-export function lyricSpots(layout: TvStageLayout): {
-  readonly prev?: number
-  readonly current: number
-  readonly next: number
-  readonly after?: number
-} {
+export function lyricSpots(layout: TvStageLayout): LyricSpots {
   const box = layout.lyrics
   if (layout.mode === 'big-lyrics') {
     return {
@@ -270,23 +306,13 @@ function measureAt(ctx: CanvasRenderingContext2D, weight: number): MeasureAt {
   }
 }
 
-/**
- * How a block of lyrics is painted: its weight, its colour, and how far each
- * of its words is lit.
- */
-interface LyricPaint {
-  readonly weight: number
-  readonly color: string
-  readonly fill: (word: number) => number
-}
-
 /** The line being sung is bold; the line waited for and the next one less. */
 const SUNG_WEIGHT = 700
 const PLAIN_WEIGHT = 600
 
 /** A line's wrap and the screen it was worked out for. */
 interface KeptWrap {
-  readonly screen: string
+  readonly layout: TvStageLayout
   readonly wrap: LyricWrap
 }
 
@@ -315,9 +341,8 @@ function wrapOf(
   layout: TvStageLayout,
   segment: LyricWindowSegment,
 ): LyricWrap {
-  const screen = `${String(layout.width)}x${String(layout.height)}:${layout.mode}:${String(Math.round(layout.lyrics.w))}:${layout.unit.toFixed(3)}`
   const kept = WRAPS.get(segment)
-  if (kept?.screen === screen) return kept.wrap
+  if (kept?.layout === layout) return kept.wrap
   const waiting = segment.current.length === 0
   const words = waiting
     ? (segment.next ?? '').split(/\s+/u).filter((word) => word !== '')
@@ -331,28 +356,8 @@ function wrapOf(
       floor: lyricFloorPx(layout),
     },
   )
-  WRAPS.set(segment, { screen, wrap })
+  WRAPS.set(segment, { layout, wrap })
   return wrap
-}
-
-/** A piece of a word, lit from the left up to `fill` of its width. */
-function drawPiece(
-  ctx: CanvasRenderingContext2D,
-  piece: LyricPiece,
-  at: { readonly x: number; readonly y: number; readonly px: number },
-  fill: number,
-  color: string,
-): void {
-  ctx.fillStyle = fill >= 1 ? TV_STAGE_COLORS.sung : color
-  ctx.fillText(piece.text, at.x, at.y)
-  if (fill <= 0 || fill >= 1) return
-  ctx.save()
-  ctx.beginPath()
-  ctx.rect(at.x, at.y - at.px, piece.width * fill, at.px * 2)
-  ctx.clip()
-  ctx.fillStyle = TV_STAGE_COLORS.sung
-  ctx.fillText(piece.text, at.x, at.y)
-  ctx.restore()
 }
 
 /**
@@ -363,26 +368,28 @@ function drawWrapped(
   ctx: CanvasRenderingContext2D,
   layout: TvStageLayout,
   block: { readonly wrap: LyricWrap; readonly view: LyricRowsInView },
-  at: { readonly y: number; readonly paint: LyricPaint },
+  at: {
+    readonly y: number
+    readonly paint: LyricPaint
+    readonly sprites: SpriteCache
+  },
 ): void {
   const { wrap, view } = block
-  ctx.font = font(at.paint.weight, wrap.px)
-  ctx.textAlign = 'left'
-  ctx.textBaseline = 'middle'
   const last = view.rows.length - 1
   view.rows.forEach((row, index) => {
     const ellipsis = view.more && index === last
     const width = row.width + (ellipsis ? wrap.space + wrap.ellipsis : 0)
     const left = layout.width / 2 - width / 2
-    const y = at.y + (index - last / 2) * wrap.px * LYRIC_ROW_PITCH
-    for (const piece of row.pieces) {
-      const fill = pieceFill(piece, at.paint.fill(piece.word))
-      const place = { x: left + piece.x, y, px: wrap.px }
-      drawPiece(ctx, piece, place, fill, at.paint.color)
+    const placed = {
+      slot: `row:${String(index)}`,
+      row,
+      left,
+      y: at.y + (index - last / 2) * wrap.px * LYRIC_ROW_PITCH,
+      px: wrap.px,
+      ellipsisX: ellipsis ? left + row.width + wrap.space : null,
+      width,
     }
-    if (!ellipsis) return
-    ctx.fillStyle = at.paint.color
-    ctx.fillText(ELLIPSIS, left + row.width + wrap.space, y)
+    drawLyricRow(ctx, at.sprites.stills, placed, at.paint)
   })
 }
 
@@ -394,7 +401,11 @@ function drawSungLine(
   ctx: CanvasRenderingContext2D,
   layout: TvStageLayout,
   segment: LyricWindowSegment,
-  at: { readonly position: number; readonly y: number },
+  at: {
+    readonly position: number
+    readonly y: number
+    readonly sprites: SpriteCache
+  },
 ): void {
   const fill = (word: number): number => {
     const timing = segment.words[word]
@@ -408,9 +419,11 @@ function drawSungLine(
     return timing === undefined || timing[1] <= timing[0] ? 0 : fill(word)
   }
   const wrap = wrapOf(ctx, layout, segment)
-  const paint = { weight: SUNG_WEIGHT, color: TV_STAGE_COLORS.unsung, fill }
+  const { unsung: color, sung: lit } = TV_STAGE_COLORS
+  const paint = { weight: SUNG_WEIGHT, color, lit, fill }
   const view = lyricRowsInView(wrap, sweeping)
-  drawWrapped(ctx, layout, { wrap, view }, { y: at.y, paint })
+  const { y, sprites } = at
+  drawWrapped(ctx, layout, { wrap, view }, { y, paint, sprites })
 }
 
 /** In a rest, the line coming next, quiet, waiting where it will be sung. */
@@ -418,17 +431,18 @@ function drawWaitingLine(
   ctx: CanvasRenderingContext2D,
   layout: TvStageLayout,
   segment: LyricWindowSegment,
-  y: number,
+  at: { readonly y: number; readonly sprites: SpriteCache },
 ): void {
   const unlit = (): number => 0
   const wrap = wrapOf(ctx, layout, segment)
   const paint = {
     weight: PLAIN_WEIGHT,
     color: TV_STAGE_COLORS.quiet,
+    lit: null,
     fill: unlit,
   }
   const view = lyricRowsInView(wrap, unlit)
-  drawWrapped(ctx, layout, { wrap, view }, { y, paint })
+  drawWrapped(ctx, layout, { wrap, view }, { ...at, paint })
 }
 
 /** The next line as it fits: its words, their size, and how wide they are. */
@@ -438,26 +452,33 @@ interface NextLine {
   readonly width: number
 }
 
-/** Fits a single preview/context line inside `room`, stopping at the floor. */
-function fitSingleLine(
-  ctx: CanvasRenderingContext2D,
-  layout: TvStageLayout,
-  text: string,
-  bounds: { readonly largest: number; readonly room: number },
-): NextLine {
-  ctx.font = font(PLAIN_WEIGHT, bounds.largest)
-  const natural = ctx.measureText(text).width
-  const fitting =
-    natural > bounds.room
-      ? // A font has whole sizes: the one measured, not the one asked for.
-        Math.floor((Math.round(bounds.largest) * bounds.room) / natural)
-      : bounds.largest
-  const least = layout.noLane === true ? NO_LANE_PREVIEW_FLOOR_PX : undefined
-  const px = Math.max(lyricFloorPx(layout, least), fitting)
-  ctx.font = font(PLAIN_WEIGHT, px)
-  const fitted = fitText(ctx, text, bounds.room)
-  return { text: fitted, px, width: ctx.measureText(fitted).width }
-}
+/**
+ * Fits a single preview/context line inside `room`, stopping at the floor.
+ * Remembered for the three of them that big-lyrics shows.
+ */
+const fitSingleLine = remembered(
+  (
+    ctx: CanvasRenderingContext2D,
+    layout: TvStageLayout,
+    text: string,
+    largest: number,
+    room: number,
+  ): NextLine => {
+    ctx.font = font(PLAIN_WEIGHT, largest)
+    const natural = ctx.measureText(text).width
+    const fitting =
+      natural > room
+        ? // A font has whole sizes: the one measured, not the one asked for.
+          Math.floor((Math.round(largest) * room) / natural)
+        : largest
+    const least = layout.noLane === true ? NO_LANE_PREVIEW_FLOOR_PX : undefined
+    const px = Math.max(lyricFloorPx(layout, least), fitting)
+    ctx.font = font(PLAIN_WEIGHT, px)
+    const fitted = fitText(ctx, text, room)
+    return { text: fitted, px, width: ctx.measureText(fitted).width }
+  },
+  3,
+)
 
 /**
  * The next line while one is sung, for one row: shrunk to fit `room`, but not
@@ -481,7 +502,7 @@ function nextLineOf(
         ? BIG_PITCH_NEXT_PX
         : NEXT_LINE_PX
   const largest = Math.min(basePx * layout.unit, sungPx)
-  return fitSingleLine(ctx, layout, segment.next, { largest, room })
+  return fitSingleLine(ctx, layout, segment.next, largest, room)
 }
 
 /** The line just sung before `index`, for big-lyrics context above the current line. */
@@ -514,109 +535,40 @@ function drawSingleLine(
   ctx: CanvasRenderingContext2D,
   layout: TvStageLayout,
   line: NextLine,
-  at: { readonly y: number; readonly color: string },
+  at: {
+    readonly slot: 'prev' | 'next' | 'after'
+    readonly y: number
+    readonly color: string
+    readonly sprites: SpriteCache
+  },
 ): void {
-  ctx.font = font(PLAIN_WEIGHT, line.px)
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillStyle = at.color
-  ctx.fillText(line.text, layout.width / 2, at.y)
+  drawStillText(ctx, at.sprites.stills, {
+    slot: at.slot,
+    text: line.text,
+    font: font(PLAIN_WEIGHT, line.px),
+    px: line.px,
+    color: at.color,
+    align: 'center',
+    x: layout.width / 2,
+    y: at.y,
+  })
 }
 
 function drawLyrics(
   ctx: CanvasRenderingContext2D,
   layout: TvStageLayout,
   segment: LyricWindowSegment,
-  position: number,
-  yOverride?: number,
+  { position, view }: WordsFrame,
+  y = lyricSpots(layout).current,
 ): void {
-  const y = yOverride ?? lyricSpots(layout).current
+  const { sprites } = view
   if (segment.current.length > 0) {
-    drawSungLine(ctx, layout, segment, { position, y })
+    drawSungLine(ctx, layout, segment, { position, y, sprites })
     return
   }
   // A rest or the intro: what comes next, waiting where it will be sung.
-  if (segment.next !== null) drawWaitingLine(ctx, layout, segment, y)
-}
-
-/** Places big-lyrics lines vertically without shrinking below the floor: drops
- * `after` first, then `prev`, if the lyrics box is too tight for all four. */
-function planBigLyrics(
-  layout: TvStageLayout,
-  heights: {
-    readonly curH: number
-    readonly prevH: number
-    readonly nextH: number
-    readonly afterH: number
-  },
-): {
-  readonly showPrev: boolean
-  readonly showAfter: boolean
-  readonly prevY: number
-  readonly currentY: number
-  readonly nextY: number
-  readonly afterY: number
-} {
-  const box = layout.lyrics
-  const spots = lyricSpots(layout)
-  const minGap = 14 * layout.unit
-  const hasPrev = heights.prevH > 0
-  const hasNext = heights.nextH > 0
-  const hasAfter = heights.afterH > 0
-  const need = (usePrev: boolean, useAfter: boolean): number => {
-    const parts = [
-      usePrev && hasPrev ? heights.prevH : 0,
-      heights.curH,
-      hasNext ? heights.nextH : 0,
-      useAfter && hasAfter ? heights.afterH : 0,
-    ].filter((h) => h > 0)
-    return (
-      parts.reduce((sum, h) => sum + h, 0) +
-      Math.max(0, parts.length - 1) * minGap
-    )
-  }
-  const fits4 = need(true, true) <= box.h
-  const showAfter = hasAfter && fits4
-  const showPrev = hasPrev && (fits4 || need(true, false) <= box.h)
-  if (fits4) {
-    return {
-      showPrev,
-      showAfter,
-      prevY: spots.prev ?? box.y + box.h * 0.13,
-      currentY: spots.current,
-      nextY: spots.next,
-      afterY: spots.after ?? box.y + box.h * 0.88,
-    }
-  }
-  // Distribute remaining lines cleanly inside the box without crowding.
-  const entries: {
-    readonly id: 'prev' | 'cur' | 'next'
-    readonly h: number
-  }[] = []
-  if (showPrev) entries.push({ id: 'prev', h: heights.prevH })
-  entries.push({ id: 'cur', h: heights.curH })
-  if (hasNext) entries.push({ id: 'next', h: heights.nextH })
-  const totalH = entries.reduce((sum, e) => sum + e.h, 0)
-  const gap = Math.max(minGap, (box.h - totalH) / (entries.length + 1))
-  let cursor = box.y + gap
-  let prevY = spots.prev ?? box.y + box.h * 0.13
-  let currentY = spots.current
-  let nextY = spots.next
-  for (const entry of entries) {
-    const mid = cursor + entry.h / 2
-    if (entry.id === 'prev') prevY = mid
-    else if (entry.id === 'cur') currentY = mid
-    else nextY = mid
-    cursor += entry.h + gap
-  }
-  return {
-    showPrev,
-    showAfter: false,
-    prevY,
-    currentY,
-    nextY,
-    afterY: spots.after ?? box.y + box.h * 0.88,
-  }
+  if (segment.next !== null)
+    drawWaitingLine(ctx, layout, segment, { y, sprites })
 }
 
 /** What drawing the words needs to know besides the layout. */
@@ -643,14 +595,13 @@ function drawBigLyrics(
   ctx: CanvasRenderingContext2D,
   layout: TvStageLayout,
   segment: LyricWindowSegment,
-  { lyrics, index, position, size, view }: WordsFrame,
+  frame: WordsFrame,
 ): void {
+  const { lyrics, index, size, view } = frame
   const next = nextLineOf(ctx, layout, segment, layout.lyrics.w)
   const largest = BIG_LYRICS_CONTEXT_PX * layout.unit
   const fitted = (text: string | null, max: number, room: number) =>
-    text === null
-      ? null
-      : fitSingleLine(ctx, layout, text, { largest: max, room })
+    text === null ? null : fitSingleLine(ctx, layout, text, max, room)
   const prev = fitted(prevLineText(lyrics, index), largest, layout.lyrics.w)
   const after = fitted(
     afterLineText(lyrics, index),
@@ -658,7 +609,7 @@ function drawBigLyrics(
     bottomRoomOf(layout, view),
   )
   const wrap = wrapOf(ctx, layout, segment)
-  const plan = planBigLyrics(layout, {
+  const plan = planBigLyrics(layout, lyricSpots(layout), {
     curH: wrap.rows.length > 1 ? wrap.px * (1 + LYRIC_ROW_PITCH) : wrap.px,
     prevH: prev?.px ?? 0,
     nextH: next?.px ?? 0,
@@ -666,17 +617,28 @@ function drawBigLyrics(
   })
   const drawnAfter = plan.showAfter ? after : null
   view.behindWords?.(ctx, size, (drawnAfter ?? next)?.width ?? 0)
-  const { context } = TV_STAGE_COLORS
+  const { sprites } = view
+  const context = { color: TV_STAGE_COLORS.context, sprites }
   if (prev !== null && plan.showPrev)
-    drawSingleLine(ctx, layout, prev, { y: plan.prevY, color: context })
-  drawLyrics(ctx, layout, segment, position, plan.currentY)
+    drawSingleLine(ctx, layout, prev, {
+      slot: 'prev',
+      y: plan.prevY,
+      ...context,
+    })
+  drawLyrics(ctx, layout, segment, frame, plan.currentY)
   if (next !== null)
     drawSingleLine(ctx, layout, next, {
+      slot: 'next',
       y: plan.nextY,
       color: NEXT_COLORS[layout.mode],
+      sprites,
     })
   if (drawnAfter !== null)
-    drawSingleLine(ctx, layout, drawnAfter, { y: plan.afterY, color: context })
+    drawSingleLine(ctx, layout, drawnAfter, {
+      slot: 'after',
+      y: plan.afterY,
+      ...context,
+    })
 }
 
 /** The line being sung and the next one. */
@@ -684,19 +646,27 @@ function drawTwoLines(
   ctx: CanvasRenderingContext2D,
   layout: TvStageLayout,
   segment: LyricWindowSegment | undefined,
-  { position, size, view }: WordsFrame,
+  frame: WordsFrame,
 ): void {
+  const { size, view } = frame
   const room =
     layout.mode === 'big-lyrics' ? layout.lyrics.w : bottomRoomOf(layout, view)
   const next = nextLineOf(ctx, layout, segment, room)
   view.behindWords?.(ctx, size, next?.width ?? 0)
-  if (segment !== undefined) drawLyrics(ctx, layout, segment, position)
+  if (segment !== undefined) drawLyrics(ctx, layout, segment, frame)
   if (next !== null)
     drawSingleLine(ctx, layout, next, {
+      slot: 'next',
       y: lyricSpots(layout).next,
       color: NEXT_COLORS[layout.mode],
+      sprites: view.sprites,
     })
 }
+
+const usualLayout = remembered(
+  (width: number, height: number, noLane: boolean) =>
+    tvStageLayout(width, height, { noLane }),
+)
 
 /** One frame of the stage, at `nowMs` on the wall clock. */
 export function drawTvStage(
@@ -710,7 +680,7 @@ export function drawTvStage(
   const noLane = hasNoVocals(song)
   const layout =
     view.layoutOf?.(size, noLane) ??
-    tvStageLayout(size.width, size.height, { noLane })
+    usualLayout(size.width, size.height, noLane)
   view.sprites.screen(size.width, size.height)
   const background = TV_STAGE_COLORS.background
   if (

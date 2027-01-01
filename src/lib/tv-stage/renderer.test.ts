@@ -20,8 +20,8 @@ import { createTvStageView, drawTvStage, segmentAt, wordFill, } from '@/lib/tv-s
 
 const LAYOUT = tvStageLayout(1920, 1080)
 
-/** The stage's sprites, on canvases that record. */
-const VIEW = createTvStageView(recordingSprites().factory)
+/** A stage that has drawn nothing yet, its sprites on canvases that record. */
+const newView = () => createTvStageView(recordingSprites().factory)
 
 const SONG_STATE: TvStageState = {
   song: {
@@ -93,7 +93,13 @@ describe('a frame', () => {
   it('names the app while the room has no song', () => {
     const { ctx, texts } = recordingContext()
 
-    drawTvStage(ctx, EMPTY_TV_STAGE, 0, { width: 1920, height: 1080 }, VIEW)
+    drawTvStage(
+      ctx,
+      EMPTY_TV_STAGE,
+      0,
+      { width: 1920, height: 1080 },
+      newView(),
+    )
 
     expect(texts.map((written) => written.text)).toContain('Mercury Pitch')
   })
@@ -101,7 +107,7 @@ describe('a frame', () => {
   it('writes the title, the score, the words being sung and the next line', () => {
     const { ctx, texts } = recordingContext()
 
-    drawTvStage(ctx, SONG_STATE, 0, { width: 1920, height: 1080 }, VIEW)
+    drawTvStage(ctx, SONG_STATE, 0, { width: 1920, height: 1080 }, newView())
 
     expect(texts.map((written) => written.text)).toEqual(
       expect.arrayContaining([
@@ -118,7 +124,7 @@ describe('a frame', () => {
   it('leaves the title to the paused screen while the song stands, one title on screen', () => {
     const titleSizes = (at: TvStageState): number[] => {
       const { ctx, texts } = recordingContext()
-      drawTvStage(ctx, at, 0, { width: 1920, height: 1080 }, VIEW)
+      drawTvStage(ctx, at, 0, { width: 1920, height: 1080 }, newView())
       return texts
         .filter((written) => written.text === 'Goodbye to Spring')
         .map((written) => written.px)
@@ -145,7 +151,7 @@ describe('a frame', () => {
       drawn.push({ notes: images.length, words, size: at })
     }
 
-    drawTvStage(ctx, SONG_STATE, 0, size, { ...VIEW, behindWords })
+    drawTvStage(ctx, SONG_STATE, 0, size, { ...newView(), behindWords })
 
     expect(drawn).toHaveLength(1)
     expect(drawn[0].size).toBe(size)
@@ -155,11 +161,35 @@ describe('a frame', () => {
     expect(texts.map((written) => written.text)).toContain('slow')
   })
 
+  it('leaves no fade behind: not the title’s as a song stops, nor the chip’s at a note’s edge', () => {
+    const { ctx } = recordingContext()
+    const kept: number[] = []
+    ctx.save = () => void kept.push(ctx.globalAlpha)
+    ctx.restore = () => {
+      ctx.globalAlpha = kept.pop() ?? 1
+    }
+    const left = new Set<number>()
+    const look = (): void => void left.add(ctx.globalAlpha)
+    // Asked behind the words, and after each part of a picture.
+    const view = { ...newView(), behindWords: look, drawn: look }
+    const size = { width: 1920, height: 1080 }
+    for (let nowMs = 0; nowMs < 4000; nowMs += 20) {
+      for (const playing of [true, false]) {
+        const clock = { at: 0, position: 8.5, playing, rate: 1 }
+        // The song stops, or goes on, a second in.
+        const turn = { at: 1000, position: 9.5 }
+        const state = { ...SONG_STATE, clock, turn }
+        drawTvStage(ctx, state, nowMs, size, view)
+      }
+    }
+    expect([...left]).toEqual([1])
+  })
+
   it('says as it goes which part is drawn, for a page that times them', () => {
     const { ctx } = recordingContext()
     const parts: string[] = []
     const view = {
-      ...VIEW,
+      ...newView(),
       drawn: (part: string) => {
         parts.push(part)
       },
@@ -182,33 +212,51 @@ describe('a frame', () => {
   it('draws a note in view, and not one long gone', () => {
     const { ctx, images } = recordingContext()
 
-    drawTvStage(ctx, SONG_STATE, 0, { width: 1920, height: 1080 }, VIEW)
+    drawTvStage(ctx, SONG_STATE, 0, { width: 1920, height: 1080 }, newView())
 
-    // A note is stamped in three slices: its left end, its middle, its right,
-    // as yellow glass ahead of the marker or an empty tube once gone by.
+    // A note is stamped in two parts, its left end with its middle and its
+    // right end, as yellow glass ahead of the marker or an empty tube once
+    // gone by. Its glow takes 24 units round it.
     const notes = images.filter((image) =>
-      /^note:(glass|past):/u.test(image.key),
+      /^long:(glass|past):/u.test(image.key),
     )
-    expect(notes).toHaveLength(3)
+    expect(notes).toHaveLength(2)
     const lane = laneGeometry(LAYOUT)
-    expect(notes[1]?.box.x).toBeCloseTo(timeX(lane, 9, 10) + 15, 0)
+    const [body, end] = notes.map(({ box }) => box)
+    expect(body.x).toBeCloseTo(timeX(lane, 9, 10) - 24, 0)
+    expect(end.x).toBe(body.x + body.w)
+    expect(end.x + end.w).toBeCloseTo(timeX(lane, 11, 10) + 24, 0)
   })
 
   it('cuts the lane to its panel, inside the 5% margin', () => {
-    const { ctx, clips } = recordingContext()
+    const { ctx, images } = recordingContext()
+    const song = {
+      ...SONG_STATE.song!,
+      // One that runs off both ends, and two that run off one.
+      notes: [
+        { t0: 2, t1: 30, midi: 64 },
+        { t0: 8, t1: 9, midi: 60 },
+        { t0: 15, t1: 17, midi: 67 },
+      ],
+    }
 
-    drawTvStage(ctx, SONG_STATE, 0, { width: 1920, height: 1080 }, VIEW)
+    drawTvStage(ctx, { ...SONG_STATE, song }, 0, LAYOUT, newView())
 
-    const panel = clips.find((clip) => clip.y < LAYOUT.lane.y + 10)
-    expect(panel).toBeDefined()
-    expect(panel!.x).toBeGreaterThanOrEqual(LAYOUT.safe.x)
-    expect(panel!.x + panel!.w).toBeLessThanOrEqual(
-      LAYOUT.safe.x + LAYOUT.safe.w,
-    )
-    expect(panel!.y).toBeGreaterThanOrEqual(LAYOUT.lane.y)
-    expect(panel!.y + panel!.h).toBeLessThanOrEqual(
-      LAYOUT.lane.y + LAYOUT.lane.h,
-    )
+    const { cut } = laneGeometry(LAYOUT)
+    expect(cut.x).toBeGreaterThanOrEqual(LAYOUT.safe.x)
+    expect(cut.x + cut.w).toBeLessThanOrEqual(LAYOUT.safe.x + LAYOUT.safe.w)
+    expect(cut.y).toBeGreaterThanOrEqual(LAYOUT.lane.y)
+    expect(cut.y + cut.h).toBeLessThanOrEqual(LAYOUT.lane.y + LAYOUT.lane.h)
+    const moving = images.filter(({ key }) => /^(long|dot|flare):/u.test(key))
+    expect(moving.length).toBeGreaterThan(4)
+    for (const { box } of moving) {
+      expect(box.x).toBeGreaterThanOrEqual(cut.x)
+      expect(box.x + box.w).toBeLessThanOrEqual(cut.x + cut.w)
+      expect(box.y).toBeGreaterThanOrEqual(cut.y)
+      expect(box.y + box.h).toBeLessThanOrEqual(cut.y + cut.h)
+    }
+    // The long one goes all the way across.
+    expect(moving[0].box).toMatchObject({ x: cut.x, w: cut.w })
   })
 
   it('invites singing until there is a score', () => {
@@ -219,7 +267,7 @@ describe('a frame', () => {
       { ...SONG_STATE, score: null },
       0,
       { width: 1920, height: 1080 },
-      VIEW,
+      newView(),
     )
 
     expect(texts.map((written) => written.text)).toContain(
@@ -245,7 +293,7 @@ describe('a frame', () => {
       delayedState,
       0,
       { width: 1920, height: 1080 },
-      VIEW,
+      newView(),
     )
     const late = uncompensated.find((image) => image.key.startsWith('dot:'))
     expect(

@@ -17,6 +17,9 @@
 //
 // Tests: src/lib/tv-stage/sprites.test.ts.
 
+import type { StillBox, Stills } from './stills'
+import { createStills } from './stills'
+
 /** A painted sprite: what drawImage takes, and its size in pixels. */
 export interface Sprite {
   readonly image: CanvasImageSource
@@ -62,7 +65,9 @@ export interface SpriteCache {
     },
     paint: (ctx: CanvasRenderingContext2D) => void,
   ) => Sprite | null
-  /** The screen the sprites are for: a new size forgets every sprite. */
+  /** The pictures of what stands still on this screen (stills.ts). */
+  readonly stills: Stills
+  /** A new frame on a screen this size: a new size forgets every sprite. */
   screen: (width: number, height: number) => void
 }
 
@@ -89,7 +94,8 @@ export function createSpriteCache(
   factory: SpriteCanvasFactory = spriteCanvas,
 ): SpriteCache {
   let painted = new Map<string, Sprite | null>()
-  let screen = ''
+  const stills = createStills(factory)
+  let [wide, tall] = [0, 0]
   return {
     get: (key, size, paint) => {
       const kept = painted.get(key)
@@ -106,11 +112,14 @@ export function createSpriteCache(
       painted.set(key, sprite)
       return sprite
     },
+    stills,
     screen: (width, height) => {
-      const now = `${String(width)}x${String(height)}`
-      if (now === screen) return
-      screen = now
+      stills.frame()
+      if (width === wide && height === tall) return
+      wide = width
+      tall = height
       painted = new Map()
+      stills.forget()
     },
   }
 }
@@ -178,6 +187,18 @@ export interface CapsuleSprite {
   readonly pad: number
 }
 
+/** Where a capsule goes, in whole pixels: one shorter than it is tall is a bead. */
+function capsuleEnds(
+  height: number,
+  at: { readonly x0: number; readonly x1: number },
+): readonly [left: number, right: number] {
+  const left = Math.round(at.x0)
+  const right = Math.round(at.x1)
+  if (right - left >= height) return [left, right]
+  const bead = Math.round((at.x0 + at.x1) / 2 - height / 2)
+  return [bead, bead + height]
+}
+
 /**
  * A capsule (a note, a progress bar's fill) from `x0` to `x1`, centred on
  * `y`: its two rounded ends as painted, and its middle stretched between
@@ -190,12 +211,7 @@ export function stampCapsule(
 ): void {
   const { sprite, height, pad } = capsule
   const cap = height / 2
-  let left = Math.round(at.x0)
-  let right = Math.round(at.x1)
-  if (right - left < height) {
-    left = Math.round((at.x0 + at.x1) / 2 - cap)
-    right = left + height
-  }
+  const [left, right] = capsuleEnds(height, at)
   const top = Math.round(at.y - cap - pad)
   const middle = sprite.width - pad * 2 - height
   const end = pad + cap
@@ -234,4 +250,83 @@ export function stampCapsule(
     end,
     sprite.height,
   )
+}
+
+/** Stamps what lies inside `cut` of a sprite whose corner is at `x`, `y`. */
+export function stampInside(
+  ctx: CanvasRenderingContext2D,
+  sprite: Sprite,
+  at: { readonly x: number; readonly y: number },
+  cut: StillBox,
+): void {
+  const { width, height } = sprite
+  stampPart(ctx, sprite.image, { x: 0, y: 0, w: width, h: height }, at, cut)
+}
+
+/** Stamps the `from` part of an image at `at`, as far as it lies inside `cut`. */
+function stampPart(
+  ctx: CanvasRenderingContext2D,
+  image: CanvasImageSource,
+  from: StillBox,
+  at: { readonly x: number; readonly y: number },
+  cut: StillBox,
+): void {
+  const x = Math.max(at.x, cut.x)
+  const y = Math.max(at.y, cut.y)
+  const w = Math.min(at.x + from.w, cut.x + cut.w) - x
+  const h = Math.min(at.y + from.h, cut.y + cut.h) - y
+  if (w <= 0 || h <= 0) return
+  const [sx, sy] = [from.x + x - at.x, from.y + y - at.y]
+  ctx.drawImage(image, sx, sy, w, h, x, y, w, h)
+}
+
+/**
+ * A capsule already stretched, its middle `middle` pixels long: two stamps
+ * make any shorter one, its left end with as much of the middle as it takes
+ * and its right end, where `stampCapsule` needs three.
+ */
+export interface LongCapsuleSprite extends CapsuleSprite {
+  readonly middle: number
+}
+
+/**
+ * The capsule stretched to the longest a screen can show, once, by
+ * `stampCapsule` itself.
+ */
+export function longCapsule(
+  sprites: SpriteCache,
+  key: string,
+  capsule: CapsuleSprite,
+  middle: number,
+): LongCapsuleSprite | null {
+  const { height, pad } = capsule
+  const length = height + Math.ceil(middle)
+  const size = { width: pad * 2 + length, height: capsule.sprite.height }
+  const sprite = sprites.get(`${key}:${String(size.width)}`, size, (ctx) => {
+    const at = { x0: pad, x1: pad + length, y: pad + height / 2 }
+    stampCapsule(ctx, capsule, at)
+  })
+  if (sprite === null) return null
+  return { sprite, height, pad, middle: Math.ceil(middle) }
+}
+
+/** The capsule as `stampCapsule` has it, as far as it lies inside `cut`. */
+export function stampLongCapsule(
+  ctx: CanvasRenderingContext2D,
+  capsule: LongCapsuleSprite,
+  at: { readonly x0: number; readonly x1: number; readonly y: number },
+  cut: StillBox,
+): void {
+  const { sprite, height, pad, middle } = capsule
+  const end = pad + height / 2
+  const [left, right] = capsuleEnds(height, at)
+  const y = Math.round(at.y - end)
+  const split = right - height / 2
+  // One that started long before the screen's edge: its middle is the same
+  // all along, so the cut part needs no sprite.
+  const from = Math.max(left - pad, Math.min(split, cut.x) - end)
+  const body = { x: 0, y: 0, w: split - from, h: sprite.height }
+  stampPart(ctx, sprite.image, body, { x: from, y }, cut)
+  const tip = { x: end + middle, y: 0, w: end, h: sprite.height }
+  stampPart(ctx, sprite.image, tip, { x: split, y }, cut)
 }

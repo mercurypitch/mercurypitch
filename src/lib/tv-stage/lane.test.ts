@@ -134,7 +134,7 @@ describe('the notes', () => {
     const { images } = draw(sung(9.2, 9.9, 64.1), 10.8)
     const looks = new Set(
       images
-        .map((image) => /^note:(\w+):/u.exec(image.key)?.[1])
+        .map((image) => /^long:(\w+):/u.exec(image.key)?.[1])
         .filter((look) => look !== undefined),
     )
 
