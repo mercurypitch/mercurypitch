@@ -94,11 +94,14 @@ export interface LakeLines {
 
 /**
  * The line the lake shows at rest, `notes` long: G3 A3 B3 A3 under B3 C4
- * D4 C4 at Singer, as the room's mock-ups have it.
+ * D4 C4 at Singer, as the room's mock-ups have it, in C major.
  */
-export function restingLines(notes: number): LakeLines {
+export function restingLines(
+  notes: number,
+): LakeLines & { readonly tonic: number } {
   const shape = [0, 1, 2, 1, 0].slice(0, notes)
   return {
+    tonic: 48,
     merc: shape.map((d) => degreeMidi(48, 4 + d)),
     harmony: shape.map((d) => degreeMidi(48, 6 + d)),
   }

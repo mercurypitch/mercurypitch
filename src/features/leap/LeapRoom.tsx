@@ -39,7 +39,7 @@ import { createRoomShell, RoomShell, ShellBarEnd, ShellBubble, ShellDock, ShellH
 import surface from '@/components/room-kit/RoomSurface.module.css'
 import type { RoundVoice } from '@/components/room-kit/round-voice'
 import { headOf, trailPath, trailY } from '@/components/room-kit/voice-trail'
-import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { nameInterval } from '@/lib/spelled-notes'
 import { bandHalfHeight, layoutCliffs } from './cliff-layout'
 import { CliffScene } from './CliffScene'
 import type { DemoCueId, DemoTarget } from './demo/demo-cues'
@@ -242,13 +242,13 @@ export function LeapRoom(props: LeapRoomProps): JSX.Element {
 
   const fromName = (): string | null => {
     const round = room.round()
-    return round === null ? null : midiToNoteNameOctave(round.from)
+    return round === null ? null : nameInterval(round.from, round.to).from
   }
   const toName = (): string | null => {
     const round = room.round()
     return round === null || !room.revealed()
       ? null
-      : midiToNoteNameOctave(round.to)
+      : nameInterval(round.from, round.to).to
   }
 
   return (

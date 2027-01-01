@@ -361,7 +361,7 @@ describe('Harmony', () => {
     expect(phase()).toBe('missed')
     expect(lampStates()).toEqual(['lit', 'missed', 'missed'])
     expect(screen.getByTestId('harmony-task').dataset.lamp).toBe('missed')
-    expect(chip()).toMatch(/^It was [A-G]#?\d$/)
+    expect(chip()).toMatch(/^It was [A-G][♯♭]?\d$/)
     expect(merc.sung[merc.sung.length - 1]).toEqual([call[1], notes[1]])
     expect(screen.getByTestId('harmony-scene').className).toMatch(/answering/)
   })
@@ -460,7 +460,7 @@ describe('Harmony', () => {
     const rows = screen.getAllByTestId('harmony-row')
     expect(rows).toHaveLength(HARMONY_LINES)
     expect(rows[1].getAttribute('aria-label')).toMatch(
-      /^Line 2, [A-G]#?\d [A-G]#?\d [A-G]#?\d, 0 of 3 in harmony\. Hear it in two voices$/,
+      /^Line 2, [A-G][♯♭]?\d [A-G][♯♭]?\d [A-G][♯♭]?\d, 0 of 3 in harmony\. Hear it in two voices$/,
     )
     expect(recorded.calls).toHaveLength(1)
     expect(fake.released).toBeGreaterThan(0)

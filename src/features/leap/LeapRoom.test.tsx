@@ -7,6 +7,7 @@ import { setAppLocale } from '@/lib/i18n/locale'
 import { withLocale } from '@/lib/i18n/testing'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import type { PhraseNote } from '@/lib/sequence/sequence-engine'
+import { nameInterval } from '@/lib/spelled-notes'
 import { setExerciseLevel } from '@/stores/exercise-level'
 import type * as LeapStoreModule from '@/stores/leap-store'
 import { plainEnglishAcross } from '@/tests/helpers/pseudo-rich'
@@ -339,6 +340,30 @@ describe('Leap', () => {
     expect(screen.getByTestId('leap-scene').className).toMatch(/answering/)
   })
 
+  it('names its two notes alike in the picture, on the chip and in his line', async () => {
+    // Learning leaps fourths and fifths up; the draw starts each run from
+    // another note, so that some of them need a flat.
+    const flats: string[] = []
+    for (const draw of [0.05, 0.25, 0.45, 0.65, 0.85]) {
+      vi.spyOn(Math, 'random').mockReturnValue(draw)
+      const room = render(() => <LeapRoom onDone={() => undefined} />)
+      await startRun()
+      const [from, to] = lastCall()
+      const pair = nameInterval(from, to)
+      toTurn()
+      run(10_200)
+      expect(phase()).toBe('missed')
+      const name = (id: string) => screen.getByTestId(id).textContent
+      expect(name('leap-from-name')).toBe(pair.from)
+      expect(name('leap-to-name')).toBe(pair.to)
+      expect(name('leap-chip')).toBe(`It was ${pair.to}`)
+      expect(name('leap-bubble')).toContain(`${pair.from}, up to ${pair.to}`)
+      if (`${pair.from}${pair.to}`.includes('♭')) flats.push(pair.to)
+      room.unmount()
+    }
+    expect(flats.length).toBeGreaterThan(0)
+  })
+
   it('goes on through the run to the result, its leaps as rows that play again', async () => {
     render(() => <LeapRoom onDone={() => undefined} />)
     await startRun()
@@ -424,7 +449,9 @@ describe('Leap', () => {
       run(BETWEEN_ROUNDS_MS)
     }
     expect(phase()).toBe('result')
-    const landedOn = expect.stringMatching(/^Landed on [A-G]#?\d\.$/) as string
+    const landedOn = expect.stringMatching(
+      /^Landed on [A-G][♯♭]?\d\.$/,
+    ) as string
     const nextLeap = expect.stringMatching(/ Next leap\.$/) as string
     expect(lines).toEqual([
       ...[landedOn, nextLeap, landedOn, nextLeap, landedOn],

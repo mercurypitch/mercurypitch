@@ -6,6 +6,7 @@ const FEET = 0.81
 describe("the lake's layout", () => {
   it('shows a line at rest of the level, G3 A3 B3 A3 under B3 C4 D4 C4', () => {
     expect(restingLines(4)).toEqual({
+      tonic: 48,
       merc: [55, 57, 59, 57],
       harmony: [59, 60, 62, 60],
     })

@@ -17,6 +17,7 @@ function scene(art?: LakeArt | null, away = false) {
       layout={layout}
       merc={lines.merc}
       harmony={lines.harmony}
+      tonic={lines.tonic}
       mercLit={0}
       lamps={[]}
       showsHarmony
