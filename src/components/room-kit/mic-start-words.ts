@@ -17,6 +17,7 @@
 
 import type { MicErrorKind } from '@/lib/mic-errors'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { MIC_REFUSED } from './mic-refused.messages'
 import { ROOM_KIT } from './room-kit.messages'
 
 export const micStartWords = (kind: MicErrorKind): string =>
@@ -28,6 +29,4 @@ export const micStartWords = (kind: MicErrorKind): string =>
  *  The website's line leaves the trying again to that button: with it, two
  *  words stood alone on a third row. */
 export const micRefusedWords = (): string =>
-  IS_NATIVE_BUILD
-    ? ROOM_KIT.micRefused
-    : "Merc needs the microphone to hear you. Allow it in your browser's site settings."
+  IS_NATIVE_BUILD ? ROOM_KIT.micRefused : MIC_REFUSED.refused

@@ -43,11 +43,12 @@ import type { OpenResult, VoiceSession } from '@/lib/voice-session'
 import { createVoiceSession } from '@/lib/voice-session'
 import { holdExclusiveCapture } from '@/stores/mic-store'
 import type { CheckTone } from './check-copy'
-import { describeRosterChange, describeSwitch, holderName, inputName, permissionWords, } from './check-copy'
+import { caseOf, describeRosterChange, describeSwitch, holderName, } from './check-copy'
 import type { LostReason, Verdict } from './check-verdict'
 import { decideVerdict } from './check-verdict'
 import type { MicAnalysis, MicCheckLive } from './live-analysis'
 import { createMicAnalysis, createMicLive, quietMicLive } from './live-analysis'
+import { MIC_CHANGES } from './mic-changes.messages'
 import type { HeldNote } from './note-tracker'
 
 export const MIC_CHECK_ID = 'mic-check'
@@ -71,7 +72,8 @@ export interface MicCheckEvent {
   /** Epoch ms. */
   at: number
   tone: CheckTone
-  text: string
+  /** Read where it is drawn: an old line follows a change of language. */
+  readonly text: string
 }
 
 export interface TrackFacts {
@@ -124,7 +126,7 @@ export function useMicCheckController(): MicCheckController {
   const [phase, setPhase] = createSignal<MicCheckPhase>('idle')
   const [openError, setOpenError] = createSignal<{
     kind: MicErrorKind
-    message: string
+    readonly message: string
   } | null>(null)
   const [lost, setLost] = createSignal<LostReason | null>(null)
   const [lockHolder, setLockHolder] = createSignal<MicLockRecord | null>(null)
@@ -161,19 +163,36 @@ export function useMicCheckController(): MicCheckController {
   let lastDevices: readonly DeviceInfoLike[] = []
   let eventId = 0
 
-  const pushEvent = (tone: CheckTone, text: string): void => {
+  const pushEvent = (tone: CheckTone, say: () => string): void => {
     const now = Date.now()
     setEvents((previous) => {
       const top = previous[0]
-      if (top?.text === text && now - top.at < REPEAT_WINDOW_MS) return previous
-      return [{ id: ++eventId, at: now, tone, text }, ...previous].slice(
-        0,
-        EVENT_LIMIT,
-      )
+      if (top?.text === say() && now - top.at < REPEAT_WINDOW_MS) {
+        return previous
+      }
+      const event: MicCheckEvent = {
+        id: ++eventId,
+        at: now,
+        tone,
+        get text() {
+          return say()
+        },
+      }
+      return [event, ...previous].slice(0, EVENT_LIMIT)
     })
   }
 
-  const currentName = (): string => inputName(listeningInput(roster()))
+  /** The name of the input being heard, or '' while the system keeps it. */
+  const currentName = (): string => listeningInput(roster())?.name ?? ''
+
+  /** A line about the input being heard. It keeps the name of that moment. */
+  const pushAboutInput = (
+    tone: CheckTone,
+    message: (which: 'named' | 'unnamed', values: { name: string }) => string,
+  ): void => {
+    const name = currentName()
+    pushEvent(tone, () => message(caseOf(name), { name }))
+  }
 
   const canSwitch = (): boolean =>
     holders().every((id) => BACKGROUND_HOLD_IDS.includes(id))
@@ -212,15 +231,15 @@ export function useMicCheckController(): MicCheckController {
     }
     const onMute = (): void => {
       refreshTrack()
-      pushEvent('bad', `Your system paused ${currentName()}`)
+      pushAboutInput('bad', MIC_CHANGES.paused)
     }
     const onUnmute = (): void => {
       refreshTrack()
-      pushEvent('good', `${currentName()} is coming through again`)
+      pushAboutInput('good', MIC_CHANGES.resumed)
     }
     const onEnded = (): void => {
       refreshTrack()
-      pushEvent('bad', `${currentName()} stopped: unplugged, off or taken back`)
+      pushAboutInput('bad', MIC_CHANGES.stopped)
     }
     current.addEventListener('mute', onMute)
     current.addEventListener('unmute', onUnmute)
@@ -246,7 +265,7 @@ export function useMicCheckController(): MicCheckController {
     const next = buildRoster(devices, trackIdentity(watched?.track))
     for (const change of diffRosters(roster(), next)) {
       const line = describeRosterChange(change)
-      pushEvent(line.tone, line.text)
+      pushEvent(line.tone, () => line.text)
     }
     setRoster(next)
   }
@@ -269,9 +288,8 @@ export function useMicCheckController(): MicCheckController {
     const state = permissionStatus?.state
     if (state === undefined) return
     setPermission(state)
-    pushEvent(
-      state === 'denied' ? 'bad' : 'info',
-      `Microphone permission is now ${permissionWords(state)}`,
+    pushEvent(state === 'denied' ? 'bad' : 'info', () =>
+      MIC_CHANGES.permission(state),
     )
     // Names arrive with a grant.
     if (state === 'granted') void refreshRoster()
@@ -306,13 +324,12 @@ export function useMicCheckController(): MicCheckController {
     endCapture()
     setLost(reason)
     setPhase('idle')
-    pushEvent(
-      reason === 'other-tab' ? 'warn' : 'bad',
+    pushEvent(reason === 'other-tab' ? 'warn' : 'bad', () =>
       reason === 'other-tab'
-        ? 'Another MercuryPitch tab took the microphone'
+        ? MIC_CHANGES.taken
         : reason === 'ended'
-          ? 'The microphone went away'
-          : 'The microphone was closed under the check',
+          ? MIC_CHANGES.gone
+          : MIC_CHANGES.closed,
     )
   }
 
@@ -335,12 +352,16 @@ export function useMicCheckController(): MicCheckController {
       if (holdersKnown) {
         for (const id of others) {
           if (!before.includes(id)) {
-            pushEvent('info', `${holderName(id)} started using the microphone`)
+            pushEvent('info', () =>
+              MIC_CHANGES.holderStarted({ holder: holderName(id) }),
+            )
           }
         }
         for (const id of before) {
           if (!others.includes(id)) {
-            pushEvent('info', `${holderName(id)} let go of the microphone`)
+            pushEvent('info', () =>
+              MIC_CHANGES.holderStopped({ holder: holderName(id) }),
+            )
           }
         }
       }
@@ -376,7 +397,7 @@ export function useMicCheckController(): MicCheckController {
     const onState = (): void => {
       const isInterrupted = (context.state as string) === 'interrupted'
       if (isInterrupted && !interrupted()) {
-        pushEvent('warn', 'A call or another app interrupted audio')
+        pushEvent('warn', () => MIC_CHANGES.interrupted)
       }
       setInterrupted(isInterrupted)
     }
@@ -395,20 +416,18 @@ export function useMicCheckController(): MicCheckController {
     const status = healthState.status
     if (status !== health()) {
       if (status === 'silent') {
-        pushEvent('warn', `Nothing has reached us from ${currentName()}`)
+        pushAboutInput('warn', MIC_CHANGES.nothing)
       } else if (status === 'healthy') {
-        pushEvent('good', `Heard you on ${currentName()}`)
+        pushAboutInput('good', MIC_CHANGES.heard)
       }
       setHealth(status)
     }
 
     const dead = deadSince !== null && now - deadSince >= DEAD_AFTER_MS
     if (dead !== digitalSilence()) {
-      pushEvent(
+      pushAboutInput(
         dead ? 'bad' : 'good',
-        dead
-          ? `${currentName()} went completely silent`
-          : `Sound is coming from ${currentName()} again`,
+        dead ? MIC_CHANGES.silent : MIC_CHANGES.soundAgain,
       )
       setDigitalSilence(dead)
     }
@@ -484,10 +503,18 @@ export function useMicCheckController(): MicCheckController {
     if (session !== opened || disposed) return
     if (!result.ok) {
       const error = micManager.getError()
-      setOpenError({ kind: error?.kind ?? 'unknown', message: result.message })
+      // The session hands its sentence on as text. Where that is the
+      // manager's own, the manager says it in the language of the moment.
+      const said = error?.message === result.message ? error : result
+      setOpenError({
+        kind: error?.kind ?? 'unknown',
+        get message() {
+          return said.message
+        },
+      })
       endCapture()
       setPhase('idle')
-      pushEvent('bad', result.message)
+      pushEvent('bad', () => said.message)
       return
     }
     setPhase('listening')
@@ -498,7 +525,7 @@ export function useMicCheckController(): MicCheckController {
     startLoop()
     void followProbe(opened)
     await refreshRoster()
-    if (session === opened) pushEvent('info', `Listening on ${currentName()}`)
+    if (session === opened) pushAboutInput('info', MIC_CHANGES.listening)
   }
 
   async function followProbe(opened: VoiceSession): Promise<void> {
@@ -545,10 +572,7 @@ export function useMicCheckController(): MicCheckController {
       return
     }
     if (!won) {
-      pushEvent(
-        'warn',
-        'The other tab did not answer. Close it, or turn its microphone off there.',
-      )
+      pushEvent('warn', () => MIC_CHANGES.noAnswer)
       return
     }
     setOpenError(null)
@@ -588,9 +612,9 @@ export function useMicCheckController(): MicCheckController {
     await refreshRoster()
     if (session !== current) return
     const line = describeSwitch(asked, pinned() !== null, currentName())
-    pushEvent(line.tone, line.text)
+    pushEvent(line.tone, () => line.text)
     if (result === 'silent') {
-      pushEvent('warn', `${currentName()} opened, but sent no sound at all`)
+      pushAboutInput('warn', MIC_CHANGES.openedSilent)
     }
   }
 

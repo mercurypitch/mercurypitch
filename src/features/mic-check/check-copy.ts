@@ -3,16 +3,23 @@
 // ============================================================
 //
 // Kept apart from the controller so the timeline, the device list and the
-// tests all read one source, and so a change of wording is a change to one
-// file.
+// tests all read one source. The words themselves are in mic-facts.messages.ts
+// and mic-changes.messages.ts; here is which of them says what the system
+// reported. All of it is read where it is drawn, in the language of that
+// moment: a line keeps its input's name, and never its sentence.
 
 import type { InputKind, RosterChange, RosterInput, } from '@/lib/audio-input/mic-roster'
+import { formatFixed, formatPlain } from '@/lib/i18n/format'
+import { appLocale } from '@/lib/i18n/locale'
+import { TAB_NAMES } from '@/lib/tab-names.messages'
+import { MIC_CHANGES } from './mic-changes.messages'
+import { MIC_FACTS } from './mic-facts.messages'
 
 export type CheckTone = 'info' | 'good' | 'warn' | 'bad'
 
 export interface CheckLine {
   tone: CheckTone
-  text: string
+  readonly text: string
 }
 
 /**
@@ -20,16 +27,22 @@ export interface CheckLine {
  * beside the input being heard, and beside the system default, because those
  * are the two that decide what MercuryPitch hears.
  */
-export const INPUT_KIND_HINT: Partial<Record<InputKind, string>> = {
-  bluetooth:
-    'Bluetooth headsets drop into a low-quality call mode while their microphone is open, which makes pitch noisier. A wired or built-in mic hears more.',
-  camera:
-    'A webcam microphone usually sits far from your mouth, so it hears the room more than you.',
-  display:
-    'Monitors and TVs rarely have a real microphone, so this input may carry nothing at all.',
-  virtual:
-    'A virtual input is made by an app (meeting, streaming or voice software) and passes on only what that app sends it, which is often nothing.',
-  loopback: 'This input records what your computer plays, not your voice.',
+export const INPUT_KIND_HINT: Readonly<Partial<Record<InputKind, string>>> = {
+  get bluetooth() {
+    return MIC_FACTS.hint('bluetooth')
+  },
+  get camera() {
+    return MIC_FACTS.hint('camera')
+  },
+  get display() {
+    return MIC_FACTS.hint('display')
+  },
+  get virtual() {
+    return MIC_FACTS.hint('virtual')
+  },
+  get loopback() {
+    return MIC_FACTS.hint('loopback')
+  },
 }
 
 /**
@@ -37,68 +50,95 @@ export const INPUT_KIND_HINT: Partial<Record<InputKind, string>> = {
  * stream's consumers, and the Studio on an input of its own. A prefix match,
  * because several surfaces add a suffix of their own per run.
  */
-const HOLDER_NAMES: ReadonlyArray<readonly [prefix: string, name: string]> = [
-  ['studio-record', 'Studio'],
-  ['studio-inputs', "Studio's Inputs view"],
-  ['practice-engine', 'Singing practice'],
-  ['audio-engine', 'The singing stage'],
-  ['stem-mixer', 'Karaoke'],
-  ['voice-control', 'Voice control'],
-  ['routine', 'Your routine, between exercises'],
-  ['mic-latency-wizard', 'The latency check'],
-  ['guitar', 'Guitar'],
-  ['voice-history', 'Hear Yourself'],
-  ['voice-mirror', 'Voice Mirror'],
-  ['glass', 'Glass'],
-  ['first-light', 'First Light'],
+const HOLDER_NAMES: ReadonlyArray<
+  readonly [prefix: string, name: () => string]
+> = [
+  ['studio-record', () => TAB_NAMES['studio-night']],
+  ['studio-inputs', () => MIC_FACTS.holder('studioInputs')],
+  ['practice-engine', () => TAB_NAMES.full('singing')],
+  ['audio-engine', () => MIC_FACTS.holder('stage')],
+  ['stem-mixer', () => TAB_NAMES.karaoke],
+  ['voice-control', () => MIC_FACTS.holder('voiceControl')],
+  ['routine', () => MIC_FACTS.holder('routine')],
+  ['mic-latency-wizard', () => MIC_FACTS.holder('latency')],
+  ['guitar', () => TAB_NAMES.guitar],
+  ['voice-history', () => TAB_NAMES['voice-history']],
+  ['voice-mirror', () => MIC_FACTS.holder('mirror')],
+  ['glass', () => MIC_FACTS.holder('glass')],
+  ['first-light', () => MIC_FACTS.holder('firstLight')],
 ]
 
 export function holderName(id: string): string {
   for (const [prefix, name] of HOLDER_NAMES) {
-    if (id === prefix || id.startsWith(`${prefix}-`)) return name
+    if (id === prefix || id.startsWith(`${prefix}-`)) return name()
   }
-  // An id nobody named still reads as words: 'exercise-capture' becomes
-  // 'Exercise capture'.
+  // An id nobody named still reads as words in English: 'exercise-capture'
+  // becomes 'Exercise capture'. In any other language those words say less
+  // than that it is a part of this website.
   const words = id.replace(/[-_:]+/g, ' ').trim()
-  return words === ''
-    ? 'Another part of MercuryPitch'
+  return words === '' || appLocale() !== 'en'
+    ? MIC_FACTS.holder('other')
     : words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-/** A device's name for a sentence, before permission has named it. */
-export const inputName = (input: RosterInput | null): string =>
-  input === null || input.name === '' ? 'an unnamed input' : input.name
+/** Which text of a line to read: with the input's name, or for one the
+ *  system has not named. */
+export const caseOf = (name: string): 'named' | 'unnamed' =>
+  name === '' ? 'unnamed' : 'named'
+
+/** A line of the timeline, its words read each time it is drawn. */
+const line = (tone: CheckTone, say: () => string): CheckLine => ({
+  tone,
+  get text() {
+    return say()
+  },
+})
 
 export function describeRosterChange(change: RosterChange): CheckLine {
   switch (change.type) {
-    case 'connected':
-      return { tone: 'info', text: `${inputName(change.input)} connected` }
-    case 'disconnected':
-      return {
-        tone: change.input.isListening ? 'bad' : 'info',
-        text: `${inputName(change.input)} disconnected`,
+    case 'connected': {
+      const { name } = change.input
+      return line('info', () => MIC_CHANGES.connected(caseOf(name), { name }))
+    }
+    case 'disconnected': {
+      const { name, isListening } = change.input
+      return line(isListening ? 'bad' : 'info', () =>
+        MIC_CHANGES.disconnected(caseOf(name), { name }),
+      )
+    }
+    case 'default-changed': {
+      const to = change.to.name
+      if (change.from === null) {
+        return line('warn', () =>
+          MIC_CHANGES.nowDefault(caseOf(to), { name: to }),
+        )
       }
-    case 'default-changed':
-      return {
-        tone: 'warn',
-        text:
-          change.from === null
-            ? `${inputName(change.to)} is now the system default`
-            : `System default moved from ${inputName(change.from)} to ${inputName(change.to)}`,
-      }
-    case 'calls-changed':
-      return {
-        tone: 'info',
-        text: `${inputName(change.to)} is now the default for calls`,
-      }
+      const from = change.from.name
+      const which =
+        from === ''
+          ? to === ''
+            ? 'unnamed'
+            : 'fromUnnamed'
+          : to === ''
+            ? 'toUnnamed'
+            : 'named'
+      return line('warn', () => MIC_CHANGES.defaultMoved(which, { from, to }))
+    }
+    case 'calls-changed': {
+      const { name } = change.to
+      return line('info', () =>
+        MIC_CHANGES.nowCallsDefault(caseOf(name), { name }),
+      )
+    }
   }
 }
 
 /**
  * What a switch of input came to. `asked` is the input that was picked, or
  * null for the system default; `pinned` is whether the check ended up on a
- * particular input. An input that will not open sends the shared manager
- * back to the default by itself, and that must not read as success.
+ * particular input, and `hearing` the name of the one it hears now, or ''.
+ * An input that will not open sends the shared manager back to the default by
+ * itself, and that must not read as success.
  */
 export function describeSwitch(
   asked: RosterInput | null,
@@ -106,23 +146,34 @@ export function describeSwitch(
   hearing: string,
 ): CheckLine {
   if (asked === null) {
-    return { tone: 'info', text: `Back on the system default, ${hearing}` }
+    return line('info', () =>
+      MIC_CHANGES.backOnDefault(caseOf(hearing), { name: hearing }),
+    )
   }
   if (!pinned) {
-    return {
-      tone: 'warn',
-      text: `${inputName(asked)} would not open, so MercuryPitch went back to the system default, ${hearing}`,
-    }
+    const which =
+      asked.name === ''
+        ? hearing === ''
+          ? 'unnamed'
+          : 'askedUnnamed'
+        : hearing === ''
+          ? 'defaultUnnamed'
+          : 'named'
+    return line('warn', () =>
+      MIC_CHANGES.wouldNotOpen(which, { asked: asked.name, name: hearing }),
+    )
   }
-  return { tone: 'info', text: `Switched to ${hearing}` }
+  return line('info', () =>
+    MIC_CHANGES.switched(caseOf(hearing), { name: hearing }),
+  )
 }
 
 /** The voice processing the browser applied although we asked for none. */
 export function processingNames(settings: MediaTrackSettings): string[] {
   const on: string[] = []
-  if (settings.echoCancellation === true) on.push('echo cancellation')
-  if (settings.noiseSuppression === true) on.push('noise suppression')
-  if (settings.autoGainControl === true) on.push('automatic gain')
+  if (settings.echoCancellation === true) on.push(MIC_FACTS.processing('echo'))
+  if (settings.noiseSuppression === true) on.push(MIC_FACTS.processing('noise'))
+  if (settings.autoGainControl === true) on.push(MIC_FACTS.processing('gain'))
   return on
 }
 
@@ -143,18 +194,14 @@ export function formatWarnings(
   const warnings: string[] = []
   const processing = processingNames(settings)
   if (processing.length > 0) {
-    warnings.push(
-      `The browser is processing this input (${processing.join(', ')}), which smooths a voice for calls and blurs its pitch.`,
-    )
+    warnings.push(MIC_FACTS.processed({ names: processing.join(', ') }))
   }
   if (
     typeof settings.sampleRate === 'number' &&
     settings.sampleRate > 0 &&
     settings.sampleRate < CALL_GRADE_SAMPLE_RATE
   ) {
-    warnings.push(
-      'This input runs at call quality. A Bluetooth headset does that while its microphone is open.',
-    )
+    warnings.push(MIC_FACTS.callGrade)
   }
   return warnings
 }
@@ -164,29 +211,29 @@ export function describeFormat(settings: MediaTrackSettings): string {
   const parts: string[] = []
   if (typeof settings.sampleRate === 'number' && settings.sampleRate > 0) {
     const khz = settings.sampleRate / 1000
-    parts.push(`${Number.isInteger(khz) ? khz : khz.toFixed(1)} kHz`)
+    parts.push(
+      MIC_FACTS.rate({
+        khz: Number.isInteger(khz) ? formatPlain(khz) : formatFixed(khz, 1),
+      }),
+    )
   }
   if (typeof settings.channelCount === 'number' && settings.channelCount > 0) {
     parts.push(
       settings.channelCount === 1
-        ? 'mono'
+        ? MIC_FACTS.mono
         : settings.channelCount === 2
-          ? 'stereo'
-          : `${settings.channelCount} channels`,
+          ? MIC_FACTS.stereo
+          : MIC_FACTS.channels(settings.channelCount),
     )
   }
   const processing = processingNames(settings)
   parts.push(
-    processing.length === 0 ? 'no processing' : `${processing.join(', ')} on`,
+    processing.length === 0
+      ? MIC_FACTS.unprocessed
+      : MIC_FACTS.processedBy({ names: processing.join(', ') }),
   )
   return parts.join(' · ')
 }
 
-const PERMISSION_WORDS: Record<PermissionState, string> = {
-  granted: 'allowed',
-  denied: 'blocked',
-  prompt: 'set to ask',
-}
-
 export const permissionWords = (state: PermissionState | 'unknown'): string =>
-  state === 'unknown' ? 'not reported by this browser' : PERMISSION_WORDS[state]
+  MIC_FACTS.permission(state)

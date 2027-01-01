@@ -1,11 +1,14 @@
 import type { Component } from 'solid-js'
 import { createMemo, createSignal, Show } from 'solid-js'
 import { noteWasSung } from '@/lib/domain/note-sung'
+import { formatPlain } from '@/lib/i18n/format'
 import type { VocalRangeResult } from '@/lib/vocal-analyzer'
 import { detectVocalRange } from '@/lib/vocal-analyzer'
+import { VOICE_NAMES } from '@/lib/voice-names.messages'
 import { getSessionHistory } from '@/stores/practice-session-store'
 import { setVocalRangePreset, vocalRangePreset } from '@/stores/settings-store'
 import styles from './TierSelector.module.css'
+import { VOICE_RANGE } from './voice-range.messages'
 
 interface VocalRangeSelectorProps {
   class?: string
@@ -46,6 +49,23 @@ export const VocalRangeSelector: Component<VocalRangeSelectorProps> = (
     }
   }
 
+  /** What the button says: before a press, and what a press came to. */
+  const detectLabel = (): string => {
+    const range = detectedRange()
+    // `confident` has found one of the six voices, never 'unknown'.
+    if (range?.confident === true && range.voiceType !== 'unknown') {
+      return VOICE_RANGE.detected({
+        voice: VOICE_NAMES.nameInLine(range.voiceType),
+        notes: `${range.lowNote}–${range.highNote}`,
+      })
+    }
+    const count = midiHistory().length
+    const n = formatPlain(count)
+    return range === null
+      ? VOICE_RANGE.detect(count, { n })
+      : VOICE_RANGE.detectUnclear(count, { n })
+  }
+
   return (
     <div class={`${styles.tierSelector} ${props.class ?? ''}`}>
       {/* Auto-detect button */}
@@ -53,7 +73,7 @@ export const VocalRangeSelector: Component<VocalRangeSelectorProps> = (
         <button
           class={`${styles.tierBtn} ${styles.tierAuto}`}
           onClick={handleAutoDetect}
-          title="Auto-detect from your singing history"
+          title={VOICE_RANGE.detectTip}
           style={{
             width: '100%',
             'margin-bottom': '0.5rem',
@@ -74,13 +94,7 @@ export const VocalRangeSelector: Component<VocalRangeSelectorProps> = (
             <circle cx="12" cy="12" r="10" />
             <circle cx="12" cy="12" r="3" />
           </svg>
-          <span class={styles.tierName}>
-            {detectedRange()?.confident === true
-              ? `Auto: ${detectedRange()!.voiceType} (${detectedRange()!.lowNote}–${detectedRange()!.highNote})`
-              : detectedRange() !== null
-                ? `Not enough data (${midiHistory().length} notes)`
-                : `Auto-Detect (${midiHistory().length} notes)`}
-          </span>
+          <span class={styles.tierName}>{detectLabel()}</span>
         </button>
       </Show>
 
@@ -90,7 +104,7 @@ export const VocalRangeSelector: Component<VocalRangeSelectorProps> = (
       <div
         class={styles.tierButtons}
         role="radiogroup"
-        aria-label="Singing voice range"
+        aria-label={VOICE_RANGE.voices}
         style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 0.5rem;"
       >
         <button
@@ -98,7 +112,7 @@ export const VocalRangeSelector: Component<VocalRangeSelectorProps> = (
           role="radio"
           aria-checked={vocalRangePreset() === 'soprano'}
           onClick={() => setVocalRangePreset('soprano')}
-          title="High Female Voice (C4-C6)"
+          title={VOICE_RANGE.voiceTip('soprano')}
         >
           <span class={styles.tierIconWrap}>
             <svg
@@ -115,7 +129,7 @@ export const VocalRangeSelector: Component<VocalRangeSelectorProps> = (
               <path d="M4 12h16" />
             </svg>
           </span>
-          <span class={styles.tierName}>Soprano</span>
+          <span class={styles.tierName}>{VOICE_NAMES.name('soprano')}</span>
         </button>
 
         <button
@@ -123,7 +137,7 @@ export const VocalRangeSelector: Component<VocalRangeSelectorProps> = (
           role="radio"
           aria-checked={vocalRangePreset() === 'mezzo-soprano'}
           onClick={() => setVocalRangePreset('mezzo-soprano')}
-          title="Mid-High Female Voice (A3-A5)"
+          title={VOICE_RANGE.voiceTip('mezzo-soprano')}
         >
           <span class={styles.tierIconWrap}>
             <svg
@@ -141,7 +155,7 @@ export const VocalRangeSelector: Component<VocalRangeSelectorProps> = (
             </svg>
           </span>
           <span class={styles.tierName} style="font-size: 0.8rem">
-            Mezzo
+            {VOICE_RANGE.mezzo}
           </span>
         </button>
 
@@ -150,7 +164,7 @@ export const VocalRangeSelector: Component<VocalRangeSelectorProps> = (
           role="radio"
           aria-checked={vocalRangePreset() === 'alto'}
           onClick={() => setVocalRangePreset('alto')}
-          title="Low Female Voice (F3-F5)"
+          title={VOICE_RANGE.voiceTip('alto')}
         >
           <span class={styles.tierIconWrap}>
             <svg
@@ -167,7 +181,7 @@ export const VocalRangeSelector: Component<VocalRangeSelectorProps> = (
               <path d="M8 16h8" />
             </svg>
           </span>
-          <span class={styles.tierName}>Alto</span>
+          <span class={styles.tierName}>{VOICE_NAMES.name('alto')}</span>
         </button>
 
         <button
@@ -175,7 +189,7 @@ export const VocalRangeSelector: Component<VocalRangeSelectorProps> = (
           role="radio"
           aria-checked={vocalRangePreset() === 'tenor'}
           onClick={() => setVocalRangePreset('tenor')}
-          title="High Male Voice (C3-C5)"
+          title={VOICE_RANGE.voiceTip('tenor')}
         >
           <span class={styles.tierIconWrap}>
             <svg
@@ -192,7 +206,7 @@ export const VocalRangeSelector: Component<VocalRangeSelectorProps> = (
               <path d="M8 8h8" />
             </svg>
           </span>
-          <span class={styles.tierName}>Tenor</span>
+          <span class={styles.tierName}>{VOICE_NAMES.name('tenor')}</span>
         </button>
 
         <button
@@ -200,7 +214,7 @@ export const VocalRangeSelector: Component<VocalRangeSelectorProps> = (
           role="radio"
           aria-checked={vocalRangePreset() === 'baritone'}
           onClick={() => setVocalRangePreset('baritone')}
-          title="Mid Male Voice (G2-G4)"
+          title={VOICE_RANGE.voiceTip('baritone')}
         >
           <span class={styles.tierIconWrap}>
             <svg
@@ -218,7 +232,7 @@ export const VocalRangeSelector: Component<VocalRangeSelectorProps> = (
             </svg>
           </span>
           <span class={styles.tierName} style="font-size: 0.8rem">
-            Baritone
+            {VOICE_NAMES.name('baritone')}
           </span>
         </button>
 
@@ -227,7 +241,7 @@ export const VocalRangeSelector: Component<VocalRangeSelectorProps> = (
           role="radio"
           aria-checked={vocalRangePreset() === 'bass'}
           onClick={() => setVocalRangePreset('bass')}
-          title="Low Male Voice (E2-E4)"
+          title={VOICE_RANGE.voiceTip('bass')}
         >
           <span class={styles.tierIconWrap}>
             <svg
@@ -244,7 +258,7 @@ export const VocalRangeSelector: Component<VocalRangeSelectorProps> = (
               <path d="M4 12h16" />
             </svg>
           </span>
-          <span class={styles.tierName}>Bass</span>
+          <span class={styles.tierName}>{VOICE_NAMES.name('bass')}</span>
         </button>
       </div>
     </div>

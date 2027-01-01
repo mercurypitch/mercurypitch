@@ -1,15 +1,32 @@
 import type { JSX } from 'solid-js'
 import { createSignal } from 'solid-js'
 import { SegmentedControl } from '@/components/shared/SegmentedControl'
+import { EXERCISE_LEVEL } from '@/stores/exercise-level.messages'
 import type { AccuracyTier } from '@/stores/settings-store'
 import { accuracyTier, applyAccuracyTier } from '@/stores/settings-store'
+import { MIC_SENSITIVITY } from './mic-sensitivity.messages'
 import styles from './MicSensitivityControls.module.css'
 import { MicSensitivitySlider } from './MicSensitivitySlider'
 
-const TIERS: Array<{ value: AccuracyTier; label: string }> = [
-  { value: 'learning', label: 'Learning' },
-  { value: 'singer', label: 'Singer' },
-  { value: 'professional', label: 'Professional' },
+const TIERS: Array<{ value: AccuracyTier; readonly label: string }> = [
+  {
+    value: 'learning',
+    get label() {
+      return EXERCISE_LEVEL.learning
+    },
+  },
+  {
+    value: 'singer',
+    get label() {
+      return EXERCISE_LEVEL.singer
+    },
+  },
+  {
+    value: 'professional',
+    get label() {
+      return EXERCISE_LEVEL.professional
+    },
+  },
 ]
 
 /**
@@ -41,13 +58,13 @@ export function MicSensitivityControls(props: {
         style={{ display: 'flex', 'flex-direction': 'column', gap: '0.2rem' }}
       >
         <span style={{ 'font-size': '0.7rem', opacity: '0.7' }}>
-          Strictness
+          {MIC_SENSITIVITY.strictness}
         </span>
         <SegmentedControl
           options={TIERS}
           value={accuracyTier}
           onChange={applyAccuracyTier}
-          ariaLabel="Scoring strictness"
+          ariaLabel={MIC_SENSITIVITY.strictnessName}
           grow
         />
       </div>
@@ -63,7 +80,7 @@ export function MicSensitivityControls(props: {
         classList={{ [styles.calibrating]: calibrating() }}
         disabled={calibrating()}
         onClick={() => void runCalibrate()}
-        title="Sample the room for ~1s and pick a sensitivity"
+        title={MIC_SENSITIVITY.calibrateTip}
       >
         <svg
           width="14"
@@ -81,7 +98,9 @@ export function MicSensitivityControls(props: {
           <line x1="12" y1="1" x2="12" y2="4" />
           <line x1="12" y1="20" x2="12" y2="23" />
         </svg>
-        {calibrating() ? 'Calibrating…' : 'Auto-calibrate'}
+        {calibrating()
+          ? MIC_SENSITIVITY.calibrating
+          : MIC_SENSITIVITY.calibrate}
       </button>
     </div>
   )

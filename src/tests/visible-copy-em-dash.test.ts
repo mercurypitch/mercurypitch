@@ -46,9 +46,6 @@ const NOT_READ: Readonly<Record<string, string>> = {
   'src/features/lab': 'our own bench',
   'src/components/PitchTestingTab.tsx': 'our own bench',
   'src/stores/jam-diagnostics-store.ts': 'a report for us, copied as text',
-  'src/components/VoiceRangeTestModal.tsx': 'not swept yet',
-  'src/components/VoiceTypeDetectorModal.tsx': 'not swept yet',
-  'src/lib/audio-input/level-health.ts': 'not swept yet',
   'src/features/karaoke-night/examples-library.ts':
     'the name its songs were saved under once',
   'src/features/voice-history/guided-voice-take.ts':
