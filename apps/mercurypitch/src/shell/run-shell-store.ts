@@ -58,6 +58,7 @@
 import { createEffect, createMemo, createRoot, createSignal, on, untrack, } from 'solid-js'
 import type { ActiveTab } from '@/features/tabs/constants'
 import { TAB_EAR_LAB, TAB_GUITAR, TAB_PIANO } from '@/features/tabs/constants'
+import { setScreensPushed } from '@/lib/back-dialogs'
 import { LANGUAGE_CHOICE } from '@/lib/i18n/locale'
 import { NATIVE_COMMUNITY, NATIVE_LEAGUES, NATIVE_PROGRESS, } from '@/lib/native-build'
 import { exerciseHoldsFocus, markRunParked, nativeRunControls, roomArrivalHeld, setTabCoveredByShell, } from '@/stores/native-shell-store'
@@ -101,6 +102,7 @@ const [moreOpen, setMoreOpen] = createSignal(false)
 // The whole stack, bottom first. Never mutated in place: a new array per
 // change is what tells every reader that something moved.
 const [pushedStack, setPushedStack] = createSignal<readonly PushedScreen[]>([])
+setScreensPushed(() => pushedStack().length)
 const [keepAlertOpen, setKeepAlertOpen] = createSignal(false)
 const [variant, setVariant] = createSignal<RailVariant>('r2')
 const [announcement, setAnnouncement] = createSignal('')

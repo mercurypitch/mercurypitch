@@ -2,14 +2,17 @@
 //
 // While `isOpen()` is true it: moves focus into the dialog, cycles Tab/Shift+Tab
 // within it (so focus can't escape to the obscured page behind), closes on
-// Escape, and restores focus to the previously-focused element on close.
+// Escape, and restores focus to the previously-focused element on close. In the
+// phone app Back closes it as Escape does (back-dialogs.ts).
 //
 // Usage:
 //   let dialogRef: HTMLDivElement | undefined
 //   useFocusTrap(() => dialogRef, { isOpen: () => props.isOpen, onClose: props.close })
 //   // <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="...">
 
-import { createEffect, onCleanup } from 'solid-js'
+import { createEffect, onCleanup, untrack } from 'solid-js'
+import { registerBackDialog } from './back-dialogs'
+import { IS_NATIVE_BUILD } from './native-build'
 
 interface FocusTrapOptions {
   isOpen: () => boolean
@@ -172,10 +175,16 @@ export function useFocusTrap(
     }
 
     const isolation = opts.isolateKeyboard?.(root, focusable)
+    // A dialog that has to be answered (no `onClose`) leaves Back to the shell.
+    const releaseBack =
+      IS_NATIVE_BUILD && opts.onClose !== undefined
+        ? untrack(() => registerBackDialog(() => opts.onClose?.()))
+        : undefined
     root.addEventListener('keydown', onKeyDown)
     document.addEventListener('focusin', onFocusIn)
     onCleanup(() => {
       isolation?.()
+      releaseBack?.()
       root.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('focusin', onFocusIn)
       if (lastFocused?.isConnected === true) {

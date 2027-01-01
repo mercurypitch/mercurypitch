@@ -48,18 +48,27 @@ export interface PushedScreenProps {
   focusTitle?: boolean
   /** Leave by a swipe in from the left edge, as well as by Back. */
   swipeBack?: boolean
+  /** How far down the body starts: where it was left (ShellScreens.tsx). */
+  place?: number
+  /** Told how far down the body stands as the screen goes. */
+  onGone?: (place: number) => void
   children: JSX.Element
 }
 
 export const PushedScreen: Component<PushedScreenProps> = (props) => {
   let root: HTMLDivElement | undefined
   let title: HTMLSpanElement | undefined
+  let body: HTMLDivElement | undefined
   onMount(() => {
+    if (body !== undefined && props.place !== undefined) {
+      body.scrollTop = props.place
+    }
     if (props.focusTitle === true) title?.focus({ preventScroll: true })
     if (props.swipeBack === true && root !== undefined) {
       onCleanup(installEdgeSwipe(root, { onBack: () => props.onBack() }))
     }
   })
+  onCleanup(() => props.onGone?.(body?.scrollTop ?? 0))
   return (
     <div
       ref={root}
@@ -99,7 +108,9 @@ export const PushedScreen: Component<PushedScreenProps> = (props) => {
           data-testid="shell-pushed-end"
         />
       </div>
-      <div class="mp-pushed__body">{props.children}</div>
+      <div ref={body} class="mp-pushed__body">
+        {props.children}
+      </div>
     </div>
   )
 }

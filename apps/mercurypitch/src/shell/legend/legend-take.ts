@@ -101,6 +101,8 @@ export interface LegendTake {
   readonly start: (challenge: WeeklyChallenge, kind: TakeKind) => void
   /** End the take now and score what was sung, as the web's End & score. */
   readonly stop: () => void
+  /** Leave a take that has not ended: nothing of it is recorded. */
+  readonly leave: () => void
   /** From a result or a blocked mic, back to the room's door. */
   readonly done: () => void
   /** Play the line, or stop it playing. The first note plays in the tap. */
@@ -397,7 +399,6 @@ export function createLegendTake(): LegendTake {
     if (untrack(state).phase === 'live') void complete()
   }
 
-  /** The singer left the take: nothing of it is recorded. */
   const leave = (): void => {
     stopLine()
     const phase = untrack(state).phase
@@ -472,6 +473,7 @@ export function createLegendTake(): LegendTake {
     level: () => newestLevel(capture.peekFrames()),
     start,
     stop,
+    leave,
     done,
     playLine,
   }

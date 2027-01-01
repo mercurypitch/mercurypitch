@@ -330,7 +330,19 @@ test('Progress, More, Settings and About', async ({
   await expect(byId(page, 'settings-screen')).toBeVisible()
   await drawn(page, 'Settings')
 
-  await page.locator('[data-settings-row="about"]').tap()
+  const list = page.locator('.mp-pushed__body')
+  const place = () => list.evaluate((body) => Math.round(body.scrollTop))
+  const about = page.locator('[data-settings-row="about"]')
+  await about.scrollIntoViewIfNeeded()
+  const left = await place()
+  expect(left).toBeGreaterThan(100)
+
+  await about.tap()
   await expect(byId(page, 'about-screen')).toContainText('MercuryPitch')
   await drawn(page, 'About')
+
+  // Back to the row it was opened from, not to the top of the list.
+  await byId(page, 'shell-pushed-back').tap()
+  await expect(byId(page, 'settings-screen')).toBeVisible()
+  await expect.poll(place).toBe(left)
 })

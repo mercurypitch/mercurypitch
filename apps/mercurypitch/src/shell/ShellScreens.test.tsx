@@ -19,7 +19,7 @@ import { setActiveTab } from '@/stores/ui-store'
 import type { RenderedShell } from './render-for-test'
 import { renderShell } from './render-for-test'
 import { setOneVolumeInRooms } from './room-volume-switch'
-import { pushScreen, resetRunShell } from './run-shell-store'
+import { clearScreens, pushScreen, resetRunShell } from './run-shell-store'
 import { ShellScreens } from './ShellScreens'
 
 let view: RenderedShell | null = null
@@ -370,6 +370,49 @@ describe('one volume for a room’s visit', () => {
       'play-and-record',
       'auto',
     ])
+  })
+})
+
+describe('the place on a screen', () => {
+  const body = (): HTMLElement => {
+    const found =
+      screens()[0]?.querySelector<HTMLElement>('.mp-pushed__body') ?? null
+    if (found === null) throw new Error('no screen is pushed')
+    return found
+  }
+
+  it('is there again when Back takes the screen over it off', () => {
+    pushScreen('settings')
+    body().scrollTop = 428
+    pushScreen('about')
+    expect(body().scrollTop).toBe(0)
+    body().scrollTop = 36
+    pushScreen('licenses')
+    back()
+    expect(body().scrollTop).toBe(36)
+    back()
+
+    expect(body().scrollTop).toBe(428)
+  })
+
+  it('is the top for a screen opened again', () => {
+    pushScreen('settings')
+    pushScreen('about')
+    body().scrollTop = 36
+    back()
+    pushScreen('about')
+
+    expect(body().scrollTop).toBe(0)
+  })
+
+  it('is the top once every screen was left at once', () => {
+    pushScreen('settings')
+    body().scrollTop = 428
+    pushScreen('about')
+    clearScreens()
+    pushScreen('settings')
+
+    expect(body().scrollTop).toBe(0)
   })
 })
 
