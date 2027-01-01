@@ -881,12 +881,14 @@ export class AudioEngine {
       // mic-manager.ts), exactly the constraints this engine requested before.
       // We just borrow its stream and wire it into our analyser graph.
       const stream = await micManager.acquire(this.micConsumerId)
-      await this.clockBack()
+      const waited = this.micOwners.size > 0 && (await this.clockBack())
 
       // Permission prompts may outlive their initiating surface. A different
       // logical owner can adopt the same in-flight acquisition; with no owner
-      // left, release the manager hold before wiring a hidden graph.
-      if (this.micOwners.size === 0) {
+      // left, release the manager hold before wiring a hidden graph. Nor is a
+      // mic heard that was taken away while the clock came back.
+      const taken = waited && micManager.getStream() === null
+      if (this.micOwners.size === 0 || taken) {
         micManager.release(this.micConsumerId)
         return false
       }
@@ -932,10 +934,11 @@ export class AudioEngine {
    * the mic can stop it, and so can its audio session changing for the mic:
    * nothing would be heard, and the singer would have to tap again. A page
    * that hears the singer may start its clock without a tap. One that will
-   * not start in time is left as it is: each caller looks for itself.
+   * not start in time is left as it is: each caller looks for itself. Says
+   * whether it was waited for.
    */
-  private async clockBack(): Promise<void> {
-    if (this.audioCtx?.state === 'running') return
+  private async clockBack(): Promise<boolean> {
+    if (this.audioCtx?.state === 'running') return false
     let timer: ReturnType<typeof setTimeout> | undefined
     await Promise.race([
       this.resume().catch(() => undefined),
@@ -944,6 +947,7 @@ export class AudioEngine {
       }),
     ])
     clearTimeout(timer)
+    return true
   }
 
   /** A mic that stayed open through a new graph is heard on it again. */

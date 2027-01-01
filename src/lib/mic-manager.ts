@@ -21,7 +21,7 @@ import { classifyError, heldElsewhere, NO_CAPTURE, superseded, } from './mic-err
 import { watchInputLoss } from './mic-input-loss'
 import type { MicLockRecord } from './mic-lock'
 import { claimMicLock, micLockStatus, releaseMicLock, requestMicHandoff, setMicYieldHandler, } from './mic-lock'
-import { askForMic } from './mic-question'
+import { askForMic, onMicAnswer } from './mic-question'
 
 export type { MicError, MicErrorKind } from './mic-errors'
 
@@ -761,7 +761,7 @@ if (typeof document !== 'undefined') {
     return 'settled'
   }
 
-  document.addEventListener('visibilitychange', () => {
+  const watchHidden = (): void => {
     stopWatching()
     if (!document.hidden) return
     graceTimer = setTimeout(() => {
@@ -775,5 +775,12 @@ if (typeof document !== 'undefined') {
         recheckTimer = setInterval(considerRelease, HIDDEN_RECHECK_MS)
       }
     }, HIDDEN_RELEASE_GRACE_MS)
+  }
+
+  document.addEventListener('visibilitychange', watchHidden)
+  // A singer who left the phone's question standing may allow the mic long
+  // after the page hid: the same grace, from the answer on.
+  onMicAnswer((back) => {
+    if (!back) watchHidden()
   })
 }

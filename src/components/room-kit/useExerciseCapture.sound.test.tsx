@@ -332,6 +332,24 @@ describe("a room's sound in any other browser", () => {
     expect(struck.map((note) => note.midi)).toEqual([60, 62])
   })
 
+  it('opens all the same where the clock the question stopped never runs again', async () => {
+    restoreNavigator()
+    const capture = room()
+    const allowed = navigator.mediaDevices.getUserMedia
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
+      await clock().suspend()
+      clock().resume = async () => new Promise(() => undefined)
+      return allowed.call(navigator.mediaDevices, constraints)
+    }
+
+    const start = watched(capture.acquire())
+    await pass(2900)
+    const early = start.over
+    await pass(300)
+
+    expect([early, start.over]).toEqual([false, true])
+  })
+
   it('starts as it always has, whatever the clock says', async () => {
     restoreNavigator()
     const capture = room()

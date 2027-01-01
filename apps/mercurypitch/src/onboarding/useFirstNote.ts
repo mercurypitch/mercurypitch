@@ -274,6 +274,8 @@ export function useFirstNote(
   let keeping = false
   /** The take's window is open: what the mic hears is the singer. */
   const [hearing, setHearing] = createSignal(false)
+  /** Tapped over his hello: his ask is still to come. */
+  let asks = false
   /** It opened while Merc was not done. */
   const [waiting, setWaiting] = createSignal(false)
   const taps = createTapGuard()
@@ -357,10 +359,18 @@ export function useFirstNote(
   /** The take's window, once Merc has left the speaker. */
   const openWindow = (): void => {
     const { run } = untrack(state)
-    setWaiting(hum.quietIn() > WORTH_PASSING_MS)
+    setWaiting(asks || hum.quietIn() > WORTH_PASSING_MS)
     hum.whenQuiet(() => {
       const now = untrack(state)
       if (now.phase !== 'listen' || now.run !== run) return
+      if (asks) {
+        asks = false
+        const clock = capture.runningAudio()
+        if (clock !== null && (options.words?.before('ask', clock) ?? 0) > 0) {
+          openWindow()
+          return
+        }
+      }
       capture.startWindow()
       // His hum ended meanwhile, and left him standing.
       merc.set('listen')
@@ -377,6 +387,7 @@ export function useFirstNote(
     taps.changed()
     // He is heard out: a tap skips nothing of his.
     options.words?.finish()
+    asks = !untrack(greeted) && capture.runningAudio() !== null
     batch(() => {
       dispatch({ type: 'start' })
       stopExample()
@@ -489,6 +500,7 @@ export function useFirstNote(
     mercHas: waiting,
     myTurn: () => {
       if (!untrack(waiting)) return
+      asks = false
       hum.stop()
       openWindow()
     },

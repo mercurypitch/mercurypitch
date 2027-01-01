@@ -73,6 +73,8 @@ export class PracticeEngine {
 
   // State
   private micActive = false
+  /** The mic was asked for, and not stopped since. */
+  private micWanted = false
   private sensitivity = 5
   private sampleRate = 44100
   private bufferSize = 2048
@@ -240,6 +242,7 @@ export class PracticeEngine {
   // ── Mic ──────────────────────────────────────────────────
 
   async startMic(): Promise<boolean> {
+    this.micWanted = true
     try {
       this.pressSound()
       await this.audioEngine.init()
@@ -288,6 +291,8 @@ export class PracticeEngine {
         if (soundMayStand()) void this.soundReady()
         return true
       }
+      // Stopped while it opened: nothing went wrong.
+      if (!this.wantsMic()) return false
       const fault = micManager.getError()
       const message =
         fault?.message ??
@@ -302,9 +307,17 @@ export class PracticeEngine {
     }
   }
 
+  /** Read after a wait, in which it may have been stopped. */
+  private wantsMic(): boolean {
+    return this.micWanted
+  }
+
   stopMic(): void {
+    this.micWanted = false
     if (!this.micActive) {
       console.info('[PracticeEngine] Mic already stopped')
+      // One still opening is let go of as it opens.
+      this.audioEngine.stopMic(PRACTICE_MIC_OWNER)
       return
     }
     console.info('[PracticeEngine] Stopping mic...')

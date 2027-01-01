@@ -358,22 +358,35 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
     dispatchSingRoom({ type: 'mic-unavailable' })
   }
 
-  /** The clock runs, or comes to within CLOCK_COMES_MS while the room is up. */
+  /**
+   * The priming screen's Continue is asking for the mic. The room is not live
+   * until the answer is settled, and wants the mic all the same: it used to
+   * shut the one the singer had just allowed, and open it again.
+   */
+  const [asking, setAsking] = createSignal(false)
+  const wantsMic = (): boolean =>
+    micIntent(ctx()) || (asking() && ctx().active && state() === 'priming')
+  /** The one on its way, which is let go of where the room wants it no more. */
+  let opening: object | null = null
+  const letMicGo = (): void => {
+    if (!props.micActive() && opening === null) return
+    opening = null
+    props.stopMic()
+  }
+
+  /** The clock runs, or comes to within CLOCK_COMES_MS while it is wanted. */
   const soundComes = async (): Promise<boolean> => {
     const until = Date.now() + CLOCK_COMES_MS
-    while (here && Date.now() < until) {
-      await new Promise((resolve) => setTimeout(resolve, 50))
+    while (untrack(wantsMic) && Date.now() < until) {
       if (untrack(props.audioRunning)) return true
+      await new Promise((resolve) => setTimeout(resolve, 50))
     }
-    return false
+    return untrack(props.audioRunning)
   }
-  let here = true
-  onCleanup(() => {
-    here = false
-  })
 
   /**
-   * Did the device open onto a clock that is actually running?
+   * Did the device open onto a clock that is actually running, for a room
+   * that still wants it?
    *
    * A capture over a suspended context is the worst of both: the chip says
    * "Listening", the trace never moves, and nothing says why. The room rests
@@ -385,63 +398,52 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
    * the tap that allowed the mic had to be made again.
    */
   const claimLive = async (): Promise<boolean> => {
-    if (untrack(props.audioRunning) || (await soundComes())) return true
+    const runs = await soundComes()
+    // Left, paused or muted meanwhile: the mic went with that.
+    if (!untrack(wantsMic)) return false
+    if (runs) return true
     // Dispatch BEFORE the stop. The intent effect watches `micIntent`, and
     // while the state still says live a release looks like a device that
     // dropped out — so it opened the microphone again, once, before
     // `mic-suspended` landed and took the intent away.
     dispatchSingRoom({ type: 'mic-suspended' })
-    props.stopMic()
+    letMicGo()
     return false
   }
 
-  /**
-   * The priming screen's Continue is asking for the mic. The room is not live
-   * until the answer is settled, so the intent below waits for it: it used to
-   * shut the mic the singer had just allowed, and open it again.
-   */
-  const [asking, setAsking] = createSignal(false)
-
-  const ask = async (): Promise<void> => {
-    const granted = await props.startMic()
-    if (!granted) {
-      micFailed()
-      return
+  /** The mic, asked for and opened; false where the room rests without it. */
+  const openMic = async (): Promise<boolean> => {
+    const mine = {}
+    opening = mine
+    try {
+      const granted = await props.startMic()
+      if (!granted) {
+        if (untrack(wantsMic)) micFailed()
+        return false
+      }
+      if (untrack(asking)) setSingMicGranted(true)
+      return await claimLive()
+    } finally {
+      if (opening === mine) opening = null
     }
-    setSingMicGranted(true)
-    if (!(await claimLive())) return
-    dispatchSingRoom({ type: 'mic-granted' })
   }
 
   const requestMic = async (): Promise<void> => {
     setAsking(true)
     try {
-      await ask()
+      if (await openMic()) dispatchSingRoom({ type: 'mic-granted' })
     } finally {
       setAsking(false)
     }
   }
 
   createEffect(() => {
-    const want = micIntent(ctx())
-    const have = props.micActive()
-    if (asking() || want === have) return
-    if (want) {
-      // The continuation reads `audioRunning` once, when the device has
-      // actually opened. Deliberately not a tracked scope: it is the answer
-      // at that instant that decides, and re-running it later would dispatch
-      // again over a room that has moved on.
-      // eslint-disable-next-line solid/reactivity
-      void props.startMic().then((granted) => {
-        if (!granted) {
-          micFailed()
-          return
-        }
-        void claimLive()
-      })
-    } else {
-      props.stopMic()
-    }
+    if (!wantsMic()) letMicGo()
+    // The door's own ask is on its way.
+    else if (!props.micActive() && !asking()) void openMic()
+  })
+  onCleanup(() => {
+    if (opening !== null) letMicGo()
   })
 
   // ── The frame stream ───────────────────────────────────────
@@ -570,7 +572,7 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
     if (state() === 'priming') dispatchSingRoom({ type: 'priming-cancel' })
     if (takeUndecided(ctx())) keepTake()
     dispatchSingRoom({ type: 'leave' })
-    if (props.micActive()) props.stopMic()
+    letMicGo()
   }
 
   /**
@@ -617,7 +619,7 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
       if (takeUndecided(ctx())) keepTake()
     }
     closeAllRoomSheets()
-    if (props.micActive()) props.stopMic()
+    letMicGo()
   }
 
   /**

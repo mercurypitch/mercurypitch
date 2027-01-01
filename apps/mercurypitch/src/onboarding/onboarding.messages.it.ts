@@ -161,7 +161,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.it', {
   hearAgain: 'Riascolta',
   threeNotes: 'Tre note',
   wholeLine: 'Tutta la frase',
-  mercsTurn: 'Ora canta Merc',
+  mercsTurn: 'Tocca a Merc',
   myTurn: 'A me',
   humAlong: 'Se vuoi, canticchia con Merc. Questa parte non conta.',
   turnNext: 'Subito dopo tocca a te.',

@@ -830,6 +830,26 @@ describe('hearing it first, with the mic shut', () => {
     expect(controller?.state().phase).toBe('turn')
   })
 
+  it('keeps a tap while he sings for when he is done, and counts the singer in', async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    show(s)
+    await arrive()
+    clock.currentTime = LEAD + 2
+    flushFrame()
+
+    tapMicFor(1000)
+    expect(controller?.state().phase).toBe('listen')
+    clock.currentTime = LEAD + LINE.seconds
+    flushFrame()
+    await opened()
+
+    expect(stopped).toBe(0)
+    expect(sung).toHaveLength(1)
+    expect(s.calls.acquire).toBe(1)
+    expect(controller?.state().phase).toBe('turn')
+  })
+
   it('keeps the mic his in every hearing, not the first alone', async () => {
     const s = stand()
     const clock = runningClock(s)

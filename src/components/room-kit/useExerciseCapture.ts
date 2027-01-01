@@ -77,6 +77,8 @@ export const ROOM_TAIL_MS = 250
 /** How often the clock is looked at while the mic is held, on an iPhone's
  *  browser, ms. */
 const LOOK_EVERY_MS = 200
+/** How long the clock may take to run again once the mic is open, ms. */
+const CLOCK_BACK_MS = 3000
 
 export type CaptureFailure = 'denied' | 'unavailable'
 
@@ -248,6 +250,20 @@ export function useExerciseCapture(
   const unlockForSound = (): Promise<AudioContext | null> =>
     soundMayStand() ? unlock().then(bringTheSound) : unlock()
 
+  /**
+   * The clock to hear the mic on, where opening it left `ctx` standing. One
+   * that does not come in time is left as it is: nobody waits for it for ever.
+   */
+  const clockBack = async (ctx: AudioContext): Promise<AudioContext> => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const late = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), CLOCK_BACK_MS)
+    })
+    const found = await Promise.race([unlock(), late])
+    clearTimeout(timer)
+    return found ?? ctx
+  }
+
   /** Whether the mic is held on a clock that was closed for a new output
    *  (output-keeper.ts), where it hears nothing. */
   const deaf = (): boolean => f0 !== null && heardOn?.state === 'closed'
@@ -302,7 +318,7 @@ export function useExerciseCapture(
     // The question, or the phone's audio session changing for the mic, may
     // have stopped the clock, or had it closed for a new one. A mic on a
     // clock that stands hears nothing.
-    const clock = ctx.state === 'running' ? ctx : ((await unlock()) ?? ctx)
+    const clock = ctx.state === 'running' ? ctx : await clockBack(ctx)
     if (mine !== generation) {
       micManager.release(owner)
       return
