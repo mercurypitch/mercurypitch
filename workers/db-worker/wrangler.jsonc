@@ -45,6 +45,9 @@
     "RETENTION_FUNNEL_MONTHS": "13",
     "RETENTION_RATE_LIMIT_DAYS": "2",
     "RETENTION_PROMO_EMAIL_DAYS": "30",
+    // Master switch for the daily practice-mails job (practice-mails-job.ts).
+    // Stays "0" everywhere until explicitly enabled.
+    "PRACTICE_MAILS_ENABLED": "0",
   },
   "d1_databases": [
     {
@@ -211,6 +214,8 @@
         // GET /api/email-preview renders every sign-up mail with sample data
         // (email-preview.ts). Dev only: prod omits it, so there it is a 404.
         "EMAIL_PREVIEW": "1",
+        // Master switch for the daily practice-mails job: off on dev too.
+        "PRACTICE_MAILS_ENABLED": "0",
         "PASSKEY_RP_ID": "dev.mercurypitch.com",
         // The store environment whose RevenueCat events grant songs here.
         // Dev-target builds (TestFlight, license testers) buy in SANDBOX;
@@ -434,6 +439,8 @@
         // See the dev block: links in mail point at the public host, never
         // at studio.mercurypitch.com, which is behind Cloudflare Access.
         "PUBLIC_API_ORIGIN": "https://api.mercurypitch.com",
+        // Master switch for the daily practice-mails job: off on prod.
+        "PRACTICE_MAILS_ENABLED": "0",
         "PASSKEY_RP_ID": "mercurypitch.com",
         // Only real store purchases grant songs on prod: a SANDBOX event
         // (TestFlight, a license tester) is acknowledged and changes nothing.

@@ -204,8 +204,9 @@ export function bodyParagraph(html: string): string {
   return `<p style="margin:14px 0 0;font:17px/1.6 ${SANS};color:${W.soft};">${html}</p>`
 }
 
-export function introRow(lines: Lines, after = ''): string {
-  return `<tr><td style="padding:30px 36px 4px;">${eyebrow(lines.eyebrow)}<h1 style="margin:0;font:700 31px/1.12 ${DISPLAY};letter-spacing:-0.4px;color:${W.text};">${escapeHtml(lines.headline)}</h1>${bodyParagraph(escapeHtml(lines.body))}${after}</td></tr>`
+export function introRow(lines: Lines, after = '', bottom = 4): string {
+  const body = lines.body === '' ? '' : bodyParagraph(escapeHtml(lines.body))
+  return `<tr><td style="padding:30px 36px ${bottom}px;">${eyebrow(lines.eyebrow)}<h1 style="margin:0;font:700 31px/1.12 ${DISPLAY};letter-spacing:-0.4px;color:${W.text};">${escapeHtml(lines.headline)}</h1>${body}${after}</td></tr>`
 }
 
 /** A panel in the card: the box the purchase mail's credits sit in. `top`
@@ -255,6 +256,7 @@ export function documentHtml(
   origins: MailOrigins,
   rows: string[],
   reason: string,
+  trailingFooterHtml?: string,
 ): string {
   return `<!doctype html>
 <html lang="en">
@@ -274,7 +276,7 @@ ${AUTO_LINK_STYLE}
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
 <tr><td style="padding:0 0 8px;"><a href="${escapeHtml(origins.appOrigin)}" style="text-decoration:none;"><img src="${url(origins.assetOrigin, WORDMARK_PATH)}" width="220" height="56" alt="MercuryPitch" style="display:block;border:0;width:220px;height:56px;color:${W.text};"></a></td></tr>
 <tr><td style="background:${W.card};border:1px solid ${W.line};border-radius:18px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows.join('')}</table></td></tr>
-${footerHtml(reason, origins.sender)}
+${footerHtml(reason, origins.sender, trailingFooterHtml)}
 </table></td></tr></table>
 </body>
 </html>`

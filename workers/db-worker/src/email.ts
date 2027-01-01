@@ -250,6 +250,7 @@ function senderHtml(sender: MailSender | undefined): string {
 export function footerHtml(
   reason: string,
   sender: MailSender | undefined,
+  trailingHtml = `<a href="${APP_URL}" style="color:${C.muted}; text-decoration:underline;">mercurypitch.com</a>.`,
 ): string {
   return `<tr>
             <td style="padding:24px 16px 8px; font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; text-align:center;">
@@ -270,9 +271,9 @@ export function footerHtml(
               <p style="margin:0 0 4px; font-size:12px; color:${C.muted};">
                 &copy; 2026 MercuryPitch &middot; AGPL-3.0-or-later
               </p>${senderHtml(sender)}
-              <p style="margin:0; font-size:12px; color:${C.muted};">
+              <p style="margin:0; font-size:12px; line-height:1.55; color:${C.muted};">
                 ${reason}
-                <a href="${APP_URL}" style="color:${C.muted}; text-decoration:underline;">mercurypitch.com</a>.
+                ${trailingHtml}
               </p>
             </td>
           </tr>`
@@ -315,8 +316,8 @@ export interface ResendResult {
 
 export interface ResendOptions {
   /**
-   * Extra RFC-5322 headers. Only the newsletter uses this, for
-   * List-Unsubscribe — which Gmail and Yahoo have required of bulk senders
+   * Extra RFC-5322 headers. The newsletter and the practice mails use
+   * this, for List-Unsubscribe — which Gmail and Yahoo have required of bulk senders
    * since 2024, and without which a marketing send lands in spam however
    * clean the list is.
    */
@@ -329,6 +330,9 @@ export interface ResendOptions {
    * link uses one key per campaign and account.
    */
   idempotencyKey?: string
+  /** How long Resend may take to answer. After that the mail counts as
+   *  unanswered: it may have gone. Without it there is no limit. */
+  answerWithinMs?: number
   /** One more recipient, out of sight of `to`: the withdrawal
    *  acknowledgement's copy to the account's own address. */
   bcc?: string
@@ -382,7 +386,7 @@ export async function resendPost(
   rendered: RenderedEmail,
   options: ResendOptions = {},
 ): Promise<ResendResult> {
-  const { headers, idempotencyKey, bcc } = options
+  const { headers, idempotencyKey, answerWithinMs, bcc } = options
   if (!cfg.apiKey) {
     console.log('[email] RESEND_API_KEY unset — email skipped')
     return { ok: false }
@@ -401,6 +405,9 @@ export async function resendPost(
           ? {}
           : { 'Idempotency-Key': idempotencyKey }),
       },
+      ...(answerWithinMs === undefined
+        ? {}
+        : { signal: AbortSignal.timeout(answerWithinMs) }),
       body: JSON.stringify({
         from: cfg.from ?? DEFAULT_FROM,
         reply_to: cfg.replyTo ?? DEFAULT_REPLY_TO,

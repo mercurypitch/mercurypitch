@@ -28,6 +28,8 @@ import { appFloorAnswer } from './app-floor'
 import { APPLE_NOTIFICATIONS_PATH, handleAppleRoute } from './apple-routes'
 import { handleEmailPreview } from './email-preview'
 import { handleNewsletterRoute } from './newsletter'
+import { handlePracticeMailRoute, PRACTICE_MAIL_STOP_PATH, } from './practice-mails'
+import { runPracticeMails } from './practice-mails-job'
 import { handlePasskeyRoute } from './passkey-routes'
 import { handleTwofaRoute } from './twofa-routes'
 import { handleBilling, reconcileBilling, refreshPriceList } from './billing'
@@ -133,6 +135,11 @@ function originAllowed(request: Request, env: Env): boolean {
   ) {
     return true
   }
+  // The page behind a practice mail's stop link asks, and its button posts back
+  // to this worker, so a browser names the API's own origin. A mail program's
+  // stop button may name any other, or none. The signed token in the address is
+  // all that counts there, and all it can do is stop the mails.
+  if (pathname === PRACTICE_MAIL_STOP_PATH) return true
   // The price list is a public file, for any site to read: no account, no
   // cookie, and nothing in it but the prices. Reading only.
   if (['GET', 'HEAD'].includes(request.method) && isPriceListPath(pathname)) {
@@ -2500,7 +2507,7 @@ async function encoreWeekly(
 }
 
 /** Resolve the current challenge; lazily activate/close/encore (no cron). */
-async function handleWeeklyActive(env: Env): Promise<Response> {
+async function resolveActiveWeekly(env: Env): Promise<WeeklyRow | null> {
   const nowMs = Date.now()
   const nowIso = new Date(nowMs).toISOString()
 
@@ -2556,6 +2563,11 @@ async function handleWeeklyActive(env: Env): Promise<Response> {
     active = await encoreWeekly(env, nowMs)
   }
 
+  return active
+}
+
+async function handleWeeklyActive(env: Env): Promise<Response> {
+  const active = await resolveActiveWeekly(env)
   return respond({ challenge: active ? publicWeekly(active) : null })
 }
 
@@ -2977,6 +2989,15 @@ export default {
     }
     if (controller.cron === REPORT_DIGEST_CRON) {
       await runReportDigest(env)
+      try {
+        // The week's challenge moves on when somebody asks for it, so the
+        // mail asks the way the app does.
+        await runPracticeMails(env, {
+          challenge: () => resolveActiveWeekly(env),
+        })
+      } catch (error) {
+        console.error('[cron] practice mails failed:', error)
+      }
       return
     }
     await runWeeklyLeagueCut(env)
@@ -3137,6 +3158,14 @@ async function handleRequest(
     () => isAdmin(request, env, true),
   )
   if (newsletterResponse) return newsletterResponse
+
+  const practiceMailResponse = await handlePracticeMailRoute(
+    request,
+    env,
+    url.pathname,
+    respondNoStore,
+  )
+  if (practiceMailResponse) return practiceMailResponse
 
   // Mail owed to every account holder, whatever they said about the
   // newsletter. Both routes are admin-only; see account-notices.ts.

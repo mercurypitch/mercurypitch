@@ -30,11 +30,13 @@ import { renderNewsletterIssue } from './email-newsletter'
 import type { AccountNoticeVars } from './email-notice'
 import { renderAccountNotice } from './email-notice'
 import { renderPasswordReset } from './email-password-reset'
+import { renderPracticeMail } from './email-practice'
 import { renderPurchaseEmail } from './email-purchase'
 import type { WithdrawalEmailVars } from './email-withdrawal'
 import { renderWithdrawalEmail } from './email-withdrawal'
 import { renderConfirmEmail, renderFreshLinkEmail, renderWelcomeEmail, } from './email-welcome'
 import type { RenderedEmail } from './email'
+import type { PracticeMailContent } from './practice-mail-plan'
 import type { SignupVoiceprint } from './signup-hint'
 import { parseVoiceprintHint } from './signup-hint'
 import type { TraderDetails } from './withdrawal-wording'
@@ -94,6 +96,15 @@ const sampleWithdrawal = (
 
 const sampleVerifyUrl = (origins: MailOrigins): string =>
   `${origins.appOrigin}/api/auth/verify-email?token=sample-token&returnTo=${encodeURIComponent(origins.appOrigin)}`
+
+const samplePracticeMail =
+  (content: PracticeMailContent): Variant['render'] =>
+  (o) =>
+    renderPracticeMail({
+      ...o,
+      ...content,
+      unsubscribeUrl: `${o.apiOrigin}/api/practice-mails/unsubscribe?t=sample-token`,
+    })
 
 /** An issue in the shape of v0.9.10's (scripts/newsletter/). */
 const sampleIssue = (o: PreviewContext): RenderedEmail =>
@@ -307,6 +318,47 @@ const VARIANTS: readonly Variant[] = [
     id: 'newsletter',
     label: 'Newsletter issue, sample copy',
     render: sampleIssue,
+  },
+  {
+    id: 'practice-day-2',
+    label: 'Practice mail: day 2, nothing saved yet',
+    render: samplePracticeMail({ kind: 'day2' }),
+  },
+  {
+    id: 'practice-day-7',
+    label: 'Practice mail: the first week',
+    render: samplePracticeMail({
+      kind: 'day7',
+      days: 4,
+      sessions: 11,
+      best: { name: 'Warm-up Study in C', percent: 82 },
+    }),
+  },
+  {
+    id: 'practice-monday',
+    label: 'Practice mail: a Monday after a week with practice',
+    render: samplePracticeMail({
+      kind: 'weekly_practice',
+      days: 3,
+      sessions: 9,
+      best: { name: 'Evening Scale Walk', percent: 88 },
+      prevBestPercent: 81,
+    }),
+  },
+  {
+    id: 'practice-challenge',
+    label: 'Practice mail: a week without practice',
+    render: samplePracticeMail({
+      kind: 'weekly_challenge',
+      challengeTitle: 'The Octave Climb',
+      challengeDescription:
+        'Sing a clean C4 to C5 arc and step back down in one breath, landing each note on pitch.',
+    }),
+  },
+  {
+    id: 'practice-last',
+    label: 'Practice mail: the last one, after four of those',
+    render: samplePracticeMail({ kind: 'paused' }),
   },
   {
     id: 'notice-security',
