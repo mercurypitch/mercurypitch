@@ -17,7 +17,7 @@
 // middle, which is the same all along, stretched between them.
 //
 // Tests: src/lib/tv-stage/lane.test.ts draws through these on a recording
-// context.
+// context; lane-glow.test.ts holds the light's edge.
 
 import type { Verdict } from './lane-judge'
 import type { CapsuleSprite, Sprite, SpriteCache } from './sprites'
@@ -546,12 +546,14 @@ export function glowSprite(
     (ctx) => {
       // Elliptical pools of light that reach nothing at the sprite's edges,
       // so the overscan margin stays the plain background.
-      pool(ctx, { x: w * 0.5, y: centre.y, rx: w * 0.48, ry: h * 0.46 }, [
+      const room = { up: centre.y, down: h - centre.y }
+      pool(ctx, { x: w * 0.5, rx: w * 0.48, ry: h * 0.46, room }, [
         [0, 'rgba(104, 74, 210, 0.26)'],
         [0.55, 'rgba(74, 50, 160, 0.1)'],
         [1, 'rgba(60, 40, 130, 0)'],
       ])
-      pool(ctx, { x: centre.x, y: centre.y, rx: w * 0.22, ry: h * 0.32 }, [
+      const rx = Math.min(w * 0.22, centre.x)
+      pool(ctx, { x: centre.x, rx, ry: h * 0.32, room }, [
         [0, 'rgba(255, 176, 64, 0.11)'],
         [1, 'rgba(255, 176, 64, 0)'],
       ])
@@ -559,22 +561,35 @@ export function glowSprite(
   )
 }
 
+/**
+ * A pool of light round `x` and the line with `room.up` above it. Its upper
+ * half and its lower half reach `ry`, or as far as there is room: the lane
+ * stands near the top, and a light cut off there is a line across the screen.
+ */
 function pool(
   ctx: CanvasRenderingContext2D,
   at: {
     readonly x: number
-    readonly y: number
     readonly rx: number
     readonly ry: number
+    readonly room: { readonly up: number; readonly down: number }
   },
   stops: readonly (readonly [number, string])[],
 ): void {
-  ctx.save()
-  ctx.translate(at.x, at.y)
-  ctx.scale(1, at.ry / at.rx)
-  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, at.rx)
-  for (const [stop, color] of stops) gradient.addColorStop(stop, color)
-  ctx.fillStyle = gradient
-  ctx.fillRect(-at.rx, -at.rx, at.rx * 2, at.rx * 2)
-  ctx.restore()
+  const { x, rx, ry, room } = at
+  // On a whole pixel, so that the halves meet without a seam.
+  const y = Math.round(room.up)
+  for (const [top, reach] of [
+    [-rx, Math.min(ry, room.up)],
+    [0, Math.min(ry, room.down)],
+  ]) {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(1, reach / rx)
+    const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, rx)
+    for (const [stop, color] of stops) gradient.addColorStop(stop, color)
+    ctx.fillStyle = gradient
+    ctx.fillRect(-rx, top, rx * 2, rx)
+    ctx.restore()
+  }
 }
