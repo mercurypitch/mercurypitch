@@ -20,7 +20,7 @@ reaches both tiers through the Cloudflare worker, which bridges the app's
 existing `/api/uvr/*` contract to RunPod's job API (`src/lib/runpod.ts`).
 
 **Status: built, off by default.** Nothing changes until `RUNPOD_API_KEY` +
-at least one tier endpoint are set on the worker *and* a request opts in. With
+at least one tier endpoint are set on the worker _and_ a request opts in. With
 RunPod unset, `/api/uvr/*` continues to hit the CPU container exactly as
 before.
 
@@ -51,11 +51,11 @@ RunPod bills **per second, from when a worker starts until it stops** (rounded
 up). There is no charge while zero workers run. Per the RunPod docs, a billed
 worker spends time in three phases:
 
-| Phase | What it is | Lever (and where we pull it) |
-|-------|-----------|------------------------------|
-| **Start time** | Container init + loading the model into GPU memory | **Bake the model into the image** (`runpod/Dockerfile` pre-bake) so it's never re-downloaded; **eager-load at startup** (`UVR_EAGER_LOAD=1`) so **FlashBoot** can snapshot the warmed worker and restore it in ~2s; keep the image lean for faster pulls |
-| **Execution time** | Actually separating the song | Lean one-shot handler; warm model reuse across jobs; **set an execution timeout** on the endpoint (~300s) so a stuck job can't bill forever |
-| **Idle timeout** | Seconds a worker stays up after a job, waiting for more (default 5s) | Tune in endpoint settings — higher reuses the warm worker for a burst of songs (skips Start time), lower cuts idle billing |
+| Phase              | What it is                                                           | Lever (and where we pull it)                                                                                                                                                                                                                             |
+| ------------------ | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Start time**     | Container init + loading the model into GPU memory                   | **Bake the model into the image** (`runpod/Dockerfile` pre-bake) so it's never re-downloaded; **eager-load at startup** (`UVR_EAGER_LOAD=1`) so **FlashBoot** can snapshot the warmed worker and restore it in ~2s; keep the image lean for faster pulls |
+| **Execution time** | Actually separating the song                                         | Lean one-shot handler; warm model reuse across jobs; **set an execution timeout** on the endpoint (~300s) so a stuck job can't bill forever                                                                                                              |
+| **Idle timeout**   | Seconds a worker stays up after a job, waiting for more (default 5s) | Tune in endpoint settings — higher reuses the warm worker for a burst of songs (skips Start time), lower cuts idle billing                                                                                                                               |
 
 Cold-start download of model weights is the one real cost leak, and baking +
 eager-load removes it. The handler also caches the loaded model across warm
@@ -135,8 +135,8 @@ when configured. To make it user-facing later:
    - `wrangler secret put BILLING_SERVICE_KEY` on BOTH workers (same value) —
      authorizes the service-to-service refund path; refunds are skipped
      without it, so set it before setting tier costs.
-   Insufficient balance → the worker cancels the just-submitted job and
-   returns 402 `{ error, required, balance }`.
+     Insufficient balance → the worker cancels the just-submitted job and
+     returns 402 `{ error, required, balance }`.
 
 Everything downstream of `process` already works: the worker returns an
 `rp_<tier>_`-prefixed session id, and status/output/cancel route to the right
@@ -150,14 +150,15 @@ The **session id (`rp_<tier>_<jobId>`) is the correlation key** at every hop:
 it appears in the main worker's logs, its tail is the RunPod job id in the
 RunPod console, and it is the `jobRef` on every credit-ledger row.
 
-| Hop | Where the logs live | What is logged |
-|-----|--------------------|----------------|
-| Main worker (`mercurypitch`/`-dev`) | Cloudflare dash → Workers Logs (persisted via `observability.logs` in `wrangler.jsonc`), or `wrangler tail --env prod\|dev` | every request line; `[runpod]` accept (file, size, tier, inline/url), submit failures, terminal job errors, cancels; `[metering]` debit/refund outcomes |
-| RunPod worker | endpoint → Logs / a worker's log view; job I/O in the Requests tab | `Job <id> start:` (file, size, source, model) and `Job <id> done:` (stems, storage, timings, cost) lines from `handler.py`, plus full tracebacks on failure (`Job <id> failed`) |
-| db-worker (`mercury-pitch-db`/`-dev`) | same Workers Logs / `wrangler tail -c workers/db-worker/wrangler.jsonc --env …` | `[billing]` checkout grants (or metadata-missing errors), debits (grant/refusal with balance), refunds |
-| Durable audit | D1 `creditLedger` | every purchase/debit/refund row with timestamps + idempotency keys — the source of truth for any billing dispute |
+| Hop                                   | Where the logs live                                                                                                         | What is logged                                                                                                                                                                  |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Main worker (`mercurypitch`/`-dev`)   | Cloudflare dash → Workers Logs (persisted via `observability.logs` in `wrangler.jsonc`), or `wrangler tail --env prod\|dev` | every request line; `[runpod]` accept (file, size, tier, inline/url), submit failures, terminal job errors, cancels; `[metering]` debit/refund outcomes                         |
+| RunPod worker                         | endpoint → Logs / a worker's log view; job I/O in the Requests tab                                                          | `Job <id> start:` (file, size, source, model) and `Job <id> done:` (stems, storage, timings, cost) lines from `handler.py`, plus full tracebacks on failure (`Job <id> failed`) |
+| db-worker (`mercury-pitch-db`/`-dev`) | same Workers Logs / `wrangler tail -c workers/db-worker/wrangler.jsonc --env …`                                             | `[billing]` checkout grants (or metadata-missing errors), debits (grant/refusal with balance), refunds                                                                          |
+| Durable audit                         | D1 `creditLedger`                                                                                                           | every purchase/debit/refund row with timestamps + idempotency keys — the source of truth for any billing dispute                                                                |
 
 Debugging a report ("my separation vanished / charged but no stems"):
+
 1. Get the session id from the client (or the user's ledger rows by userId).
 2. `wrangler tail`/Workers Logs → grep the session id → shows accept, debit,
    terminal state, refund.
@@ -176,6 +177,7 @@ after completion and persists it to IndexedDB (`saveStemBlob` in
 R2 only carries the bytes from the GPU worker to the browser.
 
 Nothing needs the R2 object for long anyway:
+
 - the app's `/output` route resolves the stem URL by re-reading the RunPod
   job status, and RunPod retains job results only ~30 minutes after
   completion — so the app path stops resolving within the hour;
