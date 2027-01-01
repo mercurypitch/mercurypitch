@@ -52,6 +52,7 @@ export function SingControl(props: SingControlProps) {
     const now = sing()
     if (exampleSings()) return ONE_SONG.exampleNote
     if (now.trouble === 'refused') return ONE_SONG.micRefused
+    if (now.trouble === 'taken') return ONE_SONG.micTaken
     if (now.trouble === 'silent') return ONE_SONG.micSilent
     return props.ringSwitch && !now.on ? ONE_SONG.ringSwitch : null
   }
@@ -61,7 +62,11 @@ export function SingControl(props: SingControlProps) {
       class={styles.sing}
       data-refused={sing().trouble !== null && !sing().on ? '' : undefined}
     >
-      <p class={styles.note} data-on={note() === null ? undefined : ''}>
+      <p
+        class={styles.note}
+        role="status"
+        data-on={note() === null ? undefined : ''}
+      >
         {note()}
       </p>
       <Show
@@ -80,7 +85,9 @@ export function SingControl(props: SingControlProps) {
                   <MicOffGlyph />
                 </Show>
               </span>
-              <span class={styles.micLabel}>{ONE_SONG.turnOn}</span>
+              <span class={styles.micLabel}>
+                {props.song.isOpening() ? ONE_SONG.opening : ONE_SONG.turnOn}
+              </span>
             </button>
             <button
               type="button"

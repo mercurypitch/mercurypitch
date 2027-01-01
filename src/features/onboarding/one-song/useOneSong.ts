@@ -25,7 +25,7 @@ import type { SoundState } from './song-sound'
 import { createSongSound } from './song-sound'
 import { createExampleLine, createVoiceLine } from './sung-line'
 import { chordForStrum, noteForStrum, noteForTap, STRING_GAP_SEC, stringCrossed, STRUM_GAP_SEC, timingOf, timingOfNote, } from './taps'
-import type { Opened } from './visitor-voice'
+import type { Opened, Trouble } from './visitor-voice'
 import { createVisitorVoice, microphoneAllowed } from './visitor-voice'
 
 /** Below this much of the singer, the stage is the visitor's. */
@@ -51,7 +51,7 @@ export interface SingButton {
   /** Notes they held in the last phrase, or null while none are shown. */
   notes: number | null
   /** They asked for their own voice, and why it did not come on. */
-  trouble: 'refused' | 'silent' | null
+  trouble: Trouble | null
 }
 
 const SILENT: SingButton = {
@@ -85,6 +85,9 @@ export function useOneSong(options: OneSongOptions) {
   const [muted, setMuted] = createSignal(false)
   const [singerPercent, setSingerPercent] = createSignal(100)
   const [sing, setSing] = createSignal<SingButton>(SILENT)
+  /** The browser asks, or the microphone is coming on: seconds, at times. */
+  const [isOpening, setOpening] = createSignal(false)
+  let openings = 0
   const [did, setDid] = createSignal<Partial<Record<RoomId, number>>>({})
   const [seen, setSeen] = createSignal<ReadonlySet<RoomId>>(new Set())
 
@@ -161,7 +164,9 @@ export function useOneSong(options: OneSongOptions) {
     clearTimeout(countTimer)
     example.start(exampleSince)
     play.voiceAt = example.at
-    setSing({ ...SILENT, on: true, singing: true })
+    // Why the microphone is off is still so after the example.
+    const { trouble } = sing()
+    setSing({ ...SILENT, on: true, singing: true, trouble })
     tune()
   }
 
@@ -170,7 +175,11 @@ export function useOneSong(options: OneSongOptions) {
    * a microphone's clock from nowhere else.
    */
   const listen = async (inTap: boolean): Promise<Opened> => {
+    openings += 1
+    const mine = openings
+    setOpening(true)
     const opened = await voice.open(inTap)
+    if (mine === openings) setOpening(false)
     if (opened === 'open') isTheirs = true
     const isLooking = document.visibilityState !== 'hidden'
     if (left || room() !== 'sing' || !isLooking) {
@@ -187,14 +196,18 @@ export function useOneSong(options: OneSongOptions) {
     return opened
   }
 
-  /** The microphone stays off, and the page says why. */
-  const refuse = (trouble: SingButton['trouble']): void => {
-    if (left || room() !== 'sing' || sing().on) return
-    setSing({ ...SILENT, trouble })
+  /** The microphone stays off, and the page says why: once the example is
+   *  over, where that was started while the browser asked. */
+  const refuse = (trouble: Trouble): void => {
+    if (left || room() !== 'sing' || (sing().own && sing().on)) return
+    setSing(exampleSings() ? { ...sing(), trouble } : { ...SILENT, trouble })
   }
 
   const closeMicrophone = (): void => {
     voice.close()
+    // Whatever was still coming on is given up with it.
+    openings += 1
+    setOpening(false)
     phrase = null
     setSing({ ...sing(), on: false, singing: false })
   }
@@ -208,7 +221,7 @@ export function useOneSong(options: OneSongOptions) {
     startSound()
     endExample()
     const opened = await listen(true)
-    if (opened === 'refused' || opened === 'silent') refuse(opened)
+    if (opened !== 'open' && opened !== 'gone') refuse(opened)
   }
 
   const setExample = (on: boolean): void => {
@@ -547,6 +560,7 @@ export function useOneSong(options: OneSongOptions) {
     /** The sign in the bar shows a song that is not heard. */
     isSilent: () => muted() || soundState() !== 'awake',
     sing,
+    isOpening,
     singerPercent,
     singerGone,
     clock: sound.now,

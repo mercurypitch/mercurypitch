@@ -63,7 +63,8 @@ export function trackNativeOnboarding(event: NativeOnboardingEvent): void {
   trackOnboarding(event)
 }
 
-/** The per-beat event for a beat id. */
+/** The per-beat event for a beat id. One song counts itself, as it comes up:
+ *  it waits for the sign-up over it, and passes some visitors by. */
 export const BEAT_EVENT: Record<string, OnboardingEvent> = {
   sky: 'onboarding_sky',
   'first-light': 'onboarding_first_light',
@@ -73,7 +74,6 @@ export const BEAT_EVENT: Record<string, OnboardingEvent> = {
   map: 'onboarding_map',
   keep: 'onboarding_keep',
   prints: 'onboarding_prints',
-  'one-song': 'onboarding_one_song',
 }
 
 /**

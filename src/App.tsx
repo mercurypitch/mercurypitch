@@ -4422,8 +4422,11 @@ const AppShell: Component<AppProps> = (props) => {
         <Show when={mercurySingOpen()}>
           <MercurySingStage />
         </Show>
-        {/* Device-level, so it lives here rather than on any one mic page. */}
-        <MicHandoffPrompt />
+        {/* Device-level, so it lives here rather than on any one mic page.
+            One song says it beside its own button. */}
+        <Show when={!oneSongOpen()}>
+          <MicHandoffPrompt />
+        </Show>
         <VerifyEmailBanner placement="floating" />
 
         <Show when={isLibraryModalOpenSignal()}>

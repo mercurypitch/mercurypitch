@@ -1045,6 +1045,11 @@ function ensureCrossTabDeleteSync(): void {
 const [sessionStoreReady, setSessionStoreReady] = createSignal(false)
 export const isSessionStoreReady = sessionStoreReady
 
+/** The songs were read. Ready is also said after a read that failed, so that
+ *  nobody waits for it: then this stays false, and no song means nothing. */
+const [sessionStoreRead, setSessionStoreRead] = createSignal(false)
+export const isSessionStoreRead = sessionStoreRead
+
 // ── Initialization (must be called at app boot) ─────────────────────
 
 let _sessionStoreReady = false
@@ -1121,6 +1126,7 @@ async function loadSessionStore(): Promise<void> {
   }
 
   _sessionStoreReady = loaded
+  setSessionStoreRead(loaded)
   setSessionStoreReady(true)
   resolveSessionStoreReady?.()
   if (!loaded) return

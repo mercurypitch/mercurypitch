@@ -144,7 +144,7 @@ test.describe('One song with a finger', () => {
     ).toBe(0)
   })
 
-  test('keeps every control above the cookie question while it is open', async ({
+  test('keeps every control above the cookie question while it is open @smoke', async ({
     page,
   }) => {
     test.slow()
@@ -297,7 +297,7 @@ test.describe('One song in a first visit', () => {
 test.describe('One song, and what the app would open by itself', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  test('has nothing of it over the song, and all of it after', async ({
+  test('has nothing of it over the song, and all of it after @smoke', async ({
     page,
   }) => {
     test.slow()

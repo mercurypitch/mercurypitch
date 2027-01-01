@@ -12,7 +12,7 @@ import { accountHeld } from '@/db/services/auth-service'
 import { isExampleSession } from '@/lib/example-session'
 import type { FirstValueKind } from '@/lib/first-value'
 import { firstValueSeen } from '@/lib/first-value'
-import { getAllUvrSessionsReactive, isSessionStoreReady, } from '@/stores/uvr-store'
+import { getAllUvrSessionsReactive, isSessionStoreRead, } from '@/stores/uvr-store'
 
 /** Every room there is a first result in; a new one has to be added. */
 const ROOMS: Readonly<Record<FirstValueKind, true>> = {
@@ -30,8 +30,8 @@ export const knowsThePlace = (): boolean =>
   accountHeld() ||
   (Object.keys(ROOMS) as FirstValueKind[]).some((kind) => firstValueSeen(kind))
 
-/** No song of their own on this device. False until the songs are read: in
- *  doubt, somebody has one. */
+/** No song of their own on this device. False until the songs are read, and
+ *  where they can't be: in doubt, somebody has one. */
 export const hasNoSongs = (): boolean =>
-  isSessionStoreReady() &&
+  isSessionStoreRead() &&
   !getAllUvrSessionsReactive().some((song) => !isExampleSession(song))

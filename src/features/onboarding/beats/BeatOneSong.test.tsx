@@ -465,6 +465,33 @@ describe('Sing', () => {
     expect(mic.isOpen).toBe(true)
   })
 
+  it('says why after the example, where that was started while the browser asked', async () => {
+    Object.assign(mic, { opens: false, asks: true })
+    await open(false)
+    press(button(ON))
+    expect(button('Waiting for the microphone')).toBeTruthy()
+    fireEvent.click(button('Hear an example'))
+    mic.answer()
+    await settle()
+    expect(heard.levels.voice).toBe(1)
+    fireEvent.click(button('Stop the example'))
+    const why = screen.getByText(/The microphone stayed off/)
+    expect(why.dataset.on).toBe('')
+    // Read out as it comes.
+    expect(why.getAttribute('role')).toBe('status')
+    expect(button(ON)).toBeTruthy()
+  })
+
+  it('says that another tab has the microphone', async () => {
+    Object.assign(mic, { opens: false, says: 'taken' })
+    await open(false)
+    press(button(ON))
+    await settle()
+    expect(screen.getByText(/Another tab has the microphone/).dataset.on).toBe(
+      '',
+    )
+  })
+
   it('leaves the microphone off for the example, where they turned it off', async () => {
     await open(true)
     press(button(OFF))

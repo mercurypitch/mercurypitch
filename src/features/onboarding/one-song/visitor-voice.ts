@@ -17,6 +17,7 @@ import { CONF_MIN } from '@/lib/pitch-measurements/f0'
 import { freqToMidiFloat } from '@/lib/pitch-pipeline/log-pitch'
 import type { VoiceSession } from '@/lib/voice-session'
 import { createVoiceSession } from '@/lib/voice-session'
+import { micBlockedBy, setMicBlockedBy } from '@/stores/mic-store'
 import { createBleedGate } from './bleed-gate'
 import { createSongOrSinger } from './song-or-singer'
 import type { VoiceLine } from './sung-line'
@@ -35,10 +36,11 @@ export interface Heard {
   level: number
 }
 
-/** What came of opening it: it is on, the answer was no, it is on and hears
- *  nothing at all (muted, or another app has it), or nobody waits for it any
- *  more. */
-export type Opened = 'open' | 'refused' | 'silent' | 'gone'
+/** Why it stays off: the answer was no, another tab of ours has it, or it is
+ *  on and hears nothing at all (muted, or another app has it). */
+export type Trouble = 'refused' | 'taken' | 'silent'
+/** What came of opening it. `gone`: nobody waits for it any more. */
+export type Opened = 'open' | Trouble | 'gone'
 
 export interface VisitorVoice {
   /**
@@ -74,6 +76,14 @@ interface Attempt {
 
 const NOTHING: Heard = { singing: false, level: 0 }
 
+/** Another tab was why. Said here, so the app's own question about it, which
+ *  waits while One song is open, has nothing left to ask afterwards. */
+const wasTaken = (): boolean => {
+  const taken = micBlockedBy() !== null
+  if (taken) setMicBlockedBy(null)
+  return taken
+}
+
 export function createVisitorVoice(): VisitorVoice {
   // Kept from visit to visit of the Sing step: the phone stays the same.
   const gate = createBleedGate()
@@ -104,13 +114,15 @@ export function createVisitorVoice(): VisitorVoice {
     // probe finds that, builds it anew once, and says so if it stays dead.
     const heard =
       result.ok && isCurrent() ? await session.probe() : 'no-session'
+    const taken = !result.ok && wasTaken()
     if (!isCurrent()) {
       session.close()
       return 'gone'
     }
     if (heard === 'silent' || heard === 'no-session') {
       close()
-      return heard === 'silent' ? 'silent' : 'refused'
+      if (heard === 'silent') return 'silent'
+      return taken ? 'taken' : 'refused'
     }
     session.arm()
     gate.wakeUp()
