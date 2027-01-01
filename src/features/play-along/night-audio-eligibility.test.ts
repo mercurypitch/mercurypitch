@@ -1,5 +1,6 @@
 // Audio admission tests cover prerequisites, complete quotes, saved reuse and unavailable methods.
 import { describe, expect, it } from 'vitest'
+import { actAsIphone } from '@/tests/helpers/iphone-navigator'
 import type { NightAudioFacts } from './night-audio-eligibility'
 import { nightAudioEligibility } from './night-audio-eligibility'
 
@@ -30,6 +31,22 @@ describe('night audio eligibility', () => {
         'vocals',
       ),
     ).toMatchObject({ available: true, cost: 0 })
+  })
+  it('asks nobody on an iPhone to sign in for a file our servers refuse', () => {
+    const large = {
+      ...newSongFacts(),
+      signedIn: false,
+      bytes: 60 * 1024 * 1024,
+    }
+    const leave = actAsIphone()
+    const refused = nightAudioEligibility(large, 'server', 'vocals')
+    leave()
+    expect(refused.recovery).toBeUndefined()
+    expect(refused.message).toContain('up to 50 MB')
+    expect(
+      nightAudioEligibility(large, 'server', 'vocals').recovery,
+      'on a computer, as before',
+    ).toBe('account')
   })
   it('explains that local cannot isolate a full band', () => {
     expect(

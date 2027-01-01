@@ -5,6 +5,7 @@
 import { fireEvent, render, screen } from '@solidjs/testing-library'
 import { describe, expect, it } from 'vitest'
 import { SettingsPanel } from '@/components/SettingsPanel'
+import { actAsIphone } from '@/tests/helpers/iphone-navigator'
 
 describe('SettingsPanel tabs', () => {
   it('defaults to the Account tab and switches between tabs', () => {
@@ -28,6 +29,31 @@ describe('SettingsPanel tabs', () => {
     expect(screen.getByText('Appearance')).toBeInTheDocument()
     expect(screen.getByText('Keyboard Shortcuts')).toBeInTheDocument()
     expect(screen.queryByText('Sensitivity Presets')).not.toBeInTheDocument()
+  })
+})
+
+describe('where songs are separated', () => {
+  const openKaraoke = () => {
+    render(() => <SettingsPanel />)
+    fireEvent.click(screen.getByTestId('settings-tab-karaoke'))
+  }
+
+  it('is a choice on a computer', () => {
+    openKaraoke()
+    expect(screen.getByTestId('karaoke-processing-mode')).toBeEnabled()
+    expect(screen.queryByText(/so our servers do it/u)).toBeNull()
+  })
+
+  it('is no choice on an iPhone, and the page says why', () => {
+    const leave = actAsIphone()
+    openKaraoke()
+    expect(screen.queryByTestId('karaoke-processing-mode')).toBeNull()
+    expect(
+      screen.getByText(
+        /than an iPhone gives a web page, so our servers do it/u,
+      ),
+    ).toBeInTheDocument()
+    leave()
   })
 })
 

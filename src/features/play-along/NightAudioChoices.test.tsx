@@ -180,6 +180,28 @@ describe('Night audio choices on an iPhone', () => {
     expect(port.prepare).not.toHaveBeenCalled()
   })
 
+  it('spends nothing for a tick that was made while it was free', async () => {
+    Object.assign(port, { signedIn: true, balance: 10 })
+    const key = 'pitchperfect_night_audio_guitar'
+    const ticked = { auto: true, output: 'vocals' }
+    localStorage.setItem(key, JSON.stringify(ticked))
+    setup()
+    await waitFor(() => expect(vocals()).toBeEnabled())
+    const tick = screen.getByRole('checkbox')
+    expect(tick).not.toBeChecked()
+    expect(port.prepare).not.toHaveBeenCalled()
+
+    fireEvent.click(tick)
+    expect(tick).toBeChecked()
+    expect(readNightAudioPreferences('guitar')).toEqual({
+      ...ticked,
+      cloud: true,
+    })
+    cleanup()
+    setup()
+    await waitFor(() => expect(port.prepare).toHaveBeenCalledTimes(1))
+  })
+
   it('leads an account without credits to them', async () => {
     port.signedIn = true
     port.balance = 0
