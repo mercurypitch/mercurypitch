@@ -1210,6 +1210,22 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     next()
   }
 
+  // Played to its end with no list behind it, and not started since. A song
+  // added now makes a list whose first song is over, so the list goes on.
+  const [endedAlone, setEndedAlone] = createSignal(false)
+  createEffect(
+    on(audio.playing, (playing) => {
+      if (playing) setEndedAlone(false)
+    }),
+  )
+  createEffect(() => {
+    if (!endedAlone() || !playlist.madeOnStage()) return
+    untrack(() => {
+      playlist.reportSongScore(mic.score())
+      playlist.advance()
+    })
+  })
+
   // End-of-song: a running playlist advances through its own flow (scoring,
   // summary); free-library listening auto-advances only when autoplay is on.
   const handleSongEnded = (): void => {
@@ -1224,6 +1240,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
       handlePlaylistSongEnded()
       return
     }
+    setEndedAlone(true)
     const target = autoAdvanceTarget(
       autoplayEnabled(),
       orderedLibraryIds(),
@@ -1237,8 +1254,11 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
   // real duration too: if the countdown ends before this song's stems finish
   // decoding, starting at duration 0 makes the end-detector fire on the first
   // frame and the song is skipped instantly. The effect re-runs when duration
-  // arrives, so a slow-loading song just starts a beat later.
+  // arrives, so a slow-loading song just starts a beat later. The song that
+  // tonight's list was made around is never started here: it plays already, or
+  // somebody paused it.
   createEffect(() => {
+    if (playlist.madeOnStage()) playStarted = true
     if (
       isCurrentPlaylistSong() &&
       playlist.phase() === 'playing' &&

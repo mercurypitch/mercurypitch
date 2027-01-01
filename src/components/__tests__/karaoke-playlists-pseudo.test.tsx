@@ -45,7 +45,7 @@ vi.mock('@/stores/karaoke-playlist-store', async (importOriginal) => ({
   // A playlist that has come to a song the device no longer has.
   isPlaylistActive: () => true,
   phase: () => 'ready',
-  currentIndex: () => store.reached,
+  armed: () => store.reached + 1,
   currentSong: () => ({ sessionId: 'gone' }),
   advance: () => undefined,
 }))

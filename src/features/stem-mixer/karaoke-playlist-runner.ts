@@ -6,7 +6,7 @@
 import { createEffect } from 'solid-js'
 import { KARAOKE_PLAYLISTS } from '@/components/karaoke-playlists.messages'
 import { hydrateStemUrls } from '@/db/services/uvr-service'
-import { advance, currentIndex, currentSong, isPlaylistActive, phase, } from '@/stores/karaoke-playlist-store'
+import { advance, armed, currentSong, phase, } from '@/stores/karaoke-playlist-store'
 import { showNotification } from '@/stores/notifications-store'
 import type { UvrSession } from '@/stores/uvr-store'
 import { getAllUvrSessions, getUvrSession, saveAllUvrSessions, } from '@/stores/uvr-store'
@@ -83,13 +83,12 @@ export async function ensureSessionHydrated(
   return session
 }
 
-let loadingPlaylistSong: string | null = null
-
 async function loadPlaylistSong(
   sessionId: string,
   onSongReady: (hydrated: UvrSession) => void,
+  outsideLibrary?: (sessionId: string) => UvrSession | undefined,
 ): Promise<void> {
-  const session = getUvrSession(sessionId)
+  const session = getUvrSession(sessionId) ?? outsideLibrary?.(sessionId)
   if (!session) {
     showNotification(KARAOKE_PLAYLISTS.songGone, 'warning')
     advance()
@@ -119,23 +118,19 @@ async function loadPlaylistSong(
 
 /** Watch the playlist phase machine and hand each armed ('ready') song —
  *  hydrated and cache-persisted — to the host, which mounts it into its
- *  mixer. Call once from the component that owns the mixer view. */
+ *  mixer. Call once from the component that owns the mixer view. A host with
+ *  songs of its own, in no library, answers for them in `outsideLibrary`. */
 export function useKaraokePlaylistRunner(
   onSongReady: (hydrated: UvrSession) => void,
+  outsideLibrary?: (sessionId: string) => UvrSession | undefined,
 ): void {
+  let loaded = 0
   createEffect(() => {
-    // Clear the dedupe key between runs, or restarting a playlist would
-    // block its first song (same index:sessionId as the previous run).
-    if (!isPlaylistActive()) {
-      loadingPlaylistSong = null
-      return
-    }
     const song = currentSong()
-    if (!song || phase() !== 'ready') return
-    // Re-load whenever the (index, song) changes — revisiting a song replays it.
-    const key = `${currentIndex()}:${song.sessionId}`
-    if (loadingPlaylistSong === key) return
-    loadingPlaylistSong = key
-    void loadPlaylistSong(song.sessionId, onSongReady)
+    // Once for each time a song is armed: a new singer's name is no reason to
+    // load it again, and somebody who comes back to the same song is.
+    if (!song || phase() !== 'ready' || armed() === loaded) return
+    loaded = armed()
+    void loadPlaylistSong(song.sessionId, onSongReady, outsideLibrary)
   })
 }

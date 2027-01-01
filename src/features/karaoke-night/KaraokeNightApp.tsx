@@ -1302,7 +1302,7 @@ export function KaraokeNightApp() {
       </Show>
       <ChunkErrorBoundary label="The playlist runner">
         <Suspense>
-          <KaraokeNightRuntime onSong={singOwn} />
+          <KaraokeNightRuntime onSong={singOwn} examples={demos} />
         </Suspense>
       </ChunkErrorBoundary>
     </div>

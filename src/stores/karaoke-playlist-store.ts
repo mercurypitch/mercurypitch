@@ -6,8 +6,11 @@
 // individual sessions, with an optional singer per entry and shuffle options.
 // At play time the playlist is expanded into a flat queue and stepped through
 // by the StemMixer (overlay → countdown → play → score → next → summary).
+//
+// Songs added on the stage while one plays go to the end of that queue, or
+// make one of their own: tonight's list, with no saved playlist behind it.
 
-import { createSignal } from 'solid-js'
+import { batch, createSignal } from 'solid-js'
 import type { KaraokePlaylistItem, KaraokePlaylistRecord } from '@/db'
 import { getDb } from '@/db'
 import { recordActivity } from '@/db/services/user-activity-service'
@@ -15,6 +18,7 @@ import { stripAudioExtension } from '@/lib/audio-file-name'
 import { IS_DEV } from '@/lib/defaults'
 import { clampKeyShift } from '@/lib/key-shift/key-shift'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { setSongKeyShift } from '@/stores/karaoke-key-store'
 import type { UvrSession } from '@/stores/uvr-store'
 import { getAllUvrSessions, getAllUvrSessionsReactive, getGroupsReactive, getUvrSession, } from '@/stores/uvr-store'
 
@@ -51,6 +55,18 @@ export interface KaraokeSongScore {
   avgCentsOff: number
   grade: 'S' | 'A' | 'B' | 'C' | 'D'
 }
+
+/** The song on stage, for a list made around it. */
+export interface StagedSong {
+  sessionId: string
+  songTitle: string
+}
+
+/**
+ * `activePlaylistId` of tonight's list, which no saved playlist is behind.
+ * A saved one's id is a uuid.
+ */
+export const TONIGHT = 'tonight'
 
 interface BuildQueueDeps {
   groupSessionIds: (groupId: string) => string[]
@@ -368,6 +384,13 @@ export async function setItemKeyShift(
       ),
     )
   }
+  // Added on the stage, it is in no saved playlist: the song keeps its key
+  // itself, as one picked by hand does.
+  if (!isSavedIn(playlistId, itemId)) {
+    const song = currentSong()
+    if (song?.itemId === itemId) setSongKeyShift(song.sessionId, clamped)
+    return
+  }
   await mutateItems(playlistId, (items) =>
     items.map((it) => {
       if (it.id !== itemId) return it
@@ -416,8 +439,21 @@ const [phase, setPhase] = createSignal<KaraokePhase>('idle')
 const [perSongScores, setPerSongScores] = createSignal<
   (KaraokeSongScore | null)[]
 >([])
+const [madeOnStage, setMadeOnStage] = createSignal(false)
+const [armed, setArmed] = createSignal(0)
 
 export { activePlaylistId, queue, currentIndex, phase, perSongScores }
+
+/**
+ * True while the song that tonight's list was made around is still on. It was
+ * put on stage by hand, and it plays or waits as the singer left it: the list
+ * doesn't start it, and doesn't mount its mixer again.
+ */
+export { madeOnStage }
+
+/** Counts the songs that were given their "get ready" card. Each is loaded once,
+ *  the same one again too. */
+export { armed }
 
 /** True whenever a playlist run is in progress (overlay/playback/summary). */
 export function isPlaylistActive(): boolean {
@@ -480,9 +516,12 @@ export function playlistSongCount(playlist: KaraokePlaylistRecord): number {
  * left it stays whole, and the runner says that they are gone.
  */
 function songsHere(entries: QueueEntry[]): QueueEntry[] {
-  const here = entries.filter((e) => getUvrSession(e.sessionId) !== undefined)
+  const here = entries.filter(isHere)
   return here.length > 0 ? here : entries
 }
+
+const isHere = (entry: QueueEntry): boolean =>
+  getUvrSession(entry.sessionId) !== undefined
 
 /**
  * The playlist as its list reads, with no shuffle. A native build sings a
@@ -512,9 +551,18 @@ export function startPlaylist(id: string): void {
   if (q.length === 0) return
   setActivePlaylistId(id)
   setQueue(q)
-  setCurrentIndex(0)
   setPerSongScores(new Array(q.length).fill(null))
-  setPhase('ready')
+  arm(0)
+}
+
+/** Makes a place in the queue the current one, with its "get ready" card. */
+function arm(index: number): void {
+  batch(() => {
+    setMadeOnStage(false)
+    setCurrentIndex(index)
+    setPhase('ready')
+    setArmed((count) => count + 1)
+  })
 }
 
 export function beginCountdown(): void {
@@ -562,46 +610,163 @@ export function advance(): void {
     //
     // Guarded on a non-empty queue: advancing past a cleared one lands
     // here too, and "finished a playlist of no songs" is not something
-    // anyone earned.
-    if (queue().length > 0) {
+    // anyone earned. Nor is tonight's list a playlist: it ends whenever
+    // nobody adds another song.
+    if (queue().length > 0 && activePlaylistId() !== TONIGHT) {
       void recordActivity('playlist_completed', {
         refId: activePlaylistId() ?? undefined,
         meta: { songs: queue().length },
       })
     }
+    setMadeOnStage(false)
     setPhase('summary')
     return
   }
-  setCurrentIndex(next)
-  setPhase('ready')
+  arm(next)
 }
 
 export function prev(): void {
   const p = currentIndex() - 1
   if (p < 0) return
-  setCurrentIndex(p)
-  setPhase('ready')
+  arm(p)
 }
 
 /** Jump straight to a queue position (voice control's "random song"):
  *  the same index+phase move advance()/prev() make, bounds-checked. */
 export function jumpTo(index: number): void {
   if (index < 0 || index >= queue().length) return
-  setCurrentIndex(index)
-  setPhase('ready')
+  arm(index)
 }
 
 export function restartPlaylist(): void {
   if (queue().length === 0) return
-  setCurrentIndex(0)
   setPerSongScores(new Array(queue().length).fill(null))
-  setPhase('ready')
+  arm(0)
 }
 
 export function stopPlaylist(): void {
+  setMadeOnStage(false)
   setActivePlaylistId(null)
   setQueue([])
   setCurrentIndex(0)
   setPerSongScores([])
   setPhase('idle')
+}
+
+// ── Tonight's list: songs added on the stage ───────────────────
+
+/** An entry with its singer's name trimmed, or without one. */
+function sungBy(entry: QueueEntry, singer: string): QueueEntry {
+  const { singerName: _before, ...song } = entry
+  const singerName = singer.trim()
+  return singerName === '' ? song : { ...song, singerName }
+}
+
+/** One song, in no saved playlist. */
+const loneEntry = (song: StagedSong): QueueEntry => ({
+  ...song,
+  itemId: globalThis.crypto.randomUUID(),
+  itemKind: 'session',
+})
+
+/**
+ * Puts songs behind everything that waits, and returns the first one's place
+ * in the queue, or -1 for none. The song on stage plays on: with no list
+ * running, one is made around it, already `playing`. With the last song of
+ * the night over, the first new one is next.
+ */
+function append(entries: QueueEntry[], onStage: StagedSong): number {
+  if (entries.length === 0) return -1
+  return batch(() => {
+    if (!isPlaylistActive()) {
+      setActivePlaylistId(TONIGHT)
+      setQueue([loneEntry(onStage)])
+      setCurrentIndex(0)
+      setPerSongScores([null])
+      setMadeOnStage(true)
+      setPhase('playing')
+    }
+    const first = queue().length
+    setQueue((before) => [...before, ...entries])
+    setPerSongScores((before) => [...before, ...entries.map(() => null)])
+    if (phase() === 'summary') arm(first)
+    return first
+  })
+}
+
+/** Adds a song to the end of the list, for whoever sings it ('' for nobody
+ *  in particular). Its place, or -1 for one that is no longer on the device. */
+export function enqueueSong(
+  sessionId: string,
+  singer: string,
+  onStage: StagedSong,
+): number {
+  const songTitle = runtimeDeps.sessionTitle(sessionId) ?? 'Unknown'
+  const entry = sungBy(loneEntry({ sessionId, songTitle }), singer)
+  return append([entry].filter(isHere), onStage)
+}
+
+/** Adds a saved playlist's songs, each with its singer, level and key. The
+ *  first one's place, or -1 with none of them on the device. */
+export function enqueuePlaylist(id: string, onStage: StagedSong): number {
+  const saved = getPlaylist(id)
+  if (!saved) return -1
+  return append(buildQueue(saved, runtimeDeps).filter(isHere), onStage)
+}
+
+/** Whether an entry of the queue is one of a saved playlist's own. */
+const isSavedIn = (playlistId: string | null, itemId: string): boolean =>
+  playlistId !== null &&
+  getPlaylist(playlistId)?.items.some(({ id }) => id === itemId) === true
+
+/** How many songs wait behind the current one. */
+export const waitingSongs = (): number =>
+  Math.max(0, queue().length - currentIndex() - 1)
+
+/** How many of them were added on the stage. They are in no saved playlist that
+ *  could bring them back once the list has ended. */
+export const waitingOnlyHere = (): number =>
+  queue()
+    .slice(currentIndex() + 1)
+    .filter(({ itemId }) => !isSavedIn(activePlaylistId(), itemId)).length
+
+/** Only what waits behind the current song can be changed. */
+const isWaiting = (index: number): boolean =>
+  index > currentIndex() && index < queue().length
+
+/**
+ * Takes a waiting song off the list. Tonight's list with none left, and its
+ * first song still on, goes with it: that song ends as it would have with no
+ * song added.
+ */
+export function removeQueued(index: number): void {
+  if (!isWaiting(index)) return
+  if (madeOnStage() && queue().length === 2) {
+    stopPlaylist()
+    return
+  }
+  batch(() => {
+    setQueue((before) => before.filter((_, i) => i !== index))
+    setPerSongScores((before) => before.filter((_, i) => i !== index))
+  })
+}
+
+/** Moves a waiting song to another waiting place. Where it is then. */
+export function moveQueued(from: number, to: number): number {
+  if (!isWaiting(from) || !isWaiting(to)) return from
+  setQueue((before) => {
+    const next = before.filter((_, i) => i !== from)
+    next.splice(to, 0, before[from])
+    return next
+  })
+  return to
+}
+
+/** Changes who sings a song that waits, or the one that has just come on; ''
+ *  for nobody in particular. */
+export function setQueuedSinger(index: number, singer: string): void {
+  if (!isWaiting(index) && index !== currentIndex()) return
+  setQueue((before) =>
+    before.map((entry, i) => (i === index ? sungBy(entry, singer) : entry)),
+  )
 }

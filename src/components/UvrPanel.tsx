@@ -3,7 +3,7 @@
 // ============================================================
 
 import type { Component } from 'solid-js'
-import { batch, createEffect, createResource, createSignal, For, lazy, on, onCleanup, Show, Suspense, untrack, } from 'solid-js'
+import { batch, createEffect, createMemo, createResource, createSignal, For, lazy, on, onCleanup, Show, Suspense, untrack, } from 'solid-js'
 import { OptionsSheet } from '@/components/mobile/OptionsSheet'
 import { BusyLink, FancyDivider } from '@/components/shared'
 import { hasRoomFor } from '@/db/durable-write'
@@ -45,7 +45,7 @@ import { isTerminalUploadQueueStatus, MAX_UVR_UPLOAD_QUEUE_ITEMS, } from '@/lib/
 import type { UvrProcessingMode, UvrSession } from '@/stores/app-store'
 import { addSessionToGroup, cancelUvrSession, clearUvrProcessingMode, completeUvrSession, createGroup, currentUvrSession, deleteAllUvrSessions, getAllUvrSessions, getAllUvrSessionsReactive, getGroupsReactive, getUvrProcessingMode, getUvrSession, isSessionStoreReady, karaokeActiveGroupId, resumableServerSessions, retryUvrSession, saveAllUvrSessions, sessionLostOnLeave, setCurrentUvrSession, setErrorUvrSession, setKaraokeActiveGroupId, setUvrForceWebGpu, setUvrProcessingMode, setUvrSessionResuming, startTour, startUvrSession, STEM_MIXER_TOUR_STEPS, stemMixerTourRunning, updateUvrSessionOutputs, uvrForceWebGpu, uvrModelError, uvrModelStatus, uvrProcessingMode, uvrProcessingModeChoice, uvrProcessingModeKnown, } from '@/stores/app-store'
 import { balanceVersion, refreshBalance } from '@/stores/billing-store'
-import { isPlaylistActive, stopPlaylist } from '@/stores/karaoke-playlist-store'
+import { isPlaylistActive, madeOnStage, stopPlaylist, } from '@/stores/karaoke-playlist-store'
 import { karaokeAutoIndexShazam, karaokeStemDenoise, } from '@/stores/karaoke-settings-store'
 import { showActionNotification, showNotification, } from '@/stores/notifications-store'
 import { syncCodeToJoin } from '@/stores/sync-store'
@@ -681,6 +681,19 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
   // Bumped per Mix request so re-mixing the SAME session with a different
   // stem combination still remounts the mixer (it loads stems on mount).
   const [mixerMixToken, setMixerMixToken] = createSignal(0)
+  // Each new key is a fresh StemMixer: it loads its stems on mount only. In
+  // playlist mode the key is mixerLoadToken, which flips only after the new
+  // song's stems are in place. Tonight's list is made around a song that is
+  // on already, and that song keeps its mixer until the next one is loaded.
+  let keptAt: number | null = null
+  const mixerKey = createMemo<string>((current) => {
+    if (!isPlaylistActive()) {
+      keptAt = null
+      return `${mixerSessionId()}-${mixerMixToken()}`
+    }
+    if (madeOnStage()) keptAt = mixerLoadToken()
+    return keptAt === mixerLoadToken() ? current : `pl-${mixerLoadToken()}`
+  }, '')
   const [mixerPracticeMode, setMixerPracticeMode] = createSignal<
     'vocal' | 'instrumental' | 'full' | 'midi'
   >('full')
@@ -3096,17 +3109,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
           {/* Stem Mixer Inline */}
           <Show when={currentView() === 'mixer'}>
             <div class="view-section mixer-section">
-              {/* Keyed so each song is a fresh mount — the StemMixer loads
-                  stems on mount only. In playlist mode key on mixerLoadToken,
-                  which flips only after the new song's stems are in place. */}
-              <Show
-                when={
-                  isPlaylistActive()
-                    ? `pl-${mixerLoadToken()}`
-                    : `${mixerSessionId()}-${mixerMixToken()}`
-                }
-                keyed
-              >
+              <Show when={mixerKey()} keyed>
                 <StemMixer
                   stems={mixerStems()}
                   extraStems={mixerExtraStems()}

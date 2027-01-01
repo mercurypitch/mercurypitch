@@ -6,7 +6,7 @@ Requirements Syntax). Each requirement has an ID referenced by the unit tests.
 **Source:** `src/stores/karaoke-playlist-store.ts`
 **Tests:** `src/tests/karaoke-playlist-store.test.ts` (queue building —
 `QUEUE-*`); `src/tests/karaoke-playlist-store.transport.test.ts` (CRUD +
-transport)
+transport); `src/tests/karaoke-playlist-store.tonight.test.ts` (`TONIGHT-*`)
 
 EARS keywords: **WHEN** (event), **WHILE** (state), **IF/THEN** (unwanted
 behaviour), **WHERE** (optional feature), otherwise ubiquitous ("shall").
@@ -55,6 +55,33 @@ behaviour), **WHERE** (optional feature), otherwise ubiquitous ("shall").
 - **XPORT-13** — The system shall report the playlist as active whenever it is not `idle`.
 - **XPORT-14** — The system shall expose the current song and the next song from the queue at the current index.
 - **XPORT-15** — IF the active playlist is deleted, THEN the system shall stop playback.
+
+## Tonight's list — `TONIGHT-*`
+
+Songs added on the stage while one plays. With a saved playlist running they go
+to its end; with none they make a list around the song on stage, and no saved
+playlist is behind it. Beside the store's own tests, `StemMixerTonight.test.tsx`
+and `UvrPanel.tonight.test.tsx` hold the song on stage to TONIGHT-1.
+
+- **TONIGHT-1** — WHEN a song is added with no playlist running, the system shall make a queue of the song on stage, in the `playing` state, and the new one, and shall neither start, stop nor mount the song on stage again.
+- **TONIGHT-2** — WHEN that song ends, the system shall keep its score, and enter `ready` with the new song and its singer.
+- **TONIGHT-3** — WHERE no singer is given, the system shall queue the song without one.
+- **TONIGHT-4** — WHEN a song is added again, the system shall queue it again, as an entry of its own.
+- **TONIGHT-5** — IF the song is no longer on the device, THEN the system shall add nothing.
+- **TONIGHT-6** — WHILE a saved playlist runs, WHEN a song is added, the system shall put it at the end of the queue and leave the song playing.
+- **TONIGHT-7** — The system shall not change a saved playlist by what is added to, moved in or taken off its queue.
+- **TONIGHT-8** — WHEN a waiting song is taken off, the system shall drop only that entry and its place for a score.
+- **TONIGHT-9** — WHEN the last waiting song is taken off while the song the list was made around is still on, the system shall return to `idle`.
+- **TONIGHT-10** — WHEN a waiting song is moved, the system shall put it in the given waiting place, preserving the others' relative order.
+- **TONIGHT-11** — IF the place named is not behind the current song, THEN the system shall leave the queue unchanged.
+- **TONIGHT-12** — WHEN the singer of a waiting song is changed, the system shall store the trimmed name, and clear it when blank.
+- **TONIGHT-13** — WHEN the last song ends, the system shall enter `summary`.
+- **TONIGHT-14** — WHILE in `summary`, WHEN a song is added, the system shall enter `ready` with it and keep the scores so far.
+- **TONIGHT-15** — The system shall not count tonight's list as a playlist sung to its end.
+- **TONIGHT-16** — WHEN tonight's list is started over, the system shall put its first song on stage as any other.
+- **TONIGHT-17** — WHEN a saved playlist is added, the system shall queue those of its songs that are on the device, each with its singer, vocal level and key.
+- **TONIGHT-18** — WHEN the key of a song in tonight's list changes, the system shall remember it as the song's own.
+- **TONIGHT-19** — WHERE the song the list was made around is one of Karaoke Night's examples with no row in the library, WHEN the list comes back to it, the system shall put it on stage from the page's own list (`KaraokeNightRuntime.test.tsx`).
 
 ## Mixer song drawer — `DRAWER-*`
 
