@@ -67,6 +67,7 @@ describe('a stem replaced', () => {
   const NOTE = { midi: 60, noteName: 'C4', startSec: 1, endSec: 2 }
   const sound = (name: string) =>
     new File([`a ${name}`], `${name}.wav`, { type: 'audio/wav' })
+
   async function songRead(notes: (typeof NOTE)[]): Promise<string> {
     const id = await createManualStemSession({
       songName: 'Duet',

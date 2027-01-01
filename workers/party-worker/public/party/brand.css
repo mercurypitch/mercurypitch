@@ -843,6 +843,7 @@ html[data-theme='neon'] .grad-ink {
   letter-spacing: -0.02em;
 }
 .orb.is-unscored .orb-unit {
+  text-wrap: balance;
   max-width: 58%;
   margin: 0.48em auto 0;
   line-height: 1.25;

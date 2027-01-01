@@ -376,8 +376,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         this.cheer(party, actor, msg)
         return
       case 'noVocals':
-        if (noteNoVocals(ws, text(msg.itemId))) this.broadcast()
-        return
+        return noteNoVocals(ws, text(msg.itemId), () => this.broadcast())
       case 'videoLyrics':
         if (msg.align !== undefined) {
           this.relayVideoLyrics(ws, party, actor, msg)

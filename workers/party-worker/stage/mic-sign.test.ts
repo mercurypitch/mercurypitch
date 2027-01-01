@@ -59,6 +59,7 @@ describe('the line about a song without vocals', () => {
       const sign = micSignBounds(layout, 180 * layout.unit)
       const ends = texts.map(({ text, x, px }) => x + (text.length * px) / 2)
       expect(Math.max(...ends)).toBeLessThanOrEqual(sign.left)
+      expect(sign.right).toBeCloseTo(layout.safe.x + layout.safe.w)
       expect(texts.map(({ text }) => text).join(' ')).toContain('follow.')
       expect(new Set(texts.map(({ y }) => y)).size).toBeLessThanOrEqual(2)
       for (const { y, px } of texts) {

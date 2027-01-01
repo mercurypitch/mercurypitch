@@ -71,7 +71,8 @@ export interface MicSignBounds {
   readonly discSize: number
 }
 
-/** Where the sign and its loudest waves sit inside the pitch panel. */
+/** Where the sign and its loudest waves sit inside the pitch panel. Without
+ * one it ends where the singer's name above it does. */
 export function micSignBounds(
   layout: TvStageLayout,
   textWidth: number,
@@ -80,7 +81,8 @@ export function micSignBounds(
   const discSize = SIGN_DISC_UNITS * unit
   const r = discSize / 2
   const cy = lane.y + SIGN_CY_UNITS * unit
-  const right = lane.x + lane.w - SIGN_RIGHT_INSET * unit
+  const inset = layout.noLane === true ? 0 : SIGN_RIGHT_INSET
+  const right = lane.x + lane.w - inset * unit
   const discX = right - textWidth - SIGN_TEXT_GAP * unit - r
   const reachR = r * REACH.loud
   return {
