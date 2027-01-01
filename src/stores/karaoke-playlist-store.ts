@@ -730,6 +730,11 @@ export const waitingOnlyHere = (): number =>
     .slice(currentIndex() + 1)
     .filter(({ itemId }) => !isSavedIn(activePlaylistId(), itemId)).length
 
+/** A list that was made on the stage, or has songs from there waiting, ends and
+ *  comes back with its stage. A saved playlist runs on behind the page. */
+export const goesWithStage = (): boolean =>
+  activePlaylistId() === TONIGHT || waitingOnlyHere() > 0
+
 /** Only what waits behind the current song can be changed. */
 const isWaiting = (index: number): boolean =>
   index > currentIndex() && index < queue().length

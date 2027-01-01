@@ -45,7 +45,7 @@ import { isTerminalUploadQueueStatus, MAX_UVR_UPLOAD_QUEUE_ITEMS, } from '@/lib/
 import type { UvrProcessingMode, UvrSession } from '@/stores/app-store'
 import { addSessionToGroup, cancelUvrSession, clearUvrProcessingMode, completeUvrSession, createGroup, currentUvrSession, deleteAllUvrSessions, getAllUvrSessions, getAllUvrSessionsReactive, getGroupsReactive, getUvrProcessingMode, getUvrSession, isSessionStoreReady, karaokeActiveGroupId, resumableServerSessions, retryUvrSession, saveAllUvrSessions, sessionLostOnLeave, setCurrentUvrSession, setErrorUvrSession, setKaraokeActiveGroupId, setUvrForceWebGpu, setUvrProcessingMode, setUvrSessionResuming, startTour, startUvrSession, STEM_MIXER_TOUR_STEPS, stemMixerTourRunning, updateUvrSessionOutputs, uvrForceWebGpu, uvrModelError, uvrModelStatus, uvrProcessingMode, uvrProcessingModeChoice, uvrProcessingModeKnown, } from '@/stores/app-store'
 import { balanceVersion, refreshBalance } from '@/stores/billing-store'
-import { isPlaylistActive, madeOnStage, stopPlaylist, } from '@/stores/karaoke-playlist-store'
+import { currentIndex, goesWithStage, isPlaylistActive, jumpTo, madeOnStage, stopPlaylist, } from '@/stores/karaoke-playlist-store'
 import { karaokeAutoIndexShazam, karaokeStemDenoise, } from '@/stores/karaoke-settings-store'
 import { showActionNotification, showNotification, } from '@/stores/notifications-store'
 import { syncCodeToJoin } from '@/stores/sync-store'
@@ -62,6 +62,8 @@ import { deleteAllLine, foundLine } from './karaoke-studio-lines'
 import type { SessionExportPreset } from './SessionExportDialog'
 import { SessionExportDialog } from './SessionExportDialog'
 import type { ExtraStemInput } from './StemMixer'
+import { Tonight } from './tonight/Tonight'
+import { askToEndList } from './tonight/tonight-stage'
 import type { UvrStudioHosting } from './uvr-studio-hosting'
 import type { UvrView } from './uvr-view'
 import { isSongPage } from './uvr-view'
@@ -888,7 +890,13 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     const v = props.initialView
     if (v && v !== lastInitialView && v !== 'mixer') {
       lastInitialView = v
-      setCurrentView(v)
+      untrack(() => {
+        // The browser's Back asks nobody, and a list has no stage without the
+        // mixer. Who stays gets the song back, with its card.
+        const listGoes = currentView() === 'mixer' && isPlaylistActive()
+        setCurrentView(v)
+        if (listGoes) askToEndList(stopPlaylist, () => jumpTo(currentIndex()))
+      })
     }
   })
 
@@ -958,6 +966,9 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
   // remounts per song via mixerLoadToken, which is bumped only once the
   // correct stems are in place — so the mixer never reuses a previous
   // (already-ended) instance or loads stale stems.
+  // Somebody left this page with a list from its stage. As they come back, the
+  // songs that wait are asked about, over the page that was asked for.
+  if (goesWithStage()) askToEndList(stopPlaylist, () => jumpTo(currentIndex()))
   useKaraokePlaylistRunner((hydrated) => {
     if (IS_NATIVE_BUILD && handToRoom(hydrated.sessionId)) {
       // The room has no playlists in V1 (plan S8 §3; the studio keeps
@@ -2027,6 +2038,9 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
       }
 
       batch(() => {
+        // Picked by hand, and not the running list's: the list ends, and the
+        // song gets a mixer of its own (mixerKey).
+        if (isPlaylistActive()) stopPlaylist()
         setCurrentUvrSession(s)
         if (currentView() !== 'mixer') setPrevView(currentView())
         setMixerSessionId(s.sessionId)
@@ -2072,6 +2086,18 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
       mutedStems: preset.mutedStemKeys,
       autoPlay: true,
       preparationLabel: preset.label,
+    })
+  }
+
+  /** Back from the mixer. A running list has no stage without it, and ends. */
+  const leaveMixer = (): void => {
+    supersedeMixerSelection()
+    batch(() => {
+      // The view first: a list that ends gives the mixer another key.
+      setCurrentView(prevView())
+      if (isPlaylistActive()) stopPlaylist()
+      setMixerAutoPlay(false)
+      setMixerInitialSeekSec(undefined)
     })
   }
 
@@ -3148,12 +3174,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                   onPlayAlong={(sessionId, preset) => {
                     void handlePlayAlongStart(sessionId, preset)
                   }}
-                  onBack={() => {
-                    supersedeMixerSelection()
-                    setMixerAutoPlay(false)
-                    setMixerInitialSeekSec(undefined)
-                    setCurrentView(prevView())
-                  }}
+                  onBack={() => askToEndList(leaveMixer)}
                 />
               </Show>
             </div>
@@ -3731,6 +3752,8 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
             Generating MIDI... {midiExportProgress()}%
           </div>
         </Show>
+
+        <Tonight stageUp={() => currentView() === 'mixer'} />
       </div>
     </div>
   )

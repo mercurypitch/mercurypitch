@@ -2,11 +2,13 @@
 // and consumes the ?playlist= deep-link from the studio. It lives OUTSIDE the
 // stage host so a playlist can start before any song is staged (the deep-link
 // case) and keeps running if the visitor collapses the rail.
-import { onMount } from 'solid-js'
+import { createEffect, on, onMount } from 'solid-js'
+import { Tonight } from '@/components/tonight/Tonight'
+import { askToEndList, dropLeaving, leaving, } from '@/components/tonight/tonight-stage'
 import { useKaraokePlaylistRunner } from '@/features/stem-mixer/karaoke-playlist-runner'
 import { refreshCredits } from '@/lib/standalone-account'
 import { installAutoResume } from '@/lib/uvr-auto-resume'
-import { initKaraokePlaylistStore, isPlaylistActive, startPlaylist, } from '@/stores/karaoke-playlist-store'
+import { currentIndex, currentSong, goesWithStage, initKaraokePlaylistStore, isPlaylistActive, jumpTo, queue, startPlaylist, stopPlaylist, } from '@/stores/karaoke-playlist-store'
 import { showNotification } from '@/stores/notifications-store'
 import type { UvrSession } from '@/stores/uvr-store'
 import { initGroupStore, initSessionStore } from '@/stores/uvr-store'
@@ -18,6 +20,8 @@ import type { KaraokeSong } from './KaraokeRailPanels'
 
 interface KaraokeNightRuntimeProps {
   onSong: (song: KaraokeSong) => void
+  /** The id of the song on stage, or null for the page without one. */
+  onStage: () => string | null
   /** The page's own example songs. One can be on stage, and so in tonight's
    *  list, with no row in the library. */
   examples: () => readonly DemoSongManifest[]
@@ -83,5 +87,32 @@ export function KaraokeNightRuntime(props: KaraokeNightRuntimeProps) {
     })
   }, exampleById)
 
-  return null
+  // The browser's Back changes the song on stage and asks nobody. A list that
+  // was made on the stage, or has songs from there waiting, goes along to a song
+  // of its own. Any other song, or none, ends it, and the songs that wait are
+  // asked about first. A saved playlist keeps its place and its scores behind
+  // the page.
+  let asked: ReturnType<typeof leaving> = null
+  const follow = (song: string | null): void => {
+    if (!isPlaylistActive()) return
+    if (song === currentSong()?.sessionId) {
+      // Forward has brought the song back. What the stage's own Back asks goes
+      // on as the next song comes: an answer is on its way to the button.
+      if (leaving() === asked) dropLeaving()
+      return
+    }
+    if (!goesWithStage()) return
+    const ids = queue().map(({ sessionId }) => sessionId as string | null)
+    const before = ids.lastIndexOf(song, currentIndex())
+    const at = before < 0 ? ids.indexOf(song) : before
+    if (at >= 0) {
+      jumpTo(at)
+      return
+    }
+    askToEndList(stopPlaylist, () => jumpTo(currentIndex()))
+    asked = leaving()
+  }
+  createEffect(on(() => props.onStage(), follow, { defer: true }))
+
+  return <Tonight stageUp={() => props.onStage() !== null} />
 }

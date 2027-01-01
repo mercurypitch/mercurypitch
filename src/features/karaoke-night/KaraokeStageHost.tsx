@@ -24,6 +24,7 @@ import type { JSX } from 'solid-js'
 import { batch, createEffect, createSignal, onMount, Show, untrack, } from 'solid-js'
 import { LyricsUploaderStyles } from '@/components/LyricsUploader'
 import { StemMixer, StemMixerStyles } from '@/components/StemMixer'
+import { askToEndList, tonightOpen } from '@/components/tonight/tonight-stage'
 import { recordActivity } from '@/db/services/user-activity-service'
 import type { NightMusicSessionGuard } from '@/features/play-along/night-music-import'
 import { ensureSessionHydrated } from '@/features/stem-mixer/karaoke-playlist-runner'
@@ -36,7 +37,7 @@ import { isPhoneStage } from '@/lib/use-viewport'
 import { isPlaylistActive, stopPlaylist } from '@/stores/karaoke-playlist-store'
 import { showNotification } from '@/stores/notifications-store'
 import { setKaraokeZen } from '@/stores/ui-store'
-import { getUvrSession } from '@/stores/uvr-store'
+import { getUvrSession, initGroupStore, initSessionStore, } from '@/stores/uvr-store'
 import { isDemoSessionId } from './demo-song'
 import { isExampleSession } from './examples-library'
 import { firstVerseOf, keepsGoing } from './first-verse'
@@ -47,6 +48,7 @@ import type { KaraokeSong } from './KaraokeRailPanels'
 import { micAnswer, setMicAnswer } from './mic-ask'
 import { MIC_TROUBLE } from './mic-ask-words'
 import { MicAskCard } from './MicAsk'
+import { seedExamplesLibrary } from './seed-examples'
 import { bestVerse, keepVerse } from './verse-best'
 
 /** Inject a component's CSS string once (the studio app injects these at
@@ -60,6 +62,15 @@ function injectStyles(key: string, css: string): void {
 }
 injectStyles('stem-mixer', StemMixerStyles)
 injectStyles('lyrics-uploader', LyricsUploaderStyles)
+
+/** The page's example songs as rows of the library, as the app puts them there
+ *  when it starts. The plus adds songs from the library, and a first visitor
+ *  has none of their own in it. The seed decides against the caches, so they
+ *  load first. */
+async function bringExamples(): Promise<void> {
+  await Promise.all([initSessionStore(), initGroupStore()])
+  await seedExamplesLibrary()
+}
 
 interface KaraokeStageHostProps {
   importOpen?: () => boolean
@@ -121,11 +132,12 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
     }
   }
 
-  const leave = (): void => {
+  const exit = (): void => {
     emitCoachEvent('stage-left')
     if (isPlaylistActive()) stopPlaylist()
     props.onExit()
   }
+  const leave = (): void => askToEndList(exit)
 
   // ── The microphone question ──────────────────────────────────
   // Settled as the song is staged: the host is mounted once per song.
@@ -190,7 +202,9 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
   }
 
   // ── The first verse ──────────────────────────────────────────
-  // An example song's, sung by itself: a playlist has its own flow.
+  // An example song's, sung by itself: a playlist has its own flow. So has the
+  // list that is made, or about to be, while the song plays.
+  const playsOn = (): boolean => isPlaylistActive() || tonightOpen()
   const [verseUp, setVerseUp] = createSignal(false)
   const verse = untrack(() =>
     isPlaylistActive() ? null : firstVerseOf(props.song.sessionId),
@@ -201,13 +215,16 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
       : {
           open: verseUp,
           mark: () =>
-            keepsGoing() ? null : { at: verse.end, label: FIRST_VERSE.mark },
+            keepsGoing() || isPlaylistActive()
+              ? null
+              : { at: verse.end, label: FIRST_VERSE.mark },
           card: (run) => (
             <FirstVerseCard
               run={run}
               verse={verse}
               onOpen={setVerseUp}
               best={() => bestVerse(props.song.sessionId)}
+              playsOn={playsOn}
               onScored={(percent) => {
                 keepVerse(props.song.sessionId, percent)
                 firstScore()
@@ -262,6 +279,7 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
       onStoppedUnscored={() => emitCoachEvent('song-unscored')}
       onBack={leave}
       onPickSession={(id, byItself) => void pickSession(id, byItself === true)}
+      onAddingSongs={() => void bringExamples()}
     />
   )
 }

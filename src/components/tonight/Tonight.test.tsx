@@ -123,7 +123,9 @@ it('offers no playlist that has no song here', async () => {
 
   await open()
   const playlists = within(sheet()).getByRole('heading').parentElement!
-  expect(within(playlists).getByRole('button', { name: 'Friday' })).toBeTruthy()
+  expect(
+    within(playlists).getByRole('button', { name: 'Friday' }),
+  ).toBeInTheDocument()
   expect(within(playlists).queryByRole('button', { name: 'Empty' })).toBeNull()
   expect(within(playlists).queryByRole('button', { name: 'Gone' })).toBeNull()
 })
@@ -154,6 +156,12 @@ describe('leaving the stage', () => {
     const go = vi.fn()
     askToEndList(go)
     expect(go).toHaveBeenCalledOnce()
+
+    // With one more, added here, all that wait would go.
+    enqueueSong('salt', 'Jon', ON_STAGE)
+    askToEndList(go)
+    expect(go).toHaveBeenCalledOnce()
+    expect(question()).toHaveTextContent('2 songs are still waiting.')
   })
 
   it.each([

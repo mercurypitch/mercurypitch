@@ -7,6 +7,7 @@ import { cleanup, render, screen } from '@solidjs/testing-library'
 import type { JSX } from 'solid-js'
 import { createSignal, Show } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { answerLeaving, closeTonight, openTonight, } from '@/components/tonight/tonight-stage'
 import type { CoachEventName } from '@/lib/coach-events'
 import { onCoachEvent } from '@/lib/coach-events'
 import { demoSessionId } from '@/lib/example-session'
@@ -29,8 +30,15 @@ const { stemMixerSpy, askSpy, verseSpy, toastSpy, activitySpy, page } =
     verseSpy: vi.fn(),
     toastSpy: vi.fn(),
     activitySpy: vi.fn(async () => undefined),
-    page: { playlist: false, phone: false, app: false },
+    page: { playlist: false, waiting: 0, phone: false, app: false },
   }))
+/** What the plus brings into the library, in order. */
+const { order } = vi.hoisted(() => ({ order: [] as string[] }))
+vi.mock('./seed-examples', () => ({
+  seedExamplesLibrary: async () => {
+    order.push('examples')
+  },
+}))
 
 // The card is MicAsk.test.tsx's: here it only says it was put up, and with
 // what.
@@ -91,11 +99,20 @@ vi.mock('@/components/StemMixer', () => ({
 }))
 vi.mock('@/stores/karaoke-playlist-store', () => ({
   isPlaylistActive: () => page.playlist,
+  waitingOnlyHere: () => page.waiting,
   stopPlaylist: vi.fn(),
 }))
 // The stage's own list of songs, which has any that is asked for.
 vi.mock('@/stores/uvr-store', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
+  initSessionStore: async () => {
+    await Promise.resolve()
+    order.push('songs')
+  },
+  initGroupStore: async () => {
+    await Promise.resolve()
+    order.push('groups')
+  },
   getUvrSession: (sessionId: string) => ({
     sessionId,
     provider: 'local',
@@ -134,6 +151,7 @@ beforeEach(() => {
   setFailed(false)
   setKaraokeZen(false)
   page.playlist = false
+  page.waiting = 0
   page.phone = false
   page.app = false
 })
@@ -174,6 +192,24 @@ describe('KaraokeStageHost', () => {
       preset: 'performance',
       showStageSettings: false,
     })
+  })
+
+  it('puts its example songs into the library when the plus asks for songs, behind what is stored there', async () => {
+    render(() => (
+      <KaraokeStageHost
+        song={{ sessionId: 'song-1', title: 'One', stems: {} }}
+        onExit={vi.fn()}
+        onSong={vi.fn()}
+      />
+    ))
+    expect(order).toEqual([])
+    const props = stemMixerSpy.mock.lastCall![0] as {
+      onAddingSongs: () => void
+    }
+    props.onAddingSongs()
+    await vi.waitFor(() =>
+      expect(order).toEqual(['songs', 'groups', 'examples']),
+    )
   })
 
   it('sends first_value_karaoke with the first score', () => {
@@ -491,6 +527,31 @@ describe('which songs stop after their first verse', () => {
     // A playlist sings its songs through, with a card between them.
     page.playlist = true
     expect(put().mixer.run).toBeUndefined()
+  })
+
+  it('plays on once a list is made around it, and while somebody adds a song', () => {
+    const { mixer, card } = put()
+    expect(card?.playsOn?.()).toBe(false)
+    openTonight(new MouseEvent('click'))
+    expect(card?.playsOn?.()).toBe(true)
+    closeTonight()
+    expect(card?.playsOn?.()).toBe(false)
+    page.playlist = true
+    expect(card?.playsOn?.()).toBe(true)
+    expect(mixer.run?.mark()).toBeNull()
+  })
+
+  it('is left at once, and with songs waiting only when the singer agrees', () => {
+    const { card, onExit } = put()
+    page.playlist = true
+    page.waiting = 2
+    card?.onLeave()
+    expect(onExit).not.toHaveBeenCalled()
+    answerLeaving(false)
+    expect(onExit).not.toHaveBeenCalled()
+    card?.onLeave()
+    answerLeaving(true)
+    expect(onExit).toHaveBeenCalledOnce()
   })
 
   it('holds the stage for as long as its card is up', () => {

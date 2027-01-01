@@ -1,5 +1,5 @@
 // ============================================================
-// Karaoke on a phone: the stage, its More, and its key sheet
+// Karaoke on a phone: the stage, its More, and the key in it
 // ============================================================
 //
 // Phase 3 of the karaoke mixer rail plan, checked where only a browser can,
@@ -13,10 +13,10 @@
 //     window, and the times read as played and length;
 //   - More holds speed and the A/B loop in 44 px targets, refuses B on A
 //     inside the sheet, and the bar draws the loop;
-//   - the key sheet keeps Find my key on screen once it has named the key,
-//     and says its answer inside the sheet, not in a toast over it, on a
-//     phone that streams the song too, which finds the melody from the
-//     stream;
+//   - an upright phone has the key in More, which keeps Find my key on
+//     screen once it has named the key, and says its answer there, not in a
+//     toast over it, on a phone that streams the song too, which finds the
+//     melody from the stream;
 //   - the mixer tour is not offered on the stage, so its one offer is kept.
 
 import type { Page } from '@playwright/test'
@@ -553,21 +553,21 @@ test.describe('a phone upright at 360x780', () => {
   })
 })
 
-/** Opens the key sheet and runs Find my key, picking a bass voice. */
+/** Opens the key in More and runs Find my key, picking a bass voice. */
 async function findMyKey(page: Page) {
-  await page.getByTestId('mobile-key-shift').click()
-  const sheet = page.getByRole('dialog', { name: 'Key' })
-  await sheet.getByRole('button', { name: 'Find my key' }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).click()
+  const key = page.getByTestId('karaoke-more-key')
+  await key.getByRole('button', { name: 'Find my key' }).click()
   // No range known yet: Find my key asks for a voice first.
   await page.locator('[data-voice="bass"]').click()
-  return sheet
+  return key
 }
 
-/** The toasts on screen over the sheet's box. */
+/** The toasts on screen over More's box. */
 function toastsOver(page: Page): Promise<number> {
   return page.evaluate(() => {
-    const dialog = document.querySelector('[role="dialog"][aria-label="Key"]')
-    if (dialog === null) throw new Error('the key sheet is not open')
+    const dialog = document.querySelector('[role="dialog"][aria-label="More"]')
+    if (dialog === null) throw new Error('More is not open')
     const box = dialog.getBoundingClientRect()
     return [
       ...document.querySelectorAll(
@@ -580,32 +580,30 @@ function toastsOver(page: Page): Promise<number> {
   })
 }
 
-test.describe('the key sheet at 360x780, once Find my key has named the key', () => {
+test.describe('the key in More at 360x780, once Find my key has named the key', () => {
   // A browser of desktop class at a phone's width decodes the song whole and
   // finds its melody there. A phone streams the song and gathers the vocal
-  // from its stream instead (streamed-vocal-samples.ts), checked below. The
-  // sheet is the same sheet either way.
+  // from its stream instead (streamed-vocal-samples.ts), checked below. More
+  // is the same either way.
   test.use({ isMobile: false })
   test.beforeEach(({ page }) => openOnPhone(page, PHONES[0]))
 
-  test('keeps Find my key on screen, the key on its own line, and answers in the sheet', async ({
+  test('keeps Find my key on screen, the key on its own line, and answers there', async ({
     page,
   }) => {
-    const sheet = await findMyKey(page)
+    const key = await findMyKey(page)
 
-    await expect(page.getByTestId('mobile-key-shift')).not.toHaveAttribute(
-      'aria-label',
-      /^Key 0\b/,
-      { timeout: 20_000 },
-    )
-    await expect(sheet.getByRole('status')).toContainText('fits your voice')
-    const layout = await sheet.evaluate((dialog) => {
-      const label = dialog.querySelector('[data-testid="key-shift-label"]')
+    await expect(key.getByTestId('key-shift-value')).not.toHaveText('0', {
+      timeout: 20_000,
+    })
+    await expect(key.getByRole('status')).toContainText('fits your voice')
+    const layout = await key.evaluate((block) => {
+      const label = block.querySelector('[data-testid="key-shift-label"]')
       const buttons = [
-        ...dialog.querySelectorAll('[data-testid="key-shift-control"] button'),
+        ...block.querySelectorAll('[data-testid="key-shift-control"] button'),
       ].map((button) => button.getBoundingClientRect())
       return {
-        overflowX: dialog.scrollWidth - dialog.clientWidth,
+        overflowX: block.scrollWidth - block.clientWidth,
         findInside: buttons.every((r) => r.right <= innerWidth),
         labelOwnLine:
           label !== null &&
@@ -628,7 +626,7 @@ test.describe('the key sheet at 360x780, once Find my key has named the key', ()
   })
 })
 
-test.describe('the key sheet on a phone that streams the song, 360x780', () => {
+test.describe('the key in More on a phone that streams the song, 360x780', () => {
   test.beforeEach(({ page }) => openOnPhone(page, PHONES[0]))
 
   // It said the melody "cannot be found on this device" until a streamed
@@ -636,18 +634,15 @@ test.describe('the key sheet on a phone that streams the song, 360x780', () => {
   // Find my key on a phone (owner, mp-v0.8.41 on iOS 27). The sentence now
   // stays for a vocal too long to gather even averaged, and its unit test
   // is in useStemMixerKeyController.test.ts.
-  test('finds the melody from the stream, and answers in the sheet and not over it', async ({
+  test('finds the melody from the stream, and answers in More and not over it', async ({
     page,
   }) => {
-    const sheet = await findMyKey(page)
+    const key = await findMyKey(page)
 
-    await expect(sheet.getByRole('status')).toContainText('fits your voice', {
+    await expect(key.getByRole('status')).toContainText('fits your voice', {
       timeout: 20_000,
     })
-    await expect(page.getByTestId('mobile-key-shift')).not.toHaveAttribute(
-      'aria-label',
-      /^Key 0\b/,
-    )
+    await expect(key.getByTestId('key-shift-value')).not.toHaveText('0')
     expect(await toastsOver(page)).toBe(0)
   })
 })

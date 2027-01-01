@@ -20,6 +20,11 @@ import styles from '@/components/KaraokeMobileStage.module.css'
 import { ZEN_LYRICS_SCALE } from '@/features/stem-mixer/zen-navigation'
 import type { AlignedWord } from '@/lib/pitch-word-alignment'
 
+vi.mock('@/lib/use-viewport', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  isNarrow: () => true,
+}))
+
 beforeAll(() => {
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     matches: false,
@@ -128,19 +133,14 @@ const openMore = (): HTMLElement => {
 }
 
 describe("the phone stage's header", () => {
-  it('keeps Back, the stage picture, More and the song list, and room for the song', () => {
+  it('keeps Back, the stage picture and More, and room for the song', () => {
     render(() => KaraokeMobileStage(makeProps({ alignedWords: () => NOTES })))
 
     expect(
       within(header())
         .getAllByRole('button')
         .map((b) => b.getAttribute('aria-label')),
-    ).toEqual([
-      'Back',
-      'Choose karaoke stage background',
-      'More',
-      'Open the song list',
-    ])
+    ).toEqual(['Back', 'Choose karaoke stage background', 'More'])
     expect(header().textContent).toContain('Goodbye to Spring')
   })
 })

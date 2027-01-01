@@ -30,6 +30,8 @@ function song(
     firstLineAt?: number | null
     /** The best of it from another visit. */
     best?: number
+    /** A list runs, or somebody adds a song. */
+    playsOn?: boolean
     /** What the browser answers when the microphone is opened again. */
     mic?: () => Promise<boolean>
   } = {},
@@ -85,6 +87,7 @@ function song(
       run,
       verse: VERSE,
       best: () => best,
+      playsOn: () => given.playsOn === true,
       onScored,
       onSongHeard,
       why: () => 'device-busy',
@@ -143,6 +146,13 @@ describe('where the song stops', () => {
     setMicOn(false)
     playTo(40)
     expect(did).toEqual([])
+  })
+
+  it('plays on while others wait for the song to end', () => {
+    const { did, onScored, playTo } = song({ playsOn: true })
+    playTo(40)
+    expect(did).toEqual([])
+    expect(onScored).not.toHaveBeenCalled()
   })
 
   it('plays on when too little was sung to say', () => {

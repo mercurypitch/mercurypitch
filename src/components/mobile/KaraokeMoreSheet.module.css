@@ -38,8 +38,9 @@
   color: #1c0f2e;
 }
 
-/* ── Speed and the loop, under Playing ─────────────────── */
+/* ── The key, speed and the loop, under Playing ────────── */
 
+.songKey,
 .speedAndLoop {
   display: flex;
   flex-direction: column;

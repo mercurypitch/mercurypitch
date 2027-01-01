@@ -4,7 +4,8 @@
 
 import type { Component } from 'solid-js'
 import { createMemo, For, Show } from 'solid-js'
-import { perSongScores, phase, queue, restartPlaylist, stopPlaylist, } from '@/stores/karaoke-playlist-store'
+import { TONIGHT_COPY } from '@/components/tonight/tonight.messages'
+import { activePlaylistId, perSongScores, phase, queue, restartPlaylist, stopPlaylist, TONIGHT, } from '@/stores/karaoke-playlist-store'
 import { Trophy } from './icons'
 import styles from './KaraokePlaylistSummary.module.css'
 
@@ -23,7 +24,14 @@ function singerLabel(name: string | undefined, fallback: string): string {
   return trimmed !== '' ? trimmed : fallback
 }
 
-export const KaraokePlaylistSummary: Component = () => {
+interface KaraokePlaylistSummaryProps {
+  /** Opens the sheet that adds another song, where the stage has one. */
+  onAddSong?: (press: MouseEvent) => void
+}
+
+export const KaraokePlaylistSummary: Component<KaraokePlaylistSummaryProps> = (
+  props,
+) => {
   // Aggregate scored songs by singer (averages accuracy, keeps best grade).
   const rankings = createMemo<SingerRanking[]>(() => {
     const q = queue()
@@ -61,7 +69,11 @@ export const KaraokePlaylistSummary: Component = () => {
           <div class={styles.trophy}>
             <Trophy />
           </div>
-          <h2 class={styles.title}>Playlist Complete</h2>
+          <h2 class={styles.title}>
+            {activePlaylistId() === TONIGHT
+              ? TONIGHT_COPY.lastSong
+              : 'Playlist Complete'}
+          </h2>
 
           <Show
             when={hasScores()}
@@ -115,7 +127,22 @@ export const KaraokePlaylistSummary: Component = () => {
           </div>
 
           <div class={styles.actions}>
-            <button class={styles.primaryBtn} onClick={() => restartPlaylist()}>
+            <Show when={props.onAddSong !== undefined}>
+              <button
+                class={`${styles.primaryBtn} ${styles.addSong}`}
+                onClick={(press) => props.onAddSong?.(press)}
+              >
+                {TONIGHT_COPY.add}
+              </button>
+            </Show>
+            <button
+              class={
+                props.onAddSong === undefined
+                  ? styles.primaryBtn
+                  : styles.secondaryBtn
+              }
+              onClick={() => restartPlaylist()}
+            >
               Play again
             </button>
             <button class={styles.secondaryBtn} onClick={() => stopPlaylist()}>

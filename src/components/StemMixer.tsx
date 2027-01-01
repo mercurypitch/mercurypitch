@@ -105,6 +105,7 @@ import { StemMixerPitchAnalysisPanel } from './StemMixerPitchAnalysisPanel'
 import { StemMixerPitchStudio } from './StemMixerPitchStudio'
 import { StemMixerScoreModal } from './StemMixerScoreModal'
 import { StemMixerTransport } from './StemMixerTransport'
+import { askToEndList } from './tonight/tonight-stage'
 
 // ── Types ──────────────────────────────────────────────────────
 
@@ -200,6 +201,9 @@ interface StemMixerProps {
    *  sheet. Undefined hides the sheet (the studio has its own pickers).
    *  `byItself` for the next one with autoplay on, which nobody tapped for. */
   onPickSession?: (sessionId: string, byItself?: boolean) => void
+  /** The zen mobile stage is about to list the library, to add a song while
+   *  this one plays: a page with songs of its own puts them in it now. */
+  onAddingSongs?: () => void
   /** Launch a library song with one performer role muted. */
   onPlayAlong?: (sessionId: string, preset: PlayAlongPreset) => void
   /**
@@ -1007,7 +1011,8 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
   }
   const handlePlaylistPrev = () => fadeThenSwitch(playlist.prev)
   const handlePlaylistNext = () => fadeThenSwitch(playlist.advance)
-  const handlePlaylistStopAll = () => fadeThenSwitch(playlist.stopPlaylist)
+  const handlePlaylistStopAll = () =>
+    askToEndList(() => fadeThenSwitch(playlist.stopPlaylist))
 
   // ── Header ───────────────────────────────────────────────────
   // The playlist line under the title, while one runs.
@@ -2996,6 +3001,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
         <>
           <KaraokeMobileStage
             songTitle={stripAudioExtension(props.songTitle)}
+            sessionId={props.sessionId}
             hosted={hosted?.stage}
             onBack={handleZenBack}
             onMixer={zenOverMixer() ? openMixer : undefined}
@@ -3044,6 +3050,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
             }}
             showStageSettings={props.showStageSettings !== false}
             onPickSession={props.onPickSession}
+            onAddingSongs={props.onAddingSongs}
             onUploadLyrics={handleLyricsUpload}
             lyricsSuggestion={() => props.songTitle}
             lrclibSearchUrl={lrclibSearchUrl}

@@ -1,0 +1,34 @@
+/* KaraokeKey: the stepper and "Find my key" in one of the stage's sheets, in
+   the karaoke stage's colours. */
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  color: #f4ecff;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: rgba(244, 236, 255, 0.7);
+}
+
+/* "Find my key", while its sheet is open: the wait, then the fit. */
+.status {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: #f4ecff;
+}
+
+.status:empty {
+  display: none;
+}
+
+.status[data-tone='warning'],
+.status[data-tone='error'] {
+  color: #ffb4a8;
+}

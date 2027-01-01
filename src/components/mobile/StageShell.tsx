@@ -33,6 +33,9 @@ interface StageShellProps {
   label?: string
   /** True while the stage's chrome is auto-hidden during playback. */
   controlsHidden?: boolean
+  /** A sheet or a question that lives longer than the stage is open over it. The
+   *  focus is in there, and stays as this stage comes up or goes. */
+  underSheet?: boolean
   /** Receives the rendered stage root element once mounted inside the portal. */
   stageRef?: (el: HTMLDivElement) => void
   children: JSX.Element
@@ -52,7 +55,10 @@ interface StageShellProps {
  * child of #app goes inert except a fixed layer drawn above the stage, and
  * children that arrive while the stage is up get the same rule.
  */
-function isolateFromPage(stage: HTMLElement): () => void {
+function isolateFromPage(
+  stage: HTMLElement,
+  underSheet: () => boolean,
+): () => void {
   const app = document.getElementById('app')
   const previousFocus =
     document.activeElement instanceof HTMLElement &&
@@ -82,11 +88,12 @@ function isolateFromPage(stage: HTMLElement): () => void {
     })
     observer.observe(app, { childList: true })
   }
-  stage.focus({ preventScroll: true })
+  if (!underSheet()) stage.focus({ preventScroll: true })
 
   return () => {
     observer?.disconnect()
     for (const node of madeInert) node.inert = false
+    if (underSheet()) return
     queueMicrotask(() => {
       if (previousFocus?.isConnected === true) {
         previousFocus.focus({ preventScroll: true })
@@ -102,7 +109,7 @@ export const StageShell: Component<StageShellProps> = (props) => {
   onMount(() => {
     if (shell === undefined) return
     props.stageRef?.(shell)
-    onCleanup(isolateFromPage(shell))
+    onCleanup(isolateFromPage(shell, () => props.underSheet === true))
   })
 
   return (

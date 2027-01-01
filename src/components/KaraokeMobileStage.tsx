@@ -17,11 +17,11 @@
 // skin (purple stage tokens in the module CSS) and the lyrics logic.
 
 import type { Component, JSX } from 'solid-js'
-import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, } from 'solid-js'
+import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, } from 'solid-js'
+import { Plus } from '@/components/icons'
 import { KaraokePlaylistOverlay } from '@/components/KaraokePlaylistOverlay'
 import { KaraokePlaylistSummary } from '@/components/KaraokePlaylistSummary'
 import type { KeyShiftBinding } from '@/components/key-shift/KeyShiftControl'
-import { KeyShiftControl } from '@/components/key-shift/KeyShiftControl'
 import { LyricsSongPicker } from '@/components/LyricsSongPicker'
 import type { LyricsUploadResult } from '@/components/LyricsUploader'
 import { LyricsUploader, LyricsUploaderStyles, } from '@/components/LyricsUploader'
@@ -29,6 +29,7 @@ import type { OverTheWords } from '@/components/mobile/cut-lines'
 import { createFrameTask, markCutLines, scrollClearOfEdge, } from '@/components/mobile/cut-lines'
 import { GuideVocalMic } from '@/components/mobile/GuideVocalMic'
 import { ChevronLeftIcon, EllipsisIcon, MicIcon, MusicLevelIcon, NextIcon, PauseIcon, PlayGlyphIcon, PlayIcon, PrevIcon, SongListIcon, } from '@/components/mobile/icons'
+import { KaraokeKey } from '@/components/mobile/KaraokeKey'
 import type { KaraokeMoreBinding, KaraokeMoreLyrics, } from '@/components/mobile/KaraokeMoreSheet'
 import { KaraokeMoreSheet } from '@/components/mobile/KaraokeMoreSheet'
 import { PillControl } from '@/components/mobile/PillControl'
@@ -38,6 +39,10 @@ import { StageShell } from '@/components/mobile/StageShell'
 import { leaveLyricsOnTv } from '@/components/mobile/tv-lyrics-keys'
 import { TvSheetClose } from '@/components/mobile/TvSheetClose'
 import { RestCountdownDots } from '@/components/RestCountdownDots'
+import type { StageSongs } from '@/components/tonight/sing-now'
+import { singSongNow } from '@/components/tonight/sing-now'
+import { TONIGHT_COPY } from '@/components/tonight/tonight.messages'
+import { askToEndList, leaving, openTonight, standOnStage, tonightOpen, } from '@/components/tonight/tonight-stage'
 import { PremiumBackgroundPicker } from '@/features/backgrounds/PremiumBackgroundPicker'
 import { DEMO_SESSION_ID } from '@/features/karaoke-night/demo-song'
 import type { WordSweepPoint } from '@/features/stem-mixer/types'
@@ -132,6 +137,8 @@ export interface KaraokeStageHosting {
 export interface KaraokeMobileStageProps {
   /** The song's name as shown, its audio file extension already gone. */
   songTitle: string
+  /** Its id in the library, for a list made around it (`onPickSession`). */
+  sessionId?: string
   onBack?: () => void
   /** A wide screen's way from the lyrics to the whole mixer. */
   onMixer?: () => void
@@ -199,6 +206,9 @@ export interface KaraokeMobileStageProps {
 
   /** Stage another library song from the in-stage song sheet. */
   onPickSession?: (sessionId: string) => void
+  /** The plus is about to list the library: a page with songs of its own puts
+      them in it now. */
+  onAddingSongs?: () => void
   /** Hide the embedded picker when the page shell owns stage settings. */
   showStageSettings?: boolean
 
@@ -237,8 +247,9 @@ export interface KaraokeMobileStageProps {
 
   /** The singer's key. The bar has no room for a stepper — the mic and the
       music level fill the left slot — so the right slot carries one button
-      that opens a sheet with the stepper and "Find my key". Without it the
-      right slot stays empty spacing. */
+      that opens a sheet with the stepper and "Find my key". An upright phone
+      has the plus there, and the key in More. With neither, the right slot
+      stays empty spacing. */
   keyControl?: KeyShiftBinding
 
   /** A place on the progress bar the page gives a name: Karaoke Night's score
@@ -623,16 +634,35 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
   const [keySheetOpen, setKeySheetOpen] = createSignal(false)
   const [moreOpen, setMoreOpen] = createSignal(false)
   const [pickerOpen, setPickerOpen] = createSignal(false)
-  // Open, the key sheet holds "find my key"'s notices and says them itself:
-  // a phone's toasts sit where the sheet is. Let go as it shuts, and as the
-  // stage goes with it open (a phone turned to the desktop mixer).
+  let plusRef: HTMLButtonElement | undefined
+  let songsRef: HTMLButtonElement | undefined
+
+  const wideWindow = createReactiveMatch(WIDE_STAGE_QUERY)
+  const wide = (): boolean =>
+    hosting === undefined && (isTvDevice() || wideWindow())
+  // An upright phone adds songs with the plus, at the thumb's end of the row.
+  // It does the song list's work and has the key button's place, so there the
+  // list's button goes and the key is in More. A tablet has room for both.
+  const plusShown = (): boolean =>
+    hosting === undefined &&
+    props.onPickSession !== undefined &&
+    isNarrow() &&
+    !wide() &&
+    !isShortTouchLandscape()
+
+  // Open, the sheet with the key in it holds "find my key"'s notices and says
+  // them itself: a phone's toasts sit where the sheet is. Let go as it shuts,
+  // and as the stage goes with it open (a phone turned to the desktop mixer).
+  const keyOpen = createMemo(
+    () => keySheetOpen() || (moreOpen() && plusShown()),
+  )
   createEffect(
-    on(keySheetOpen, (open, wasOpen) => {
+    on(keyOpen, (open, wasOpen) => {
       if (open || wasOpen === true) props.keyControl?.holdNotices?.(open)
     }),
   )
   onCleanup(() => {
-    if (keySheetOpen()) props.keyControl?.holdNotices?.(false)
+    if (keyOpen()) props.keyControl?.holdNotices?.(false)
   })
 
   // ── Add-lyrics fallback sheet (shown from the no-lyrics state) ──
@@ -648,9 +678,6 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
   const hostedColumns = createReactiveMatch(HOSTED_COLUMNS_QUERY)
   const overlaid = (): boolean =>
     !finderShown() && (hosting === undefined || !hostedColumns())
-  const wideWindow = createReactiveMatch(WIDE_STAGE_QUERY)
-  const wide = (): boolean =>
-    hosting === undefined && (isTvDevice() || wideWindow())
   // A playlist's own cards: "get ready" and the count-in before a song of it,
   // and the sum after the last. While a song of it plays there is none.
   const playlistCardUp = (): boolean =>
@@ -661,6 +688,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
     moreOpen() ||
     keySheetOpen() ||
     sheetOpen() ||
+    tonightOpen() ||
     addLyricsOpen() ||
     pickerOpen() ||
     playlistCardUp() ||
@@ -729,14 +757,38 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
     orderedLibrarySessions(getAllUvrSessionsReactive(), DEMO_SESSION_ID),
   )
 
+  const stageSongs: StageSongs = {
+    onStage: () => ({
+      sessionId: props.sessionId ?? '',
+      songTitle: displayTitle(),
+    }),
+    pickSong: (sessionId) => props.onPickSession?.(sessionId),
+    pickPlaylist: (id) => startPlaylist(id),
+    next: () => props.onNextItem(),
+  }
+
+  onMount(() => {
+    if (hosting !== undefined || props.onPickSession === undefined) return
+    standOnStage({
+      ...stageSongs,
+      songs: librarySongs,
+      plus: () => plusRef,
+      opener: () => (plusShown() ? plusRef : songsRef),
+    })
+  })
+  const addSongs = (press: MouseEvent): void => {
+    props.onAddingSongs?.()
+    openTonight(press)
+  }
+
   const pickSession = (sessionId: string): void => {
     setSheetOpen(false)
-    props.onPickSession?.(sessionId)
+    singSongNow(sessionId, '', stageSongs)
   }
 
   const pickPlaylist = (id: string): void => {
     setSheetOpen(false)
-    startPlaylist(id)
+    askToEndList(() => startPlaylist(id))
   }
 
   // ── Desktop-zen playlist card ─────────────────────────────────
@@ -1014,8 +1066,9 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
         >
           <EllipsisIcon />
         </button>
-        <Show when={props.onPickSession}>
+        <Show when={props.onPickSession !== undefined && !plusShown()}>
           <button
+            ref={songsRef}
             class={styles.listBtn}
             onClick={() => setSheetOpen(true)}
             title="Songs and playlists"
@@ -1446,7 +1499,8 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
         <div
           class={styles.transport}
           classList={{
-            [styles.transportWithKey]: props.keyControl !== undefined,
+            [styles.transportWithKey]:
+              props.keyControl !== undefined || plusShown(),
           }}
         >
           {/* Left slot: what you put in and what you get back — your mic,
@@ -1557,17 +1611,32 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
               <NextIcon />
             </button>
           </div>
-          <Show
-            when={props.keyControl}
-            fallback={
-              // Right slot: empty, and that is its job — it mirrors the left
-              // one's width so the play button stays dead centre.
-              <div
-                class={`${styles.transportSide} ${styles.transportSpacer}`}
-                aria-hidden="true"
-              />
-            }
-          >
+          <Show when={plusShown()}>
+            <div class={`${styles.transportSide} ${styles.transportPlusSlot}`}>
+              <button
+                ref={plusRef}
+                type="button"
+                class={styles.plusBtn}
+                onClick={addSongs}
+                title={TONIGHT_COPY.add}
+                aria-label={TONIGHT_COPY.add}
+                aria-haspopup="dialog"
+                data-testid="stage-plus"
+                data-controls-stay=""
+              >
+                <Plus size={22} />
+              </button>
+            </div>
+          </Show>
+          <Show when={!plusShown() && props.keyControl === undefined}>
+            {/* Right slot: empty, and that is its job — it mirrors the left
+                one's width so the play button stays dead centre. */}
+            <div
+              class={`${styles.transportSide} ${styles.transportSpacer}`}
+              aria-hidden="true"
+            />
+          </Show>
+          <Show when={!plusShown() && props.keyControl}>
             {(key) => (
               <div class={`${styles.transportSide} ${styles.transportKeySlot}`}>
                 <button
@@ -1716,26 +1785,10 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
             <TvSheetClose close={() => setKeySheetOpen(false)} />
             <p class={styles.sheetKicker}>Key</p>
             <div class={styles.keySheetBody}>
-              <KeyShiftControl
-                value={key().value()}
-                onChange={key().onChange}
-                keyLabel={key().keyLabel()}
-                suggestion={key().suggestion()}
-                onFindKey={key().onFindKey}
-                disabledReason={key().disabledReason()}
-                size="touch"
+              <KaraokeKey
+                binding={key()}
+                note="Moves the song up or down to suit your voice. The speed stays the same."
               />
-              <p
-                class={styles.keySheetStatus}
-                role="status"
-                data-tone={key().notice?.()?.tone}
-              >
-                {key().notice?.()?.message ?? ''}
-              </p>
-              <p class={styles.keySheetNote}>
-                {key().disabledReason() ??
-                  'Moves the song up or down to suit your voice. The speed stays the same.'}
-              </p>
             </div>
           </Sheet>
         )}
@@ -1749,6 +1802,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
           close={() => setMoreOpen(false)}
           lyrics={moreLyrics}
           binding={props.more}
+          songKey={plusShown() ? props.keyControl : undefined}
           hideControls={{
             on: hideControlsWhileSinging,
             toggle: () => setHideControlsWhileSinging((on) => !on),
@@ -1845,7 +1899,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
           loading={props.loading}
         />
       </Show>
-      <KaraokePlaylistSummary />
+      <KaraokePlaylistSummary onAddSong={plusShown() ? addSongs : undefined} />
     </>
   )
 
@@ -1894,6 +1948,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
         testId="karaoke-mobile-stage"
         label={`Karaoke: ${displayTitle()}`}
         controlsHidden={controlsHidden()}
+        underSheet={tonightOpen() || leaving() !== null}
         stageRef={bindStage}
       >
         {content()}

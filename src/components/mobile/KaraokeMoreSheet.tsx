@@ -14,7 +14,8 @@
 //            not lose it). With neither there is no row, never a dead
 //            switch. The room's options keep their own rule, which offers
 //            the notes only once the song has them.
-//   Playing  the next song by itself; speed; the A/B loop.
+//   Playing  the next song by itself; the key, where the plus has its place
+//            in the row; speed; the A/B loop.
 //
 // Autoplay, text size and the notes moved in here from the header, which
 // keeps Back, the song, the picture, More and the song list.
@@ -30,6 +31,8 @@
 import type { Component, JSX } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
 import { HIDE_CONTROLS } from '@/components/hide-controls.messages'
+import type { KeyShiftBinding } from '@/components/key-shift/KeyShiftControl'
+import { KaraokeKey } from '@/components/mobile/KaraokeKey'
 import { OptionSection, OptionsSheet } from '@/components/mobile/OptionsSheet'
 import { TvSheetClose } from '@/components/mobile/TvSheetClose'
 import { isTvDevice } from '@/lib/device-tier'
@@ -84,6 +87,8 @@ interface KaraokeMoreSheetProps {
   hideControls?: { on: () => boolean; toggle: () => void }
   /** Autoplay, where the stage has songs to go on to. */
   autoplay?: { on: () => boolean; toggle: () => void }
+  /** The song's key, where no button of the row opens it. */
+  songKey?: KeyShiftBinding
 }
 
 /** "0:12.3": a loop point to the tenth, the size of the gap rule. */
@@ -337,6 +342,14 @@ export const KaraokeMoreSheet: Component<KaraokeMoreSheetProps> = (props) => (
                 onToggle={() => autoplay().toggle()}
               />
             </Row>
+          )}
+        </Show>
+        <Show when={props.songKey}>
+          {(songKey) => (
+            <div class={styles.songKey} data-testid="karaoke-more-key">
+              <p class={styles.groupLabel}>Key</p>
+              <KaraokeKey binding={songKey()} />
+            </div>
           )}
         </Show>
         <Show when={props.binding}>
