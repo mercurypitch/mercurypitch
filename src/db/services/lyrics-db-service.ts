@@ -135,6 +135,22 @@ export function changeLyricsInDb(
   })
 }
 
+/**
+ * Save lyrics for a session that has none, and answer the ones it has then:
+ * these, or the ones somebody saved first. Propagates storage failures.
+ */
+export function addLyricsToDb(
+  sessionId: string,
+  data: LyricsData,
+): Promise<LyricsData> {
+  return inTurn(sessionId, async () => {
+    const there = await loadLyricsFromDbStrict(sessionId)
+    if (there !== null) return there
+    await replaceLyrics(sessionId, data)
+    return data
+  })
+}
+
 /** Save or update lyrics for a session in IndexedDB. */
 export async function saveLyricsToDb(
   sessionId: string,
