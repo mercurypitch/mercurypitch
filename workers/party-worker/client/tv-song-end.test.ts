@@ -18,6 +18,46 @@ const VOICE: Mp4Sound = {
   adts: () => new Uint8Array(1),
 }
 
+const QUIET = {
+  onReady: () => undefined,
+  onPlaying: () => undefined,
+  onPaused: () => undefined,
+  onEnded: () => undefined,
+  onRefused: () => undefined,
+  onFailed: () => undefined,
+  onNote: () => undefined,
+}
+
+const NO_PHONE_SONGS = {
+  receives: true,
+  songIds: () => [],
+  song: () => null,
+  onSignal: () => undefined,
+  onRelay: () => undefined,
+  onRetry: () => undefined,
+  onWelcome: () => undefined,
+  askAgain: () => undefined,
+  follow: () => undefined,
+  progress: () => null,
+  trouble: () => null,
+}
+
+const NO_ORIGINAL = {
+  send: () => undefined,
+  onChange: () => undefined,
+  onNote: () => undefined,
+}
+
+const EXAMPLE = {
+  id: 'song-1',
+  guestId: 'g1',
+  guestName: 'Ana',
+  title: 'Test',
+  media: { kind: 'example', id: 'josephine' },
+  arrival: 'here',
+  cheers: {},
+} as unknown as PublicItem
+
 vi.mock('./mp4-sound', () => ({
   readMp4Sound: () => VOICE,
 }))
@@ -86,57 +126,47 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('the notes a TV sends with ?debug=1', () => {
+  it('don’t say which song’s file failed', async () => {
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 404 }))
+    const notes: string[] = []
+    const player = createSongPlayer(
+      { ...QUIET, onNote: (line) => notes.push(line) },
+      NO_PHONE_SONGS,
+      createOriginal(NO_ORIGINAL),
+      () => undefined,
+      () => undefined,
+    )
+    player.prepare(EXAMPLE)
+    await vi.advanceTimersByTimeAsync(50)
+    expect(notes).toEqual(['song file: Error: HTTP 404'])
+    player.stop()
+  })
+})
+
 describe('song ending while the original-singer slider is open', () => {
   it('closes the slider and flushes its pending level immediately when the song ends', async () => {
     const sent: ClientMessage[] = []
     let endedCalls = 0
     const original = createOriginal({
+      ...NO_ORIGINAL,
       send: (message) => sent.push(message),
-      onChange: () => undefined,
-      onNote: () => undefined,
     })
     const player = createSongPlayer(
       {
-        onReady: () => undefined,
-        onPlaying: () => undefined,
-        onPaused: () => undefined,
+        ...QUIET,
         onEnded: () => {
           endedCalls += 1
         },
-        onRefused: () => undefined,
-        onFailed: () => undefined,
-        onNote: () => undefined,
       },
-      {
-        receives: true,
-        songIds: () => [],
-        song: () => null,
-        onSignal: () => undefined,
-        onRelay: () => undefined,
-        onRetry: () => undefined,
-        onWelcome: () => undefined,
-        askAgain: () => undefined,
-        follow: () => undefined,
-        progress: () => null,
-        trouble: () => null,
-      },
+      NO_PHONE_SONGS,
       original,
       () => undefined,
       () => undefined,
     )
-    const item = {
-      id: 'song-1',
-      guestId: 'g1',
-      guestName: 'Ana',
-      title: 'Test',
-      media: { kind: 'example', id: 'josephine' },
-      arrival: 'here',
-      cheers: {},
-    } as unknown as PublicItem
-
-    player.prepare(item)
+    player.prepare(EXAMPLE)
     await vi.advanceTimersByTimeAsync(50)
-    player.load(item)
+    player.load(EXAMPLE)
     // What the phones' line is drawn from.
     expect(player.spot()).toEqual({ at: 5, of: 60 })
     await vi.advanceTimersByTimeAsync(150)

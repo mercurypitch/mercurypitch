@@ -38,6 +38,7 @@ export class FakeSocket<TMessage extends { t: string }> {
 }
 
 export class FakeContext<TSocket extends FakeSocket<{ t: string }>> {
+  readonly id = { toString: (): string => '5f0c1d'.padEnd(64, '0') }
   readonly sockets: TSocket[] = []
   readonly values = new Map<string, unknown>()
   alarm: number | null = null

@@ -49,6 +49,9 @@ done. The two seconds after the singer goes on or off have a line of their own.
 At the end there is one line for the whole song, and the TV says thank you once
 the server has it.
 
+No line of `?debug=1` names a song or the party: in the server's log each starts
+with `[tv ` and six characters of the room's id, the same all through a party.
+
 ## How it works
 
 - `src/party-room.ts`: one SQLite-backed Durable Object per party, using the
