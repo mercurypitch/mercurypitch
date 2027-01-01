@@ -9,8 +9,9 @@
 # (`need` below, 22 December), and starts only when that much is free beside
 # what the running jobs may still take. The queue is in order of arrival, but
 # a job that has no room yet lets a smaller one go first, for fifteen minutes;
-# a light one may always go first. A command started through heavy-pri is ahead
-# of every ordinary one.
+# a light one may always go first, but leaves the two heavy slots alone once an
+# older heavy job has waited a quarter of an hour. A command started through
+# heavy-pri is ahead of every ordinary one.
 #
 # The root's `pnpm check` runs in parts (root-check), because its ESLint alone
 # held 8 GB for ten minutes. HEAVY_WHOLE=1 runs it whole.
@@ -96,7 +97,7 @@ FD= SLOT=
 # Takes a slot for this job if its turn has come, or fails. One waiter looks
 # at a time, under heavy-room.lock.
 try_start() {
-  local rfd s fd avail t k need since now slot ok=1 open=" " starved=
+  local rfd s fd avail t k need since now slot ok=1 open=" " starved= patient= came=
   exec {rfd}>"$L/heavy-room.lock"
   flock "$rfd"
   now=$(date +%s)
@@ -114,7 +115,7 @@ try_start() {
       case "$t" in l-*) k=light need=2600 ;; *) k=heavy need=5400 ;; esac
     fi
     slot=
-    for s in $([ "$k" = light ] && echo "3 1 2" || echo "1 2"); do
+    for s in $([ "$k" = heavy ] && echo "1 2" || { [ -n "$patient" ] && echo 3 || echo "3 1 2"; }); do
       case "$open" in *" $s "*) slot=$s; break ;; esac
     done
     if [ "$L/$t" = "$T" ]; then
@@ -130,6 +131,12 @@ try_start() {
       fi
       break
     fi
+    # Small runs took every slot as it came free, and a linter waited for 42
+    # minutes (1 January). Once a heavy job has waited a quarter of an hour,
+    # the light ones behind it keep to the third slot.
+    came=${t%-*}
+    came=$(( ${came##*-} / 1000000000 ))
+    [ "$k" = heavy ] && [ $(( now - came )) -ge "${HEAVY_PATIENT_S:-900}" ] && patient=1
     [ -n "$slot" ] || continue # its slots are taken: that is no reason to wait
     [ -n "$starved" ] && [ "$k" = heavy ] && continue # held back below: it takes nothing
     if [ "$avail" -ge "$need" ]; then

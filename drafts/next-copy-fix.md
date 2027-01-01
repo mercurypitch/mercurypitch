@@ -185,3 +185,10 @@ Each of these is English on main; the translations already say it right.
 ## 18. The glossaries and the sign-up row of #1822
 
 - "Mail me:", "my practice week", "product updates" have their words in all five catalogs but no row in section 4.10. The older row "product updates by email; unsubscribe" is still needed for the switch in Settings ("Email me product updates"). Add the three with the app group's glossary round.
+
+## 19. Batch 5, ready to start after batch 4: US spelling, and two words of the house rules (1 January)
+
+- 54 British spellings in the code (39 files) and 15 in message modules (8 files) that a visitor can see: cancelled, centre, analyse, catalogue, licence, metre, colours, honours, travelled, visualisation. The list comes from `dashes/strings.tsv` with the word list in NEXT.md's entry of 1 January. NOT the two legal modules (`purchase-withdrawals`, `withdrawal-refusals`): they follow the lawyer's text. NOT files of the parts in work (`features/onboarding`, `features/plan`, the microphone check and the range tests).
+- "Calming green sanctuary", "Cool blue-gray, calm and focused" (`theme-store.ts:71,111`), "Take a calm breath" (`PitchHoldExercise.tsx:246`), "A calm runway with the next phrase in view." (`camera-presets.ts:18`): the house rules ban the word.
+- The phone's button says "Piano Room" where everything else says "Piano Night" (`PianoMobileStage.tsx:159`).
+- "Take one calm sentence" in the admin editor is our own page: leave it.
