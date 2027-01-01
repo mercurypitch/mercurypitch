@@ -42,6 +42,20 @@ vi.mock('./shell-navigation', () => ({
   },
 }))
 
+const session = vi.hoisted(() => ({
+  signedOut: false,
+  held: false,
+  subscribed: false,
+}))
+vi.mock('@/features/karaoke-room/karaoke-songs', () => ({
+  karaokeSongs: () => ({ subscribed: session.subscribed }),
+}))
+vi.mock('@/db/services/auth-service', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  needsSignIn: () => session.signedOut,
+  accountHeld: () => session.held,
+}))
+
 import { DeveloperScreen } from './DeveloperScreen'
 
 beforeEach(() => {
@@ -49,6 +63,9 @@ beforeEach(() => {
   calls.offerReplayed = 0
   calls.offersForgotten = 0
   calls.tabs = []
+  session.signedOut = false
+  session.held = false
+  session.subscribed = false
 })
 
 afterEach(cleanup)
@@ -77,7 +94,7 @@ describe('Replay the onboarding', () => {
     const { said, offered, forgot, tabs } = replay()
 
     expect(said).toMatch(
-      /as on a new install, with its Cloud offer after the sung line\.$/u,
+      /opens the onboarding, with its Cloud offer after the sung line\.$/u,
     )
     expect([offered, forgot]).toEqual([1, 1])
     expect(tabs).toEqual([TAB_HOME])
@@ -87,10 +104,44 @@ describe('Replay the onboarding', () => {
     build.cloud = false
     const { said, offered, forgot, tabs } = replay()
 
-    expect(said).toMatch(/opens the onboarding, as on a new install\.$/u)
+    expect(said).toMatch(/opens the onboarding\.$/u)
     expect(said).not.toMatch(/Cloud|offer/u)
     expect([offered, forgot]).toEqual([0, 0])
     expect(tabs).toEqual([TAB_HOME])
+  })
+})
+
+// The owner's phone, 27 Dec 2026: the row promised a new install, on a phone
+// signed out of an account, where Subscribe cannot go as it does for a new
+// person.
+describe('where a replay parts from a new install', () => {
+  it('says so on a phone signed out of an account', () => {
+    session.signedOut = true
+
+    expect(replay().said).toContain(
+      'Not as on a new install: this phone is signed out of an account',
+    )
+  })
+
+  it('promises a subscriber no offer', () => {
+    session.held = true
+    session.subscribed = true
+
+    expect(replay().said).toContain(
+      'this phone is subscribed, so the offer stays away',
+    )
+  })
+
+  it('says so on a phone signed in', () => {
+    session.held = true
+
+    expect(replay().said).toContain(
+      'Not as on a new install: this phone is signed in',
+    )
+  })
+
+  it('says nothing of it on a phone that never had an account', () => {
+    expect(replay().said).not.toContain('Not as on')
   })
 })
 

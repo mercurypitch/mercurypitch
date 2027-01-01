@@ -29,6 +29,7 @@
 // vite.config.ts declares it free of side effects with Stage 2, so a build
 // that uses neither carries none of it.
 
+import { PurchasesFailure } from '@irchiinnuss/mobile-runtime'
 import type { Accessor } from 'solid-js'
 import { createEffect, createRoot, createSignal, on } from 'solid-js'
 import { karaokeSongs } from '@/features/karaoke-room/karaoke-songs'
@@ -38,6 +39,8 @@ export interface StepTiming {
   readonly step: TimedStep
   readonly ms: number
   readonly failed: boolean
+  /** Why it failed, in the store's own word, when it gave one. */
+  readonly why?: string
 }
 
 /** Where the wait for the server stands, after the store said yes. */
@@ -80,14 +83,17 @@ export function formatMs(ms: number): string {
     : `${(ms / 1000).toFixed(1)} s`
 }
 
+/** " (failed: network)", " (failed)", or nothing for a step that went well. */
+export function failedNote(step: StepTiming): string {
+  if (!step.failed) return ''
+  return step.why === undefined ? ' (failed)' : ` (failed: ${step.why})`
+}
+
 /** The steps on one line: "initialize 3 ms, identify 120 ms, ...". */
 export function stepsLine(flow: FlowTiming): string {
   if (flow.steps.length === 0) return 'no store steps'
   return flow.steps
-    .map(
-      (step) =>
-        `${step.step} ${formatMs(step.ms)}${step.failed ? ' (failed)' : ''}`,
-    )
+    .map((step) => `${step.step} ${formatMs(step.ms)}${failedNote(step)}`)
     .join(', ')
 }
 
@@ -219,20 +225,22 @@ export function createSubscriptionTiming(
           ...list,
         ].slice(0, KEPT_FLOWS),
       )
-      const record = (step: TimedStep, ms: number, failed: boolean): void => {
-        update(id, (each) => ({
-          steps: [...each.steps, { step, ms, failed }],
-        }))
+      const record = (done: StepTiming): void => {
+        update(id, (each) => ({ steps: [...each.steps, done] }))
       }
       return {
         async step<T>(name: TimedStep, work: () => Promise<T>): Promise<T> {
           const from = now()
           try {
             const answer = await work()
-            record(name, now() - from, false)
+            record({ step: name, ms: now() - from, failed: false })
             return answer
           } catch (error) {
-            record(name, now() - from, true)
+            // The reason, never the message: a store's message can name
+            // the buyer.
+            const why =
+              error instanceof PurchasesFailure ? error.reason : undefined
+            record({ step: name, ms: now() - from, failed: true, why })
             throw error
           }
         },

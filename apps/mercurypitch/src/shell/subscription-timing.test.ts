@@ -8,6 +8,7 @@
 // the store's yes, read off what the app hears from the server. The clock
 // is a fake one the steps move; the store is the fake RevenueCat.
 
+import { PurchasesFailure } from '@irchiinnuss/mobile-runtime'
 import { createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeRevenueCat } from './fake-revenuecat.test-fixtures'
@@ -95,6 +96,22 @@ describe('a timed flow', () => {
       { step: 'restore', ms: 900, failed: true },
     ])
     expect(t.lines[0]).toContain('restore 900 ms (failed)')
+  })
+
+  it('names why the store failed, and nothing of what it said', async () => {
+    const t = timing()
+    const run = t.timer.begin('subscribe')
+
+    await expect(
+      run.step('purchase', async () => {
+        t.pass(40)
+        throw new PurchasesFailure('network', 'no answer for somebody@example')
+      }),
+    ).rejects.toThrow()
+    run.end('failed')
+
+    expect(t.lines[0]).toContain('purchase 40 ms (failed: network)')
+    expect(t.lines[0]).not.toContain('example')
   })
 
   it('says it is running until it ends', () => {

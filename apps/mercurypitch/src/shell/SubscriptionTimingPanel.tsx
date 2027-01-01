@@ -18,7 +18,7 @@ import type { Component } from 'solid-js'
 import { createSignal, For, Index, onCleanup, Show } from 'solid-js'
 import { copyText } from './settings/copy-text'
 import type { FlowTiming, SubscriptionTiming } from './subscription-timing'
-import { appSubscriptionTiming, FLOW_NAMES, flowLine, formatMs, outcomeLine, serverLine, } from './subscription-timing'
+import { appSubscriptionTiming, failedNote, FLOW_NAMES, flowLine, formatMs, outcomeLine, serverLine, } from './subscription-timing'
 
 /** Every flow timed, one line each, newest first. */
 export function timingsReport(flows: readonly FlowTiming[]): string {
@@ -46,7 +46,7 @@ const FlowReadout: Component<{ flow: FlowTiming }> = (props) => (
           <dt>{step().step}</dt>
           <dd>
             {formatMs(step().ms)}
-            {step().failed ? ' (failed)' : ''}
+            {failedNote(step())}
           </dd>
         </div>
       )}
