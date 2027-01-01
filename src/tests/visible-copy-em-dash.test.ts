@@ -20,7 +20,9 @@
 // before (GlassApp.copy.test.tsx) and joined as its words moved into messages
 // modules, which say what only a singer who got that far would read. What
 // Voice Mirror says from outside its own folder, the weekly Check-up's words
-// with it, joined in the same way.
+// with it, joined in the same way, and so did the cards of Home. The Legend's
+// card still joins two of its messages with a dash, in four places of
+// WeeklyLegendHero.tsx, so of that card only the messages are read.
 //
 // It reads the source rather than a rendered screen, because most of these
 // lines appear only after a sung take or a finished session. The TypeScript
@@ -43,7 +45,13 @@ const SWEPT: readonly (readonly [string, string])[] = [
   ['the Ear Lab', 'src/lib/ear'],
   ['the Ear Quiz', 'src/features/ear-quiz'],
   ['Home', 'src/pages/HomePage.tsx'],
+  ['Home', 'src/pages/home-page.messages.ts'],
   ['Home', 'src/features/home'],
+  ['Home', 'src/features/check-up'],
+  ['Home', 'src/features/challenges/legend-hero.messages.ts'],
+  ['Home', 'src/features/onboarding/museum/home-museum-card.messages.ts'],
+  ['Home', 'src/features/onboarding/museum/museum-rooms.messages.ts'],
+  ['Home', 'src/lib/current-lesson.messages.ts'],
   ['Voice Mirror', 'src/features/mirror'],
   ['Voice Mirror', 'src/lib/mirror'],
   ['Voice Mirror', 'src/lib/check-up'],

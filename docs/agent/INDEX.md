@@ -88,7 +88,7 @@ These are the rules that break things when ignored.
 | `echo` | [echo-celebration.ts](../../src/features/echo/echo-celebration.ts) | 11.4k | Echo's celebration star, in numbers (generated) Written by scripts/sync-echo-art.mjs from the Echo A0 art's echo-celebration-star.json (i... |
 | `first-note` | [first-note-own-songs.ts](../../src/features/first-note/first-note-own-songs.ts) | 10.6k | First note's own songs — which the phone has read, and a run's songs A song the singer imported and split in the Karaoke room is a song o... |
 | `voice-history` | [VoiceHistoryPage.tsx](../../src/features/voice-history/VoiceHistoryPage.tsx) | 10.3k | Hear Yourself History — local listening desk for kept performance takes |
-| `onboarding` | [FirstLight.tsx](../../src/features/onboarding/FirstLight.tsx) | 9.6k | First Light — the beat orchestrator Owns the shared frame (sky, progress hairline, escape) and swaps the current beat inside it. |
+| `onboarding` | [FirstLight.tsx](../../src/features/onboarding/FirstLight.tsx) | 9.7k | First Light — the beat orchestrator Owns the shared frame (sky, progress hairline, escape) and swaps the current beat inside it. |
 | `piano-night` | [piano-night-music-source.ts](../../src/features/piano-night/piano-night-music-source.ts) | 8.5k | Piano Night music source — lazy, failure-bearing local catalogue boundary Piano Night discovers canonical projects and lightweight compos... |
 | `instrument-rooms` | [RoomsPage.tsx](../../src/features/instrument-rooms/page/RoomsPage.tsx) | 8.4k | Rooms page: a header like the app's, and a room under it |
 | `glass` | [GlassApp.tsx](../../src/features/glass/GlassApp.tsx) | 7.7k | Glass — the shattering voice mirror (P2: self-voice loop). |
@@ -100,8 +100,8 @@ These are the rules that break things when ignored.
 | `long-note` | [long-note-machine.ts](../../src/features/long-note/long-note-machine.ts) | 6.1k | Long note's room states — a pure reducer intro → starting → listen → hold → result, and Again round through starting with the same note (... |
 | `voice-control` | [useVoiceControlController.ts](../../src/features/voice-control/useVoiceControlController.ts) | 6.1k | useVoiceControlController — voice control's dispatcher and lifecycle Owns the listener (started/stopped with the persisted enable flag, e... |
 | `sing-room` | [sing-room-store.ts](../../src/features/sing-room/sing-room-store.ts) | 5.9k | The Sing room's state, held where the room is not AT MODULE SCOPE, and that is the whole point. |
+| `challenges` | [ChallengeStage.tsx](../../src/features/challenges/ChallengeStage.tsx) | 5.8k | ChallengeStage — the Legend Attempt performed on the zen canvas "Sing it" no longer runs the plain sight-singing drill: the challenge's m... |
 | `piano` | [piano-sampled-instrument.ts](../../src/features/piano/instrument/piano-sampled-instrument.ts) | 5.8k | Piano sampled instrument — lazy Salamander playback on one bounded graph Construction is deliberately inert. |
-| `challenges` | [ChallengeStage.tsx](../../src/features/challenges/ChallengeStage.tsx) | 5.5k | ChallengeStage — the Legend Attempt performed on the zen canvas "Sing it" no longer runs the plain sight-singing drill: the challenge's m... |
 | `play-along` | [useSongController.ts](../../src/features/play-along/useSongController.ts) | 5.5k | Shared song selection controller owns lazy catalogs, stale-safe staging, and leases. |
 | `leap` | [LeapRoom.tsx](../../src/features/leap/LeapRoom.tsx) | 5.4k | LeapRoom — Merc sings a note and names a leap; sing his note, then leap The third Ear room (docs/plans/ear-rooms.md, Room 3). |
 | `zen` | [ZenPitchStage.tsx](../../src/features/zen/ZenPitchStage.tsx) | 5.0k | _(no header comment)_ |
@@ -123,11 +123,11 @@ These are the rules that break things when ignored.
 | `path` | [path-content.ts](../../src/features/path/path-content.ts) | 1.7k | The Ascent — guided-path content (data, not code) One path = an ordered list of themed weeks (the celestial orbs). |
 | `mercury-sing` | [mercury-sing-engine.ts](../../src/features/mercury-sing/mercury-sing-engine.ts) | 1.6k | Mercury Sing engine — listen, match, decide, hand off The headless controller behind the stage: owns its own AudioEngine + LivePitchBuffe... |
 | `sidebar` | [sidebar-registry.ts](../../src/features/sidebar/sidebar-registry.ts) | 1.6k | ── Sidebar panel registry One AppSidebar shell; WHAT it shows is this file's decision, per tab. |
+| `home` | [DestinationGallery.tsx](../../src/features/home/DestinationGallery.tsx) | 1.3k | DestinationGallery — the Home page's card grid `HOME_DESTINATIONS` is the content; the component is the renderer. |
 | `tours` | [TourScreenHost.tsx](../../src/features/tours/TourScreenHost.tsx) | 1.3k | TourScreenHost — what a tour asks before it changes the screen Draws the question a door asks before a tour closes what the singer has op... |
 | `backgrounds` | [PremiumBackgroundPicker.tsx](../../src/features/backgrounds/PremiumBackgroundPicker.tsx) | 1.2k | PremiumBackgroundPicker — compact accessible stage gallery Locked cards intentionally render an atmospheric placeholder and never ask the... |
 | `playback` | [usePlaybackController.ts](../../src/features/playback/usePlaybackController.ts) | 1.2k | usePlaybackController — the Singing tab's transport Start/stop/seek across the three playback modes (free practice, session, backing track). |
 | `routing` | [useHashRouter.ts](../../src/features/routing/useHashRouter.ts) | 1.2k | useHashRouter — binds the URL hash to app state, both directions The app has no file-system router. |
-| `home` | [DestinationGallery.tsx](../../src/features/home/DestinationGallery.tsx) | 1.1k | DestinationGallery — the Home page's card grid `HOME_DESTINATIONS` is the content; the component is the renderer. |
 | `session-drummer` | [session-drummer-engine.ts](../../src/features/session-drummer/session-drummer-engine.ts) | 1.1k | A session-scoped drummer borrows the room graph and either scheduled score beats or one manual-tempo clock. |
 | `account` | [native-sign-in.ts](../../src/features/account/native-sign-in.ts) | 1.0k | Native sign-in — the phone's own Apple and Google ceremonies On the web, Google sign-in is a full-page redirect (the app's `COOP: same-or... |
 | `falling-notes` | [useFallingNotesController.ts](../../src/features/falling-notes/useFallingNotesController.ts) | 1.0k | useFallingNotesController — Game logic for Synthesia-style piano practice |
@@ -140,8 +140,8 @@ These are the rules that break things when ignored.
 | `jam` | [useJamRoomBackground.ts](../../src/features/jam/useJamRoomBackground.ts) | 300 | Jam room background controller — shared host selection and protected bytes A Jam background is room state, not a personal preference. |
 | `rooms` | [contract.ts](../../src/features/rooms/contract.ts) | 300 | The room contract. |
 | `recording` | [useRecordingController.ts](../../src/features/recording/useRecordingController.ts) | 250 | useRecordingController — sung input captured as editable notes Feeds mic frames through the shared live-pitch pipeline (@/lib/pitch-pipel... |
+| `check-up` | [HomeCheckupCard.tsx](../../src/features/check-up/HomeCheckupCard.tsx) | 200 | HomeCheckupCard — "A week since your last Check-up", on Home The reason to come back on day 7 (docs/specs/weekly-check-up.ears.md). |
 | `instrument-room` | [InstrumentRoomDoor.tsx](../../src/features/instrument-room/InstrumentRoomDoor.tsx) | 200 | The instrument room door Shown once, the first time somebody presses the Piano or Guitar tab, because each of those now opens two differe... |
-| `check-up` | [HomeCheckupCard.tsx](../../src/features/check-up/HomeCheckupCard.tsx) | 150 | HomeCheckupCard — "A week since your last Check-up", on Home The reason to come back on day 7 (docs/specs/weekly-check-up.ears.md). |
 | `editor` | [useEditorController.ts](../../src/features/editor/useEditorController.ts) | 150 | useEditorController — Compose-tab actions (MIDI import/export, share) The thin action layer over the piano-roll editor: import a MIDI fil... |
 | `practice-timer` | [PracticeTimerPill.tsx](../../src/features/practice-timer/PracticeTimerPill.tsx) | 150 | PracticeTimerPill — the ambient voice-rest readout Deliberately quiet: it only appears once the timer has something to say, and the phase... |
 | `glass-adventure` | [main.tsx](../../src/features/glass-adventure/main.tsx) | 100 | Glassworks campaign entry — MercuryPitch's standalone museum front door |
@@ -351,6 +351,7 @@ These are the rules that break things when ignored.
 | [EarLabPage.tsx](../../src/pages/EarLabPage.tsx) | 350 | EarLabPage — the Ear Lab tab: the Regulator Room around the bench and every drill stage. |
 | [PathPage.tsx](../../src/pages/PathPage.tsx) | 350 | PathPage — The Ascent: the guided learning path A serpentine trail of celestial week-orbs climbing a night sky — week 1 at the foot, week... |
 | [ExercisesPage.tsx](../../src/pages/ExercisesPage.tsx) | 300 | The web's frame for an exercise room, in the web build alone. |
+| [home-page.messages.ts](../../src/pages/home-page.messages.ts) | 250 | The website's Home, the messages: the head of the page, the streak and today's session TRANSLATOR NOTE. |
 | [guitar-page.fixture.ts](../../src/pages/guitar-page.fixture.ts) | 200 | The Guitar page at rest, for its tests What the page reads of the guitar while no song is loaded and nothing plays: its controller, its f... |
 | [HomePlanCardMount.tsx](../../src/pages/HomePlanCardMount.tsx) | 150 | HomePlanCardMount — how Home reaches its "Your plan" card, and what Home does for it "Your plan" is the first week's card (src/features/p... |
 | [LabPage.tsx](../../src/pages/LabPage.tsx) | 150 | Keep the real-mouse Lab specs runnable without putting a supporter token in CI. |

@@ -12,6 +12,7 @@ import { currentLessonHref } from '@/lib/current-lesson'
 import type { MercState } from '@/lib/merc/constants'
 import type { ThemeMode, ThemeSource } from '@/stores/theme-store'
 import type { RoomTarget } from '../rooms'
+import { MUSEUM_ROOMS } from './museum-rooms.messages'
 
 export type MuseumRoomKey =
   | 'ear'
@@ -65,10 +66,15 @@ export interface MuseumDockRoom {
 
 export const MUSEUM_PLATE_ASPECT = 1344 / 756
 
+// A room's name is a getter: it is read where it is drawn, in the language of
+// that moment. The venue behind an arch is a name that stays in English in
+// every language, as a room's own does (src/features/rooms/room-names.ts).
 export const MUSEUM_BAYS: readonly MuseumBay[] = [
   {
     key: 'ear',
-    label: 'Ear Lab',
+    get label() {
+      return MUSEUM_ROOMS.ear
+    },
     venue: 'Chronometer Workshop',
     kicker: 'Train your ear',
     line: 'Cents, milliseconds and chords. Measured in real units.',
@@ -89,7 +95,9 @@ export const MUSEUM_BAYS: readonly MuseumBay[] = [
   },
   {
     key: 'piano',
-    label: 'Piano',
+    get label() {
+      return MUSEUM_ROOMS.piano
+    },
     venue: 'Afterglow Studio',
     kicker: 'Play piano',
     line: 'Falling notes, staff or keys. Connect a MIDI keyboard or play on screen.',
@@ -110,7 +118,9 @@ export const MUSEUM_BAYS: readonly MuseumBay[] = [
   },
   {
     key: 'drums',
-    label: 'Drums',
+    get label() {
+      return MUSEUM_ROOMS.drums
+    },
     venue: 'Tracking Room',
     kicker: 'Play drums',
     line: 'Touch, keys or an e-kit. See every hit timed in milliseconds.',
@@ -131,7 +141,9 @@ export const MUSEUM_BAYS: readonly MuseumBay[] = [
   },
   {
     key: 'karaoke',
-    label: 'Karaoke',
+    get label() {
+      return MUSEUM_ROOMS.karaoke
+    },
     venue: 'Mercury Theater',
     kicker: 'Sing songs',
     line: 'Lift the vocal from your songs, sing with synced lyrics and live pitch.',
@@ -152,7 +164,9 @@ export const MUSEUM_BAYS: readonly MuseumBay[] = [
   },
   {
     key: 'sing',
-    label: 'Sing',
+    get label() {
+      return MUSEUM_ROOMS.sing
+    },
     venue: 'Vocal Sanctuary',
     kicker: 'Voice & pitch',
     line: 'Live pitch stage, 21 vocal drills and a 60-second Voice Mirror check.',
@@ -173,7 +187,9 @@ export const MUSEUM_BAYS: readonly MuseumBay[] = [
   },
   {
     key: 'guitar',
-    label: 'Guitar',
+    get label() {
+      return MUSEUM_ROOMS.guitar
+    },
     venue: 'Rehearsal Hall',
     kicker: 'Play guitar',
     line: 'Guitar Pro and MIDI tabs on a highway, tuner and phrase listening.',
@@ -197,7 +213,9 @@ export const MUSEUM_BAYS: readonly MuseumBay[] = [
 export const MUSEUM_DOCK_ROOMS: readonly MuseumDockRoom[] = [
   {
     key: 'jam',
-    label: 'Jam Rooms',
+    get label() {
+      return MUSEUM_ROOMS.jam
+    },
     venue: 'Live P2P Session',
     kicker: 'Play together',
     line: 'Sing or plug in guitar, keys, bass or drums with live audio and video.',
@@ -207,7 +225,9 @@ export const MUSEUM_DOCK_ROOMS: readonly MuseumDockRoom[] = [
   },
   {
     key: 'studio',
-    label: 'Studio',
+    get label() {
+      return MUSEUM_ROOMS.studio
+    },
     venue: 'Local Multitrack',
     kicker: 'Record & mix',
     line: 'Layer kept takes and audio files, mix tracks and export WAV locally.',
@@ -217,7 +237,9 @@ export const MUSEUM_DOCK_ROOMS: readonly MuseumDockRoom[] = [
   },
   {
     key: 'lessons',
-    label: 'Free Lessons',
+    get label() {
+      return MUSEUM_ROOMS.lessons
+    },
     venue: 'Find Your Pitch',
     kicker: 'Learn fundamentals',
     line: 'Short interactive lessons in music theory and singing with sound toys.',

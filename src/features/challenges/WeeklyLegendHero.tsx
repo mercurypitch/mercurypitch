@@ -1,5 +1,5 @@
 // ============================================================
-// WeeklyLegendHero — the "Legend Attempt" card (Home)
+// WeeklyLegendHero: the "Legend Attempt" card (Home, on the website)
 //
 // The file keeps its name: renaming it, its stylesheet, the service, the DB
 // table and the two attempt kinds would be a wide rename for no user-visible
@@ -14,8 +14,10 @@
 // funnel, so the weekly-attempt return path is unchanged.
 //
 // A board row that names a singer ends in a "...": Report or Block (slice
-// 4b). The card is in the Leaderboard's Legends view, which the phone
-// reaches from Progress, so this ships in every build.
+// 4b). The card also stands in the Leaderboard's Legends view. The phone has
+// a room of its own for the Legend (apps/mercurypitch/src/shell/legend) and
+// opens neither page, so a native build draws nothing here and carries none
+// of the card's words, which have no translation yet.
 
 import type { Component } from 'solid-js'
 import { createEffect, createResource, createSignal, For, onCleanup, Show, } from 'solid-js'
@@ -25,22 +27,41 @@ import { SingerMoreButton } from '@/components/moderation/SingerMoreButton'
 import { Spinner } from '@/components/shared/Spinner'
 import { getUserId } from '@/db/services/user-service'
 import { EXERCISE_SIGHT_SINGING } from '@/features/exercises/types'
+import { RUN_KIND_WORDS } from '@/features/progress/run-kinds.messages'
 import { TAB_LEADERBOARD } from '@/features/tabs/constants'
+import { formatPlain, percentSign } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { legendDescription, legendTitle } from '@/lib/mark-words'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { stashRequestedLeaderboardView } from '@/lib/pending-leaderboard-view'
 import { singerOfEntry, withoutBlocked } from '@/lib/singer-rows'
 import { blockedSingerIds } from '@/stores/blocked-singers-store'
 import { showNotification } from '@/stores/notifications-store'
 import { openChallengeStage, setActiveTab } from '@/stores/ui-store'
 import { grantBoardConsent, hasBoardConsent } from './board-consent'
+import { CHALLENGE_RESULT } from './challenge-result.messages'
+import { DIFFICULTIES, FEAT_TYPES } from './challenge-taxonomy'
+import { LEGEND_HERO } from './legend-hero.messages'
 import { beginWeeklyAttempt, clearWeeklyAttempt, weeklyAttemptVersion, } from './weekly-attempt'
 import { getWeeklyBoard, hoursUntil, readActiveWeekly } from './weekly-service'
 import styles from './WeeklyLegendHero.module.css'
 
 function countdownLabel(endsAt: string): string {
   const h = hoursUntil(endsAt)
-  if (h <= 0) return 'closing'
-  if (h < 24) return `${h}h left`
-  return `${Math.floor(h / 24)}d left`
+  if (h <= 0) return LEGEND_HERO.closing
+  if (h < 24) return LEGEND_HERO.hoursLeft(h)
+  return LEGEND_HERO.daysLeft(Math.floor(h / 24))
+}
+
+/** A tag as the card says it. One that a newer server knows and this build
+ *  does not is drawn as it was sent. */
+function tagSaid<Tag extends string>(
+  sent: string,
+  known: readonly Tag[],
+  say: (tag: Tag) => string,
+): string {
+  const tag = known.find((one) => one === sent)
+  return tag === undefined ? sent : say(tag)
 }
 
 /** What Try again hands the read it starts again. */
@@ -63,7 +84,7 @@ interface WeeklyLegendHeroProps {
   showPastLink?: boolean
 }
 
-export const WeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
+const WebWeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
   // Read with its outcome: "nothing is running" and "this network cannot
   // reach the server" used to share one line of copy, which told a singer
   // behind a blocking firewall that the first Legend was still on its way.
@@ -187,7 +208,10 @@ export const WeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
     if (!stored) {
       // Never start a ranked take on a consent that was not saved — the
       // score would publish a name the record cannot show was agreed to.
-      showNotification('Could not save that — try again', 'error')
+      showNotification(
+        `${LEGEND_HERO.consentFailed} — ${LEGEND_HERO.consentRetry}`,
+        'error',
+      )
       return
     }
     setConsentOpen(false)
@@ -246,9 +270,9 @@ export const WeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
       data-singer-board="legend-hero"
     >
       <div class={styles.eyebrowRow}>
-        <span class={styles.eyebrow}>Legend Attempt</span>
+        <span class={styles.eyebrow}>{RUN_KIND_WORDS.run('weekly')}</span>
         <Show when={challenge()?.slug.includes('-encore-') === true}>
-          <span class={styles.eyebrow}>Encore</span>
+          <span class={styles.eyebrow}>{LEGEND_HERO.encore}</span>
         </Show>
         <Show when={challenge()}>
           <span class={styles.countdown}>
@@ -277,9 +301,7 @@ export const WeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
               fallback={
                 <>
                   <p class={styles.soon} data-testid="legend-none">
-                    No Legend is running right now. Past ones keep their
-                    podiums, and you can sing any of them as practice against
-                    its benchmark.
+                    {LEGEND_HERO.none}
                   </p>
                   <Show when={props.showPastLink !== false}>
                     <button
@@ -287,15 +309,14 @@ export const WeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
                       onClick={showPastChallenges}
                       data-testid="legend-past-link"
                     >
-                      See past challenges
+                      {LEGEND_HERO.pastOnes}
                     </button>
                   </Show>
                 </>
               }
             >
               <p class={styles.soon} data-testid="legend-unreachable">
-                Couldn't load the Legend. This network may be blocking Mercury
-                Pitch's servers.
+                {LEGEND_HERO.unread}
               </p>
               <button
                 type="button"
@@ -308,7 +329,9 @@ export const WeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
                 <Show when={retryPending()}>
                   <Spinner size={14} />
                 </Show>
-                <span>{retryPending() ? 'Trying again…' : 'Try again'}</span>
+                <span>
+                  {retryPending() ? LEGEND_HERO.trying : LEGEND_HERO.tryAgain}
+                </span>
               </button>
               <Show when={retryFailed()}>
                 <p
@@ -316,7 +339,7 @@ export const WeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
                   role="alert"
                   data-testid="legend-retry-failed"
                 >
-                  Still couldn't reach Mercury Pitch's servers.
+                  {LEGEND_HERO.stillUnread}
                 </p>
               </Show>
             </Show>
@@ -328,17 +351,23 @@ export const WeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
           tabindex="-1"
           data-singer-board-heading="legend-hero"
         >
-          {challenge()!.title}
+          {legendTitle(challenge()!.title)}
         </h3>
         <div class={styles.tags}>
-          <span class={styles.tag}>{challenge()!.featType}</span>
-          <span class={styles.tag}>{challenge()!.difficulty}</span>
+          <span class={styles.tag}>
+            {tagSaid(challenge()!.featType, FEAT_TYPES, LEGEND_HERO.feat)}
+          </span>
+          <span class={styles.tag}>
+            {tagSaid(challenge()!.difficulty, DIFFICULTIES, LEGEND_HERO.level)}
+          </span>
         </div>
-        <p class={styles.desc}>{challenge()!.description}</p>
+        <p class={styles.desc}>
+          {legendDescription(challenge()!.title, challenge()!.description)}
+        </p>
 
         <div class={styles.actions}>
           <button class={styles.singBtn} onClick={attempt}>
-            Sing it
+            {LEGEND_HERO.singIt}
           </button>
           <Show when={challenge()!.hearItUrl}>
             <a
@@ -347,24 +376,26 @@ export const WeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Hear it
+              {LEGEND_HERO.hearIt}
             </a>
           </Show>
         </div>
-        <p class={styles.attemptHint}>
-          One scored take counts. A temporary local voice replay follows the
-          result; it is kept only if you choose. Anything after is practice
-          until you tap "Sing it" again.
-        </p>
+        <p class={styles.attemptHint}>{LEGEND_HERO.oneTake}</p>
 
         {/* ── Board ──────────────────────────────────────── */}
         <Show when={board()}>
           <div class={styles.board}>
             <div class={styles.boardStat}>
-              {board()!.attemptedCount} sang this
+              {withSlots(
+                LEGEND_HERO.sang(board()!.attemptedCount, slots('n')),
+                { n: () => formatPlain(board()!.attemptedCount) },
+              )}
               <Show when={board()!.completedCount > 0}>
                 {' · '}
-                {board()!.completedCount} completed
+                {withSlots(
+                  LEGEND_HERO.completed(board()!.completedCount, slots('n')),
+                  { n: () => formatPlain(board()!.completedCount) },
+                )}
               </Show>
             </div>
             <ol class={styles.rankList}>
@@ -374,8 +405,15 @@ export const WeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
                     class={`${styles.rankRow} ${e.isFounder ? styles.founder : ''}`}
                   >
                     <span class={styles.rankNum}>{e.rank}</span>
-                    <span class={styles.rankName}>{e.displayName}</span>
-                    <span class={styles.rankScore}>{e.best}%</span>
+                    {/* The Founder is a word of the app's, not the name the
+                        server sends for the row. */}
+                    <span class={styles.rankName}>
+                      {e.isFounder ? LEGEND_HERO.founder : e.displayName}
+                    </span>
+                    <span class={styles.rankScore}>
+                      {e.best}
+                      {percentSign()}
+                    </span>
                     <Show when={singerOfEntry(e, getUserId())}>
                       {(userId) => (
                         <SingerMoreButton
@@ -401,8 +439,10 @@ export const WeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
                   when={board()!.you!.ranked}
                   fallback={
                     <span class={styles.unranked} data-testid="you-unranked">
-                      Your best {board()!.you!.best}% · not on the board — turn
-                      on public boards in Settings to be ranked
+                      {withSlots(
+                        `${LEGEND_HERO.notRanked(slots('best'))} — ${LEGEND_HERO.toBeRanked}`,
+                        { best: () => board()!.you!.best },
+                      )}
                     </span>
                   }
                 >
@@ -410,13 +450,24 @@ export const WeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
                     when={board()!.you!.beatFounder}
                     fallback={
                       <span>
-                        Your best {board()!.you!.best}% · top{' '}
-                        {board()!.you!.percentile}% of {board()!.rankedCount}
+                        {withSlots(
+                          LEGEND_HERO.myPlace(
+                            board()!.rankedCount,
+                            slots('best', 'top', 'n'),
+                          ),
+                          {
+                            best: () => board()!.you!.best,
+                            top: () => board()!.you!.percentile,
+                            n: () => formatPlain(board()!.rankedCount),
+                          },
+                        )}
                       </span>
                     }
                   >
                     <span class={styles.beatFounder}>
-                      You beat the Founder — {board()!.you!.best}%
+                      {`${CHALLENGE_RESULT.headline('beat-founder')} — `}
+                      {board()!.you!.best}
+                      {percentSign()}
                     </span>
                   </Show>
                 </Show>
@@ -427,7 +478,7 @@ export const WeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
 
         <Show when={props.showPastLink !== false}>
           <button class={styles.allLink} onClick={showPastChallenges}>
-            See past challenges
+            {LEGEND_HERO.pastOnes}
           </button>
         </Show>
       </Show>
@@ -435,22 +486,18 @@ export const WeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
       <ConfirmDialog
         open={consentOpen()}
         busy={consenting()}
-        title="Sing it for the board?"
+        title={LEGEND_HERO.consentTitle}
         tone="primary"
-        confirmLabel="Put me on the board"
+        confirmLabel={LEGEND_HERO.consentYes}
         confirmIcon={<Trophy />}
-        secondaryLabel="Sing as practice"
+        secondaryLabel={LEGEND_HERO.consentNo}
         onSecondary={declineConsent}
         message={
           <>
-            A ranked take puts your display name and score on this challenge's
-            public board, and keeps them on its podium after it closes. You can
-            turn public boards off again in Settings at any time — past podiums
-            redact your name when you do.
+            {`${LEGEND_HERO.consentBody} — ${LEGEND_HERO.consentPast}`}
             <br />
             <br />
-            Prefer not to? You can still sing this melody as practice. Nothing
-            is recorded to the board.
+            {LEGEND_HERO.consentPractice}
           </>
         }
         onConfirm={() => void acceptConsent()}
@@ -461,3 +508,6 @@ export const WeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
     </section>
   )
 }
+
+export const WeeklyLegendHero: Component<WeeklyLegendHeroProps> =
+  IS_NATIVE_BUILD ? () => null : WebWeeklyLegendHero

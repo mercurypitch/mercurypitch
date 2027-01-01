@@ -50,7 +50,8 @@ import { StoreChips } from '@/components/shared/StoreChips'
 import type { ActiveTab } from '@/features/tabs/constants'
 import { isTabVisible, TAB_KARAOKE } from '@/features/tabs/constants'
 import type { ReleasedLesson } from '@/lib/current-lesson'
-import { currentLesson, lessonCover, LESSONS_TITLE } from '@/lib/current-lesson'
+import { currentLesson, lessonCover } from '@/lib/current-lesson'
+import { CURRENT_LESSON } from '@/lib/current-lesson.messages'
 import { drillNamed } from '@/lib/domain/drill-names'
 import type { MirrorResult } from '@/lib/mirror/metrics'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
@@ -432,7 +433,7 @@ const MapLessons: Component<{
       <span class={styles.lessonBody}>
         <span class={styles.lessonKicker}>Lessons</span>
         <span class={styles.roomTitle}>{props.lesson.title}</span>
-        <span class={styles.roomLine}>{LESSONS_TITLE}</span>
+        <span class={styles.roomLine}>{CURRENT_LESSON.about}</span>
       </span>
     </button>
   </div>

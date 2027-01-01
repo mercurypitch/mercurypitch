@@ -64,7 +64,8 @@ const EN = {
     downloaded: 'Saved as a picture.',
     failed: "The card couldn't be made. Try again.",
   }),
-  // At the foot, with a button after it.
+  // At the foot, with a button after it. The website's Home has the same
+  // button under a singer's streak, beside "Not now" (home-page.messages.ts).
   staysHere:
     'Your Check-ups stay in this browser. A free account keeps every one, on every device.',
   createAccount: 'Create a free account',
@@ -114,7 +115,8 @@ export type ThenAndNowMessages = typeof EN
  *   sameSpan      numbers are five shorter than their placeholders
  *   share,        a button, 600 at 15.2 px (7.4 px)
  *   singAgain
- *   createAccount a link, 600 at 13.6 px (6.6 px)
+ *   createAccount a link, 600 at 13.6 px (6.6 px), which holds 45. On Home a
+ *                 button of 600 at 11.84 px (5.8 px) that shares its row
  *   claim         on the picture, three lines of 916 px, Outfit 650 at 76 px
  *   scoreMoved,   there too, one of three columns: two lines of 278 px, Inter
  *   practiceUnder, 500 at 23 px. The panel draws the last two as well
@@ -133,7 +135,7 @@ const BUDGETS = {
   sameSpan: 47,
   share: 36,
   singAgain: 36,
-  createAccount: 45,
+  createAccount: 27,
   claim: 48,
   scoreMoved: 34,
   practiceUnder: 34,

@@ -14,7 +14,8 @@
 //   attempted      it did not. Kind and plain: they can sing it again
 //
 // The phone's Legend room draws the headline alone; the website's result card
-// draws the line under it as well.
+// draws the line under it as well. The Legend's card on the website's Home
+// says the first headline too, with the singer's best score after a dash.
 //
 // `{score}` and `{target}` are whole numbers from 0 to 100, before their
 // percent sign: write the sign the way your language does ("82 %" in
