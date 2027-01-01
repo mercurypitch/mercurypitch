@@ -10,6 +10,18 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+// Signing out loads these two and nobody waits for them. The real ones bring
+// the database along, and on a busy machine they were still loading when this
+// file ended: "Cannot load '/src/db/index.ts' after the environment was torn
+// down", and a failed run with every test passed.
+vi.mock('@/db/services/grant-flush', () => ({
+  flushGrants: async () => undefined,
+  discardPendingGrants: () => undefined,
+}))
+vi.mock('@/features/challenges/weekly-service', () => ({
+  setAdminKey: () => undefined,
+}))
+
 /** A worker-shaped session token: only the payload is ever decoded here. */
 function token(provider: string, expiresInSeconds = 3600): string {
   const exp = Math.floor(Date.now() / 1000) + expiresInSeconds
