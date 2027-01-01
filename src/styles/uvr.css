@@ -2283,6 +2283,10 @@
   background: rgba(155, 124, 246, 0.1);
 }
 
+[data-theme='light'] .uvr-queue-mode--server {
+  color: #5b2fb0;
+}
+
 .uvr-queue-mode svg {
   width: 0.78rem;
   height: 0.78rem;
