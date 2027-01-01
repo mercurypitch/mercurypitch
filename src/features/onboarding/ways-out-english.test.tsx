@@ -110,7 +110,7 @@ const ASKED: Record<Question, string[]> = {
 
 const SAID: Record<Handed, string[]> = {
   'the day of the newest voiceprint': [
-    'Your voiceprint is on file, the newest from Oct 10, 2026. Open it to see your twin and range again.',
+    'Your voiceprint from Oct 10, 2026 is on file. Open it to see your twin and range again.',
   ],
   'a card saved, its link on the clipboard': [
     'Saved, and the link is copied. Paste it beside the picture.',

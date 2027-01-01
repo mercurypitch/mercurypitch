@@ -20,7 +20,7 @@ vi.mock('./museum-hall.messages', async (original) =>
 import { setAppLocale } from '@/lib/i18n/locale'
 import { leftBehind, NOTHING } from '@/tests/helpers/left-behind'
 import { forgetAsked, neverAsked } from '@/tests/helpers/messages-asked'
-import { chosen, clearAway, hall, ROOMS_OF_THE_HALL, VENUES, } from './museum-hall.fixture'
+import { allLessonsDone, chosen, clearAway, hall, ROOMS_OF_THE_HALL, VENUES, } from './museum-hall.fixture'
 
 const GIVEN = [...VENUES, 'MercuryPitch']
 
@@ -41,6 +41,11 @@ describe("First Light's hall, in the pseudo-language", () => {
     expect(leftBehind(chosen(room), GIVEN)).toEqual(NOTHING)
   })
 
+  it('turns the card of the lessons once every one is done', () => {
+    allLessonsDone()
+    expect(leftBehind(chosen('lessons'), GIVEN)).toEqual(NOTHING)
+  })
+
   it('has no message that none of these shows', () => {
     forgetAsked()
     for (const back of [false, true]) {
@@ -51,6 +56,8 @@ describe("First Light's hall, in the pseudo-language", () => {
       chosen(room)
       clearAway()
     }
+    allLessonsDone()
+    chosen('lessons')
     expect(neverAsked('i18n:museum-hall')).toEqual([])
   })
 })

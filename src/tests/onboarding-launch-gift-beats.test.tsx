@@ -336,7 +336,7 @@ describe('the Map gift lines', () => {
     expect(map).toHaveTextContent(
       'Your launch gift is waiting: up to 5 free song separations.',
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Claim them' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Claim my gift' }))
     expect(onGift).toHaveBeenCalledOnce()
   })
 

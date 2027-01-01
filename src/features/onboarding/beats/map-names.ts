@@ -13,9 +13,8 @@ import { FIRST_LIGHT_MAP } from './first-light-map.messages'
 
 /** A room, as its card names it. */
 export function roomTitle(id: RoomId): string {
-  return id === 'practice' || id === 'ascent'
-    ? FIRST_LIGHT_MAP.roomTitle(id)
-    : tabName(id)
+  if (id === 'ascent') return FIRST_LIGHT_MAP.ascent
+  return tabName(id === 'practice' ? 'singing' : id)
 }
 
 /** A door under the cards. The Voice Mirror is a name, and stays one. */

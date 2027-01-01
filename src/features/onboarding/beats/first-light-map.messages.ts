@@ -38,13 +38,11 @@ const EN = {
     "Everything here is free and runs on your own device. Start where we've pointed you, or go anywhere you like: nothing is locked.",
 
   // ── The cards ──
-  // The two rooms whose cards have a name of their own. `practice` is the
-  // room to sing in.
-  roomTitle: select({
-    practice: 'Practice',
-    ascent: 'The Ascent',
-  }),
-  // What each room is, and then what one does there.
+  // The one room whose card has a name of its own. Every other card has the
+  // name its page has in the menu, from tab-names.messages.ts.
+  ascent: 'The Ascent',
+  // What each room is, and then what one does there. `practice` is the page to
+  // sing on, "Singing" in the menu.
   roomLine: select({
     practice:
       'The live singing stage: every note you sing, drawn and scored as it happens.',
@@ -107,7 +105,7 @@ const EN = {
     one: 'Your launch gift is waiting: {n} free song separation.',
     other: 'Your launch gift is waiting: up to {n} free song separations.',
   }),
-  claim: 'Claim them',
+  claim: 'Claim my gift',
   // For somebody with no account. Behind it the link that makes one.
   giftToJoin: plural({
     one: 'Launch gift: {n} free song separation with a free account.',
@@ -131,7 +129,7 @@ export type FirstLightMapMessages = typeof EN
  *
  *   yourMap,        small capitals on one line of 276 px: Inter 600 at 10.9 px,
  *   andAlso         1.7 px apart (8.4 px a character), and at 11.2 px
- *   roomTitle       one line, Outfit 600 at 17 px (7.8)
+ *   ascent          one line, Outfit 600 at 17 px (7.8)
  *   firstStop       a pill that never wraps, Inter 600 at 9.9 px in capitals
  *                   (7.3). Past this the card cuts it off. "Start here" says it
  *                   as well
@@ -149,7 +147,7 @@ export type FirstLightMapMessages = typeof EN
 const BUDGETS = {
   yourMap: 32,
   andAlso: 32,
-  roomTitle: 17,
+  ascent: 17,
   firstStop: 15,
   takeTour: 21,
   giftTag: 11,

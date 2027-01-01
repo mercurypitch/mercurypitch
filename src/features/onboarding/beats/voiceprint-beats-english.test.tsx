@@ -61,7 +61,7 @@ const SAID: Record<State, string[]> = {
     'Find my twin',
   ],
   'the fork, with one voiceprint': back(
-    'You sang an A3. Your voiceprint is on file, the newest from Oct 10, 2026. Open it to see your twin and range again.',
+    'You sang an A3. Your voiceprint from Oct 10, 2026 is on file. Open it to see your twin and range again.',
     ONE,
   ),
   'the fork, with one voiceprint and no day': back(

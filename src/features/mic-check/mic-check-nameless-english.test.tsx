@@ -80,7 +80,7 @@ const SAYS_WITHOUT_A_NAME: [State, InputName[], Said][] = [
       changed: [
         'Sound is coming from an unnamed input again',
         'Heard you on an unnamed input',
-        'an unnamed input went completely silent',
+        'An unnamed input went completely silent',
         'Listening on an unnamed input',
       ],
       also: ['Input 1'],
@@ -91,12 +91,12 @@ const SAYS_WITHOUT_A_NAME: [State, InputName[], Said][] = [
     ['scarlett'],
     {
       verdict: [
-        'this input is sending pure silence',
+        'This input is sending pure silence',
         'Not a quiet room: nothing at all. It is muted in your system or on the device, or another app has taken exclusive control of it.',
         'Reopen the microphone',
       ],
       changed: [
-        'an unnamed input went completely silent',
+        'An unnamed input went completely silent',
         'Listening on an unnamed input',
       ],
       also: ['Input 1'],
@@ -123,7 +123,7 @@ const SAYS_WITHOUT_A_NAME: [State, InputName[], Said][] = [
     {
       verdict: ['Listening on this input', 'Say something, or sing a note.'],
       changed: [
-        'an unnamed input is coming through again',
+        'An unnamed input is coming through again',
         'Your system paused an unnamed input',
         'Listening on an unnamed input',
       ],
@@ -135,12 +135,12 @@ const SAYS_WITHOUT_A_NAME: [State, InputName[], Said][] = [
     ['scarlett'],
     {
       verdict: [
-        'this input went away',
+        'This input went away',
         'It was unplugged or switched off, or the system took it back. Pick another input below, or plug it back in and restart.',
         'Reopen the microphone',
       ],
       changed: [
-        'an unnamed input stopped: unplugged, off or taken back',
+        'An unnamed input stopped: unplugged, off or taken back',
         'Listening on an unnamed input',
       ],
       also: ['Input 1'],
@@ -203,9 +203,9 @@ const SAYS_WITHOUT_A_NAME: [State, InputName[], Said][] = [
         'Start a check and say something, or sing. You will see what reaches MercuryPitch, which input it came through, and anything that changes while you watch.',
       ],
       changed: [
-        'an unnamed input is now the system default',
+        'An unnamed input is now the system default',
         'Realtek connected',
-        'an unnamed input connected',
+        'An unnamed input connected',
       ],
       also: ['Input 1'],
     },
@@ -219,8 +219,8 @@ const SAYS_WITHOUT_A_NAME: [State, InputName[], Said][] = [
         'Start a check and say something, or sing. You will see what reaches MercuryPitch, which input it came through, and anything that changes while you watch.',
       ],
       changed: [
-        'an unnamed input is now the default for calls',
-        'an unnamed input connected',
+        'An unnamed input is now the default for calls',
+        'An unnamed input connected',
       ],
       also: ['Input 3', 'Default for calls'],
     },
@@ -232,7 +232,7 @@ const SAYS_WITHOUT_A_NAME: [State, InputName[], Said][] = [
       verdict: ['Listening on this input', 'Say something, or sing a note.'],
       changed: [
         'System default moved from an unnamed input to Realtek',
-        'an unnamed input disconnected',
+        'An unnamed input disconnected',
         'Listening on an unnamed input',
       ],
     },
@@ -248,7 +248,7 @@ const SAYS_WITHOUT_A_NAME: [State, InputName[], Said][] = [
       ],
       also: [
         'Input 2',
-        "MercuryPitch is using  until you reload. To keep it, make it the default input in your system's sound settings.",
+        "MercuryPitch is using the input you picked until you reload. To keep it, make it the default input in your system's sound settings.",
         'Use the system default',
       ],
     },
@@ -259,13 +259,13 @@ const SAYS_WITHOUT_A_NAME: [State, InputName[], Said][] = [
     {
       verdict: ['Listening on this input', 'Say something, or sing a note.'],
       changed: [
-        'an unnamed input opened, but sent no sound at all',
+        'An unnamed input opened, but sent no sound at all',
         'Switched to an unnamed input',
         'Listening on Scarlett 4i4 USB',
       ],
       also: [
         'Input 2',
-        "MercuryPitch is using  until you reload. To keep it, make it the default input in your system's sound settings.",
+        "MercuryPitch is using the input you picked until you reload. To keep it, make it the default input in your system's sound settings.",
         'Use the system default',
       ],
     },
@@ -291,7 +291,7 @@ const SAYS_WITHOUT_A_NAME: [State, InputName[], Said][] = [
         'Say something, or sing a note.',
       ],
       changed: [
-        'an unnamed input would not open, so MercuryPitch went back to the system default, Scarlett 4i4 USB',
+        'An unnamed input would not open, so MercuryPitch went back to the system default, Scarlett 4i4 USB',
         'Listening on Scarlett 4i4 USB',
       ],
       also: ['Input 2'],
@@ -303,7 +303,7 @@ const SAYS_WITHOUT_A_NAME: [State, InputName[], Said][] = [
     {
       verdict: ['Listening on this input', 'Say something, or sing a note.'],
       changed: [
-        'an unnamed input would not open, so MercuryPitch went back to the system default, an unnamed input',
+        'An unnamed input would not open, so MercuryPitch went back to the system default, an unnamed input',
         'Listening on an unnamed input',
       ],
       also: ['Input 1', 'Input 2'],

@@ -206,7 +206,7 @@ describe('the controls round the lyrics', () => {
       renderStage()
       expect(named('Music level')).toEqual([
         'Music level',
-        `Music level: drag to turn the backing track back up if your ${noun} quietened it`,
+        `Music level: drag to turn the backing track back up if your ${noun} turned it down`,
       ])
     } finally {
       restore()

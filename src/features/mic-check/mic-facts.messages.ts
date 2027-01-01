@@ -80,10 +80,10 @@ const EN = {
   // in a list with commas ("Karaoke, Voice control"), and at the start of a
   // line in mic-changes.messages.ts ("Voice control started using the
   // microphone"). The pages with a tab of their own are named by it, from
-  // tab-names.messages.ts: Studio, Karaoke, Guitar, Hear Yourself and Singing
-  // practice. Of these, Voice Mirror stays as it is; Glass is the mark of the
-  // page where a voice breaks a pane of glass (`name` in
-  // glass-landing.messages.ts); First Light is the welcome.
+  // tab-names.messages.ts: Studio, Karaoke, Guitar, Hear Yourself, Ear Lab,
+  // Challenges and Singing practice. Of these, Voice Mirror stays as it is;
+  // Glass is the mark of the page where a voice breaks a pane of glass (`name`
+  // in glass-landing.messages.ts); First Light is the welcome.
   holder: select({
     studioInputs: "Studio's Inputs view",
     stage: 'The singing stage',

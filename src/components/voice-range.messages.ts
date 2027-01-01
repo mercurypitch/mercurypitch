@@ -105,7 +105,10 @@ const EN = {
   hearing: 'Hearing {note}. Keep going…',
   // The result: how far it is from the lowest note to the highest. {n} counts
   // semitones, twelve to an octave. The first is for less than an octave.
-  span: plural({ other: 'You sustained a span of {n} semitones.' }),
+  span: plural({
+    one: 'You sustained a span of {n} semitone.',
+    other: 'You sustained a span of {n} semitones.',
+  }),
   spanOctave: plural({
     other: 'You sustained a span of {n} semitones, more than an octave.',
   }),

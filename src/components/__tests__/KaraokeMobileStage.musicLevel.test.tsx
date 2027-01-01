@@ -430,7 +430,7 @@ describe('the keyboard', () => {
     // send people hunting for a setting that does not exist.
     mountWithLevel()
     expect(pill().getAttribute('title')).toMatch(
-      /turn the backing track back up if your phone quietened it/i,
+      /turn the backing track back up if your phone turned it down/i,
     )
   })
 })
@@ -442,7 +442,7 @@ describe('the control, on an iPad', () => {
       mountWithLevel()
 
       expect(pill().getAttribute('title')).toBe(
-        'Music level: drag to turn the backing track back up if your iPad quietened it',
+        'Music level: drag to turn the backing track back up if your iPad turned it down',
       )
     } finally {
       restore()

@@ -18,7 +18,7 @@ const ROOT = process.cwd()
 const READ = ['src', 'apps/mercurypitch/src']
 
 const BRITISH =
-  /\b(?:analys(?:e|ed|er|ing)|cancell(?:ed|ing)|catalogues?|centr(?:e|ed|es|ing)|(?:colour|favour|behaviour|honour|labour|neighbour)\w*|licences?|metres?|practis(?:e|ed|es|ing)|programmes?|travell(?:ed|ing)|(?:customi|emphasi|memori|normali|optimi|organi|recogni|synchroni|visuali)s(?:e|ed|es|ing|ations?))\b/iu
+  /\b(?:analys(?:e|ed|er|ing)|cancell(?:ed|ing)|catalogues?|centr(?:e|ed|es|ing)|(?:colour|favour|behaviour|honour|labour|neighbour)\w*|licences?|metres?|practis(?:e|ed|es|ing)|programmes?|quieten(?:ed|ing|s)?|travell(?:ed|ing)|(?:customi|emphasi|memori|normali|optimi|organi|recogni|synchroni|visuali)s(?:e|ed|es|ing|ations?))\b/iu
 
 const CALM = /\bcalm(?:er|ing|ly|s)?\b/iu
 
@@ -93,6 +93,7 @@ describe('the English of the messages', () => {
     ["a: 'The recording was cancelled.'", true],
     ['a: "Analyse your voice"', true],
     ['a: `Display metre`', true],
+    ["a: 'Your phone quietened it'", true],
     ["a: 'Canceled. Analyze it in the center, 4 meters away.'", false],
     ["a: 'Parameters of the analysis, and a cancellation'", false],
     ["a: 'The kit on three lanes: {metre}'", false],

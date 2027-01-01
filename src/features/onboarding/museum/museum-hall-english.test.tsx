@@ -10,8 +10,9 @@
 // move.
 
 import { afterEach, describe, expect, it } from 'vitest'
+import { LESSON_DONE_KEY } from '@/lib/lesson-done'
 import { saidIn } from '@/tests/helpers/said-in'
-import { chosen, clearAway, hall, ROOMS_OF_THE_HALL, } from './museum-hall.fixture'
+import { allLessonsDone, chosen, clearAway, hall, ROOMS_OF_THE_HALL, } from './museum-hall.fixture'
 
 afterEach(clearAway)
 
@@ -133,6 +134,16 @@ describe("First Light's hall, in English", () => {
 
   it.each(ROOMS_OF_THE_HALL)('says what the room %s is', (room) => {
     expect(saidIn(chosen(room))).toEqual(CARD[room])
+  })
+
+  it('opens the lesson a visitor has come to, by its number', () => {
+    window.localStorage.setItem(LESSON_DONE_KEY, '[1,2]')
+    expect(saidIn(chosen('lessons')).at(-1)).toBe('Start Lesson 3')
+  })
+
+  it('opens the list of lessons once every one is done', () => {
+    allLessonsDone()
+    expect(saidIn(chosen('lessons')).at(-1)).toBe('Open the lessons')
   })
 
   it('keeps both buttons on the singing room chosen again', () => {

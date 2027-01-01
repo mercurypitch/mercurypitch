@@ -12,9 +12,7 @@
 // USB", "AirPods", "HDMI". Nobody knows its gender or whether it is one thing
 // or several, so build the line so that it need not agree with it. A computer
 // gives no names before the browser may use the microphone, hence two texts
-// for most lines: `named`, and `unnamed` where there is no name. The English
-// of some `unnamed` starts with a small letter; yours may start as a line does
-// in your language.
+// for most lines: `named`, and `unnamed` where there is no name.
 //
 // "MercuryPitch" is the website and stays as it is.
 
@@ -27,15 +25,15 @@ const EN = {
   // calls.
   connected: select({
     named: '{name} connected',
-    unnamed: 'an unnamed input connected',
+    unnamed: 'An unnamed input connected',
   }),
   disconnected: select({
     named: '{name} disconnected',
-    unnamed: 'an unnamed input disconnected',
+    unnamed: 'An unnamed input disconnected',
   }),
   nowDefault: select({
     named: '{name} is now the system default',
-    unnamed: 'an unnamed input is now the system default',
+    unnamed: 'An unnamed input is now the system default',
   }),
   // {from} is the input that was the default until now, {to} the one that is.
   // Either may have no name, or both.
@@ -47,7 +45,7 @@ const EN = {
   }),
   nowCallsDefault: select({
     named: '{name} is now the default for calls',
-    unnamed: 'an unnamed input is now the default for calls',
+    unnamed: 'An unnamed input is now the default for calls',
   }),
 
   // ── The singer picks another input to listen to ──
@@ -66,15 +64,15 @@ const EN = {
     named:
       '{asked} would not open, so MercuryPitch went back to the system default, {name}',
     askedUnnamed:
-      'an unnamed input would not open, so MercuryPitch went back to the system default, {name}',
+      'An unnamed input would not open, so MercuryPitch went back to the system default, {name}',
     defaultUnnamed:
       '{asked} would not open, so MercuryPitch went back to the system default, an unnamed input',
     unnamed:
-      'an unnamed input would not open, so MercuryPitch went back to the system default, an unnamed input',
+      'An unnamed input would not open, so MercuryPitch went back to the system default, an unnamed input',
   }),
   openedSilent: select({
     named: '{name} opened, but sent no sound at all',
-    unnamed: 'an unnamed input opened, but sent no sound at all',
+    unnamed: 'An unnamed input opened, but sent no sound at all',
   }),
 
   // ── What the microphone does as one sings ──
@@ -99,7 +97,7 @@ const EN = {
   // and then sound comes again.
   silent: select({
     named: '{name} went completely silent',
-    unnamed: 'an unnamed input went completely silent',
+    unnamed: 'An unnamed input went completely silent',
   }),
   soundAgain: select({
     named: 'Sound is coming from {name} again',
@@ -116,13 +114,13 @@ const EN = {
   }),
   resumed: select({
     named: '{name} is coming through again',
-    unnamed: 'an unnamed input is coming through again',
+    unnamed: 'An unnamed input is coming through again',
   }),
   interrupted: 'A call or another app interrupted audio',
   // Somebody pulled its plug or switched it off, or the computer took it back.
   stopped: select({
     named: '{name} stopped: unplugged, off or taken back',
-    unnamed: 'an unnamed input stopped: unplugged, off or taken back',
+    unnamed: 'An unnamed input stopped: unplugged, off or taken back',
   }),
 
   // ── The check stopped by itself ──

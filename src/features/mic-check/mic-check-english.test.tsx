@@ -430,7 +430,7 @@ const SAYS: Record<State, Said> = {
     ],
     changed: [
       'Another part of MercuryPitch started using the microphone',
-      'Ear home drill started using the microphone',
+      'Ear Lab started using the microphone',
       'First Light started using the microphone',
       'Glass started using the microphone',
       'Voice Mirror started using the microphone',
@@ -439,8 +439,8 @@ const SAYS: Record<State, Said> = {
       'The latency check started using the microphone',
     ],
     also: [
-      "Switching inputs now would cut off Studio, Studio's Inputs view, Singing practice, The singing stage, Karaoke, Voice control, Your routine, between exercises, The latency check, Guitar, Hear Yourself, Voice Mirror, Glass, First Light, Ear home drill, Another part of MercuryPitch. Stop it there first.",
-      "Studio, Studio's Inputs view, Singing practice, The singing stage, Karaoke, Voice control, Your routine, between exercises, The latency check, Guitar, Hear Yourself, Voice Mirror, Glass, First Light, Ear home drill, Another part of MercuryPitch",
+      "Switching inputs now would cut off Studio, Studio's Inputs view, Singing practice, The singing stage, Karaoke, Voice control, Your routine, between exercises, The latency check, Guitar, Hear Yourself, Voice Mirror, Glass, First Light, Ear Lab, Another part of MercuryPitch. Stop it there first.",
+      "Studio, Studio's Inputs view, Singing practice, The singing stage, Karaoke, Voice control, Your routine, between exercises, The latency check, Guitar, Hear Yourself, Voice Mirror, Glass, First Light, Ear Lab, Another part of MercuryPitch",
     ],
   },
   'and lets go of it': {
