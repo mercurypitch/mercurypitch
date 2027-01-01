@@ -36,6 +36,7 @@ import { eventBus } from '@/lib/event-bus'
 import type { KaraokeNightLaunchParams } from '@/lib/karaoke-night-link'
 import { normalizeSongSlug, parseKaraokeNightLaunch, studioSessionUrl, takeScannedSyncLink, } from '@/lib/karaoke-night-link'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { splitsHere } from '@/lib/splits-here'
 import { isCoarsePointer, isNarrow, isPhoneStage } from '@/lib/use-viewport'
 import { karaokeFocus, karaokeZen, setKaraokeFocus, setKaraokeZen, } from '@/stores/ui-store'
 import type { DemoSongManifest } from './demo-song'
@@ -49,6 +50,7 @@ import type { VerseBack } from './KaraokeHero'
 import { KaraokeHero } from './KaraokeHero'
 import type { KaraokeSong } from './KaraokeRailPanels'
 import { SidePanelIcon } from './SidePanelIcon'
+import { askForSignIn } from './sign-up-ask'
 import { KARAOKE_STAGE_ALPHA, loadKaraokeStageAlpha, persistKaraokeStageAlpha, } from './stage-transparency'
 import type { KaraokeTourAsk } from './start-karaoke-tour'
 import { verseToBeat } from './verse-best'
@@ -160,6 +162,12 @@ export function KaraokeNightApp() {
     sourceKey: () => activeSong()?.sessionId ?? '',
     currentTitle: () => activeSong()?.title ?? null,
     blockedReason: () => musicGuard()?.blockedReason() ?? null,
+    example: () => singExample(),
+    onResolveAccess: (section) => {
+      // On an iPhone or iPad the picked song stays here through signing in.
+      if (section === 'account' && !splitsHere()) askForSignIn()
+      else window.open(`/#/settings/${section}`, '_blank', 'noopener,noreferrer')
+    },
     actions: (file) =>
       file
         ? [
@@ -679,6 +687,9 @@ export function KaraokeNightApp() {
     })
   }
 
+  /** Starts the first example song, for a song this device can't separate. */
+  const singExample = (): (() => void) | undefined =>
+    demoIsPlayable(manifest()) ? () => void singDemo(manifest()!) : undefined
   const singDemo = async (md: DemoSongManifest): Promise<void> => {
     if (!demoIsPlayable(md)) return
     const asked = askedForStage()
@@ -1143,6 +1154,7 @@ export function KaraokeNightApp() {
                     setScannedSyncCode(null)
                     return code
                   }}
+                  onSingExample={singExample()}
                 />
               </Suspense>
             </ChunkErrorBoundary>

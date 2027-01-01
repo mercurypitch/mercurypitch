@@ -1,0 +1,133 @@
+// ============================================================
+// Karaoke Night: a picked song that this device can't separate
+// ============================================================
+//
+// On an iPhone or an iPad a song goes to our servers, which needs an account
+// with credits (splits-here.ts). Until there is one, the song stays picked
+// here: signing in happens on this page, and credits are bought in a tab of
+// its own, after which the balance is read again as this one comes back.
+
+import { createSignal, onCleanup, onMount, Show } from 'solid-js'
+import { MusicNote, X } from '@/components/icons'
+import { SONG_NEEDS_SERVER } from '@/components/song-needs-server.messages'
+import { SongNeedsServer } from '@/components/SongNeedsServer'
+import { creditsForSong } from '@/lib/song-credits'
+import { pickSongAgain, songIsPicked } from '@/lib/song-to-pick-again'
+import { splitsHere } from '@/lib/splits-here'
+import { accountReady, credits, refreshAccount, refreshCredits, signedIn, } from '@/lib/standalone-account'
+import { trackKaraoke } from './funnel'
+import { askForSignIn } from './sign-up-ask'
+
+// Module scope, as the rail's upload is: folding the rail away must not lose it.
+const [pickedSong, setPickedSong] = createSignal<File | null>(null)
+
+/** What it costs on our servers; null while that isn't known. */
+const [cost, setCost] = createSignal<number | null>(null)
+
+export { pickedSong }
+
+/**
+ * Keeps `file` here and answers true, where our servers have to separate it and
+ * this account can't pay for that yet. Any other song is the caller's to start.
+ */
+export async function keptForServer(file: File): Promise<boolean> {
+  setPickedSong(null)
+  if (splitsHere()) return false
+  songIsPicked()
+  // Who is here decides, so it has to be known. By the time a file is picked
+  // it usually is.
+  if (!accountReady()) await refreshAccount({ userAction: true })
+  if (signedIn() && credits() === null) await refreshCredits()
+  setCost(null)
+  const price = creditsForSong(file)
+  if (signedIn() && (credits() ?? 0) > 0) {
+    // A long song costs more than one.
+    if ((credits() ?? 0) >= ((await price) ?? 1)) return false
+  }
+  trackKaraoke('karaoke_song_needs_server')
+  setPickedSong(file)
+  void price.then((known) => {
+    if (pickedSong() === file) setCost(known)
+  })
+  return true
+}
+
+interface KaraokePickedSongProps {
+  onSeparate: (file: File) => void
+  /** Starts the page's first example song; left out while there is none. */
+  onExample?: () => void
+}
+
+export function KaraokePickedSong(props: KaraokePickedSongProps) {
+  onMount(() => {
+    // Back from the tab where credits are bought, or online again.
+    const lookAgain = (): void => {
+      const file = pickedSong()
+      if (file === null || document.visibilityState !== 'visible') return
+      if (signedIn()) void refreshCredits()
+      if (cost() !== null) return
+      void creditsForSong(file).then((price) => {
+        if (pickedSong() === file) setCost(price)
+      })
+    }
+    document.addEventListener('visibilitychange', lookAgain)
+    window.addEventListener('online', lookAgain)
+    onCleanup(() => {
+      document.removeEventListener('visibilitychange', lookAgain)
+      window.removeEventListener('online', lookAgain)
+    })
+  })
+
+  return (
+    <Show
+      when={pickedSong()}
+      keyed
+      fallback={
+        <Show when={pickSongAgain() && signedIn()}>
+          <p class="kn-card-sub" role="status">
+            {SONG_NEEDS_SERVER.pickAgain}
+          </p>
+        </Show>
+      }
+    >
+      {(file) => (
+        <>
+          <p class="kn-picked">
+            <MusicNote />
+            <span class="kn-picked-name" title={file.name}>
+              {file.name}
+            </span>
+            <button
+              type="button"
+              class="kn-picked-remove"
+              aria-label={SONG_NEEDS_SERVER.remove({ name: file.name })}
+              onClick={() => setPickedSong(null)}
+            >
+              <X />
+            </button>
+          </p>
+          <SongNeedsServer
+            signedIn={signedIn()}
+            balance={credits()}
+            cost={cost()}
+            onSignIn={askForSignIn}
+            onGetCredits={() => {
+              window.open(
+                '/#/settings/credits',
+                '_blank',
+                'noopener,noreferrer',
+              )
+            }}
+            onSeparate={() => {
+              setPickedSong(null)
+              props.onSeparate(file)
+            }}
+            onExample={props.onExample}
+            mainClass="kn-btn kn-btn--primary"
+            buttonClass="kn-btn"
+          />
+        </>
+      )}
+    </Show>
+  )
+}

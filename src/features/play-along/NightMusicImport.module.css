@@ -350,7 +350,8 @@
   margin-top: 1rem;
 }
 
-.actions:empty {
+.actions:empty,
+.actions[hidden] {
   display: none;
 }
 

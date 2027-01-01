@@ -1,4 +1,4 @@
-import type { Accessor, Component } from 'solid-js'
+import type { Accessor, Component, JSX } from 'solid-js'
 import { For, Match, Show, Switch } from 'solid-js'
 import { formatFileSize } from '@/lib/audio-accept'
 import { uvrLengthFactor } from '@/lib/uvr-api'
@@ -15,6 +15,9 @@ interface UvrUploadQueueProps {
   mode: Accessor<UvrProcessingMode>
   costPerSong?: Accessor<number | undefined>
   onStart: () => void
+  /** In place of Process, while this device can't separate the songs and our
+   *  servers can't yet. Takes what the songs cost together. */
+  insteadOfStart?: (cost: number | undefined) => JSX.Element
   /** Requeue every failed row so Process can rerun them - on whatever
    *  processing mode is selected at that moment. */
   onRetryFailed: () => void
@@ -277,6 +280,12 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
         </For>
       </ol>
 
+      <Show when={!props.running() && !allFinished() && props.insteadOfStart}>
+        {(instead) => (
+          <div class="uvr-queue-instead">{instead()(batchCost())}</div>
+        )}
+      </Show>
+
       <div class="uvr-queue-footer">
         <div class="uvr-queue-footnote">
           <Show
@@ -326,18 +335,20 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
             >
               <Trash2 /> Clear
             </button>
-            <button
-              type="button"
-              class="uvr-queue-button uvr-queue-button--primary"
-              onClick={() => props.onStart()}
-              disabled={queuedCount() === 0}
-            >
-              {props.mode() === 'server' ? <Zap /> : <Cpu />}
-              Process {queuedCount()}
-              <Show when={batchCost() !== undefined}>
-                {` · up to ${batchCost()} cr`}
-              </Show>
-            </button>
+            <Show when={!props.insteadOfStart}>
+              <button
+                type="button"
+                class="uvr-queue-button uvr-queue-button--primary"
+                onClick={() => props.onStart()}
+                disabled={queuedCount() === 0}
+              >
+                {props.mode() === 'server' ? <Zap /> : <Cpu />}
+                Process {queuedCount()}
+                <Show when={batchCost() !== undefined}>
+                  {` · up to ${batchCost()} cr`}
+                </Show>
+              </button>
+            </Show>
           </Show>
           <Show when={allFinished()}>
             <Show when={errorCount() > 0}>

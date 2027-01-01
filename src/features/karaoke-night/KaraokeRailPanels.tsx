@@ -15,6 +15,7 @@ import { CONTENT_POLICY_URL } from '@/lib/legal-links'
 import { CAN_TAKE_PAYMENT } from '@/lib/native-build'
 import { failureText } from '@/lib/no-answer-copy'
 import { leaveFor } from '@/lib/page-leave'
+import { splitsHere } from '@/lib/splits-here'
 import { credits, offer, refreshCredits, signedIn, } from '@/lib/standalone-account'
 import { getPlaylistsReactive, initKaraokePlaylistStore, isPlaylistActive, startPlaylist, } from '@/stores/karaoke-playlist-store'
 import { showNotification } from '@/stores/notifications-store'
@@ -29,6 +30,7 @@ import { isDemoSessionId } from './demo-song'
 import { isExampleSession } from './examples-library'
 import { trackKaraoke } from './funnel'
 import { KaraokeGiftLine } from './KaraokeGiftLine'
+import { KaraokePickedSong, keptForServer, pickedSong, } from './KaraokePickedSong'
 import { groupLibrarySongs } from './library-grouping'
 
 export interface KaraokeSong {
@@ -64,6 +66,8 @@ interface KaraokeRailPanelsProps {
    *  rail and hands the code down here exactly once. Taking, rather than
    *  reading, is what keeps a collapse/expand from re-joining. */
   takeScannedSyncCode?: () => string | null
+  /** Starts the page's first example song; left out while there is none. */
+  onSingExample?: () => void
 }
 
 // Module scope on purpose: collapsing the rail unmounts this component, and
@@ -112,7 +116,7 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
   // Server mode is only usable with a signed-in account (billing) and credits.
   const serverReady = () => signedIn() && (credits() ?? 0) > 0
   const effectiveMode = (): UvrProcessingMode =>
-    mode() === 'server' && serverReady() ? 'server' : 'local'
+    !splitsHere() || (mode() === 'server' && serverReady()) ? 'server' : 'local'
 
   const toggleMode = () => {
     const next: UvrProcessingMode = mode() === 'server' ? 'local' : 'server'
@@ -287,9 +291,10 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
   // sent to another device and backed up, reuses a song already separated,
   // and keeps the original for a retry. Loaded on the first upload, as the
   // pipeline it carries always was: never on page load.
-  const handleFile = async (file: File | undefined) => {
+  const handleFile = async (file: File | undefined, asked = false) => {
     if (file === undefined) return
     setUploadError('')
+    if (!asked && (await keptForServer(file))) return
     trackKaraoke('karaoke_upload_start')
     const runMode = effectiveMode()
     const abort = new AbortController()
@@ -445,8 +450,12 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
         <p class="kn-card-kicker">
           Your song
           <Show
-            when={signedIn()}
-            fallback={<span class="kn-chip">On this device</span>}
+            when={splitsHere() && signedIn()}
+            fallback={
+              <span class="kn-chip">
+                {splitsHere() ? 'On this device' : 'Studio quality'}
+              </span>
+            }
           >
             {/* Label + styling follow the STORED choice, and the chip stays
                 clickable in every state — out of credits used to both show
@@ -464,7 +473,7 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
         </p>
         <h3>Add a song</h3>
         <Show
-          when={effectiveMode() === 'server'}
+          when={effectiveMode() === 'server' && signedIn()}
           fallback={
             <Show when={signedIn()} fallback={<KaraokeGiftLine />}>
               <p class="kn-card-sub">
@@ -498,7 +507,11 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
             </Show>
           </p>
         </Show>
-        <Show when={mode() === 'server' && signedIn() && !serverReady()}>
+        <Show
+          when={
+            splitsHere() && mode() === 'server' && signedIn() && !serverReady()
+          }
+        >
           <p class="kn-progress-warn">
             <Show
               when={CAN_TAKE_PAYMENT}
@@ -525,8 +538,13 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
             e.currentTarget.value = ''
           }}
         />
+        <KaraokePickedSong
+          onSeparate={(file) => void handleFile(file, true)}
+          onExample={props.onSingExample}
+        />
         <button
           class="kn-btn"
+          hidden={pickedSong() !== null}
           onClick={() =>
             openFilePicker(fileInputRef, {
               // Android TV resolves no file-picker intent, so the click returns

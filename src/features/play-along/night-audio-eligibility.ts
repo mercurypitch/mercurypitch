@@ -1,6 +1,7 @@
 // Night audio eligibility quotes every required stage before permitting preparation.
 import { SERVER_MAX_UPLOAD_BYTES } from '@/lib/audio-upload-contract'
 import { CAN_TAKE_PAYMENT } from '@/lib/native-build'
+import { splitsHere } from '@/lib/splits-here'
 import { DEFAULT_PROCESS_REQUEST, UVR_DEFAULT_MULTI_STEM_MODEL, uvrLengthFactor, } from '@/lib/uvr-api'
 import type { NightAudioRequest } from './night-music-import'
 
@@ -53,12 +54,16 @@ export function nightAudioEligibility(
   }
   if (!facts.signedIn)
     return blocked(
-      'Cloud requires sign-in. Local vocals + backing is free.',
+      splitsHere()
+        ? 'Cloud requires sign-in. Local vocals + backing is free.'
+        : 'Cloud requires sign-in.',
       'account',
     )
   if (!facts.existing && facts.bytes > SERVER_MAX_UPLOAD_BYTES)
     return blocked(
-      'Cloud limit: 50 MB. Use Local vocals + backing or a smaller file.',
+      splitsHere()
+        ? 'Cloud limit: 50 MB. Use Local vocals + backing or a smaller file.'
+        : 'Our servers take songs of up to 50 MB. Choose a smaller file.',
     )
   if (
     facts.duration === null ||
@@ -66,7 +71,9 @@ export function nightAudioEligibility(
     facts.duration <= 0
   )
     return blocked(
-      'Song length is unavailable. Retry to check the cost, or use Local vocals + backing.',
+      splitsHere()
+        ? 'Song length is unavailable. Retry to check the cost, or use Local vocals + backing.'
+        : 'Song length is unavailable. Retry to check the cost.',
       'retry',
     )
   const models = [

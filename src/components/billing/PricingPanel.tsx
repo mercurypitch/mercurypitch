@@ -13,19 +13,23 @@ import { DonatePanel } from '@/components/billing/DonatePanel'
 import { LaunchOfferProgress } from '@/components/billing/LaunchOfferProgress'
 import { PromoCodeCard } from '@/components/billing/PromoCodeCard'
 import { PurchaseWithdrawals } from '@/components/billing/PurchaseWithdrawals'
+import { SONG_NEEDS_SERVER } from '@/components/song-needs-server.messages'
 import { accountHeld } from '@/db/services/auth-service'
 import type { PricingPlan } from '@/db/services/billing-service'
 import { fetchBillingMe, fetchPricing, isTierSoon, priceListUrl, startCheckout, stashExpectedCredits, } from '@/db/services/billing-service'
 import { trackEvent } from '@/lib/analytics'
 import { stashPendingPurchase } from '@/lib/consent'
 import { colorTokenVars } from '@/lib/css-color-token'
+import { deviceNoun } from '@/lib/device-noun'
 import { formatDay } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { packsAsked, packsShown } from '@/lib/launch-offer'
 import { LAUNCH_OFFER } from '@/lib/launch-offer.messages'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { leaveFor } from '@/lib/page-leave'
 import { formatPrice, referencePriceLine } from '@/lib/price-format'
 import { PRICE_FORMAT } from '@/lib/price-format.messages'
+import { splitsHere } from '@/lib/splits-here'
 import type { UvrProcessingMode } from '@/stores/app-store'
 import { setUvrProcessingMode, uvrProcessingMode } from '@/stores/app-store'
 import { balanceVersion } from '@/stores/billing-store'
@@ -219,6 +223,12 @@ export const PricingPanel: Component = () => {
     if (mode !== null) setUvrProcessingMode(mode)
   }
 
+  /** The ways to separate a song, without the one this device doesn't have. */
+  const tiers = (all: readonly PricingPlan[]): readonly PricingPlan[] =>
+    IS_NATIVE_BUILD || splitsHere()
+      ? all
+      : all.filter((tier) => tierMode(tier.id) !== 'local')
+
   return (
     <div class={styles.panel} data-testid="pricing-panel">
       <Show when={me()}>
@@ -238,7 +248,11 @@ export const PricingPanel: Component = () => {
       <PromoCodeCard />
       <LaunchOfferProgress offer={me()?.offer} states={['counting']} />
 
-      <p class={styles.intro}>{PRICING_PANEL.intro}</p>
+      <p class={styles.intro}>
+        {IS_NATIVE_BUILD || splitsHere()
+          ? PRICING_PANEL.intro
+          : SONG_NEEDS_SERVER.whyServers(deviceNoun())}
+      </p>
 
       <Show when={pricing.loading}>
         <p class={styles.note}>{PRICING_PANEL.loading}</p>
@@ -260,7 +274,7 @@ export const PricingPanel: Component = () => {
             <Show when={p().tiers.length > 0}>
               <h4 class={styles.heading}>{PRICING_PANEL.processing}</h4>
               <div class={styles.grid}>
-                <For each={p().tiers}>
+                <For each={tiers(p().tiers)}>
                   {(tier, i) => (
                     <button
                       type="button"

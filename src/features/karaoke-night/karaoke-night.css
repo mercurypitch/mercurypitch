@@ -797,6 +797,10 @@ textarea {
 
 /* Icons ship at 24px from the icon set; next to 0.92rem type that is a
    billboard. Sized in em so it tracks the label rather than the viewport. */
+.kn-btn[hidden] {
+  display: none;
+}
+
 .kn-btn svg {
   flex: none;
   width: 1.15em;
@@ -852,6 +856,50 @@ textarea {
   margin-top: 0.6rem;
   font-size: 0.85rem;
   color: #ff9a9a;
+}
+
+/* A picked song that our servers have to separate, while it waits. */
+.kn-picked {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+  padding-left: 0.7rem;
+  border: 1px solid rgba(183, 154, 224, 0.3);
+  border-radius: 10px;
+  font-size: 0.88rem;
+  color: #f4ecff;
+}
+
+/* What the card says before a song is picked, the message now says. */
+.kn-card:has(> .kn-picked) > .kn-card-sub {
+  display: none;
+}
+
+.kn-picked svg {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.kn-picked-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kn-picked-remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: transparent;
+  color: #cdbde6;
+  cursor: pointer;
 }
 
 /* What a song of the singer's own falls under, below Choose a song. */

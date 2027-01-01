@@ -17,7 +17,7 @@ import { isPasswordValid } from '@/lib/password-policy'
 import { account, credits, refreshAccount, signedIn, signOutStandalone, } from '@/lib/standalone-account'
 import { signUpGiftMessage, syncPromoClaims } from '@/stores/launch-gift-store'
 import { showNotification } from '@/stores/notifications-store'
-import { answerSignUpAsk, signUpAsked } from './sign-up-ask'
+import { answerSignUpAsk, formAsked } from './sign-up-ask'
 
 /**
  * Every sign-up here started on Karaoke Night, which gives the welcome mail
@@ -47,11 +47,12 @@ export function KaraokeAccount() {
   const [busy, setBusy] = createSignal(false)
   const [error, setError] = createSignal('')
 
-  // The rail's launch gift asks for the form on its sign-up pane.
+  // The rail asks for the form, on one of its panes.
   createEffect(() => {
-    if (!signUpAsked()) return
+    const pane = formAsked()
+    if (pane === null) return
     answerSignUpAsk()
-    setMode('register')
+    setMode(pane)
     setError('')
     setModalOpen(true)
   })

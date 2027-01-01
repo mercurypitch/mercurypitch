@@ -29,6 +29,7 @@ import { IS_DEV } from '@/lib/defaults'
 import { isExampleSession } from '@/lib/example-session'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { AudioTags } from '@/lib/song-name/audio-tags'
+import { splitsHere } from '@/lib/splits-here'
 import type { UvrDeleteNotice } from '@/lib/uvr-session-sync'
 import { broadcastUvrDeleteNotice, onUvrDeleteNotice, } from '@/lib/uvr-session-sync'
 import { balanceVersion } from '@/stores/billing-store'
@@ -114,6 +115,8 @@ export function uvrProcessingMode(): UvrProcessingMode {
   // mode). The preference is synced between devices, so a phone can hold
   // the web's "local"; it is never acted on there.
   if (IS_NATIVE_BUILD) return 'server'
+  // Nor on an iPhone's browser, whatever was saved on another device.
+  if (!splitsHere()) return 'server'
   watchDefaultMode()
   return savedMode() ?? defaultMode()
 }
@@ -123,7 +126,7 @@ export function uvrProcessingMode(): UvrProcessingMode {
  * choice, which a Settings pull may have written since the page loaded.
  */
 export function getUvrProcessingMode(): UvrProcessingMode {
-  if (IS_NATIVE_BUILD) return 'server'
+  if (IS_NATIVE_BUILD || !splitsHere()) return 'server'
   watchDefaultMode()
   return readSavedMode() ?? untrack(defaultMode)
 }
@@ -140,13 +143,13 @@ export function uvrProcessingModeChoice(): UvrProcessingMode | null {
  * the on-device model, waits for it.
  */
 export function uvrProcessingModeKnown(): boolean {
-  if (IS_NATIVE_BUILD) return true
+  if (IS_NATIVE_BUILD || !splitsHere()) return true
   watchDefaultMode()
   return savedMode() !== null || defaultKnown()
 }
 
 export function setUvrProcessingMode(mode: UvrProcessingMode): void {
-  if (IS_NATIVE_BUILD && mode !== 'server') return
+  if (mode !== 'server' && (IS_NATIVE_BUILD || !splitsHere())) return
   localStorage.setItem(PROCESSING_MODE_KEY, mode)
   setSavedMode(mode)
 }

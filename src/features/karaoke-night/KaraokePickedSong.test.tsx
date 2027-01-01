@@ -1,0 +1,191 @@
+// ============================================================
+// A song picked on an iPhone: why, and the ways on
+// ============================================================
+
+import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
+import { createSignal } from 'solid-js'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { actAsIpad } from '@/tests/helpers/ipad-navigator'
+import { actAsIphone } from '@/tests/helpers/iphone-navigator'
+
+const [signedIn, setSignedIn] = createSignal(false)
+const [credits, setCredits] = createSignal<number | null>(null)
+const account = vi.hoisted(() => ({
+  refreshAccount: vi.fn(async () => {}),
+  refreshCredits: vi.fn(async () => {}),
+}))
+vi.mock('@/lib/standalone-account', () => ({
+  ...account,
+  accountReady: () => true,
+  credits: () => credits(),
+  signedIn: () => signedIn(),
+}))
+const price = vi.hoisted(() => ({ credits: 1 as number | null }))
+vi.mock('@/lib/song-credits', () => ({
+  creditsForSong: () => Promise.resolve(price.credits),
+}))
+const trackKaraoke = vi.hoisted(() => vi.fn())
+vi.mock('./funnel', () => ({ trackKaraoke }))
+
+import { KaraokePickedSong, keptForServer, pickedSong, } from './KaraokePickedSong'
+import { answerSignUpAsk, formAsked } from './sign-up-ask'
+
+const song = new File(['x'], 'Night Tram.mp3')
+const button = (name: string) => screen.getByRole('button', { name })
+let leave: () => void = () => {}
+
+beforeEach(() => {
+  setSignedIn(false)
+  setCredits(null)
+  price.credits = 1
+  leave = actAsIphone()
+  vi.clearAllMocks()
+})
+afterEach(async () => {
+  cleanup()
+  leave()
+  answerSignUpAsk()
+  await keptForServer(song) // on a computer: nothing stays picked
+  vi.unstubAllGlobals()
+})
+
+describe('on an iPhone', () => {
+  it('keeps the song and says why, what it costs and how to go on', async () => {
+    render(() => <KaraokePickedSong onSeparate={vi.fn()} onExample={vi.fn()} />)
+    expect(await keptForServer(song)).toBe(true)
+    expect(trackKaraoke).toHaveBeenCalledWith('karaoke_song_needs_server')
+    expect(screen.getByText('Night Tram.mp3')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Separating a song needs more memory than an iPhone gives a web page.',
+      ),
+    ).toBeTruthy()
+    expect(await screen.findByText(/separate it for 1 credit\./u)).toBeTruthy()
+    button('Sign in')
+    button('Send the address')
+    button('Sing an example song')
+  })
+
+  it('opens the form to sign in, and has the song after that', async () => {
+    const onSeparate = vi.fn()
+    render(() => <KaraokePickedSong onSeparate={onSeparate} />)
+    await keptForServer(song)
+    fireEvent.click(button('Sign in'))
+    expect(formAsked()).toBe('login')
+
+    setSignedIn(true)
+    setCredits(3)
+    const separate = button('Separate it')
+    fireEvent.click(separate)
+    fireEvent.click(separate) // a second tap starts nothing more
+    expect(onSeparate).toHaveBeenCalledExactlyOnceWith(song)
+    expect(pickedSong()).toBeNull()
+  })
+
+  it('takes no credits before the price stands there', async () => {
+    price.credits = null
+    const onSeparate = vi.fn()
+    render(() => <KaraokePickedSong onSeparate={onSeparate} />)
+    await keptForServer(song)
+    setSignedIn(true)
+    setCredits(3)
+    expect(button('Separate it')).toBeDisabled()
+    expect(screen.getByText(/^Our servers can separate it\./u)).toBeTruthy()
+    price.credits = 2
+    window.dispatchEvent(new Event('online'))
+    await screen.findByText(/separate it for 2 credits\./u)
+    expect(button('Separate it')).toBeEnabled()
+  })
+
+  it('starts a long song only for an account that can pay for all of it', async () => {
+    price.credits = 2
+    setSignedIn(true)
+    setCredits(1)
+    expect(await keptForServer(song)).toBe(true)
+    setCredits(2)
+    expect(await keptForServer(song)).toBe(false)
+  })
+
+  it('leads to credits in a tab of its own, and looks again after that', async () => {
+    const open = vi.fn()
+    vi.stubGlobal('open', open)
+    setSignedIn(true)
+    setCredits(0)
+    render(() => <KaraokePickedSong onSeparate={vi.fn()} />)
+    await keptForServer(song)
+    fireEvent.click(button('Get credits'))
+    expect(open).toHaveBeenCalledWith(
+      '/#/settings/credits',
+      '_blank',
+      'noopener,noreferrer',
+    )
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(account.refreshCredits).toHaveBeenCalled()
+    expect(pickedSong()).toBe(song)
+  })
+
+  it('asks for more credits when a long song costs more than there are', async () => {
+    price.credits = 2
+    setSignedIn(true)
+    setCredits(0)
+    render(() => <KaraokePickedSong onSeparate={vi.fn()} />)
+    await keptForServer(song)
+    await screen.findByText(/separate it for 2 credits\./u)
+    setCredits(1)
+    expect(button('Get credits')).toBeEnabled()
+    setCredits(2)
+    expect(button('Separate it')).toBeEnabled()
+  })
+
+  it('copies the address where the browser has nothing to share it with', async () => {
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+    render(() => <KaraokePickedSong onSeparate={vi.fn()} />)
+    await keptForServer(song)
+    fireEvent.click(button('Send the address'))
+    await screen.findByRole('button', { name: 'Address copied' })
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}${window.location.pathname}`,
+    )
+    Reflect.deleteProperty(navigator, 'clipboard')
+  })
+
+  it('has no example button while the page has no example', async () => {
+    render(() => <KaraokePickedSong onSeparate={vi.fn()} />)
+    await keptForServer(song)
+    expect(screen.queryByRole('button', { name: /example/u })).toBeNull()
+  })
+
+  it('puts the song away with its cross', async () => {
+    render(() => <KaraokePickedSong onSeparate={vi.fn()} />)
+    await keptForServer(song)
+    fireEvent.click(button('Remove Night Tram.mp3'))
+    expect(screen.queryByTestId('song-needs-server')).toBeNull()
+  })
+
+  it('starts at once for an account with credits', async () => {
+    setSignedIn(true)
+    setCredits(2)
+    expect(await keptForServer(song)).toBe(false)
+    expect(trackKaraoke).not.toHaveBeenCalled()
+  })
+})
+
+it('calls an iPad an iPad', async () => {
+  leave()
+  leave = actAsIpad()
+  render(() => <KaraokePickedSong onSeparate={vi.fn()} />)
+  await keptForServer(song)
+  expect(screen.getByTestId('song-needs-server')).toHaveTextContent(
+    'more memory than an iPad gives a web page',
+  )
+})
+
+it('keeps nothing on a computer', async () => {
+  leave()
+  expect(await keptForServer(song)).toBe(false)
+  expect(pickedSong()).toBeNull()
+})
