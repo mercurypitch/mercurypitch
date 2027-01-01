@@ -11696,3 +11696,8 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Main = b19e79969 (#1909, another session's: db-worker). Main's PR Gate on 8c87f7fde success; 10935f03a and b19e79969 queued. GitHub's queue is long (15 pull requests of another session).
 - Five pages: 0 answers. #1926 and #1929 wait for GitHub's queue. finds2's lanes run (bijwb84ef), tsc 0.
 - Disk was 8.6 GB free; removed: base/{57b3a4ac9,b5774e908}, lang-walk/walk/{fr-360-p5,it-360-p5b,hr-360-p5b,hr-320-p5b}, web-1/shots.
+
+## 01 Jan 02:56 UTC
+- #1929 (Home) MERGED 02:53 (7e22462e74c5b0c0e18d6d2ed0e3239a45025a69), #1926 (database waits) MERGED: main = 6579bbc478876f0aec9adf6177b56a83ed7315ef. Worktrees web-3 and dbw removed; refs/keep/{web-3-merged,db-waits-merged}.
+- finds2 (9f5c06f97): related had 4 failures: side-panels-pseudo.test.tsx line 160 needs ['Aria'] in place of ['aria'] (to do once its lanes end); EarQuizApp (1) and PianoNightApp (2) ran out of time at the load, repeated alone in brc3n6hgo. Lane b: build 0; c follows by itself (bijwb84ef). Then: amend, rebase-onto main (old base f687558da765e96dee98811f7265aa3b22360581), PR.
+- Part 7's worktree /home/user/wt/web-7 stands on 7e22462e7 with packages; sent-web-7.txt written; start it when one of the three writers' places is free.
