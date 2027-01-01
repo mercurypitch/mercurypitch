@@ -22,13 +22,15 @@ import { setMicAnswer } from './mic-ask'
 import type { MicAskCardProps } from './MicAsk'
 import { forgetVerses, verseToBeat } from './verse-best'
 
-const { stemMixerSpy, askSpy, verseSpy, toastSpy, page } = vi.hoisted(() => ({
-  stemMixerSpy: vi.fn(),
-  askSpy: vi.fn(),
-  verseSpy: vi.fn(),
-  toastSpy: vi.fn(),
-  page: { playlist: false, phone: false, app: false },
-}))
+const { stemMixerSpy, askSpy, verseSpy, toastSpy, activitySpy, page } =
+  vi.hoisted(() => ({
+    stemMixerSpy: vi.fn(),
+    askSpy: vi.fn(),
+    verseSpy: vi.fn(),
+    toastSpy: vi.fn(),
+    activitySpy: vi.fn(async () => undefined),
+    page: { playlist: false, phone: false, app: false },
+  }))
 
 // The card is MicAsk.test.tsx's: here it only says it was put up, and with
 // what.
@@ -48,6 +50,9 @@ vi.mock('./FirstVerse', () => ({
 vi.mock('@/stores/notifications-store', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   showNotification: toastSpy,
+}))
+vi.mock('@/db/services/user-activity-service', () => ({
+  recordActivity: activitySpy,
 }))
 vi.mock('@/lib/use-viewport', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -139,6 +144,7 @@ afterEach(() => {
   askSpy.mockClear()
   verseSpy.mockClear()
   toastSpy.mockClear()
+  activitySpy.mockClear()
 })
 
 /** What the page has told the funnel, in order. */
@@ -500,6 +506,10 @@ describe('which songs stop after their first verse', () => {
     const { mixer, card } = put()
     card?.onScored?.(62)
     expect(sentEvents()).toEqual(['first_value_karaoke'])
+    expect(activitySpy).toHaveBeenCalledWith('karaoke_scored', {
+      refId: DEMO.sessionId,
+      meta: { accuracy: 62, part: 'first-verse' },
+    })
     mixer.onScoreCreated()
     expect(sentEvents()).toEqual(['first_value_karaoke'])
   })
