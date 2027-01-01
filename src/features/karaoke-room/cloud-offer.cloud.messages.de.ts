@@ -105,6 +105,7 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.de', {
     one: 'Du hast jetzt {n} Song im Monat.',
     other: 'Du hast jetzt {n} Songs im Monat.',
   }),
+  noneLeft: 'Diesen Monat sind keine Songs mehr übrig.',
   songsComing: 'Deine Songs sind unterwegs und gleich da.',
   songsLate: 'Deine Songs kommen innerhalb weniger Minuten.',
   keepWithAccount: select({

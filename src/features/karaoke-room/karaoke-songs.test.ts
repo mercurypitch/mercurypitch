@@ -288,9 +288,7 @@ describe('the words', () => {
   })
 
   it('say when the songs come back, and how the subscription stands', () => {
-    expect(noSongsLeftLine(subscriber)).toBe(
-      "You've used all your songs this month. 20 more on 27 October.",
-    )
+    expect(noSongsLeftLine(subscriber)).toBe('20 more on 27 October.')
     expect(subscriptionStatusLine(subscriber)).toBe(
       'Subscribed, renews on 27 October',
     )
@@ -298,14 +296,18 @@ describe('the words', () => {
       'Not subscribed',
     )
     expect(noSongsLeftLine({ ...subscriber, renewsAt: null })).toBe(
-      "You've used all your songs this month. 20 more next month.",
+      '20 more when your subscription renews.',
+    )
+    // The store has not said yet whether it renews: no day for more songs.
+    expect(noSongsLeftLine(subscriber, 'unknown')).toBe(
+      '20 more when your subscription renews.',
     )
   })
 
   // Canceled in the store it runs on, and no songs come on the day.
   it('says the last day of a canceled subscription, and no day while that is not known', () => {
     expect(noSongsLeftLine(subscriber, 'ends')).toMatch(
-      /^You've used all your songs this month\. Your subscription runs until \d+ \w+\.$/u,
+      /^Your subscription runs until \d+ \w+\.$/u,
     )
     expect(subscriptionStatusLine(subscriber, 'ends')).toMatch(
       /^Runs until \d+ \w+$/u,

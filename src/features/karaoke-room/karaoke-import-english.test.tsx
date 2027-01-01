@@ -405,7 +405,7 @@ describe("a month's songs all used", () => {
     expect(await sheet(title)).toEqual(
       headed(
         title,
-        "You've used all your songs this month. 20 more on 27 October.",
+        '20 more on 27 October.',
         `The songs you imported stay on this ${device} and still play.`,
         'OK',
       ),

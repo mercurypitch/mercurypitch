@@ -98,19 +98,16 @@ export const MESSAGES = registerCatalog('i18n:karaoke-songs-cloud.hr', {
   // ── When the next ones come ──
   // MONEY. What the next month brings, and not so many more.
   usedUp: plural({
-    one: 'Sve pjesme za ovaj mjesec su iskorištene. Sljedeći mjesec stiže {n}\u00a0nova.',
-    few: 'Sve pjesme za ovaj mjesec su iskorištene. Sljedeći mjesec stižu {n}\u00a0nove.',
-    other:
-      'Sve pjesme za ovaj mjesec su iskorištene. Sljedeći mjesec stiže {n}\u00a0novih.',
+    one: 'Kad se pretplata obnovi, stiže {n}\u00a0nova pjesma.',
+    few: 'Kad se pretplata obnovi, stižu {n}\u00a0nove pjesme.',
+    other: 'Kad se pretplata obnovi, stiže {n}\u00a0novih pjesama.',
   }),
   usedUpUntil: plural({
-    one: 'Sve pjesme za ovaj mjesec su iskorištene. {day} stiže {n}\u00a0nova.',
-    few: 'Sve pjesme za ovaj mjesec su iskorištene. {day} stižu {n}\u00a0nove.',
-    other:
-      'Sve pjesme za ovaj mjesec su iskorištene. {day} stiže {n}\u00a0novih.',
+    one: '{day} stiže {n}\u00a0nova pjesma.',
+    few: '{day} stižu {n}\u00a0nove pjesme.',
+    other: '{day} stiže {n}\u00a0novih pjesama.',
   }),
-  usedUpEnds:
-    'Sve pjesme za ovaj mjesec su iskorištene. Pretplata traje do {day}.',
+  usedUpEnds: 'Pretplata traje do {day}.',
   // MONEY.
   nextFree: 'Sljedeća besplatna pjesma stiže\u00a0{day}.',
   // MONEY.

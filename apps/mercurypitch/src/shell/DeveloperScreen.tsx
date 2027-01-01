@@ -103,6 +103,15 @@ function replayOnboardingSays(): string {
     : `${does}.`
 }
 
+/** What Start as a new person does, and with Cloud what it can't undo. */
+function newPersonSays(): string {
+  const does =
+    'Signs out, gives this phone a new identity and starts the app again with the first visit due. Songs and settings stay.'
+  return KARAOKE_IMPORT
+    ? `${does} A subscription stays with the phone's Apple or Google account, so Subscribe answers as it does after a new install.`
+    : does
+}
+
 export const DeveloperScreen: Component = () => (
   <div class="mp-dev" data-testid="shell-developer">
     <section class="mp-dev__section" data-developer-section="welcome">
@@ -140,12 +149,7 @@ export const DeveloperScreen: Component = () => (
           }}
         >
           <span class="mp-dev__row-title">Start as a new person</span>
-          <span class="mp-dev__row-sub">
-            Signs out, gives this phone a new identity and starts the app again
-            with the first visit due. Songs and settings stay. A subscription
-            stays with the phone's Apple or Google account, so Subscribe answers
-            as it does after a new install.
-          </span>
+          <span class="mp-dev__row-sub">{newPersonSays()}</span>
         </button>
       ) : null}
     </section>

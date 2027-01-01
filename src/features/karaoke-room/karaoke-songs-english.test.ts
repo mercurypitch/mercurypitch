@@ -205,14 +205,14 @@ describe('the day the next songs come', () => {
 
   it('tells a subscriber with none left when more come', () => {
     expect(noSongsLeftLine(month(0))).toBe(
-      "You've used all your songs this month. 20 more next month.",
+      '20 more when your subscription renews.',
     )
     expect(noSongsLeftLine({ ...month(0), renewsAt: local(9, 27, 12) })).toBe(
-      "You've used all your songs this month. 20 more on 27 October.",
+      '20 more on 27 October.',
     )
     expect(
       noSongsLeftLine({ ...month(0), renewsAt: local(0, 1, 9), perPeriod: 25 }),
-    ).toBe("You've used all your songs this month. 25 more on 1 January.")
+    ).toBe('25 more on 1 January.')
   })
 
   it("names the free song's day as the server counts it, wherever the phone is", () => {

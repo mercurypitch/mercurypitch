@@ -96,19 +96,16 @@ export const MESSAGES = registerCatalog('i18n:karaoke-songs-cloud.it', {
   // ── When the next ones come ──
   // MONEY. What the next month brings, and not so many more.
   usedUp: plural({
-    one: 'Hai usato tutte le canzoni del mese. Il mese prossimo ne avrai\u00a0{n}.',
-    many: 'Hai usato tutte le canzoni del mese. Il mese prossimo ne avrai\u00a0{n}.',
-    other:
-      'Hai usato tutte le canzoni del mese. Il mese prossimo ne avrai\u00a0{n}.',
+    one: 'Al rinnovo dell’abbonamento ne avrai\u00a0{n}.',
+    many: 'Al rinnovo dell’abbonamento ne avrai\u00a0{n}.',
+    other: 'Al rinnovo dell’abbonamento ne avrai\u00a0{n}.',
   }),
   usedUpUntil: plural({
-    one: 'Hai usato tutte le canzoni del mese. Prossimo rinnovo, con {n}\u00a0canzone: {day}.',
-    many: 'Hai usato tutte le canzoni del mese. I prossimi {n}\u00a0di canzoni: {day}.',
-    other:
-      'Hai usato tutte le canzoni del mese. Le prossime {n}\u00a0canzoni: {day}.',
+    one: 'Prossimo rinnovo, con {n}\u00a0canzone: {day}.',
+    many: 'I prossimi {n}\u00a0di canzoni: {day}.',
+    other: 'Le prossime {n}\u00a0canzoni: {day}.',
   }),
-  usedUpEnds:
-    'Hai usato tutte le canzoni del mese. Ultimo giorno dell’abbonamento: {day}.',
+  usedUpEnds: 'Ultimo giorno dell’abbonamento: {day}.',
   // MONEY. The day is always the 1st of a month, so `il` is always right.
   nextFree: 'La tua prossima canzone gratuita arriva il\u00a0{day}.',
   // MONEY.

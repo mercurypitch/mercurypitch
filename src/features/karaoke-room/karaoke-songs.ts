@@ -316,18 +316,21 @@ export type PlanDate = 'renews' | 'ends' | 'unknown'
 
 /**
  * What a subscriber with none left is told instead of the offer (S7b
- * §4.3): the month is used, and when the next songs come. "Used" rather
- * than the plan's "sung all 20": an imported song counts whether or not it
- * was sung, and songs carried over make the month more than 20.
+ * §4.3), after words that say none are left: when the next songs come. Not
+ * that they used them, since a subscription moved here leaves its songs on
+ * the account it came from. No day while the store has not said whether the
+ * subscription renews on it.
  */
 export function noSongsLeftLine(
   state: KaraokeSongs,
   date: PlanDate = 'renews',
 ): string {
   const day = formatRenewal(state.renewsAt)
-  if (day !== null && date === 'ends') return KARAOKE_SONGS.usedUpEnds({ day })
-  return day === null
-    ? KARAOKE_SONGS.usedUp(state.perPeriod)
+  if (day === null || date === 'unknown') {
+    return KARAOKE_SONGS.usedUp(state.perPeriod)
+  }
+  return date === 'ends'
+    ? KARAOKE_SONGS.usedUpEnds({ day })
     : KARAOKE_SONGS.usedUpUntil(state.perPeriod, { day })
 }
 

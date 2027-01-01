@@ -580,9 +580,10 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
   /** What the subscribed sheet says of the songs: here, or coming. */
   const songsArrival = (): string => {
     const songs = karaokeSongs()
-    // A plan moved here brings no second month, only what was left of it.
+    // Restored with the month's songs used, or moved here from an account,
+    // which keeps them.
     if (songs.subscribed && songs.left === 0) {
-      return noSongsLeftLine(songs, planDate())
+      return `${CLOUD_OFFER.noneLeft} ${noSongsLeftLine(songs, planDate())}`
     }
     if (songs.subscribed) return CLOUD_OFFER.songsHere(songs.perPeriod)
     return songsOnTheWay() ? CLOUD_OFFER.songsComing : CLOUD_OFFER.songsLate
