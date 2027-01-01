@@ -307,8 +307,8 @@ describe.each(Object.entries(LONG_NAMES))('a %s name', (_, name) => {
   })
 })
 
-describe('a song that nobody sings in', () => {
-  it('runs on a host’s phone like any other, and says why it has no notes', async () => {
+describe('the phone page', () => {
+  it('lets a song that nobody sings in run like any other, and says why it has no notes', async () => {
     const { item, state } = roomOf('Ana')
     const shows = (more) =>
       socket.say({ t: 'state', s: state({ current: item('c1'), ...more }) })
@@ -328,5 +328,24 @@ describe('a song that nobody sings in', () => {
     expect(looksPaused()).toBe(true)
     shows({ tvReady: false })
     expect(looksPaused()).toBe(true)
+  })
+
+  it('says “You’re next” again when a song was moved in front and back', async () => {
+    const { item, state } = roomOf('Ana')
+    const shows = (...queue) => socket.say({ t: 'state', s: state({ queue }) })
+    localStorage.setItem('mp-party-name', 'Ana')
+    await open('index.html', `/P/${CODE}`, () => import('../client/guest.ts'), {
+      guestId: 'g1',
+      isHost: false,
+      api: 'https://party.example',
+    })
+    const mine = item('q1')
+    const theirs = item('q2', { guestId: 'g2' })
+    shows(mine, theirs)
+    expect(at('my-turn').textContent).toContain('You’re next')
+    shows(theirs, mine)
+    expect(at('my-turn').textContent).toBe('One song before yours')
+    shows(mine, theirs)
+    expect(at('my-turn').textContent).toContain('You’re next')
   })
 })
