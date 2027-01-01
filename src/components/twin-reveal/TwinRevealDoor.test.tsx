@@ -6,6 +6,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import type { JSX } from 'solid-js'
 import { createRoot, createSignal } from 'solid-js'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
 import { fakeWorld, pretendCanvas, resetReveals, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
@@ -463,6 +464,27 @@ describe('where it cannot be shown', () => {
     expect(reveals[0].disposed).toBe(true)
   })
 
+  it('has the last word, also where the card was at rest as its view broke', async () => {
+    const ahead = createRoot(() => createRevealAhead(nobody))
+    const View = (props: { onRest?: (now: boolean) => void }): JSX.Element => {
+      props.onRest?.(true)
+      throw new Error('broken after its rest')
+    }
+    show({
+      ahead: {
+        ...ahead,
+        take: async (match) => {
+          const ready = await ahead.take(match)
+          return ready === null ? null : { ...ready, View }
+        },
+      },
+    })
+    expect(await screen.findByText('In words')).toBeInTheDocument()
+    await reveals[0].ready
+    await Promise.resolve()
+    expect(states).toEqual(['turning', 'away'])
+  })
+
   it('has it for a range without a voice type', async () => {
     show({ match: { range: { lowMidi: 20, highMidi: 27 }, twin: '' } })
     expect(await screen.findByText('In words')).toBeInTheDocument()
@@ -485,5 +507,23 @@ describe('leaving', () => {
       setTimeout(resolve, 20)
     })
     expect(reveals.filter((reveal) => !reveal.disposed)).toHaveLength(0)
+  })
+
+  it('says nothing more of a card left just as it came to rest', async () => {
+    const bring = lateCard()
+    const page = show({ seen: true })
+    await stage()
+    const on = reveals[0].stage
+    const rest = on?.onDone
+    Object.assign(on ?? {}, {
+      onDone: (now: boolean) => {
+        rest?.(now)
+        page.unmount()
+      },
+    })
+    bring()
+    await reveals[0].ready
+    await Promise.resolve()
+    expect(states).toEqual(['turning', 'away'])
   })
 })
