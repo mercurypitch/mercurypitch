@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@solidjs/testing-library'
+import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** One song as the door finds it: there, or not to be had. */
@@ -31,12 +31,20 @@ async function open(onLeave = vi.fn()) {
 }
 
 describe('the door to One song', () => {
-  it('draws nothing until One song is here, and hands over what it knows', async () => {
+  it('draws One song once it is here, and hands over what it knows', async () => {
     comes()
     const { onLeave, page } = await open()
-    expect(page.container.textContent).toBe('')
+    expect(page.container.textContent).toBe('Not now')
     expect(await screen.findByText('heard before')).toBeTruthy()
+    expect(screen.queryByText('Not now')).toBeNull()
     expect(onLeave).not.toHaveBeenCalled()
+  })
+
+  it('has the way out while One song is on its way', async () => {
+    comes()
+    const { onLeave } = await open()
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
+    expect(onLeave).toHaveBeenCalledOnce()
   })
 
   it('lets the visitor go on when it cannot be fetched', async () => {

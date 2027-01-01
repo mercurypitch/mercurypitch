@@ -19,7 +19,14 @@ export const onLeave = vi.fn()
 
 export function begin(): void {
   vi.useFakeTimers()
-  Object.assign(heard, { levels: {}, shots: [], left: 0, muted: false })
+  Object.assign(heard, {
+    levels: {},
+    shots: [],
+    left: 0,
+    muted: false,
+    starts: 0,
+    says: 'awake',
+  })
   Object.assign(mic, {
     opens: true,
     isOpen: false,
@@ -27,6 +34,8 @@ export function begin(): void {
     allowed: false,
     hears: { singing: false, level: 0 },
     sure: true,
+    midi: null,
+    asks: false,
   })
   onLeave.mockReset()
   vi.stubGlobal('ResizeObserver', FakeObserver)

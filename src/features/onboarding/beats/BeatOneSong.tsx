@@ -12,7 +12,7 @@
 // the whole screen: its own bar at the top, with the one way out, stands in
 // for First Light's rail.
 
-import { createSignal, For, Match, onCleanup, onMount, Show, Switch, } from 'solid-js'
+import { createEffect, createSignal, For, Match, on, onCleanup, onMount, Show, Switch, } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { Drum, Guitar, Mic, PianoKeys, Volume2, VolumeX, } from '@/components/icons'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
@@ -47,6 +47,7 @@ export function BeatOneSong(props: BeatOneSongProps) {
   let root: HTMLElement | undefined
   let inner: HTMLDivElement | undefined
   let heading: HTMLHeadingElement | undefined
+  let focused: HTMLElement | undefined
   const still = prefersReducedMotion()
   const [level, setLevel] = createSignal(0)
   const [layout, setLayout] = createSignal(
@@ -108,7 +109,7 @@ export function BeatOneSong(props: BeatOneSongProps) {
   }
   const handleNext = (): void => {
     if (isLast()) return props.onLeave()
-    song.startSound()
+    song.handleTap()
     song.goTo(song.index() + 1)
   }
 
@@ -116,7 +117,7 @@ export function BeatOneSong(props: BeatOneSongProps) {
   const handleKey = (event: KeyboardEvent): void => {
     const on = event.target as HTMLElement
     if (on.closest('input') !== null) return
-    song.startSound()
+    song.handleTap()
     if (event.key === 'ArrowRight') song.goTo(song.index() + 1)
     if (event.key === 'ArrowLeft') song.goTo(song.index() - 1)
     if (event.key === ' ' && on.closest('button') === null) {
@@ -124,6 +125,25 @@ export function BeatOneSong(props: BeatOneSongProps) {
       if (!event.repeat) song.act()
     }
   }
+
+  /** A tap anywhere brings the song, but for the sign that turns it off. */
+  const handleAnyClick = (event: MouseEvent): void => {
+    const tapped = event.target as HTMLElement
+    if (tapped.closest('[data-sound]') === null) song.handleTap()
+  }
+
+  // A room takes its control with it. Whoever stood on it stands on the new
+  // room's title, not outside of everything, where no arrow is heard.
+  createEffect(
+    on(
+      () => song.room(),
+      () => {
+        if (focused === undefined || focused.isConnected) return
+        heading?.focus({ preventScroll: true })
+      },
+      { defer: true },
+    ),
+  )
 
   const placeOf = (element: HTMLElement): { x: number; y: number } => {
     const box = element.getBoundingClientRect()
@@ -150,6 +170,10 @@ export function BeatOneSong(props: BeatOneSongProps) {
       data-untitled={isUntitled() ? '' : undefined}
       aria-label={ONE_SONG.label}
       on:keydown={handleKey}
+      on:focusin={(event) => {
+        focused = event.target as HTMLElement
+      }}
+      onClick={handleAnyClick}
     >
       <RoomPictures
         room={song.room()}
@@ -220,7 +244,7 @@ export function BeatOneSong(props: BeatOneSongProps) {
                 data-seen={song.seen().has(room) ? '' : undefined}
                 aria-current={index() === song.index() ? 'step' : undefined}
                 onClick={() => {
-                  song.startSound()
+                  song.handleTap()
                   song.goTo(index())
                 }}
               >
@@ -237,10 +261,11 @@ export function BeatOneSong(props: BeatOneSongProps) {
           <button
             type="button"
             class={styles.sound}
-            aria-label={song.muted() ? ONE_SONG.soundOn : ONE_SONG.soundOff}
+            data-sound
+            aria-label={song.isSilent() ? ONE_SONG.soundOn : ONE_SONG.soundOff}
             onClick={() => song.toggleSound()}
           >
-            <Show when={song.muted()} fallback={<Volume2 />}>
+            <Show when={song.isSilent()} fallback={<Volume2 />}>
               <VolumeX />
             </Show>
           </button>

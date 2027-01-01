@@ -40,7 +40,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.de', {
     sing: 'Ein Wort zum Singen: oh.',
     karaoke: 'Nimm die Stimme raus.',
     piano: 'Tipp und spiel mit.',
-    guitar: 'Schlag sie\u00a0an.',
+    guitar: 'In\u00a0die Saiten!',
     drums: 'Trommel mit.',
     party: 'Und jetzt alle.',
   }),

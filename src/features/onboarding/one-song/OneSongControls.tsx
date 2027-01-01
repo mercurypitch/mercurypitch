@@ -33,13 +33,14 @@ export interface SingControlProps {
 export function SingControl(props: SingControlProps) {
   let downAt: number | null = null
   let byPointer = false
+  let round: HTMLButtonElement | undefined
   const sing = () => props.song.sing()
 
   const handleDown = (event: PointerEvent): void => {
     byPointer = true
     // The microphone is a switch: its click turns it on and off.
     if (sing().own) return
-    props.song.startSound()
+    props.song.handleTap()
     if (sing().on) {
       downAt = null
       props.song.setSinging(false)
@@ -62,6 +63,12 @@ export function SingControl(props: SingControlProps) {
     props.song.setSinging(!sing().on)
   }
 
+  const handleOwnVoice = async (): Promise<void> => {
+    await props.song.useOwnVoice()
+    // The words that were pressed are gone with the example voice.
+    if (sing().own) round?.focus({ preventScroll: true })
+  }
+
   const label = (): string => {
     const now = sing()
     if (now.notes !== null) return ONE_SONG.notes(now.notes)
@@ -82,6 +89,7 @@ export function SingControl(props: SingControlProps) {
         {note()}
       </p>
       <button
+        ref={round}
         type="button"
         class={styles.mic}
         aria-pressed={sing().on}
@@ -108,7 +116,7 @@ export function SingControl(props: SingControlProps) {
         <button
           type="button"
           class={styles.ownVoice}
-          onClick={() => void props.song.useOwnVoice()}
+          onClick={() => void handleOwnVoice()}
         >
           {ONE_SONG.ownVoice}
         </button>
@@ -129,7 +137,7 @@ export function SingerFader(props: { song: OneSongControls }) {
         style={{ '--value': `${props.song.singerPercent()}%` }}
         aria-label={ONE_SONG.singerVolume}
         onInput={(event) => {
-          props.song.startSound()
+          props.song.handleTap()
           props.song.setSinger(Number(event.currentTarget.value))
         }}
       />
@@ -166,7 +174,7 @@ export function Guests(props: GuestsProps) {
   const handleDown = (guest: number, button: HTMLElement): void => {
     byPointer = true
     stop()
-    props.song.startSound()
+    props.song.handleTap()
     cheer(guest, button)
     again = setInterval(() => cheer(guest, button), CHEER_EVERY_MS)
   }
@@ -230,7 +238,7 @@ export function PlayingSurface(props: { song: OneSongControls }) {
       onPointerDown={(event) => {
         byPointer = true
         setDown(true)
-        props.song.startSound()
+        props.song.handleTap()
         event.currentTarget.setPointerCapture(event.pointerId)
         props.song.press(...placeOf(event))
       }}
@@ -282,7 +290,7 @@ export function InstrumentPick(props: { song: OneSongControls }) {
             aria-checked={props.song.instrument() === instrument}
             tabIndex={props.song.instrument() === instrument ? 0 : -1}
             onClick={() => {
-              props.song.startSound()
+              props.song.handleTap()
               props.song.pick(instrument)
             }}
           >

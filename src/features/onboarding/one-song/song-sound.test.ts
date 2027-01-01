@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PARTS } from './song'
+import type { SoundState } from './song-sound'
 import { createSongSound, findMark } from './song-sound'
 
 // The sound is played on a clock that is not there: what is held here is that
@@ -89,16 +90,17 @@ vi.mock('@/lib/audio-unlock', () => ({
   unlockForPlayback: (ensure: () => unknown) => ensure(),
 }))
 
-const fetched = vi.fn(async () => ({
+const here = async () => ({
   ok: true,
   status: 200,
   arrayBuffer: async () => new ArrayBuffer(8),
-}))
+})
+const fetched = vi.fn(here)
 
 beforeEach(() => {
   vi.useFakeTimers()
   clocks.length = 0
-  fetched.mockClear()
+  fetched.mockReset().mockImplementation(here)
   vi.stubGlobal('AudioContext', FakeClock)
   vi.stubGlobal('fetch', fetched)
 })
@@ -159,11 +161,7 @@ describe('the sound of One song', () => {
   it('opens from silence and lets a room only change the levels', async () => {
     const { sound, clock } = await playing()
     const [out, ...parts] = clock.gains
-    expect(out.gain.calls.map(([name]) => name)).toEqual([
-      'cancel',
-      'set',
-      'ramp',
-    ])
+    expect(out.gain.calls.map(([name]) => name)).toEqual(['set', 'ramp'])
     sound.setLevels({ voice: 1 }, 0.05)
     const last = parts.map((part) => part.gain.calls.at(-1)?.slice(0, 2))
     expect(last[0]).toEqual(['target', 1])
@@ -222,15 +220,79 @@ describe('the sound of One song', () => {
     expect(clocks[0].close).toHaveBeenCalledOnce()
   })
 
-  it('stays silent and goes on when a file cannot be fetched', async () => {
+  it('fetches a lost file again by itself', async () => {
+    const states: SoundState[] = []
+    fetched.mockRejectedValueOnce(new Error('offline'))
+    const sound = createSongSound((state) => states.push(state))
+    sound.start()
+    await vi.advanceTimersByTimeAsync(700)
+    expect(fetched).toHaveBeenCalledTimes(PARTS.length + 2)
+    expect(sound.isPlaying()).toBe(true)
+    expect(states).not.toContain('lost')
+  })
+
+  it('says so when a file stays lost, goes on without, and tries again with the next tap', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const states: SoundState[] = []
     fetched.mockRejectedValue(new Error('offline'))
-    const { sound } = await playing()
-    expect(sound.isPlaying()).toBe(false)
-    sound.playKey(64)
-    await vi.advanceTimersByTimeAsync(1000)
-    expect(sound.now()).toBeGreaterThan(1)
+    const sound = createSongSound((state) => states.push(state))
+    sound.start()
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(states.at(-1)).toBe('lost')
     expect(warn).toHaveBeenCalled()
+    sound.playKey(64)
+    expect(sound.now()).toBeGreaterThan(1)
+
+    fetched.mockImplementation(here)
+    sound.start()
+    await settle()
+    expect(sound.isPlaying()).toBe(true)
+    expect(states.at(-1)).toBe('awake')
+    expect(clocks).toHaveLength(1)
+  })
+
+  it('never cuts one fade into another, however fast somebody taps', async () => {
+    const { sound, clock } = await playing()
+    const before = clock.gains[0].gain.calls.length
+    const taps = [true, false, true, false, true]
+    for (const muted of taps) {
+      sound.setMuted(muted)
+      clock.currentTime += 0.03
+    }
+    const calls = clock.gains[0].gain.calls.slice(before)
+    // Each release begins a fade, and so does each opening's first value.
+    const begins = calls
+      .filter(([name]) => name !== 'ramp')
+      .map(([, , at]) => at)
+    expect(begins).toHaveLength(taps.length)
+    for (let n = 1; n < begins.length; n++) {
+      expect(begins[n] - begins[n - 1]).toBeGreaterThanOrEqual(0.089)
+    }
+    // The last tap has the last word: quiet.
+    expect(calls.at(-1)?.slice(0, 2)).toEqual(['target', 0])
+  })
+
+  it('lets the last of many fades end before it closes the clock', async () => {
+    const { sound, clock } = await playing()
+    for (const muted of [true, false, true, false]) sound.setMuted(muted)
+    sound.leave()
+    await vi.advanceTimersByTimeAsync(300)
+    expect(clock.close).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(700)
+    expect(clock.close).toHaveBeenCalledOnce()
+  })
+
+  it('is asleep until a tap lets the clock run', async () => {
+    const states: SoundState[] = []
+    const sound = createSongSound((state) => states.push(state))
+    sound.start()
+    clocks[0].state = 'suspended'
+    clocks[0].dispatchEvent(new Event('statechange'))
+    expect(states.at(-1)).toBe('asleep')
+    clocks[0].state = 'running'
+    clocks[0].dispatchEvent(new Event('statechange'))
+    expect(states.at(-1)).toBe('awake')
+    await settle()
   })
 
   it('goes quiet with the page and comes back with it', async () => {

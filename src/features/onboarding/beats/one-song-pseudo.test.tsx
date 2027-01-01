@@ -108,6 +108,7 @@ const STATES: Readonly<Record<string, () => Promise<HTMLElement>>> = {
     const page = await open()
     await tab(3)
     const bar = screen.getAllByRole('button').slice(-2)
+    fireEvent.click(screen.getByRole('heading'))
     fireEvent.click(bar[0])
     return page
   },
