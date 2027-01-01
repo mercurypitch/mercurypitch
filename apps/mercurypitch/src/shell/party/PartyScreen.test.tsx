@@ -121,6 +121,29 @@ describe('before the party', () => {
 })
 
 describe('the host’s evening', () => {
+  it('sets the TV for the song on it, while a host and the TV are there', async () => {
+    const song = item('a', { guestId: OTHER, guestName: 'Bo' })
+    const controls = (): boolean => at('party-tv-controls') !== null
+    const socket = await join(state({ current: song }))
+    expect(controls()).toBe(true)
+
+    const says = (over: Parameters<typeof state>[0]): boolean => {
+      socket.says({ t: 'state', s: state({ current: song, ...over }) })
+      return controls()
+    }
+    expect(says({ tvOnline: false })).toBe(false)
+    expect(says({ tvBehind: true })).toBe(false)
+    expect(says({ current: null })).toBe(false)
+    const video = { kind: 'youtube', id: 'abcdefghijk' } as const
+    expect(says({ current: { ...song, media: video } })).toBe(false)
+    const guests = state().guests.map((guest) => ({
+      ...guest,
+      isHost: guest.id === OTHER,
+    }))
+    expect(says({ guests })).toBe(false)
+    expect(says({})).toBe(true)
+  })
+
   it('pauses, goes on and skips the song on the stage', async () => {
     const socket = await join(
       state({ current: item('a', { guestId: OTHER, guestName: 'Bo' }) }),

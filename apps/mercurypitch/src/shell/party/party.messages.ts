@@ -53,6 +53,25 @@ const EN = {
   // Between two songs: go on to the next one now.
   nextSong: 'Next song',
 
+  // ── The song on the TV, for the host ──
+  // Over a choice of three: what the TV gives the most room, the lyrics or
+  // the line that shows the melody and the singer's voice.
+  onTv: 'On the TV',
+  layoutBoth: 'Both',
+  layoutLyrics: 'Big lyrics',
+  layoutPitch: 'Big pitch',
+  // Under them, once this song's differs from the other songs', with a button
+  // beside it that makes it every song's.
+  thisSongOnly: 'This song only',
+  keepForAll: 'Keep for every song',
+  // A switch: the artist's own voice plays along. On, it has a slider under
+  // it, from the music alone at one end to the voice at the other.
+  originalSinger: 'Original singer',
+  levelMusic: 'Music',
+  levelSinger: 'Singer',
+  // The slider, to a screen reader.
+  singerLevel: 'Original singer against the music',
+
   // ── The microphone ──
   singHere: select({
     phone: 'Sing into this phone',
@@ -136,7 +155,9 @@ export type PartyMessages = typeof EN
  * characters the Devices screen's budgets were measured with
  * (devices.messages.ts): a group's title 45, a screen's button 35. Pause
  * and Skip share a row of the stage's card: 318 px less 10 between them,
- * 154 px each less 32 of padding, of Inter 600 at 15 px (7.53).
+ * 154 px each less 32 of padding, of Inter 600 at 15 px (7.53). The three
+ * words of the TV's choice share 318 px too, in two lines of 14 px each. The
+ * slider's two words leave it half of that.
  */
 const BUDGETS = {
   join: 35,
@@ -145,6 +166,11 @@ const BUDGETS = {
   resume: 16,
   skip: 16,
   nextSong: 35,
+  layoutBoth: 20,
+  layoutLyrics: 20,
+  layoutPitch: 20,
+  levelMusic: 10,
+  levelSinger: 10,
   upNext: 45,
   addSong: 35,
   whoIsIn: 45,

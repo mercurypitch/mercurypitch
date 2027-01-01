@@ -117,6 +117,82 @@
   border-radius: 14px;
 }
 
+/* What the song looks and sounds like on the TV, under the card's own. */
+.mp-party-tv {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.mp-party-tv__part {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mp-party-tv__line,
+.mp-party-tv__only {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+/* The switch is 45 px to a finger and 31 to the eye. */
+.mp-party-tv__line {
+  min-height: 45px;
+}
+
+.mp-party-tv__name {
+  min-width: 0;
+  font: 500 16px/21px var(--font-body, sans-serif);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* The three share the card's width, in two lines where one is too long. */
+.mp-party-tv [role='radiogroup'] {
+  display: grid;
+}
+
+.mp-party-tv__only {
+  flex-wrap: wrap;
+  font: 400 14px/19px var(--font-body, sans-serif);
+  color: var(--text-secondary);
+}
+
+.mp-party-tv__only button {
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 600 14px/19px var(--font-body, sans-serif);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mp-party-level {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 400 14px/19px var(--font-body, sans-serif);
+  color: var(--text-secondary);
+}
+
+/* A swipe down the page that starts on it moves the page. */
+.mp-party-level input {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--accent);
+  touch-action: pan-y;
+}
+
 .mp-party-row {
   align-items: flex-start;
 }

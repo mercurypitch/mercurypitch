@@ -12,6 +12,7 @@ import { createSignal } from 'solid-js'
 import type { LibrarySong, PhoneSongsModule, Sending, } from '../../../../../workers/party-worker/client/phone-songs-api'
 import type { Trouble } from '../../../../../workers/party-worker/client/song-link'
 import type { ErrorCode, IceServer, PublicItem, ServerMessage, } from '../../../../../workers/party-worker/src/protocol'
+import { oneByOne } from '../../../../../workers/party-worker/stage/one-by-one'
 import { allSongs, isSender, online, party, say } from './party-state'
 
 /** Why a song wasn't added. */
@@ -82,13 +83,15 @@ let requests = 0
 /** The song of an add whose answer was lost with the line. The queue says
  *  whether it arrived. */
 let unanswered: string | null = null
-/** One song is read at a time: two at once are more than a small phone's
- *  memory holds. */
-let reading: Promise<unknown> = Promise.resolve()
 /** So long a song waits for the one before it. Reading a song has no end of
  *  its own on a phone that lost its way in it, and must not keep every later
  *  one from the TV. */
 const TURN_MS = 60_000
+/** One song is read at a time: two at once are more than a small phone's
+ *  memory holds. */
+const inTurn = oneByOne(TURN_MS)
+/** Songs the TV has, whose original singer is still on its way there. */
+const [voices, setVoices] = createSignal<readonly Sending[]>([])
 /** The songs of the queue are being read again, one after the other. */
 let isBringing = false
 /** When each song was tapped, to say how long it took to the stage. */
@@ -260,18 +263,9 @@ type Opened = { id: string; title: string; bytes: number } | SongRefusal
 
 function take(songId: string): Promise<Opened> {
   const at = round
-  const before = new Promise<void>((go) => {
-    const limit = setTimeout(go, TURN_MS)
-    void reading.then(() => {
-      clearTimeout(limit)
-      go()
-    })
-  })
-  const turn = before.then(() =>
+  return inTurn<Opened>(() =>
     at === round ? readAndPack(songId) : 'not_packed',
   )
-  reading = turn
-  return turn
 }
 
 /** Never throws: the next song waits for it (`take`). */
@@ -350,6 +344,11 @@ export function onWant(message: Extract<ServerMessage, { t: 'want' }>): void {
         note(`song sent: ${way}, ${seconds(performance.now() - from)} in all`)
         setTrip(itemId, null)
         over()
+      },
+      onVoice: (isOnItsWay) => {
+        const others = voices().filter((each) => each !== link)
+        setVoices(link !== null && isOnItsWay ? [...others, link] : others)
+        note(`original singer ${isOnItsWay ? 'on its way' : 'over'}`)
       },
       onFailed: (trouble) => {
         note(
@@ -440,6 +439,7 @@ export function packedPercent(): number {
 export function isSendingNow(): boolean {
   return (
     packing() !== null ||
+    voices().length > 0 ||
     Object.values(trips()).some((trip) => trip.state === 'sending')
   )
 }
@@ -480,6 +480,7 @@ export function forgetSongs(): void {
   round += 1
   sending?.link.stop()
   sending = null
+  voices().forEach((link) => link.stop())
   asked = null
   unanswered = null
   isBringing = false
