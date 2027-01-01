@@ -5,8 +5,8 @@ adapters keep the existing players, parsers, storage and score clocks.
 
 **Source:** `src/features/play-along/useNightMusicImport.ts`,
 `NightMusicImport.tsx`, `NightMusicSheet.tsx`, `NightAudioChoices.tsx`,
-`add-music-motion.ts` and `second-press.ts` beside it, room `*-music-actions.ts`
-adapters.
+`add-music-motion.ts` beside it, `src/lib/second-press.ts`, room
+`*-music-actions.ts` adapters.
 **Tests:** `NightMusicImport.test.tsx`, `NightAudioChoices.test.tsx`,
 `add-music-motion.test.ts`, `second-press.test.ts`,
 `night-music-preparation.test.ts`, `useSongController.test.tsx`, room/controller

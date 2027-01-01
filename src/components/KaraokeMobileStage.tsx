@@ -514,6 +514,10 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
     props.onLineClick(idx)
   }
 
+  const dropSecondPress = (press: MouseEvent): void => {
+    if (isSecondPress(press, playPress)) press.stopPropagation()
+  }
+
   // ── Vocal pill (kit PillControl; toggle semantics stay here) ──
   const vocalsOff = (): boolean =>
     props.vocal().muted || props.vocal().volume === 0
@@ -973,6 +977,8 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
           scrollerRef = el
           followResize(el)
           leaveLyricsOnTv(el, lines, () => playRef)
+          // Play's old place reaches up over the last lines, faded out there.
+          el.addEventListener('click', dropSecondPress, true)
         }}
         class={styles.lyrics}
         data-testid={hosting === undefined ? undefined : 'karaoke-lyrics'}

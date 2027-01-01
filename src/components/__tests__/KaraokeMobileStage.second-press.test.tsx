@@ -14,11 +14,13 @@ import { KaraokeMobileStage } from '@/components/KaraokeMobileStage'
 
 const PLAY = { x: 215, y: 697 }
 const seekTo = vi.fn()
+const onLineClick = vi.fn()
 /** What stands at a point, which jsdom has no idea of. */
 let under: Element | null
 
 beforeEach(() => {
   seekTo.mockClear()
+  onLineClick.mockClear()
   under = null
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     matches: false,
@@ -57,11 +59,14 @@ function mount(): void {
     vocal: () => ({ muted: false, volume: 0.8 }),
     onToggleVocal: vi.fn(),
     onVocalVolume: vi.fn(),
-    parsedLyrics: () => new Map(),
+    parsedLyrics: () =>
+      new Map([
+        [0, { time: 12, endTime: 16, words: ['Morning', 'light'], key: 'l0' }],
+      ]),
     currentLineIdx: () => -1,
     lyricsLoading: () => false,
     computeActiveWord: () => ({ activeUpTo: -1, charProgress: 0, fraction: 0 }),
-    onLineClick: vi.fn(),
+    onLineClick,
     playlistOverlayActive: () => false,
     onPlaylistStart: vi.fn(),
     onPlaylistSkip: vi.fn(),
@@ -122,6 +127,16 @@ describe('a second press where Play was', () => {
     pressPlay(1000)
     tapBar(1250, { x: PLAY.x + 6, y: PLAY.y - 4 })
     expect(seekTo).not.toHaveBeenCalled()
+  })
+
+  it('does not jump to the line whose foot lies there, faded out', () => {
+    mount()
+    const line = screen.getByText(/Morning/u)
+    pressPlay(1000)
+    send(line, 'click', 1300, { x: PLAY.x, y: PLAY.y - 32 })
+    expect(onLineClick).not.toHaveBeenCalled()
+    send(line, 'click', 1700, { x: PLAY.x, y: PLAY.y - 32 })
+    expect(onLineClick).toHaveBeenCalledTimes(1)
   })
 
   it('leaves the bar to a finger that goes elsewhere on it, or comes later', () => {
