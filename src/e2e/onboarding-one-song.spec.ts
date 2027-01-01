@@ -168,18 +168,75 @@ test.describe('One song with a finger', () => {
       })
       .toBe(foot)
 
+    /** The controls that stand under the question, by name. */
+    const outOfSight = (): Promise<string[]> =>
+      song.evaluate((root, limit) => {
+        const controls = [...root.querySelectorAll('button, input')]
+        if (controls.length < 7) return ['not drawn yet']
+        return controls
+          .filter((control) => {
+            const box = control.getBoundingClientRect()
+            return box.top < 0 || box.bottom > limit
+          })
+          .map((control) => control.getAttribute('aria-label') ?? 'a button')
+      }, foot)
     for (const room of ['Sing', 'Karaoke', 'Piano', 'Party']) {
       await song.getByRole('button', { name: room, exact: true }).tap()
-      const reached = await song.evaluate((root, limit) => {
-        const controls = [...root.querySelectorAll('button, input')]
-        return controls.map((control) => {
-          const box = control.getBoundingClientRect()
-          const name = control.getAttribute('aria-label') ?? control.textContent
-          return { name, inSight: box.top >= 0 && box.bottom <= limit }
-        })
-      }, foot)
-      expect(reached.length).toBeGreaterThan(6)
-      expect(reached.filter((control) => !control.inSight)).toEqual([])
+      // Asked until it holds: the party's guests rise into their places.
+      await expect.poll(outOfSight).toEqual([])
     }
+  })
+})
+
+test.describe('One song and the microphone', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+
+  test('is opened by its own button alone, once, however often it is tapped', async ({
+    page,
+  }) => {
+    test.slow()
+    await page.addInitScript(() => {
+      // A browser that asks for a while, and then is told yes.
+      const asked = { times: 0, tracks: [] as MediaStreamTrack[] }
+      ;(window as unknown as { __asked: typeof asked }).__asked = asked
+      navigator.mediaDevices.getUserMedia = async () => {
+        asked.times += 1
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+        const clock = new AudioContext()
+        const voice = clock.createOscillator()
+        const quiet = new GainNode(clock, { gain: 0.05 })
+        const out = clock.createMediaStreamDestination()
+        voice.connect(quiet).connect(out)
+        voice.start()
+        asked.tracks.push(...out.stream.getTracks())
+        return out.stream
+      }
+    })
+    const song = await enter(page)
+    const asked = (): Promise<[times: number, live: number]> =>
+      page.evaluate(() => {
+        const { times, tracks } = (
+          window as unknown as {
+            __asked: { times: number; tracks: MediaStreamTrack[] }
+          }
+        ).__asked
+        return [times, tracks.filter((t) => t.readyState === 'live').length]
+      })
+    expect(await asked()).toEqual([0, 0])
+
+    const own = song.getByRole('button', { name: 'Use my own voice' })
+    await own.tap()
+    await own.tap()
+    const on = song.getByRole('button', { name: /microphone is on|hear you/ })
+    await expect(on).toBeVisible({ timeout: 15_000 })
+    expect((await asked())[0]).toBe(1)
+    await expect(song.getByText('The microphone stayed off')).toBeHidden()
+
+    await song.getByRole('button', { name: 'Karaoke', exact: true }).tap()
+    await expect.poll(async () => (await asked())[1]).toBe(0)
   })
 })

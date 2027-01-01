@@ -1,0 +1,34 @@
+/* "Not now" while One song is on its way: where the bar's own will stand, on a
+   phone and on a wide window (one-song.module.css, `.bar`). */
+.notNow {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 6px);
+  right: calc(env(safe-area-inset-right, 0px) + 6px);
+  z-index: 2;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #fff;
+  font:
+    500 16px/1 'Outfit',
+    'Plus Jakarta Sans',
+    'Inter',
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+
+@media (min-width: 900px) {
+  .notNow {
+    top: 14px;
+    right: 20px;
+  }
+}
+
+.notNow:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}

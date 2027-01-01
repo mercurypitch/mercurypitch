@@ -40,7 +40,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.it', {
     sing: 'Una sola parola: oh.',
     karaoke: 'Togli la voce.',
     piano: 'Tocca e\u00a0suona.',
-    guitar: 'Pizzicala.',
+    guitar: 'Suona le corde.',
     drums: 'Batti il ritmo.',
     party: 'Adesso tutti.',
   }),

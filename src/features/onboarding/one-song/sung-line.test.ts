@@ -137,9 +137,14 @@ describe('the gate between the song and a voice', () => {
 })
 
 describe('a singer, or the song’s own piano', () => {
-  const judge = (pitch: (midi: number, at: number) => number) => {
+  /** Somebody for ten seconds: their pitch, and how loud they are. */
+  const judge = (
+    pitch: (midi: number, at: number) => number,
+    loud: (at: number) => number = (at) => singBed(at) * 0.5,
+  ) => {
     const one = createSongOrSinger()
     for (let at = 0; at < 10; at += FRAME) {
+      one.addLoudness(loud(at), singBed(at))
       const note = NOTES.find((n) => at >= n.at && at < n.at + n.length)
       if (note !== undefined) one.add(pitch(note.midi, at), at)
     }
@@ -148,15 +153,18 @@ describe('a singer, or the song’s own piano', () => {
 
   it('knows the piano by how exact it is, late and an octave off too', () => {
     const piano = judge((midi) => midi + 0.02)
-    expect(piano.isSongNow()).toBe(true)
+    expect(piano.lately(true)).toBe('song')
     expect(piano.wasSung()).toBe(false)
     const note = NOTES[4]
     expect(centsOff(note.midi - 12, note.at + note.length + 0.2)).toBeCloseTo(0)
   })
 
   it('knows a person, who is near the note and never quite on it', () => {
-    const person = judge((midi, at) => midi + 0.3 * Math.sin(at * 5))
-    expect(person.isSongNow()).toBe(false)
+    const person = judge(
+      (midi, at) => midi + 0.3 * Math.sin(at * 5),
+      () => 0.2,
+    )
+    expect(person.lately(true)).toBe('person')
     expect(person.wasSung()).toBe(true)
   })
 
@@ -164,7 +172,19 @@ describe('a singer, or the song’s own piano', () => {
     const one = createSongOrSinger()
     for (let n = 0; n < 5; n++) one.add(NOTES[0].midi + 0.3, NOTES[0].at)
     expect(one.wasSung()).toBe(false)
-    expect(one.isSongNow()).toBe(false)
+    expect(one.lately(true)).toBe('unsure')
+  })
+
+  it('needs both signs, and says nothing where they do not agree', () => {
+    const steady = (): number => 0.2
+    const near = (midi: number, at: number): number =>
+      midi + 0.3 * Math.sin(at * 5)
+    // As exact as a piano, and as loud as they like: a very good singer.
+    expect(judge((midi) => midi, steady).lately(true)).toBe('unsure')
+    // Off the note, and as loud as the song: a song that is blurred.
+    expect(judge(near).lately(true)).toBe('unsure')
+    expect(judge(near, steady).lately(true)).toBe('person')
+    expect(judge((midi) => midi).lately(true)).toBe('song')
   })
 
   it('asks only the moments that are near a note', () => {
@@ -174,7 +194,7 @@ describe('a singer, or the song’s own piano', () => {
       odd = !odd
       return odd ? midi : midi + 4.4
     })
-    expect(blurred.isSongNow()).toBe(true)
+    expect(blurred.lately(true)).toBe('song')
     expect(blurred.wasSung()).toBe(false)
   })
 
@@ -182,7 +202,7 @@ describe('a singer, or the song’s own piano', () => {
     const one = judge((midi) => midi)
     one.startPhrase()
     expect(one.wasSung()).toBe(false)
-    for (let n = 0; n < 40; n++) one.add(NOTES[0].midi + 0.3, NOTES[0].at)
+    for (let n = 0; n < 90; n++) one.add(NOTES[0].midi + 0.3, NOTES[0].at)
     expect(one.wasSung()).toBe(true)
   })
 })

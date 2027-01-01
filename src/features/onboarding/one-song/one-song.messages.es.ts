@@ -49,7 +49,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.es', {
   toHome: 'Ir a Inicio',
 
   // ── Sing ──
-  hold: 'Mantén para cantar',
+  hold: 'Mantén pulsado para cantar',
   holding: 'No sueltes',
   exampleNote: 'Es una voz de ejemplo. Con el micrófono activado, eres tú.',
   ownVoice: 'Usar mi voz',

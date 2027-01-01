@@ -18,7 +18,10 @@
 //   click itself is never played.
 // - Nothing starts or stops bare (.claude/memory/audio-pop-free-playback.md).
 //   The song opens from silence on `out` and closes on it, and the clock stops
-//   only after the release.
+//   only after the release. A fade never cuts into the one before it: it
+//   begins when that one is over, however fast somebody taps.
+// - A file that is lost is fetched again, by itself and with the next tap. Six
+//   of seven are no song.
 // - `now()` is the picture's clock too. It runs before there is any sound, so
 //   the lanes move from the first frame, and the sound comes in at the place
 //   the picture has reached.
@@ -51,8 +54,10 @@ const FILES: Readonly<Record<FileName, string>> = {
 const FLOOR = 1e-4
 const OPEN_SEC = 0.09
 const CLOSE_SEC = 0.18
-/** The release, its lead and a little more: then the clock may stop. */
-const CLOSED_AFTER_MS = (PRESS_LEAD_SECS + CLOSE_SEC) * 1000 + 40
+/** After a release has ended, a little more: then the clock may stop. */
+const CLOSED_AFTER_MS = 40
+/** A file that did not come is asked for again after these. */
+const AGAIN_AFTER_MS = [500, 1500]
 /** No output is later than this; a larger answer is a wrong one. */
 const MOST_LATENCY_SEC = 0.25
 /** The click stands within the first third of a second. */
@@ -63,6 +68,13 @@ const START_AHEAD_SEC = 0.06
 /** The three piano notes and the three plucks there are; others are bent. */
 const PIANO_SHOTS = [62, 67, 72] as const
 const PLUCK_SHOTS = [50, 55, 60] as const
+
+/**
+ * - `asleep`: no tap yet, and the browser keeps the sound back.
+ * - `awake`: the song is heard, or will be as soon as its files are here.
+ * - `lost`: a file could not be fetched. The next `start` tries again.
+ */
+export type SoundState = 'asleep' | 'awake' | 'lost'
 
 export interface SongSound {
   /** Fetch the files. Nothing is heard yet, and nothing needs a tap. */
@@ -104,10 +116,21 @@ const nearest = (midi: number, notes: readonly number[]): number =>
     Math.abs(note - midi) < Math.abs(best - midi) ? note : best,
   )
 
-async function fetchSound(url: string): Promise<ArrayBuffer> {
+async function fetchOnce(url: string): Promise<ArrayBuffer> {
   const response = await fetch(url)
   if (!response.ok) throw new Error(`${response.status} for ${url}`)
   return response.arrayBuffer()
+}
+
+async function fetchSound(url: string): Promise<ArrayBuffer> {
+  for (const wait of AGAIN_AFTER_MS) {
+    try {
+      return await fetchOnce(url)
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, wait))
+    }
+  }
+  return fetchOnce(url)
 }
 
 interface Playing {
@@ -119,7 +142,9 @@ interface Playing {
   shotsOff: number
 }
 
-export function createSongSound(): SongSound {
+export function createSongSound(
+  onState: (state: SoundState) => void = () => undefined,
+): SongSound {
   const born = performance.now()
   let files: Promise<ReadonlyMap<FileName, ArrayBuffer>> | null = null
   let ctx: AudioContext | null = null
@@ -128,7 +153,11 @@ export function createSongSound(): SongSound {
   let levels: Levels = {}
   let muted = false
   let preparing = false
+  let lost = false
   let left = false
+  /** The output is open, or opening; and when the last fade is over. */
+  let isUp = false
+  let freeAt = 0
   let uninstall: (() => void) | null = null
   let parkTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -146,23 +175,39 @@ export function createSongSound(): SongSound {
     files = Promise.all(
       names.map(async (name) => [name, await fetchSound(FILES[name])] as const),
     ).then((entries) => new Map(entries))
-    // Reported where it is awaited; a tap may never come.
-    files.catch(() => undefined)
+    lost = false
+    files.catch((error: unknown) => {
+      console.warn('[one song] a sound could not be fetched', error)
+      files = null
+      lost = true
+      say()
+    })
   }
 
-  /** The output opens from silence, or stays shut while muted. */
-  const open = (clock: AudioContext, gain: GainNode): void => {
-    const from = clock.currentTime + PRESS_LEAD_SECS
-    const level = gain.gain.value
-    gain.gain.cancelScheduledValues(clock.currentTime)
-    gain.gain.setValueAtTime(Math.max(FLOOR, level), from)
-    if (!muted) gain.gain.exponentialRampToValueAtTime(1, from + OPEN_SEC)
+  const say = (): void => {
+    if (left) return
+    if (lost) onState('lost')
+    else onState(ctx?.state === 'running' ? 'awake' : 'asleep')
   }
 
-  const close = (clock: AudioContext, gain: GainNode): void => {
-    const from = clock.currentTime + PRESS_LEAD_SECS
-    gain.gain.setTargetAtTime(0, from, CLOSE_SEC / 5)
+  /** Open the output from silence, or close it, once the last fade is over. */
+  const fade = (up: boolean): void => {
+    if (ctx === null || out === null || up === isUp) return
+    isUp = up
+    const from = Math.max(ctx.currentTime + PRESS_LEAD_SECS, freeAt)
+    if (up) {
+      out.gain.setValueAtTime(FLOOR, from)
+      out.gain.exponentialRampToValueAtTime(1, from + OPEN_SEC)
+      freeAt = from + OPEN_SEC
+    } else {
+      out.gain.setTargetAtTime(0, from, CLOSE_SEC / 5)
+      freeAt = from + CLOSE_SEC
+    }
   }
+
+  /** How long until the last fade is over, in milliseconds. */
+  const fadesFor = (clock: AudioContext): number =>
+    Math.max(0, freeAt - clock.currentTime) * 1000 + CLOSED_AFTER_MS
 
   const makeClock = (): AudioContext | null => {
     if (ctx !== null) return ctx
@@ -177,7 +222,10 @@ export function createSongSound(): SongSound {
     out.gain.value = FLOOR
     out.connect(limiter)
     limiter.connect(clock.destination)
-    clock.addEventListener('statechange', () => void begin())
+    clock.addEventListener('statechange', () => {
+      say()
+      void begin()
+    })
     ctx = clock
     return clock
   }
@@ -217,9 +265,11 @@ export function createSongSound(): SongSound {
           findMark(shots.getChannelData(0), shots.sampleRate) - SOUND_MARK_SEC,
       }
       setLevels(levels, 0.01)
-      open(clock, output)
+      fade(!muted)
     } catch (error) {
       console.warn('[one song] no sound', error)
+      lost = true
+      say()
     } finally {
       preparing = false
     }
@@ -277,31 +327,32 @@ export function createSongSound(): SongSound {
   /** A hidden page is a silent one; the song waits where it was. */
   const handleVisibility = (): void => {
     clearTimeout(parkTimer)
-    if (ctx === null || out === null || left) return
+    if (ctx === null || left) return
     const clock = ctx
     if (document.visibilityState === 'hidden') {
-      close(clock, out)
+      fade(false)
       parkTimer = setTimeout(
         () => void clock.suspend().catch(() => undefined),
-        CLOSED_AFTER_MS,
+        fadesFor(clock),
       )
       return
     }
     void clock.resume().catch(() => undefined)
-    if (playing !== null) open(clock, out)
+    if (playing !== null) fade(!muted)
   }
 
   const start = (): void => {
-    if (left || ctx?.state === 'running') return
+    if (left || (playing !== null && ctx?.state === 'running')) return
     load()
     // The clip and the clock inside the gesture: with the ring switch on
     // silent an iPhone plays Web Audio only beside a playing element.
-    const clock = unlockForPlayback(makeClock)
+    const clock = ctx?.state === 'running' ? ctx : unlockForPlayback(makeClock)
     if (clock === null) return
     if (uninstall === null) {
       uninstall = installAudioUnlock(() => ctx)
       document.addEventListener('visibilitychange', handleVisibility)
     }
+    say()
     void begin()
   }
 
@@ -311,10 +362,10 @@ export function createSongSound(): SongSound {
     clearTimeout(parkTimer)
     uninstall?.()
     document.removeEventListener('visibilitychange', handleVisibility)
-    if (ctx === null || out === null) return
+    if (ctx === null) return
     const clock = ctx
-    close(clock, out)
-    setTimeout(() => void clock.close().catch(() => undefined), CLOSED_AFTER_MS)
+    fade(false)
+    setTimeout(() => void clock.close().catch(() => undefined), fadesFor(clock))
   }
 
   return {
@@ -324,9 +375,7 @@ export function createSongSound(): SongSound {
     setLevels,
     setMuted(next) {
       muted = next
-      if (ctx === null || out === null || playing === null) return
-      if (next) close(ctx, out)
-      else open(ctx, out)
+      if (playing !== null) fade(!next)
     },
     play,
     playKey(midi) {

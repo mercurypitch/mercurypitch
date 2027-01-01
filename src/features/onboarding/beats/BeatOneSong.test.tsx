@@ -22,6 +22,11 @@ afterEach(clearAway)
 
 const button = (name: string | RegExp): HTMLElement =>
   screen.getByRole('button', { name })
+/** What the page asks of the browser, without the rest of it. */
+const navigatorFacts = () => ({
+  userAgent: navigator.userAgent,
+  permissions: navigator.permissions,
+})
 const title = (): string =>
   screen.getByRole('heading', { level: 1 }).textContent ?? ''
 const press = (element: HTMLElement): void => {
@@ -74,6 +79,19 @@ describe('the way through the rooms', () => {
     await settle()
     expect(title()).toBe('Now everybody.')
     expect(onLeave).not.toHaveBeenCalled()
+  })
+
+  it('goes on with the arrows from a control that a room took with it', async () => {
+    await open()
+    const hold = button('Hold to sing')
+    hold.focus()
+    fireEvent.keyDown(hold, { key: 'ArrowRight' })
+    await settle()
+    expect(document.activeElement).toBe(screen.getByRole('heading'))
+    const on = document.activeElement ?? document.body
+    fireEvent.keyDown(on, { key: 'ArrowRight' })
+    await settle()
+    expect(title()).toBe('Tap to play it.')
   })
 
   it('lights the way on once the room was played, and for a listener after a while', async () => {
@@ -165,16 +183,95 @@ describe('Sing', () => {
     expect(mic.isOpen).toBe(true)
   })
 
-  it('says nothing about notes where it is not sure that somebody sang', async () => {
-    mic.sure = false
-    mic.hears = { singing: true, level: 0.5 }
-    await open(true)
-    await settle(1000)
-    expect(button('Merc can hear you')).toBeTruthy()
-    mic.hears = { singing: false, level: 0 }
-    await settle(3000)
-    expect(screen.queryByText(/in tune/)).toBeNull()
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])(
+    'counts the notes of a singer, and none where it is not sure: %s',
+    async (sure, said) => {
+      Object.assign(mic, { sure, midi: 64 })
+      mic.hears = { singing: true, level: 0.5 }
+      await open(true)
+      // Long enough to hold every E of the song, sure or not.
+      await settle(20_000)
+      expect(button('Merc can hear you')).toBeTruthy()
+      mic.hears = { singing: false, level: 0 }
+      mic.midi = null
+      await settle(1500)
+      expect(screen.queryAllByText(/in tune/)).toHaveLength(said)
+    },
+  )
+
+  it('ends the example held while the browser asks, once the microphone is theirs', async () => {
+    mic.asks = true
+    await open(false)
+    fireEvent.click(button('Use my own voice'))
+    await settle()
+    press(button('Hold to sing'))
+    expect(heard.levels.voice).toBe(1)
+    mic.answer()
+    await settle()
     expect(button('Your microphone is on')).toBeTruthy()
+    expect(heard.levels.voice).toBe(0)
+  })
+
+  it('closes a microphone that is allowed after they went on', async () => {
+    mic.asks = true
+    await open(false)
+    fireEvent.click(button('Use my own voice'))
+    await settle()
+    fireEvent.click(button('Karaoke'))
+    mic.answer()
+    await settle()
+    expect(mic.isOpen).toBe(false)
+    expect(title()).toBe('Take the singer out.')
+  })
+
+  it('opens the microphone again when the app has closed it', async () => {
+    await open(true)
+    expect(mic.asked).toBe(1)
+    mic.isOpen = false
+    mic.opens = false
+    await settle(50)
+    expect(button('Your microphone is off')).toBeTruthy()
+    expect(mic.asked).toBe(2)
+    mic.opens = true
+    press(button('Your microphone is off'))
+    await settle()
+    expect(button('Your microphone is on')).toBeTruthy()
+  })
+
+  it('says so when their own microphone does not come on again', async () => {
+    await open(true)
+    press(button('Your microphone is on'))
+    mic.opens = false
+    press(button('Your microphone is off'))
+    await settle()
+    expect(screen.getByText(/The microphone stayed off/).dataset.on).toBe('')
+  })
+
+  it('waits for the first tap where no browser opens a microphone without one', async () => {
+    vi.stubGlobal('navigator', {
+      ...navigatorFacts(),
+      userActivation: { hasBeenActive: false },
+    })
+    mic.allowed = true
+    await open(false)
+    expect(mic.asked).toBe(0)
+    fireEvent.click(screen.getByRole('heading'))
+    await settle()
+    expect(mic.asked).toBe(1)
+    expect(button('Your microphone is on')).toBeTruthy()
+  })
+
+  it('leaves a microphone off that they turned off, in every room', async () => {
+    await open(true)
+    press(button('Your microphone is on'))
+    fireEvent.click(button('Karaoke'))
+    fireEvent.click(button('Sing'))
+    await settle()
+    expect(mic.isOpen).toBe(false)
+    expect(mic.asked).toBe(1)
   })
 
   it('never asks a visitor who said no, and keeps the example', async () => {
@@ -329,8 +426,29 @@ describe('the other rooms', () => {
     expect(heard.shots).toHaveLength(4)
   })
 
+  it('the first tap on the sign in the bar brings the song, and mutes nothing', async () => {
+    await open()
+    expect(heard.starts).toBe(0)
+    fireEvent.click(button('Turn the sound on'))
+    expect(heard.starts).toBe(1)
+    expect(heard.muted).toBe(false)
+    expect(button('Turn the sound off')).toBeTruthy()
+  })
+
+  it('a tap on the picture brings the song, and after a lost file again', async () => {
+    await open()
+    fireEvent.click(screen.getByRole('heading'))
+    expect(heard.starts).toBe(1)
+    heard.tell('lost')
+    expect(button('Turn the sound on')).toBeTruthy()
+    fireEvent.click(button('Turn the sound on'))
+    expect(heard.starts).toBe(2)
+    expect(button('Turn the sound off')).toBeTruthy()
+  })
+
   it('the sound is turned off and on from the bar', async () => {
     await open()
+    fireEvent.click(screen.getByRole('heading'))
     fireEvent.click(button('Turn the sound off'))
     expect(heard.muted).toBe(true)
     fireEvent.click(button('Turn the sound on'))

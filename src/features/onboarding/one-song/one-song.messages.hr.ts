@@ -50,7 +50,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.hr', {
   toHome: 'Na početnu',
 
   // ── Sing ──
-  hold: 'Drži za pjevanje',
+  hold: 'Drži i\u00a0pjevaj',
   holding: 'Nastavi držati',
   exampleNote: 'Ovo je primjer glasa. Uz uključen mikrofon pjevaš\u00a0ti.',
   ownVoice: 'Pjevaj svojim glasom',
