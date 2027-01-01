@@ -118,6 +118,23 @@ async function replaceLyrics(
   }
 }
 
+/**
+ * Change a session's lyrics on the record as it stands when its turn comes,
+ * so nothing saved a moment before is put back. `change` answers the whole
+ * record, or null to leave it; a session without lyrics is left alone.
+ * Propagates storage failures.
+ */
+export function changeLyricsInDb(
+  sessionId: string,
+  change: (lyrics: LyricsData) => LyricsData | null,
+): Promise<void> {
+  return inTurn(sessionId, async () => {
+    const lyrics = await loadLyricsFromDbStrict(sessionId)
+    const changed = lyrics === null ? null : change(lyrics)
+    if (changed !== null) await replaceLyrics(sessionId, changed)
+  })
+}
+
 /** Save or update lyrics for a session in IndexedDB. */
 export async function saveLyricsToDb(
   sessionId: string,

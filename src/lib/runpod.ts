@@ -23,6 +23,8 @@
 
 import type { RunpodSessionAuth, RunpodTier } from './runpod-session-auth'
 import { canAccessRunpodSession, isRunpodSessionId, issueRunpodSessionId, parseSession, redactUvrPathname, RUNPOD_SESSION_PREFIX, sanitizeRunpodErrorForLog, signRunpodSessionId, toSessionId, UNSIGNED_READ_ROLLOUT_GRACE_MS, UNSIGNED_READ_ROLLOUT_KV_KEY, } from './runpod-session-auth'
+import type { LyricsLines, WordTimesLine } from './word-times-contract'
+import { readWordTimes } from './word-times-contract'
 
 export type { RunpodSessionAuth, RunpodTier }
 export {
@@ -205,6 +207,8 @@ export interface RunpodJobInput {
    *  actual billing factor exceeds the declared one — see
    *  _billing_blocks in runpod/handler.py. */
   declared_duration_seconds?: number
+  /** The song's words, to be timed on the voice (word-times-contract.ts). */
+  lyrics_lines?: LyricsLines
 }
 
 export interface BuildJobInputParams {
@@ -221,6 +225,7 @@ export interface BuildJobInputParams {
   reconcileResidual?: boolean
   residualStem?: string
   declaredDurationSeconds?: number
+  lyricsLines?: LyricsLines
 }
 
 export function buildJobInput(p: BuildJobInputParams): RunpodJobInput {
@@ -251,6 +256,7 @@ export function buildJobInput(p: BuildJobInputParams): RunpodJobInput {
   if (p.declaredDurationSeconds !== undefined) {
     input.declared_duration_seconds = p.declaredDurationSeconds
   }
+  if (p.lyricsLines !== undefined) input.lyrics_lines = p.lyricsLines
   return input
 }
 
@@ -270,6 +276,8 @@ export interface RunpodHandlerOutput {
   error?: string
   timings?: Record<string, number>
   cost?: { gpu_usd_per_hr?: number; billed_secs?: number; usd?: number }
+  /** When each word of the job's lyrics is sung: read with readWordTimes. */
+  word_times?: unknown
 }
 
 export interface RunpodStatus {
@@ -350,6 +358,8 @@ export interface BridgeStatusResponse {
   files: BridgeOutputFile[]
   message?: string
   error?: string
+  /** On a completed job that brought lyrics and could time them. */
+  word_times?: { lines: WordTimesLine[] }
 }
 
 /** Map a RunPod /status payload to the app's status contract. */
@@ -389,7 +399,14 @@ export function mapStatusToResponse(
       size: s.size,
       duration: s.duration,
     }))
-    return { session_id: sessionId, status: 'completed', progress: 100, files }
+    const timed = readWordTimes(out?.word_times)
+    return {
+      session_id: sessionId,
+      status: 'completed',
+      progress: 100,
+      files,
+      ...(timed === undefined ? {} : { word_times: { lines: timed } }),
+    }
   }
 
   if (RUNPOD_TERMINAL_ERROR.has(state)) {

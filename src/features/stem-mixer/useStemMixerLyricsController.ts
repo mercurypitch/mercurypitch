@@ -649,7 +649,10 @@ export function useStemMixerLyricsController(
     // Deleting a timing (Auto-timed, or the singer's own mapping) and keeping
     // untimed lyrics says no to timing them from the notes as well.
     const deleted = findVersion(lyricsVersions(), kind)
-    if (deleted !== undefined && isTimed(deleted)) setAutoTimeDeclined(true)
+    // Not deleting the studio's word times: that asks for the old timing.
+    if (deleted !== undefined && kind !== 'word-times' && isTimed(deleted)) {
+      setAutoTimeDeclined(true)
+    }
     const remaining = removeVersion(lyricsVersions(), kind)
     setLyricsVersions(remaining)
     const filename = loadPersistedLyrics()?.filename ?? 'lyrics.lrc'
@@ -1619,7 +1622,9 @@ export function useStemMixerLyricsController(
       // A pasted LRC whose first line is a tag ("[ar:...]") comes in as text;
       // its own times stand.
       !LRC_LINE_RE.test(text) &&
-      !lyricsVersions().some(isTimed) &&
+      // Word times do not count: a singer who goes back from them gets the
+      // lyrics timed as they were without them.
+      !lyricsVersions().some((v) => v.kind !== 'word-times' && isTimed(v)) &&
       !autoTimeDeclined() &&
       !editMode() &&
       !textEditMode() &&

@@ -55,6 +55,8 @@ export const EXPERIMENTAL_ENTRY_SLUGS: Record<
   readonly string[]
 > = {
   studio: ['studio-night'],
+  // No page of its own: it times a song's words.
+  'word-times': [],
 }
 
 /** "1" or "true" turns experimental features on; anything else, unset included, keeps them off. */

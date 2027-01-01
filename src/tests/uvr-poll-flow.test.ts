@@ -110,9 +110,10 @@ describe('pollForCompletion', () => {
     const firstProcessing = ticks.find((t) => t.phase === 'processing')
     expect(firstProcessing).toBeDefined()
     expect(firstProcessing!.progress).toBeLessThan(30)
-    expect(onComplete).toHaveBeenCalledWith([
-      { stem: 'vocal', path: '/p/v', filename: 'v.wav' },
-    ])
+    expect(onComplete).toHaveBeenCalledWith(
+      [{ stem: 'vocal', path: '/p/v', filename: 'v.wav' }],
+      undefined,
+    )
   })
 
   it('climbs the estimate only while processing and completes', async () => {

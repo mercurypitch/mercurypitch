@@ -25,7 +25,7 @@
 // this file so a change here redeploys the dev worker.
 
 /** Every experimental feature, by the name its switch is stored and sent under. */
-export const EXPERIMENTAL_FEATURES = ['studio'] as const
+export const EXPERIMENTAL_FEATURES = ['studio', 'word-times'] as const
 
 export type ExperimentalFeature = (typeof EXPERIMENTAL_FEATURES)[number]
 
