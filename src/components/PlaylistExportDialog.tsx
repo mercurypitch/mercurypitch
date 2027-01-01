@@ -1,7 +1,9 @@
 import type { Component } from 'solid-js'
 import { createUniqueId, For, Show } from 'solid-js'
+import { percentSign } from '@/lib/i18n/format'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { Box, Download, XCircle } from './icons'
+import { PLAYLIST_EXPORT } from './playlist-export.messages'
 import styles from './PlaylistExportDialog.module.css'
 
 export type PlaylistExportStatus = 'running' | 'error'
@@ -15,20 +17,22 @@ interface PlaylistExportDialogProps {
   onClose: () => void
 }
 
+/** The three steps of an export, and the percentage each starts at. */
 const EXPORT_STEPS = [
-  { label: 'Collect', threshold: 0 },
-  { label: 'Pack', threshold: 90 },
-  { label: 'Download', threshold: 100 },
+  { id: 'collect', threshold: 0 },
+  { id: 'pack', threshold: 90 },
+  { id: 'download', threshold: 100 },
 ] as const
+
+type ExportStep = (typeof EXPORT_STEPS)[number]['id']
 
 function clampProgress(progress: number): number {
   return Math.round(Math.min(100, Math.max(0, progress)))
 }
 
-function progressStatus(progress: number): string {
-  if (progress >= 100) return 'Opening your download'
-  if (progress >= 90) return 'Compressing your playlist ZIP'
-  return 'Gathering audio, stems, lyrics and set details'
+function stepAt(progress: number): ExportStep {
+  if (progress >= 100) return 'download'
+  return progress >= 90 ? 'pack' : 'collect'
 }
 
 export const PlaylistExportDialog: Component<PlaylistExportDialogProps> = (
@@ -74,24 +78,16 @@ export const PlaylistExportDialog: Component<PlaylistExportDialogProps> = (
               </Show>
             </span>
             <div class={styles.headerCopy}>
-              <p class={styles.kicker}>Playlist export</p>
+              <p class={styles.kicker}>{PLAYLIST_EXPORT.kicker}</p>
               <h4 id={titleId}>
-                <Show
-                  when={props.status === 'running'}
-                  fallback="Export couldn’t be finished"
-                >
-                  Packing “{props.playlistName}”
-                </Show>
+                {props.status === 'running'
+                  ? PLAYLIST_EXPORT.title({ playlist: props.playlistName })
+                  : PLAYLIST_EXPORT.failed}
               </h4>
               <p id={descriptionId}>
-                <Show
-                  when={props.status === 'running'}
-                  fallback="Your playlist and recordings are unchanged. Close this message and try the export again."
-                >
-                  MercuryPitch is preparing {props.songCount}{' '}
-                  {props.songCount === 1 ? 'song' : 'songs'} and the set details
-                  needed to restore the playlist later.
-                </Show>
+                {props.status === 'running'
+                  ? PLAYLIST_EXPORT.text(props.songCount)
+                  : PLAYLIST_EXPORT.failedText}
               </p>
             </div>
           </header>
@@ -102,11 +98,8 @@ export const PlaylistExportDialog: Component<PlaylistExportDialogProps> = (
               <div class={styles.errorPanel}>
                 <XCircle />
                 <div>
-                  <strong>The ZIP archive was not created</strong>
-                  <span>
-                    Check that the playlist’s sessions are still available, then
-                    try again.
-                  </span>
+                  <strong>{PLAYLIST_EXPORT.notMade}</strong>
+                  <span>{PLAYLIST_EXPORT.notMadeText}</span>
                 </div>
               </div>
             }
@@ -114,16 +107,21 @@ export const PlaylistExportDialog: Component<PlaylistExportDialogProps> = (
             <div class={styles.progressPanel}>
               <div class={styles.progressHead} aria-live="polite">
                 <div>
-                  <span>Current step</span>
-                  <strong>{progressStatus(progress())}</strong>
+                  <span>{PLAYLIST_EXPORT.now}</span>
+                  <strong>{PLAYLIST_EXPORT.doing(stepAt(progress()))}</strong>
                 </div>
-                <output aria-label="Export progress">{progress()}%</output>
+                <output aria-label={PLAYLIST_EXPORT.progress}>
+                  {progress()}
+                  {percentSign()}
+                </output>
               </div>
 
               <div
                 class={styles.progressTrack}
                 role="progressbar"
-                aria-label={`Exporting ${props.playlistName}`}
+                aria-label={PLAYLIST_EXPORT.bar({
+                  playlist: props.playlistName,
+                })}
                 aria-valuemin="0"
                 aria-valuemax="100"
                 aria-valuenow={progress()}
@@ -131,28 +129,19 @@ export const PlaylistExportDialog: Component<PlaylistExportDialogProps> = (
                 <span style={{ width: `${progress()}%` }} />
               </div>
 
-              <ol class={styles.steps} aria-label="Export stages">
+              <ol class={styles.steps} aria-label={PLAYLIST_EXPORT.steps}>
                 <For each={EXPORT_STEPS}>
-                  {(step) => {
-                    const reached = () => progress() >= step.threshold
-                    const active = () =>
-                      step.label === 'Collect'
-                        ? progress() < 90
-                        : step.label === 'Pack'
-                          ? progress() >= 90 && progress() < 100
-                          : progress() >= 100
-                    return (
-                      <li
-                        classList={{
-                          [styles.stepReached]: reached(),
-                          [styles.stepActive]: active(),
-                        }}
-                      >
-                        <span aria-hidden="true" />
-                        {step.label}
-                      </li>
-                    )
-                  }}
+                  {(step) => (
+                    <li
+                      classList={{
+                        [styles.stepReached]: progress() >= step.threshold,
+                        [styles.stepActive]: step.id === stepAt(progress()),
+                      }}
+                    >
+                      <span aria-hidden="true" />
+                      {PLAYLIST_EXPORT.step(step.id)}
+                    </li>
+                  )}
                 </For>
               </ol>
             </div>
@@ -161,15 +150,14 @@ export const PlaylistExportDialog: Component<PlaylistExportDialogProps> = (
               <span aria-hidden="true">
                 <Download />
               </span>
-              Large sets can take a little while. Keep this window open until
-              your browser shows the download.
+              {PLAYLIST_EXPORT.keepOpen}
             </p>
           </Show>
 
           <Show when={props.status === 'error'}>
             <footer class={styles.actions}>
               <button type="button" onClick={() => props.onClose()}>
-                Close
+                {PLAYLIST_EXPORT.close}
               </button>
             </footer>
           </Show>

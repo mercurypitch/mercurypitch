@@ -84,8 +84,14 @@ export const KaraokePlaylistGallery: Component<KaraokePlaylistGalleryProps> = (
   const [pendingSync, setPendingSync] = createSignal<{
     playlist: KaraokePlaylistRecord
     autoSync?: boolean
-    initialError?: string | null
+    /** Why Google sent the singer back without a Drive, by its code. */
+    refused?: string | null
   } | null>(null)
+  /** The sentence for it, in the language of the moment. */
+  const refusal = (): string | null => {
+    const code = pendingSync()?.refused ?? null
+    return code === null ? null : driveConnectFailureMessage(code)
+  }
 
   onMount(() => {
     if (IS_NATIVE_BUILD) return
@@ -115,12 +121,12 @@ export const KaraokePlaylistGallery: Component<KaraokePlaylistGalleryProps> = (
           setOpen(true)
           const refused =
             connectResult !== null && 'ok' in connectResult && !connectResult.ok
-              ? driveConnectFailureMessage(connectResult.error)
+              ? connectResult.error
               : null
           setPendingSync({
             playlist: match,
             autoSync: refused === null && driveState() === 'connected',
-            initialError: refused,
+            refused,
           })
         }
       }
@@ -431,7 +437,7 @@ export const KaraokePlaylistGallery: Component<KaraokePlaylistGalleryProps> = (
           <PlaylistSyncDialog
             playlist={pendingSync()?.playlist ?? null}
             autoSyncOnOpen={pendingSync()?.autoSync === true}
-            initialError={pendingSync()?.initialError ?? null}
+            initialError={refusal()}
             onClose={() => setPendingSync(null)}
             onOpenSession={props.onOpenSession}
           />

@@ -15,7 +15,13 @@
 // a receiver pulls one part at a time and verifies each against the
 // manifest, exactly as the P2P wire does.
 //
+// What goes wrong is thrown by its code, and drive-words.ts has the sentence
+// for it. This file reads none of its own: the party's page carries it too,
+// and says nothing of Drive's troubles.
+//
 // See docs/plans/device-sync.md (Phase 4).
+
+import type { DriveTroubleMessages } from './drive-trouble.messages'
 
 export const DRIVE_FOLDER_NAME = 'MercuryPitch'
 export const SONG_FILE_SUFFIX = '.mpsong'
@@ -38,19 +44,56 @@ export const UPLOAD_STALL_LIMIT = 3
 const API = 'https://www.googleapis.com/drive/v3'
 const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3'
 
-export class DriveApiError extends Error {
+/** The sentences for Drive's troubles that have no value to fill in. */
+type PlainTrouble = {
+  [Key in keyof DriveTroubleMessages]: DriveTroubleMessages[Key] extends `${string}{${string}`
+    ? never
+    : Key
+}[keyof DriveTroubleMessages]
+
+/** What went wrong, by its sentence's key, with the values that one fills in. */
+export type DriveTrouble =
+  | { readonly code: PlainTrouble }
+  | {
+      readonly code: 'refused'
+      readonly status: number
+      /** What Google wrote beside its number, or nothing. */
+      readonly detail: string
+    }
+  | {
+      readonly code: 'sliceRefused' | 'downloadRefused' | 'listRefused'
+      readonly status: number
+    }
+  | { readonly code: 'partMissing'; readonly part: string }
+
+/**
+ * Something went wrong on the way to Drive or back. `why` is for a screen to
+ * say. One that no screen draws is a line for the console, and has none.
+ */
+export class DriveError extends Error {
+  readonly why: DriveTrouble | undefined
+  constructor(what: DriveTrouble | string) {
+    const said = typeof what === 'string'
+    super(said ? what : `Google Drive: ${JSON.stringify(what)}`)
+    this.name = 'DriveError'
+    this.why = said ? undefined : what
+  }
+}
+
+/** Google answered, and not with what was asked for. */
+export class DriveApiError extends DriveError {
   readonly status: number
-  constructor(status: number, message: string) {
-    super(message)
+  constructor(status: number, what: DriveTrouble | string) {
+    super(what)
     this.name = 'DriveApiError'
     this.status = status
   }
 }
 
 /** The access token is dead and a fresh one could not be minted. */
-export class DriveAuthError extends Error {
+export class DriveAuthError extends DriveError {
   constructor() {
-    super('Google Drive access has expired. Reconnect Drive to continue.')
+    super({ code: 'expiredForPlaylist' })
     this.name = 'DriveAuthError'
   }
 }
@@ -135,10 +178,11 @@ export function createDriveClient(deps: DriveClientDeps) {
     const res = await request(input, init)
     if (!res.ok) {
       const detail = await res.text().catch(() => '')
-      throw new DriveApiError(
-        res.status,
-        `Drive answered ${res.status}${detail !== '' ? `: ${detail.slice(0, 300)}` : ''}`,
-      )
+      throw new DriveApiError(res.status, {
+        code: 'refused',
+        status: res.status,
+        detail: detail.slice(0, 300),
+      })
     }
     return (await res.json()) as T
   }
@@ -194,7 +238,7 @@ export function createDriveClient(deps: DriveClientDeps) {
       }),
     })
     if (created.id === undefined || created.id === '') {
-      throw new DriveApiError(500, 'Drive did not return a folder id.')
+      throw new DriveApiError(500, { code: 'noFolder' })
     }
     return created.id
   }
@@ -307,14 +351,11 @@ export function createDriveClient(deps: DriveClientDeps) {
       },
     )
     if (!sessionRes.ok) {
-      throw new DriveApiError(
-        sessionRes.status,
-        'Drive would not open an upload session.',
-      )
+      throw new DriveApiError(sessionRes.status, { code: 'uploadNotOpened' })
     }
     const sessionUrl = sessionRes.headers.get('Location')
     if (sessionUrl === null || sessionUrl === '') {
-      throw new DriveApiError(500, 'Drive did not return an upload session.')
+      throw new DriveApiError(500, { code: 'noUpload' })
     }
 
     // 2. Push the bytes in slices. 308 means "got it, keep going".
@@ -356,10 +397,7 @@ export function createDriveClient(deps: DriveClientDeps) {
         if (acknowledged <= at) {
           stalledSlices += 1
           if (stalledSlices > UPLOAD_STALL_LIMIT) {
-            throw new DriveApiError(
-              0,
-              'Drive stopped accepting this song. The upload made no progress.',
-            )
+            throw new DriveApiError(0, { code: 'stalled' })
           }
         } else {
           stalledSlices = 0
@@ -370,15 +408,15 @@ export function createDriveClient(deps: DriveClientDeps) {
         fileId = body.id ?? fileId
         at = total
       } else {
-        throw new DriveApiError(
-          res.status,
-          `Drive refused an upload slice (${res.status}).`,
-        )
+        throw new DriveApiError(res.status, {
+          code: 'sliceRefused',
+          status: res.status,
+        })
       }
       opts.onProgress?.(Math.min(at, total), total)
     }
     if (fileId === '') {
-      throw new DriveApiError(500, 'Drive did not return the uploaded file.')
+      throw new DriveApiError(500, { code: 'noFile' })
     }
     // The resumable protocol verifies offsets, not arrival: a finalize
     // that slipped through a flaky proxy can leave a shorter file Drive
@@ -391,10 +429,7 @@ export function createDriveClient(deps: DriveClientDeps) {
     )
     if (Number(stored.size ?? -1) !== total) {
       await trashFile(fileId).catch(() => {})
-      throw new DriveApiError(
-        0,
-        'The upload did not arrive intact. Drive stored a different number of bytes than was sent.',
-      )
+      throw new DriveApiError(0, { code: 'notIntact' })
     }
     return fileId
   }
@@ -451,10 +486,10 @@ export function createDriveClient(deps: DriveClientDeps) {
       const whole = new Uint8Array(await res.arrayBuffer())
       return whole.subarray(start, endExclusive).slice()
     }
-    throw new DriveApiError(
-      res.status,
-      `Drive refused the download (${res.status}).`,
-    )
+    throw new DriveApiError(res.status, {
+      code: 'downloadRefused',
+      status: res.status,
+    })
   }
 
   function toPlaylistFile(file: DriveFileResource): DrivePlaylistFile | null {
@@ -554,17 +589,11 @@ export function createDriveClient(deps: DriveClientDeps) {
       },
     )
     if (!sessionRes.ok) {
-      throw new DriveApiError(
-        sessionRes.status,
-        'Drive would not open a playlist upload session.',
-      )
+      throw new DriveApiError(sessionRes.status, { code: 'listNotOpened' })
     }
     const sessionUrl = sessionRes.headers.get('Location')
     if (sessionUrl === null || sessionUrl === '') {
-      throw new DriveApiError(
-        500,
-        'Drive did not return a playlist upload URL.',
-      )
+      throw new DriveApiError(500, { code: 'noListUpload' })
     }
     const putRes = await fetchImpl(sessionUrl, {
       method: 'PUT',
@@ -574,15 +603,15 @@ export function createDriveClient(deps: DriveClientDeps) {
       body,
     })
     if (!putRes.ok) {
-      throw new DriveApiError(
-        putRes.status,
-        `Drive refused the playlist upload (${putRes.status}).`,
-      )
+      throw new DriveApiError(putRes.status, {
+        code: 'listRefused',
+        status: putRes.status,
+      })
     }
     const saved = (await putRes.json().catch(() => ({}))) as DriveFileResource
     const fileId = saved.id ?? meta.existingFileId ?? ''
     if (fileId === '') {
-      throw new DriveApiError(500, 'Drive did not return the playlist file id.')
+      throw new DriveApiError(500, { code: 'noListFile' })
     }
     return fileId
   }

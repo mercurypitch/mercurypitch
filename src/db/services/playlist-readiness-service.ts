@@ -100,21 +100,6 @@ export function classifyLyricsReadiness(
   return hasWordMarks ? 'word' : 'line'
 }
 
-export function describeTrackIssues(
-  issues: readonly PlaylistTrackIssue[],
-): string {
-  const labels: string[] = []
-  for (const issue of issues) {
-    if (issue === 'missing_stems') labels.push('Stems missing')
-    else if (issue === 'missing_pitch') labels.push('No pitch guide')
-    else if (issue === 'missing_lyrics') labels.push('No lyrics')
-    else if (issue === 'untimed_lyrics') labels.push('Lyrics untimed')
-    else if (issue === 'unassigned_singer') labels.push('No singer')
-    else if (issue === 'key_shift_note') labels.push('Key shift ignored on TV')
-  }
-  return labels.join(' · ')
-}
-
 function durationFromSession(
   session: UvrSession | undefined,
 ): number | undefined {

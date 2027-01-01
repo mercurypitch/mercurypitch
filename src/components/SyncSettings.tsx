@@ -29,29 +29,37 @@ import { accountHeld, takeDriveConnectResult } from '@/db/services/auth-service'
 import { finishDriveConnect } from '@/db/services/drive-connect-service'
 import { refreshSyncedPlaylists } from '@/db/services/playlist-drive-sync'
 import { readLibraryManifests, syncLibraryList, } from '@/db/services/song-manifest-service'
+import { DRIVE_TROUBLE } from '@/lib/drive/drive-trouble.messages'
+import { formatHundredths } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { isStandalone, needsIosInstallHint } from '@/lib/pwa-install'
+import { syncTitle } from '@/lib/sync/sync-words'
+import type { DriveJob } from '@/stores/drive-sync-store'
 import { backUpToDrive, connectDrive, disconnectDriveSync, driveBusy, driveEmail, driveError, driveFolderId, driveJob, driveJobFailures, driveJobStopping, driveScan, driveState, refreshDriveStatus, restoreFromDrive, scanDrive, stopDriveJob, } from '@/stores/drive-sync-store'
 import { getAllUvrSessions, whenSessionStoreReady } from '@/stores/uvr-store'
 import { LinkChain, RotateCcw } from './icons'
 import { InstallAppButton } from './InstallAppButton'
+import { SETTINGS_SYNC } from './settings-sync.messages'
+import { countInBold, megabytes } from './settings-sync-lines'
 import panel from './SettingsPanel.module.css'
 import { Spinner } from './shared/Spinner'
 import { SyncDrivePlaylists } from './SyncDrivePlaylists'
 import styles from './SyncSettings.module.css'
 
-/** Why a connect attempt came back without a grant. */
-const CONNECT_REFUSALS: Record<string, string> = {
-  declined: 'Google Drive access was not granted.',
-  no_refresh_token:
-    'Google did not return lasting access. Try again, and choose the account rather than a saved session.',
-  store_failed: 'Drive access could not be saved. Please try again.',
-}
+/** Why there is no connection, by the key of its sentence. */
+type ConnectRefusal =
+  | 'declined'
+  | 'notLasting'
+  | 'notSaved'
+  | 'notConnected'
+  | 'notChecked'
 
-function megabytes(bytes: number): string {
-  const mb = bytes / (1024 * 1024)
-  if (mb >= 1024) return `${(mb / 1024).toFixed(2)} GB`
-  return mb >= 10 ? `${Math.round(mb)} MB` : `${mb.toFixed(1)} MB`
+/** The same for the words the worker has for an attempt without a grant. */
+const CONNECT_REFUSALS: Partial<Record<string, ConnectRefusal>> = {
+  declined: 'declined',
+  no_refresh_token: 'notLasting',
+  store_failed: 'notSaved',
 }
 
 export const SyncSettings: Component = () => {
@@ -67,7 +75,8 @@ export const SyncSettings: Component = () => {
   const [asking, setAsking] = createSignal(false)
   const [refused, setRefused] = createSignal(false)
   const [checked, setChecked] = createSignal(false)
-  const [connectRefusal, setConnectRefusal] = createSignal<string | null>(null)
+  const [connectRefusal, setConnectRefusal] =
+    createSignal<ConnectRefusal | null>(null)
   // The restore picker's memory is the songs someone UNticked, so a fresh
   // scan arrives with everything chosen — the common case stays one press.
   const [skippedRestore, setSkippedRestore] = createSignal<ReadonlySet<string>>(
@@ -134,10 +143,7 @@ export const SyncSettings: Component = () => {
     // redirect; without surfacing it the page would simply still say
     // "not connected" and the button would look broken.
     if (result !== null && 'ok' in result && !result.ok) {
-      setConnectRefusal(
-        CONNECT_REFUSALS[result.error] ??
-          'Google Drive could not be connected.',
-      )
+      setConnectRefusal(CONNECT_REFUSALS[result.error] ?? 'notConnected')
     }
     // Caught, not merely voided: an unhandled rejection here would leave
     // driveState at 'unknown' forever with nothing on screen saying why.
@@ -157,7 +163,7 @@ export const SyncSettings: Component = () => {
         void refreshSyncedPlaylists()
       }
     } catch {
-      setConnectRefusal('Could not check your Google Drive.')
+      setConnectRefusal('notChecked')
     }
   }
 
@@ -191,50 +197,65 @@ export const SyncSettings: Component = () => {
     return Math.min(100, (s.usage / s.quota) * 100)
   }
 
+  /** How much is used of how much, each in a slot, and the share if any. */
+  const storageLine = (): string => {
+    const sizes = slots('used', 'quota')
+    const percent = percentUsed() ?? 0
+    return percent > 0
+      ? SETTINGS_SYNC.storageShare({
+          ...sizes,
+          share: formatHundredths(percent, 1),
+        })
+      : SETTINGS_SYNC.storageUsed(sizes)
+  }
+
+  /** What is on its way, and the song once it has a name. That one is quoted,
+   *  so the page's words and the song's never read as one phrase. */
+  const jobLine = (job: DriveJob): string => {
+    const backup = job.kind === 'backup'
+    if (job.title === '') {
+      return backup ? SETTINGS_SYNC.backingUp : SETTINGS_SYNC.restoring
+    }
+    const song = { title: syncTitle(job) }
+    return backup
+      ? SETTINGS_SYNC.backingUpSong(song)
+      : SETTINGS_SYNC.restoringSong(song)
+  }
+
   return (
     <>
       <div class={panel.settingsSection}>
-        <h3 class={panel.settingsSectionTitle}>Storage on this device</h3>
+        <h3 class={panel.settingsSectionTitle}>{SETTINGS_SYNC.storage}</h3>
         <div class={panel.settingsDivider} />
 
         <Show
           when={storage()}
           fallback={
             <p class={styles.stat}>
-              <Show when={checked()} fallback="Checking…">
-                This browser will not say how much storage it has given us.
+              <Show when={checked()} fallback={SETTINGS_SYNC.checking}>
+                {SETTINGS_SYNC.storageUnknown}
               </Show>
             </p>
           }
         >
           {(s) => (
             <p class={styles.stat}>
-              Using <strong>{megabytes(s().usage)}</strong> of{' '}
-              <strong>{megabytes(s().quota)}</strong>
-              <Show when={percentUsed()}>
-                {(pct) => <> ({pct().toFixed(1)}%)</>}
-              </Show>
+              {withSlots(storageLine(), {
+                used: () => <strong>{megabytes(s().usage)}</strong>,
+                quota: () => <strong>{megabytes(s().quota)}</strong>,
+              })}
             </p>
           )}
         </Show>
 
-        <p class={styles.note}>
-          Songs, stems, lyrics and analysis all live here. A browser can clear
-          this if the device runs short, so a library that only exists on one
-          device is a library that can be lost.
-        </p>
+        <p class={styles.note}>{SETTINGS_SYNC.storageText}</p>
 
         <p class={styles.stat}>
           <Show
             when={persisted() !== null}
-            fallback="This browser will not say whether your library is protected."
+            fallback={SETTINGS_SYNC.keptUnknown}
           >
-            <Show
-              when={persisted() === true}
-              fallback="Your library is not protected from being cleared."
-            >
-              Your library is protected from being cleared.
-            </Show>
+            {persisted() === true ? SETTINGS_SYNC.kept : SETTINGS_SYNC.notKept}
           </Show>
         </p>
 
@@ -245,17 +266,10 @@ export const SyncSettings: Component = () => {
             disabled={asking()}
             onClick={() => void askToKeep()}
           >
-            {asking() ? 'Asking…' : 'Keep my library on this device'}
+            {asking() ? SETTINGS_SYNC.asking : SETTINGS_SYNC.keep}
           </button>
           <p class={styles.note}>
-            <Show
-              when={refused()}
-              fallback="Asks the browser for persistent storage. Some grant it silently, some show a prompt, and some decide for themselves from how often you use the app."
-            >
-              The browser said no for now. Most grant this once the app has been
-              used a few times, or once it is installed to the home screen, so
-              it is worth asking again later.
-            </Show>
+            {refused() ? SETTINGS_SYNC.keepRefused : SETTINGS_SYNC.keepText}
           </p>
         </Show>
 
@@ -268,15 +282,7 @@ export const SyncSettings: Component = () => {
         <Show when={!isStandalone() && (persisted() !== true || iosHint())}>
           <div class={styles.install}>
             <p class={styles.note}>
-              <Show
-                when={iosHint()}
-                fallback="Installing the app makes browsers far more willing to keep your library, and it opens without browser chrome, so there is more room for the words."
-              >
-                On an iPhone or iPad, adding Mercury Pitch to the Home Screen is
-                what lets Safari keep your library. It also opens without the
-                browser chrome, so there is more room for the words. Until there
-                is a native app, this is the way to do it.
-              </Show>
+              {iosHint() ? SETTINGS_SYNC.installOnApple : SETTINGS_SYNC.install}
             </p>
             <InstallAppButton variant="panel" />
           </div>
@@ -285,14 +291,14 @@ export const SyncSettings: Component = () => {
 
       <div class={panel.settingsSection}>
         <div class={styles.sectionHead}>
-          <h3 class={panel.settingsSectionTitle}>Your library</h3>
+          <h3 class={panel.settingsSectionTitle}>{SETTINGS_SYNC.library}</h3>
           <button
             type="button"
             class={`${panel.settingsActionBtn} ${styles.iconAction}`}
             disabled={busy()}
             onClick={() => void refresh({ userAction: true })}
-            aria-label="Check again"
-            title="Check again"
+            aria-label={SETTINGS_SYNC.checkAgain}
+            title={SETTINGS_SYNC.checkAgain}
           >
             {/* The arrow is right as the ACTION; it was only ever wrong as
                 the progress indicator, where its arrowhead gave the eye a
@@ -305,29 +311,27 @@ export const SyncSettings: Component = () => {
         <div class={panel.settingsDivider} />
 
         <p class={styles.stat}>
-          <strong>{here()}</strong> {here() === 1 ? 'song' : 'songs'} on this
-          device
+          {countInBold(SETTINGS_SYNC.songsHere, here())}
           <Show when={known() > 0}>
             {' · '}
-            <strong>{known()}</strong> in your account
+            {countInBold(SETTINGS_SYNC.songsInAccount, known())}
           </Show>
           <Show when={elsewhere() > 0}>
             {' · '}
-            <strong>{elsewhere()}</strong> not here yet
+            {countInBold(SETTINGS_SYNC.songsElsewhere, elsewhere())}
           </Show>
         </p>
 
         <p class={styles.note}>
-          Signing in shares the <em>list</em> of your songs between devices:
-          titles and sizes, never the audio. To move the audio itself, back it
-          up to your Google Drive below, or send it straight to another device
-          from the Karaoke tab.
+          {withSlots(SETTINGS_SYNC.libraryText(slots('list')), {
+            list: () => <em>{SETTINGS_SYNC.libraryList}</em>,
+          })}
         </p>
       </div>
 
       <div class={panel.settingsSection} data-settings-anchor="drive-backup">
         <div class={styles.sectionHead}>
-          <h3 class={panel.settingsSectionTitle}>Google Drive</h3>
+          <h3 class={panel.settingsSectionTitle}>{SETTINGS_SYNC.drive}</h3>
           {/* The check is automatic; the arrow is the nudge for forcing
               one. It spins only for a scan — during a backup it would
               otherwise claim a check that is not running. */}
@@ -342,8 +346,8 @@ export const SyncSettings: Component = () => {
                   void refreshSyncedPlaylists({ userAction: true })
                 }
               }}
-              aria-label="Check Drive again"
-              title="Check Drive again"
+              aria-label={SETTINGS_SYNC.checkDrive}
+              title={SETTINGS_SYNC.checkDrive}
             >
               <Show
                 when={driveBusy() && driveJob() === null}
@@ -358,13 +362,7 @@ export const SyncSettings: Component = () => {
 
         <Show
           when={accountHeld()}
-          fallback={
-            <p class={styles.note}>
-              Sign in to back your library up to your own Google Drive. The
-              songs go to your Drive, not to us, but the connection belongs to
-              an account, so there has to be one.
-            </p>
-          }
+          fallback={<p class={styles.note}>{SETTINGS_SYNC.signInFirst}</p>}
         >
           {/* 'unknown' is not 'disconnected'. Painting the unresolved
               state as a refusal flashes a Connect button on every open,
@@ -372,18 +370,11 @@ export const SyncSettings: Component = () => {
               sending somebody out to Google consent for a Drive they
               already connected. */}
           <Show when={driveState() === 'unknown'}>
-            <p class={styles.stat}>Checking your Google Drive…</p>
+            <p class={styles.stat}>{SETTINGS_SYNC.checkingConnection}</p>
           </Show>
 
           <Show when={driveState() === 'disconnected'}>
-            <p class={styles.note}>
-              Back your songs up to a folder in your own Google Drive, and get
-              them back on any device you sign in on. The audio goes from this
-              browser straight to Google. It never passes through our servers,
-              and we only ever see the folder we created. You can pick any
-              Google account here; it does not have to be the one you signed in
-              with, and choosing one will not change who you are signed in as.
-            </p>
+            <p class={styles.note}>{SETTINGS_SYNC.driveText}</p>
             <div class={styles.actions}>
               <button
                 type="button"
@@ -391,18 +382,21 @@ export const SyncSettings: Component = () => {
                 disabled={driveBusy()}
                 onClick={() => void connectDrive()}
               >
-                {driveBusy() ? 'Starting…' : 'Connect Google Drive'}
+                {driveBusy() ? SETTINGS_SYNC.starting : SETTINGS_SYNC.connect}
               </button>
             </div>
             <Show when={connectRefusal()}>
-              {(reason) => <p class={styles.warn}>{reason()}</p>}
+              {(reason) => <p class={styles.warn}>{DRIVE_TROUBLE[reason()]}</p>}
             </Show>
           </Show>
 
           <Show when={driveState() === 'connected'}>
             <p class={styles.stat}>
-              Connected
-              <Show when={driveEmail()}>{(email) => <> as {email()}</>}</Show>
+              <Show when={driveEmail()} fallback={SETTINGS_SYNC.connected}>
+                {(email) => (
+                  <>{SETTINGS_SYNC.connectedAs({ email: email() })}</>
+                )}
+              </Show>
             </p>
 
             {/* The auto-check in flight. Indeterminate on purpose:
@@ -412,7 +406,7 @@ export const SyncSettings: Component = () => {
               <div
                 class={styles.scanTrack}
                 role="progressbar"
-                aria-label="Checking your Drive"
+                aria-label={SETTINGS_SYNC.checkingDrive}
               >
                 <div class={styles.scanFill} />
               </div>
@@ -421,15 +415,20 @@ export const SyncSettings: Component = () => {
             <Show when={driveScan()}>
               {(scan) => (
                 <p class={styles.stat}>
-                  <strong>{scan().inDrive}</strong>{' '}
-                  {scan().inDrive === 1 ? 'song' : 'songs'} in Drive
+                  {countInBold(SETTINGS_SYNC.songsInDrive, scan().inDrive)}
                   <Show when={scan().toBackUp.length > 0}>
                     {' · '}
-                    <strong>{scan().toBackUp.length}</strong> here not backed up
+                    {countInBold(
+                      SETTINGS_SYNC.onlyHere,
+                      scan().toBackUp.length,
+                    )}
                   </Show>
                   <Show when={scan().toRestore.length > 0}>
                     {' · '}
-                    <strong>{scan().toRestore.length}</strong> in Drive not here
+                    {countInBold(
+                      SETTINGS_SYNC.onlyInDrive,
+                      scan().toRestore.length,
+                    )}
                   </Show>
                   <Show
                     when={
@@ -437,7 +436,7 @@ export const SyncSettings: Component = () => {
                       scan().toRestore.length === 0
                     }
                   >
-                    {' · everything matches'}
+                    {` · ${SETTINGS_SYNC.bothTheSame}`}
                   </Show>
                 </p>
               )}
@@ -451,7 +450,7 @@ export const SyncSettings: Component = () => {
               <div
                 class={styles.pickList}
                 role="group"
-                aria-label="Songs in Drive to restore"
+                aria-label={SETTINGS_SYNC.toRestore}
               >
                 <label class={`${styles.pickRow} ${styles.pickHead}`}>
                   <input
@@ -465,9 +464,13 @@ export const SyncSettings: Component = () => {
                       )
                     }
                   />
-                  <span class={styles.pickTitle}>In Drive, not here</span>
+                  <span class={styles.pickTitle}>
+                    {SETTINGS_SYNC.allToRestore}
+                  </span>
                   <span class={styles.pickSize}>
-                    {chosenRestore().length} of {restoreChoices().length} chosen
+                    {SETTINGS_SYNC.chosen(chosenRestore().length, {
+                      total: restoreChoices().length,
+                    })}
                   </span>
                 </label>
                 <For each={restoreChoices()}>
@@ -478,7 +481,9 @@ export const SyncSettings: Component = () => {
                         checked={!skippedRestore().has(candidate.fileHash)}
                         onChange={() => toggleRestorePick(candidate.fileHash)}
                       />
-                      <span class={styles.pickTitle}>{candidate.title}</span>
+                      <span class={styles.pickTitle}>
+                        {syncTitle(candidate)}
+                      </span>
                       <Show when={candidate.bytes !== undefined}>
                         <span class={styles.pickSize}>
                           {megabytes(candidate.bytes ?? 0)}
@@ -494,12 +499,7 @@ export const SyncSettings: Component = () => {
               {(job) => (
                 <div class={styles.progress}>
                   <div class={styles.progressLabel}>
-                    <span class={styles.progressTitle}>
-                      {job().kind === 'backup' ? 'Backing up' : 'Restoring'}
-                      {/* Quoted, so the UI's words and the song's own
-                          name never read as one phrase. */}
-                      {job().title === '' ? '' : ` “${job().title}”`}
-                    </span>
+                    <span class={styles.progressTitle}>{jobLine(job())}</span>
                     <span class={styles.progressCount}>
                       {job().done} / {job().total}
                       <Show
@@ -508,8 +508,10 @@ export const SyncSettings: Component = () => {
                         }
                       >
                         {' · '}
-                        {megabytes(job().movedBytes ?? 0)} of{' '}
-                        {megabytes(job().totalBytes ?? 0)}
+                        {SETTINGS_SYNC.moved({
+                          moved: megabytes(job().movedBytes ?? 0),
+                          total: megabytes(job().totalBytes ?? 0),
+                        })}
                       </Show>
                     </span>
                   </div>
@@ -531,30 +533,25 @@ export const SyncSettings: Component = () => {
                   </div>
                   <Show when={job().failed > 0}>
                     <p class={styles.warn}>
-                      {job().failed} {job().failed === 1 ? 'song' : 'songs'}{' '}
-                      could not be moved; the rest are still going.
+                      {SETTINGS_SYNC.failedSoFar(job().failed)}
                     </p>
                   </Show>
-                  <p class={styles.note}>
-                    Keep the app open. Packing and moving songs pause while it
-                    is in the background.
-                  </p>
+                  <p class={styles.note}>{SETTINGS_SYNC.keepOpen}</p>
                 </div>
               )}
             </Show>
 
             <Show when={driveJob() === null && driveJobFailures().length > 0}>
               <div class={styles.warn}>
-                <p>
-                  {driveJobFailures().length === 1
-                    ? 'One song did not make it:'
-                    : 'These songs did not make it:'}
-                </p>
+                <p>{SETTINGS_SYNC.failed(driveJobFailures().length)}</p>
                 <ul>
                   <For each={driveJobFailures()}>
                     {(failure) => (
                       <li>
-                        {failure.title}: {failure.reason}
+                        {SETTINGS_SYNC.failedSong({
+                          title: syncTitle(failure),
+                          reason: failure.reason,
+                        })}
                       </li>
                     )}
                   </For>
@@ -572,7 +569,9 @@ export const SyncSettings: Component = () => {
                     disabled={driveJobStopping()}
                     onClick={() => stopDriveJob()}
                   >
-                    {driveJobStopping() ? 'Stopping…' : 'Stop'}
+                    {driveJobStopping()
+                      ? SETTINGS_SYNC.stopping
+                      : SETTINGS_SYNC.stop}
                   </button>
                 }
               >
@@ -583,8 +582,7 @@ export const SyncSettings: Component = () => {
                     disabled={driveBusy()}
                     onClick={() => void backUpToDrive({ userAction: true })}
                   >
-                    Back up {driveScan()?.toBackUp.length}{' '}
-                    {driveScan()?.toBackUp.length === 1 ? 'song' : 'songs'}
+                    {SETTINGS_SYNC.backUp(driveScan()?.toBackUp.length ?? 0)}
                   </button>
                 </Show>
                 <Show when={restoreChoices().length > 0}>
@@ -599,8 +597,7 @@ export const SyncSettings: Component = () => {
                       )
                     }
                   >
-                    Restore {chosenRestore().length}{' '}
-                    {chosenRestore().length === 1 ? 'song' : 'songs'}
+                    {SETTINGS_SYNC.restore(chosenRestore().length)}
                   </button>
                 </Show>
                 <Show when={driveFolderId()}>
@@ -612,7 +609,7 @@ export const SyncSettings: Component = () => {
                       rel="noopener noreferrer"
                     >
                       <LinkChain size={14} />
-                      Open in Drive
+                      {SETTINGS_SYNC.openDrive}
                     </a>
                   )}
                 </Show>
@@ -622,18 +619,14 @@ export const SyncSettings: Component = () => {
                   disabled={driveBusy()}
                   onClick={() => void disconnectDriveSync()}
                 >
-                  Disconnect
+                  {SETTINGS_SYNC.disconnect}
                 </button>
               </Show>
             </div>
 
             {IS_NATIVE_BUILD ? null : <SyncDrivePlaylists />}
 
-            <p class={styles.note}>
-              Songs are stored in a MercuryPitch folder in your Drive: one file
-              each, at the portable quality, with the lyrics and analysis
-              alongside.
-            </p>
+            <p class={styles.note}>{SETTINGS_SYNC.folderText}</p>
           </Show>
 
           <Show when={driveError()}>

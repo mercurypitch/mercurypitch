@@ -224,7 +224,7 @@ describe('drive client — upload', () => {
         title: 'T',
         properties: { fileHash: 'h', quality: 'portable-128' },
       }),
-    ).rejects.toThrow(/did not arrive intact/)
+    ).rejects.toMatchObject({ why: { code: 'notIntact' } })
     // The bad copy is trashed so the next scan offers the song again
     // instead of counting a truncated file as a backup.
     expect(trashed).toHaveLength(1)
@@ -445,7 +445,7 @@ describe('drive client — upload', () => {
         title: 'T',
         properties: { fileHash: 'h', quality: 'portable-128' },
       }),
-    ).rejects.toThrow(/made no progress/)
+    ).rejects.toMatchObject({ why: { code: 'stalled' } })
     expect(slices).toBe(UPLOAD_STALL_LIMIT + 1)
   })
 
