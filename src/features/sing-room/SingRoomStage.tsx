@@ -368,10 +368,10 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
     micIntent(ctx()) ||
     (asking() !== null && ctx().active && state() === 'priming')
   /** The one on its way, which is let go of where the room wants it no more. */
-  let opening: object | null = null
+  const [opening, setOpening] = createSignal<object | null>(null)
   const letMicGo = (): void => {
-    if (!props.micActive() && opening === null) return
-    opening = null
+    if (!props.micActive() && untrack(opening) === null) return
+    setOpening(null)
     setAsking(null)
     props.stopMic()
   }
@@ -416,19 +416,19 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
   /** The mic, asked for and opened; false where the room rests without it. */
   const openMic = async (): Promise<boolean> => {
     const mine = {}
-    opening = mine
+    setOpening(mine)
     try {
       const granted = await props.startMic()
       // Let go of meanwhile: a later one, if any, has the answer.
-      if (opening !== mine) return false
+      if (untrack(opening) !== mine) return false
       if (!granted) {
         if (untrack(wantsMic)) micFailed()
         return false
       }
       if (untrack(asking) !== null) setSingMicGranted(true)
-      return (await claimLive()) && opening === mine
+      return (await claimLive()) && untrack(opening) === mine
     } finally {
-      if (opening === mine) opening = null
+      if (untrack(opening) === mine) setOpening(null)
     }
   }
 
@@ -442,13 +442,26 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
     }
   }
 
+  // Behind another tab or app the mic is given back after a while
+  // (mic-manager.ts). The room opens it again once the singer is there.
+  const pageShows = (): boolean => document.visibilityState !== 'hidden'
+  const [singerThere, setSingerThere] = createSignal(pageShows())
+  onMount(() => {
+    const look = (): void => {
+      setSingerThere(pageShows())
+    }
+    document.addEventListener('visibilitychange', look)
+    onCleanup(() => document.removeEventListener('visibilitychange', look))
+  })
+
   createEffect(() => {
-    if (!wantsMic()) letMicGo()
-    // The door's own ask is on its way.
-    else if (!props.micActive() && asking() === null) void openMic()
+    if (!wantsMic()) return letMicGo()
+    // The door's own ask is on its way, or one of the room's.
+    const coming = asking() !== null || opening() !== null
+    if (singerThere() && !props.micActive() && !coming) void openMic()
   })
   onCleanup(() => {
-    if (opening !== null) letMicGo()
+    if (untrack(opening) !== null) letMicGo()
   })
 
   // ── The frame stream ───────────────────────────────────────
