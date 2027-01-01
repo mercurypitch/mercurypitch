@@ -101,7 +101,11 @@ export const KaraokePlaylistGallery: Component<KaraokePlaylistGalleryProps> = (
     }
     void (async () => {
       const connectResult = await finishPendingDriveConnect()
-      const resumedId = takePendingPlaylistSync()
+      // Only the page that Google has answered goes on. One that never came
+      // back leaves its playlist behind, and a later visit, or a second tab,
+      // must not start an upload nobody pressed for.
+      const resumedId =
+        connectResult === null ? null : takePendingPlaylistSync()
       if (resumedId !== null) {
         if (typeof initKaraokePlaylistStore === 'function') {
           await initKaraokePlaylistStore()
