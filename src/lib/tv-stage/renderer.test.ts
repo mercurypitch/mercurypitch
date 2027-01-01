@@ -155,6 +155,30 @@ describe('a frame', () => {
     expect(texts.map((written) => written.text)).toContain('slow')
   })
 
+  it('says as it goes which part is drawn, for a page that times them', () => {
+    const { ctx } = recordingContext()
+    const parts: string[] = []
+    const view = {
+      ...VIEW,
+      drawn: (part: string) => {
+        parts.push(part)
+      },
+    }
+
+    drawTvStage(ctx, SONG_STATE, 0, { width: 1920, height: 1080 }, view)
+
+    expect(parts).toEqual([
+      'back',
+      'title',
+      'lane',
+      'curve',
+      // The fog, the chip and the names lie over the singer's curve.
+      'lane',
+      'words',
+      'pause',
+    ])
+  })
+
   it('draws a note in view, and not one long gone', () => {
     const { ctx, images } = recordingContext()
 

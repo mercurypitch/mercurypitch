@@ -70,6 +70,8 @@ export interface TvOriginal {
   stop(): void
   /** The phone's microphone may hear the artist now. */
   isHeard(): boolean
+  /** The voice comes out of the TV at this moment. */
+  isSounding(): boolean
   view(): OriginalView
   /** Undoes and closes the slider if open; false when already closed. */
   cancel(): boolean
@@ -480,6 +482,7 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
       slider.close()
     },
     isHeard: () => Date.now() - heardAt < ECHO_MS,
+    isSounding: () => playing !== null && playing.isSounding(),
     view: () => ({
       ...slider.setting(),
       here: isHere(),

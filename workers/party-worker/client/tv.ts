@@ -23,6 +23,7 @@ import { createTvRemoteActions, needsBackEntry, shouldStageSong, } from './tv-af
 import { boardShown, canShowBoard, createTvBoard } from './tv-board'
 import { createCheerLights } from './tv-cheers'
 import { checkTypeface, fillScreen, heapLine, holdScreen, setKeepAwakeVideo, } from './tv-device'
+import { createTvMeasure, measuresAt } from './tv-measure'
 import { tvMicSignState } from './tv-mic-state'
 import { createNotices, troubleOn } from './tv-notice'
 import { stageIsHere } from './tv-on-phone'
@@ -141,9 +142,12 @@ function eventsOf(self: () => StagePlayer): PlayerEvents {
   }
 }
 
-const send = (message: ClientMessage): void => {
-  connection?.send(message)
-}
+/** False while there is no connection. */
+const send = (message: ClientMessage): boolean =>
+  connection?.send(message) ?? false
+const measure = measuresAt(window.location)
+  ? createTvMeasure({ send, onChange: () => render() })
+  : null
 const youtube = createYouTubePlayer(eventsOf(() => youtube))
 const videoLyrics = createTvVideoLyrics(youtube.playback, send, probe, fitQueue)
 const videos = createVideos({
@@ -170,6 +174,7 @@ const songs = createSongPlayer(
   // The stage draws on when a card hides it.
   (...frame) => screen() === 'playing' && lights.paintOnStage(...frame),
   send,
+  measure,
 )
 
 const pause = createPause(send, document.visibilityState === 'hidden')
@@ -299,6 +304,7 @@ function onMessage(message: ServerMessage): void {
     receiver.onWelcome()
     original.tellAgain()
     songTime.tellAgain()
+    measure?.onWelcome()
     return
   }
   if (message.t === 'signal')
@@ -323,6 +329,7 @@ function onState(now: PublicState): void {
   hasMoved = false
   comesBack = false
   party = now
+  measure?.onState()
   if (now.theme !== undefined && now.theme !== currentPartyTheme()) {
     applyPartyTheme(now.theme, true)
   }
@@ -693,7 +700,8 @@ function onVisibility(): void {
 // ── Page ─────────────────────────────────────────────────────
 
 function notice(now: Screen): string {
-  if (notices.text() !== '') return notices.text()
+  const said = notices.text() || measure?.thanks()
+  if (said) return said
   return troubleOn(now, {
     isOnline: online,
     isBoardStuck: board.isStuck(),

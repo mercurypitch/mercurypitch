@@ -15,7 +15,7 @@ import { tvStagePosition } from '@/lib/tv-stage/model'
 import { hasNoVocals } from '@/lib/tv-stage/no-vocals'
 import type { TvStageFrame } from '@/lib/tv-stage/protocol'
 import { readTvStageValue, TV_STAGE_IDLE } from '@/lib/tv-stage/protocol'
-import { createTvStageView } from '@/lib/tv-stage/renderer'
+import { createTvStageView, drawTvStage } from '@/lib/tv-stage/renderer'
 import { startTvStageLoop } from '@/lib/tv-stage/stage-loop'
 import type { TvStageWords } from '@/lib/tv-stage/stage-words'
 import { STAGE_ENGLISH } from '@/lib/tv-stage/stage-words'
@@ -27,6 +27,7 @@ import { createMicSign } from './mic-sign'
 import { drawParty, partyHeaderRightWidth } from './party-paint'
 import { stageClock } from './stage-clock'
 import { createStageLag } from './stage-lag'
+import { createPaceMeter, withPace } from './stage-pace'
 import { createVoiceJudge, unscoredReason, voiceEndLine } from './voice-judge'
 
 /** The most pixels a side: a 4K canvas would cost a TV four times the work. */
@@ -56,9 +57,11 @@ async function start(
   canvas: HTMLCanvasElement,
   // A TV page that was open before this script was deployed has none.
   paintBehind: PaintBehind = () => undefined,
+  measures = false,
 ): Promise<PartyStage> {
   await loadTypeface()
   const meter = createFrameMeter(performance as object)
+  const pace = measures ? createPaceMeter() : null
   let singer = ''
   let ink = ''
   let listening = false
@@ -95,8 +98,11 @@ async function start(
   const loop = startTvStageLoop(canvas, {
     view: {
       ...createTvStageView(),
+      ...(pace !== null && { drawn: pace.drawn }),
       behindWords: (ctx, size, nextWidth) => {
+        pace?.drawn('words')
         if (isAlone()) paintBehind(ctx, size, nextWidth)
+        pace?.drawn('cheers')
       },
       nextLineShare: () => (isAlone() ? NEXT_LINE_SHARE : 1),
       layoutOf,
@@ -117,17 +123,25 @@ async function start(
       const ratio = window.devicePixelRatio || 1
       return Math.min(ratio, MAX_WIDTH / Math.max(1, canvas.clientWidth))
     },
+    ...(pace !== null && {
+      draw: (...frame: Parameters<typeof drawTvStage>) => {
+        pace.begin()
+        drawTvStage(...frame)
+      },
+    }),
     afterDraw: (ctx, size, time) => {
       const now = Date.now()
       const liveLevel = now - micLevelAt < 400 ? micLevel : 0
       const state = loop.state()
       const lag = stageLag.read()
       const position = Math.max(0, tvStagePosition(state, now) - lag.lyrics)
+      const score = judge.score()
+      pace?.drawn('score')
       drawParty(ctx, frameLayout ?? layoutOf(size), state, {
         singer: isAlone() ? singer : '',
         ink,
         listening,
-        score: judge.score(),
+        score,
         now,
         position,
         mic,
@@ -135,12 +149,14 @@ async function start(
         micSign,
       })
       meter.tick(time)
+      pace?.drawn('sign')
+      pace?.shown(time)
     },
   })
   let last: TvStageFrame | null = null
   /** The song runs, so what the singer sings belongs to it. */
   let isHeard = false
-  return {
+  const stage: PartyStage = {
     song(message, sungBy, inkOfSinger) {
       const song = readTvStageValue(message)
       if (song === null || song.kind !== 'song') return false
@@ -213,9 +229,10 @@ async function start(
         score === null
           ? ''
           : ` | voice ${score}%, ${judge.lag().toFixed(2)} s behind`
-      return `stage ${Math.round(fps)} fps, slowest ${Math.round(p95Ms)} ms, ${late} of ${frames} late, ${canvas.width}x${canvas.height}${voice}`
+      return `stage ${Math.round(fps)} fps, 95% within ${Math.round(p95Ms)} ms, ${late} of ${frames} late, ${canvas.width}x${canvas.height}${voice}`
     },
   }
+  return pace === null ? stage : withPace(stage, pace, canvas)
 }
 
 const module: PartyStageModule = { start }

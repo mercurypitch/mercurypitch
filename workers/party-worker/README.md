@@ -19,7 +19,7 @@ pnpm typecheck:party
 | `/tv`                        | the TV's browser | Starts a party and shows its code. OK starts the first song.                                                                                                          |
 | the TV's QR, or `/P/<code>`  | guests' phones   | Name, then add songs. The first phone in hosts.                                                                                                                       |
 | `/H/<code>/<token>`          | a host's phone   | The same page, as a host. The TV shows this QR on ↓ in the lobby.                                                                                                     |
-| `/tv?debug=1`                | the TV's browser | Sends the player's state and the remote's keys to the hosts' phones.                                                                                                  |
+| `/tv?debug=1`                | the TV's browser | Sends the player's state and the remote's keys to the hosts' phones. Not on the live site: also how the pictures of our own songs run (see below).                    |
 | `/party/check?debug=1`       | the TV's browser | Tries what our own songs need (sound from the web, sound from memory, a direct connection), then plays a few karaoke uploads, muted, and lists what YouTube answered. |
 | `/tv?awake=0` · `/tv?full=0` | the TV's browser | Without the keep-awake clip · without asking for the whole screen.                                                                                                    |
 
@@ -36,6 +36,18 @@ run on a page that shares the app's sign-in. Try that at home with `pnpm dev`
 beside `pnpm dev:party`: the app's dev server passes the party's paths on, and
 `/tv` works on its address too. Only there does a phone's page find the songs
 and the voiceprint the app keeps in that browser.
+
+### How fast a TV is
+
+Open `/tv?debug=1` on the TV and sing one of our songs to its end. Turn the
+original singer on, off and on again on the way. Every two seconds the TV sends
+a line to the server's log and to the hosts' phones: pictures a second, the
+slowest, how many came late (more than 25 ms after the one before), and what
+each part of a picture cost (`client/tv-measure.ts`, `stage/stage-pace.ts`).
+`browser` is the browser's own work on the canvas once the page's script is
+done. The two seconds after the singer goes on or off have a line of their own.
+At the end there is one line for the whole song, and the TV says thank you once
+the server has it.
 
 ## How it works
 

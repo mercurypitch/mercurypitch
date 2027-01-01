@@ -81,9 +81,20 @@ export const NO_LANE_PREVIEW_FLOOR_PX = 26
 /** A wrapped line's rows sit this many times its size apart. */
 export const LYRIC_ROW_PITCH = 1.2
 
+/** What a frame is drawn in, one after the other. */
+export type TvStagePart =
+  | 'back'
+  | 'title'
+  | 'lane'
+  | 'curve'
+  | 'words'
+  | 'pause'
+
 /** What the stage keeps from frame to frame: its sprites, painted once per size. */
 export interface TvStageView {
   readonly sprites: SpriteCache
+  /** Told as soon as a part of the frame is drawn, for a page that times them. */
+  readonly drawn?: (part: TvStagePart) => void
   /**
    * Draws between the notes and the words, for a page that adds to the stage.
    * The next line, in the middle at the bottom, is `nextWidth` wide, 0 while
@@ -709,6 +720,7 @@ export function drawTvStage(
     ctx.fillStyle = background
     ctx.fillRect(0, 0, size.width, size.height)
   }
+  view.drawn?.('back')
   if (song === null) {
     drawIdle(ctx, layout, state.words)
     return
@@ -728,11 +740,13 @@ export function drawTvStage(
   // Neither notes nor words: the song's name has the screen, once.
   const nameAlone = noLane && lyrics.length === 0
   drawHeader(ctx, layout, song.title, state, nameAlone ? 0 : 1 - paused, view)
+  view.drawn?.('title')
   if (!noLane) {
     const quiet = silentFor(state, position)
     const at = { position: lanePosition, silentFor: quiet }
-    drawLane(ctx, layout, state, at, view.sprites)
+    drawLane(ctx, layout, state, at, view.sprites, view.drawn)
   } else if (!nameAlone) drawNoVocals(ctx, layout, state.words)
+  view.drawn?.('lane')
   const index = segmentAt(lyrics, lyricPosition)
   const segment = lyrics[index] as LyricWindowSegment | undefined
   const frame = { lyrics, index, position: lyricPosition, size, view }
@@ -741,5 +755,7 @@ export function drawTvStage(
   if (layout.mode === 'big-lyrics' && isSung)
     drawBigLyrics(ctx, layout, segment, frame)
   else drawTwoLines(ctx, layout, segment, frame)
+  view.drawn?.('words')
   drawPauseScreen(ctx, layout, state, { nowMs, sprites: view.sprites })
+  view.drawn?.('pause')
 }

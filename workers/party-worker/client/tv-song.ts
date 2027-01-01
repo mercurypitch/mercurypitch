@@ -15,6 +15,7 @@ import { inkOf } from './guest-light'
 import { createSongClock } from './song-clock'
 import { createSongSound } from './song-sound'
 import type { MicSignState, PaintBehind, PartyStage } from './stage-api'
+import type { TvMeasure } from './tv-measure'
 import type { TvOriginal } from './tv-original'
 import type { PlayerEvents, StagePlayer } from './tv-player'
 import { STALL_MS } from './tv-player'
@@ -50,6 +51,7 @@ export function createSongPlayer(
   original: TvOriginal,
   paintBehind: PaintBehind,
   send: (message: ClientMessage) => void,
+  measure: TvMeasure | null = null,
 ): SongPlayer {
   let stage: PartyStage | null = null
   let stageAsked = false
@@ -99,7 +101,8 @@ export function createSongPlayer(
       .then(() => {
         const module = window.PartyStage
         if (module === undefined) throw new Error('no stage')
-        return module.start(byId<HTMLCanvasElement>('song-stage'), paintBehind)
+        const canvas = byId<HTMLCanvasElement>('song-stage')
+        return module.start(canvas, paintBehind, measure !== null)
       })
       .then((ready) => {
         stage = ready
@@ -156,7 +159,9 @@ export function createSongPlayer(
       waits,
       original.isHeard(),
     )
+    const began = performance.now()
     original.tick(voiceOf())
+    measure?.singer(original, performance.now() - began)
   }
 
   function begin(): void {
@@ -209,6 +214,7 @@ export function createSongPlayer(
           ? (receiver.song(item.media.id)?.voice ?? null)
           : null
       original.load(item, sound)
+      measure?.begin(stage)
       sendFrame()
       frameTimer = window.setInterval(sendFrame, FRAME_MS)
     },
@@ -223,6 +229,7 @@ export function createSongPlayer(
     stop() {
       window.clearInterval(frameTimer)
       noVocalsOf = ''
+      measure?.end()
       original.stop()
       sound.stop()
       stage?.idle()
