@@ -24,11 +24,11 @@
 // can never run two polls against one job or re-charge it.
 
 import { createEffect, onCleanup } from 'solid-js'
-import { clearPartsOfDeletedSongs, songIsGone, } from '@/db/services/split-parts-service'
+import { clearPartsOfDeletedSongs, songIsGone, songIsStored, } from '@/db/services/split-parts-service'
 import type { ProcessingCallbacks } from '@/lib/uvr-processing-pipeline'
 import { isServerPollActive, resumeServerSession, } from '@/lib/uvr-processing-pipeline'
 import type { StemSplitProgress, StemSplitResult } from '@/lib/uvr-stem-split'
-import { attachToStemSplitJob, isStemSplitActive, runStemSplit, StemSplitError, } from '@/lib/uvr-stem-split'
+import { attachToStemSplitJob, isStemSplitActive, runStemSplit, songWasDeleted, StemSplitError, } from '@/lib/uvr-stem-split'
 import { clearUvrSplitJob, completeUvrSession, getAllUvrSessions, getUvrSession, isSessionStoreReady, recordUvrSplitJobStarted, recordUvrSplitTime, removeUvrSessionFromCache, resumableServerSessions, setErrorUvrSession, setInterruptedUvrSession, setUvrSessionResuming, } from '@/stores/uvr-store'
 
 export interface AutoResumeHooks {
@@ -103,7 +103,8 @@ export async function autoResumeServerSessions(
  *  so a song that another tab deleted leaves this tab's list instead: stored
  *  again, it would come back without its audio. */
 function forgetSplit(sessionId: string, err: StemSplitError): void {
-  if (err.songDeleted) removeUvrSessionFromCache(sessionId)
+  if (err.songDeleted)
+    removeUvrSessionFromCache(sessionId, { clearCurrent: false })
   else void clearUvrSplitJob(sessionId)
 }
 
@@ -124,11 +125,17 @@ export async function startManagedStemSplit(
     onProgress?: (progress: StemSplitProgress) => void
   } = {},
 ): Promise<StemSplitResult> {
+  // Its results can still stand open here after another tab deleted the song.
+  // No job is paid for a song that is gone.
+  if (await songIsGone(sessionId)) {
+    throw songWasDeleted()
+  }
   try {
     const result = await runStemSplit(sessionId, {
       ...options,
-      onJobStarted: (serverSessionId) =>
-        void recordUvrSplitJobStarted(sessionId, serverSessionId),
+      onJobStarted: async (serverSessionId) => {
+        await recordUvrSplitJobStarted(sessionId, serverSessionId)
+      },
     })
     void recordUvrSplitTime(sessionId, result.elapsedMs)
     return result
@@ -156,9 +163,16 @@ export async function autoResumeStemSplits(): Promise<void> {
     if (splitId === undefined || splitId === '') continue
     if (isStemSplitActive(session.sessionId)) continue
     // Deleted in another tab since this one listed it: nobody waits for its
-    // parts.
-    if (await songIsGone(session.sessionId)) continue
-    void attachToStemSplitJob(session.sessionId, splitId)
+    // parts. Check storage once here and hand that fact to attachToStemSplitJob
+    // so a delete between here and attach cannot disable stopIfDeleted().
+    const stored = await songIsStored(session.sessionId)
+    if (stored === false && (await songIsGone(session.sessionId))) {
+      removeUvrSessionFromCache(session.sessionId, { clearCurrent: false })
+      continue
+    }
+    void attachToStemSplitJob(session.sessionId, splitId, {
+      songWasStored: stored === true,
+    })
       .then(() => {
         // Keep an existing recorded time; the marker just needs clearing.
         if (getUvrSession(session.sessionId)?.splitApiSessionId !== undefined) {

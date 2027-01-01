@@ -1631,7 +1631,7 @@ export async function recordUvrSplitTime(
   splitTimeMs: number,
 ): Promise<boolean> {
   const session = getUvrSession(sessionId)
-  if (!session) return false
+  if (!session || deletedSessionIds.has(sessionId)) return false
   const updated: UvrSession = {
     ...session,
     splitTime: splitTimeMs,
@@ -1639,7 +1639,9 @@ export async function recordUvrSplitTime(
   }
   updateSessionCache(updated)
   setCurrentSessionIfActive(updated)
-  return persistSessionDurable(updated)
+  // Another tab may have deleted the song meanwhile; storing its row would
+  // bring it back without its audio.
+  return persistSessionDurable(updated, songIsGone)
 }
 
 /** Persist the RunPod session id of a just-started split so a teardown
@@ -1649,11 +1651,12 @@ export async function recordUvrSplitJobStarted(
   splitApiSessionId: string,
 ): Promise<boolean> {
   const session = getUvrSession(sessionId)
-  if (!session) return false
+  if (!session || deletedSessionIds.has(sessionId)) return false
   const updated: UvrSession = { ...session, splitApiSessionId }
   updateSessionCache(updated)
   setCurrentSessionIfActive(updated)
-  return persistSessionDurable(updated)
+  // Another tab may have deleted the song between upload and job-id save.
+  return persistSessionDurable(updated, songIsGone)
 }
 
 /** Forget an in-flight split marker (the job failed or is unrecoverable —

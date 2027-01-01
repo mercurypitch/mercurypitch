@@ -10,12 +10,13 @@
 
 import { createSignal } from 'solid-js'
 import type { UvrStemType } from '@/db/entities'
-import { songIsStored } from '@/db/services/split-parts-service'
+import { songIsGone, songIsStored } from '@/db/services/split-parts-service'
 import { deleteStemBlobById, deleteStemBlobs, getStemBlob, saveStemBlobDurable, } from '@/db/services/uvr-service'
 import { eventBus } from './event-bus'
 import { isNoAnswer, NO_ANSWER_TEXT } from './no-answer-copy'
 import type { OutputFile } from './uvr-api'
 import { buildStemSplitRequest, deleteSession, getOutputFile, getUvrModel, KEEP_POLLING, pollForCompletion, processAudio, splitStemsFor, TerminalPollError, UVR_DEFAULT_MULTI_STEM_MODEL, } from './uvr-api'
+import { onUvrDeleteNotice } from './uvr-session-sync'
 import { wavDurationSeconds } from './wav-meta'
 
 /** The stems a split can add to a session (everything except the core trio). */
@@ -93,13 +94,25 @@ export class StemSplitError extends Error {
   }
 }
 
-/** Give up the server's job of a song that was deleted meanwhile. */
-function endOfDeletedSong(serverSessionId: string): StemSplitError {
-  void deleteSession(serverSessionId).catch(() => {})
+function isAbortError(err: unknown): boolean {
+  return (
+    (err instanceof Error ||
+      (typeof DOMException !== 'undefined' && err instanceof DOMException)) &&
+    err.name === 'AbortError'
+  )
+}
+
+export function songWasDeleted(): StemSplitError {
   return new StemSplitError(
     'This song was deleted, so its parts were not saved.',
     { songDeleted: true },
   )
+}
+
+/** Give up the server's job of a song that was deleted meanwhile. */
+function endOfDeletedSong(serverSessionId: string): StemSplitError {
+  void deleteSession(serverSessionId).catch(() => {})
+  return songWasDeleted()
 }
 
 // ── Module-level split state ─────────────────────────────────────
@@ -215,7 +228,7 @@ export async function runStemSplit(
       } catch (err) {
         const status = (err as Error & { status?: number }).status
         if (status !== 410) {
-          if (err instanceof Error && err.name === 'AbortError') throw err
+          if (isAbortError(err)) throw err
           throw new StemSplitError(splitFailedText(err))
         }
         // Expired on the server — fall through to the upload below.
@@ -377,15 +390,41 @@ export async function attachToStemSplitJob(
    * that never got its row, or a database that cannot say, keeps its parts.
    * Deleting a song takes its audio and its row in one transaction, so asked
    * after a save this catches a delete that ran before it, and one that runs
-   * later takes the part itself. "Delete all songs" goes row by row: a part
-   * that slips through there is cleared at the next page
-   * (split-parts-service.ts).
+   * later takes the part itself.
    */
   const stopIfDeleted = async (): Promise<void> => {
     if (!songWasStored || (await songIsStored(sessionId)) !== false) return
     for (const id of savedIds) await deleteStemBlobById(id)
+    savedIds.length = 0
     throw endOfDeletedSong(serverSessionId)
   }
+
+  /** Stricter check used on error/abort paths: only treats the song as deleted
+   *  when both its row and its own audio are gone, so a song whose row was
+   *  never written (only vocal/instrumental on disk) still lets clearUvrSplitJob
+   *  re-persist its row on a terminal poll error. */
+  const stopIfSongGone = async (): Promise<void> => {
+    if (!songWasStored || !(await songIsGone(sessionId))) return
+    for (const id of savedIds) await deleteStemBlobById(id)
+    savedIds.length = 0
+    throw endOfDeletedSong(serverSessionId)
+  }
+
+  // Stop polling or downloading immediately when the song is deleted in this
+  // tab or another, rather than waiting minutes for the server to finish.
+  const runAbort = new AbortController()
+  const forwardAbort = (): void => runAbort.abort()
+  if (options.signal?.aborted === true) {
+    runAbort.abort()
+  } else {
+    options.signal?.addEventListener('abort', forwardAbort, { once: true })
+  }
+  const unsubscribeDelete = onUvrDeleteNotice(({ sessionIds }) => {
+    if (!songWasStored || !sessionIds.includes(sessionId)) return
+    void songIsGone(sessionId).then((gone) => {
+      if (gone) runAbort.abort()
+    })
+  })
 
   const saved: StemSplitPart[] = []
   let completionError: unknown
@@ -396,6 +435,7 @@ export async function attachToStemSplitJob(
   let emptySince: number | null = null
 
   try {
+    await stopIfDeleted()
     await pollForCompletion(
       serverSessionId,
       (pct) => {
@@ -433,7 +473,7 @@ export async function attachToStemSplitJob(
           let done = 0
           for (const part of parts) {
             await stopIfDeleted()
-            if (options.signal?.aborted === true) {
+            if (runAbort.signal.aborted) {
               throw new DOMException('Stem split aborted', 'AbortError')
             }
             // Hundreds of MB per part on a tablet takes real time — name
@@ -454,12 +494,13 @@ export async function attachToStemSplitJob(
                 const r = await getOutputFile(
                   serverSessionId,
                   part.filename,
-                  options.signal,
+                  runAbort.signal,
                 )
                 if (r.ok) {
                   resp = r
                   break
                 }
+                await stopIfSongGone()
                 if (attempt >= 2) {
                   throw new StemSplitError(
                     `Downloading the ${part.stem} stem failed (HTTP ${r.status}).`,
@@ -469,10 +510,11 @@ export async function attachToStemSplitJob(
               } catch (fetchErr) {
                 if (
                   fetchErr instanceof StemSplitError ||
-                  (fetchErr instanceof Error && fetchErr.name === 'AbortError')
+                  isAbortError(fetchErr)
                 ) {
                   throw fetchErr
                 }
+                await stopIfSongGone()
                 // No answer by the deadline (60 s for the headers), or not
                 // sent while the servers are out of reach: that wait is not
                 // repeated, as no request that ran out of time is anywhere
@@ -527,10 +569,21 @@ export async function attachToStemSplitJob(
         /* onError: pollForCompletion also rejects — handled below. */
       },
       1000,
-      options.signal,
-    ).catch((err: unknown) => {
+      runAbort.signal,
+    ).catch(async (err: unknown) => {
+      // If the song was deleted before or during a download/poll failure (or
+      // triggered our runAbort), roll back any already-saved parts and end
+      // the job cleanly rather than leaving parts or a recoverable marker.
+      if (
+        !(
+          completionError instanceof StemSplitError &&
+          completionError.songDeleted
+        )
+      ) {
+        await stopIfSongGone()
+      }
       if (completionError !== undefined) throw completionError
-      if (err instanceof Error && err.name === 'AbortError') throw err
+      if (isAbortError(err)) throw err
       throw new StemSplitError(splitFailedText(err), {
         // Only a server-reported verdict (job FAILED — auto-refunded)
         // means the job is truly dead. Poll/network trouble is not a
@@ -539,6 +592,8 @@ export async function attachToStemSplitJob(
       })
     })
   } finally {
+    unsubscribeDelete()
+    options.signal?.removeEventListener('abort', forwardAbort)
     clearSplit(sessionId)
   }
 
