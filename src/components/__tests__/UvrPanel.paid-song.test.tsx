@@ -14,6 +14,7 @@ import { NO_ANSWER_TEXT } from '@/lib/no-answer-copy'
 import type { OutputFile } from '@/lib/uvr-api'
 import { isServerPollActive } from '@/lib/uvr-processing-pipeline'
 import { prepareUvrSong, songIsHere } from '@/lib/uvr-song-preparation'
+import { notifications } from '@/stores/notifications-store'
 import * as store from '@/stores/uvr-store'
 import { InMemoryAdapter } from '@/tests/utils/in-memory-db'
 
@@ -33,6 +34,10 @@ const server = vi.hoisted(() => ({
   stuck: false,
   /** A call-off gets lost on the way. */
   deaf: false,
+  /** Asked how a job stands, it gives no answer. */
+  mute: false,
+  /** An upload takes until the test lets it arrive. */
+  sending: false,
   /** What it says of a job that it was not told to call off. */
   says: 'completed',
   /** How long a call-off and an answer take. */
@@ -65,6 +70,23 @@ vi.mock('@/db/services/uvr-service', async (importOriginal) => {
       : real.saveStemBlobDurable(sessionId, stem, ...rest)
   return { ...real, saveStemBlobDurable }
 })
+// A separator that is thrown away while it loads, as the switch between the
+// processor and the graphics card does.
+const device = vi.hoisted(() => ({ ended: vi.fn() }))
+vi.mock('@/lib/vocal-separator', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  VocalSeparator: class {
+    status = 'idle'
+    initialize = async () => {
+      device.ended()
+      return Promise.reject(
+        new DOMException('Vocal separator was destroyed', 'AbortError'),
+      )
+    }
+    cancel = () => undefined
+    destroy = () => undefined
+  },
+}))
 const splitTheMusic = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/uvr-auto-resume', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -73,22 +95,15 @@ vi.mock('@/lib/uvr-auto-resume', async (importOriginal) => ({
 vi.mock('@/lib/uvr-api', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   processAudio: async () => {
-    server.jobs += 1
-    return Promise.resolve({
-      status: 'processing',
-      session_id: `rp_gpu_job${server.jobs}`,
-    })
+    const session_id = `rp_gpu_job${(server.jobs += 1)}`
+    while (server.sending) await new Promise((later) => setTimeout(later, 5))
+    return { status: 'processing', session_id }
   },
-  getProcessStatus: async (job: string) =>
-    new Promise((answer) =>
-      setTimeout(
-        () =>
-          answer({
-            status: server.calledOff.includes(job) ? 'error' : server.says,
-          }),
-        server.slow / 2,
-      ),
-    ),
+  getProcessStatus: async (job: string) => {
+    await new Promise((answer) => setTimeout(answer, server.slow / 2))
+    if (server.mute) throw new TypeError('Load failed')
+    return { status: server.calledOff.includes(job) ? 'error' : server.says }
+  },
   deleteSession: async (job: string) => {
     if (server.deaf) throw new TypeError('Load failed')
     await new Promise((told) => setTimeout(told, server.slow))
@@ -172,6 +187,8 @@ beforeEach(async () => {
     atWork: false,
     stuck: false,
     deaf: false,
+    mute: false,
+    sending: false,
     says: 'completed',
     slow: 0,
     calledOff: [],
@@ -184,6 +201,7 @@ afterEach(async () => {
   cleanup()
   // No try of this test is asked about in the next one.
   Object.assign(server, { busy: false, atWork: false, stuck: false })
+  server.sending = false
   await vi.waitFor(() => expect(isServerPollActive('rp_gpu_job1')).toBe(false))
   vi.unstubAllGlobals()
 })
@@ -368,15 +386,73 @@ describe('a song cancelled on an old answer', () => {
     expect(server.jobs).toBe(2)
   })
 
+  const pressAgain = async (): Promise<void> => {
+    fireEvent.click(await screen.findByText(/Separate again/))
+  }
+
   it('costs one credit, however often "Separate again" is pressed', async () => {
     await cancelled()
     server.slow = 40
     openStudio('upload')
-    const again = await screen.findByText(/Separate again/)
-    fireEvent.click(again)
-    fireEvent.click(again)
+    await pressAgain()
+    await pressAgain()
+    // The Studio is left and opened again before the server has said a word.
+    cleanup()
+    openStudio('upload')
+    await pressAgain()
     await vi.waitFor(() => expect(only()?.status).toBe('completed'))
     expect(server.jobs).toBe(2)
+  })
+
+  it('starts nothing while the server does not say whether it has it', async () => {
+    server.deaf = true
+    await cancelled()
+    server.mute = true
+    await expect(send()).resolves.toMatchObject({
+      status: 'error',
+      message: expect.stringContaining('could cost a second credit') as string,
+    })
+    openStudio('upload')
+    await pressAgain()
+    await vi.waitFor(() =>
+      expect(notifications().at(-1)?.message).toContain(
+        'could cost a second credit',
+      ),
+    )
+    expect(server.jobs).toBe(1)
+
+    server.mute = false
+    await pressAgain()
+    await vi.waitFor(() => expect(only()?.status).toBe('completed'))
+    expect(server.jobs).toBe(1)
+  })
+
+  describe('while it is sent once more from the Studio', () => {
+    const sent = ['rp_gpu_job1', 'rp_gpu_job2', 'rp_gpu_job3']
+    beforeEach(async () => {
+      await cancelled()
+      server.sending = true
+      openStudio('upload')
+      await pressAgain()
+      await vi.waitFor(() => expect(server.jobs).toBe(2))
+      fireEvent.click(await screen.findByText('Cancel'))
+      expect(only()?.status).toBe('cancelled')
+    })
+
+    it('is called off as soon as it arrives', async () => {
+      server.sending = false
+      await vi.waitFor(() => expect(server.calledOff).toEqual(sent.slice(0, 2)))
+      expect(only()?.status).toBe('cancelled')
+    })
+
+    it('leaves the song to the newer run when it is asked for again', async () => {
+      await pressAgain()
+      await vi.waitFor(() => expect(server.jobs).toBe(3))
+      server.sending = false
+      await vi.waitFor(() => expect(only()?.status).toBe('completed'))
+      expect(only()?.apiSessionId).toBe(sent[2])
+      expect(server.calledOff).toEqual(sent.slice(0, 2))
+    })
   })
 })
 
@@ -411,6 +487,15 @@ describe('a song the server is still at, cancelled', () => {
     expect(only()?.status).toBe('cancelled')
   })
 
+  it('is called off when it is deleted before that answer', async () => {
+    Object.assign(server, { atWork: false, busy: true, says: 'processing' })
+    server.slow = 40
+    openStudio('processing')
+    fireEvent.click(await screen.findByText('Cancel'))
+    await store.deleteUvrSession(only().sessionId)
+    await vi.waitFor(() => expect(server.calledOff).toEqual(['rp_gpu_job1']))
+  })
+
   it('is called off from the Studio as well', async () => {
     openStudio('processing')
     fireEvent.click(await screen.findByText('Cancel'))
@@ -434,6 +519,17 @@ it('keeps a song that is cancelled when the server was done with it', async () =
   await expect(send()).resolves.toMatchObject({ status: 'completed' })
   expect(server.jobs).toBe(1)
   expect(server.calledOff).toEqual([])
+})
+
+it('says so when a run on the device is ended by something else', async () => {
+  await prepareUvrSong(song(), { mode: 'server', focus: true })
+  store.saveAllUvrSessions([
+    { ...only(), status: 'error', processingMode: 'local', outputs: undefined },
+  ])
+  openStudio('upload')
+  fireEvent.click(await screen.findByText(/Retry|again/))
+  await vi.waitFor(() => expect(device.ended).toHaveBeenCalled())
+  await vi.waitFor(() => expect(only()?.status).toBe('error'))
 })
 
 describe('a server out of reach', () => {

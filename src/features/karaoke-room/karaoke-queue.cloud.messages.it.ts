@@ -77,6 +77,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-queue-cloud.it', {
   // the file, come back.
   notSeparated:
     'Non è stato possibile separare questa canzone. Non conta tra quelle\u00a0usate.',
+  onlyPart: 'Il nostro server ha solo una parte di questa\u00a0canzone.',
   expired: select({
     phone:
       'Questa canzone è scaduta sul nostro server prima di arrivare sul tuo\u00a0telefono.',

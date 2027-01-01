@@ -2,12 +2,14 @@
 import { expect, it, vi } from 'vitest'
 import { loadNightAudioFacts } from './night-audio-access'
 
-const left = vi.hoisted(() => ({ job: null as string | null }))
+const left = vi.hoisted(() => ({ job: null as string | null, mute: false }))
 vi.mock('@/lib/uvr-paid-song', () => ({
-  songLeftByCancel: async ([song]: { sessionId: string }[]) =>
-    Promise.resolve(
+  songLeftByCancel: async ([song]: { sessionId: string }[]) => {
+    if (left.mute) throw new Error('no answer')
+    return Promise.resolve(
       left.job === null ? null : { sessionId: song!.sessionId, job: left.job },
-    ),
+    )
+  },
 }))
 vi.mock('@/lib/file-hash', () => ({
   computeFileHash: async () => Promise.resolve('a hash'),
@@ -27,10 +29,11 @@ vi.mock('@/db/services/uvr-service', async (importOriginal) => ({
 }))
 
 it.each([
-  ['our server still has it', 'job', true],
-  ['it was really called off', null, false],
-])('counts a cancelled song as paid while %s', async (_why, job, paid) => {
-  left.job = job
+  ['our server still has it', 'job', true, false],
+  ['it was really called off', null, false, false],
+  ['our server gives no answer', 'job', false, true],
+])('knows of a cancelled song when %s', async (_why, job, paid, mute) => {
+  Object.assign(left, { job, mute })
   const facts = await loadNightAudioFacts(
     { source: new File(['made up'], 'song.mp3'), target: 'guitar' } as never,
     new AbortController().signal,

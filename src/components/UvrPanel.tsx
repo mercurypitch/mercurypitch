@@ -46,6 +46,7 @@ import { deleteUvrSessionWithWarning } from '@/lib/uvr-delete'
 import { cancelSong, songLeftByCancel, startCollecting, stopCollecting, } from '@/lib/uvr-paid-song'
 import type { ProcessingCallbacks } from '@/lib/uvr-processing-pipeline'
 import { destroyPipeline, getActiveProvider, isServerPollActive, preInitModel, resumeServerSession, runUvrPipeline, } from '@/lib/uvr-processing-pipeline'
+import { RunReplaced } from '@/lib/uvr-run-replaced'
 import { prepareUvrSong, songIsHere } from '@/lib/uvr-song-preparation'
 import type { StemSplitPart } from '@/lib/uvr-stem-split'
 import { PART_STEM_DISPLAY, StemSplitError } from '@/lib/uvr-stem-split'
@@ -167,6 +168,10 @@ interface UvrPanelProps {
    */
   studio?: UvrStudioHosting
 }
+
+/** The song whose "Separate again" waits for the server's word. Kept while the
+ *  Studio is closed and opened again, so a second press is no second job. */
+const [asking, setAsking] = createSignal<string>()
 
 export const UvrPanel: Component<UvrPanelProps> = (props) => {
   // Note: 'mixer' is excluded from the initial value because it requires stems
@@ -1534,12 +1539,21 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
       )
     } catch (error) {
       if (outcome !== null) return outcome
+      if (error instanceof RunReplaced) return { status: 'cancelled' }
       if (options.cancelled?.() === true) {
         cancelUvrSession(sessionId, options.focus ?? true)
         return { status: 'cancelled' }
       }
       // Cancelled by its own button, which has put the song where it belongs.
-      if (error instanceof DOMException && error.name === 'AbortError')
+      // One that still looks busy was ended by something else, as when the
+      // device is switched: nobody would ever end it.
+      const now = getUvrSession(sessionId)?.status
+      if (
+        error instanceof DOMException &&
+        error.name === 'AbortError' &&
+        now !== 'processing' &&
+        now !== 'finalizing'
+      )
         return { status: 'cancelled' }
       console.error('Processing error:', error)
       const message = humanizeProcessingError(
@@ -2304,7 +2318,6 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
 
   /** A song's card asks for it again: the web's way. The app's goes through
    *  the Karaoke room's queue (uvr-studio-hosting.ts, onRetry). */
-  const [asking, setAsking] = createSignal<string>()
   const handleRetry = (sessionId: string): void => {
     // MONEY. The server may be asked first, and one press is one job.
     if (asking() !== undefined) return
@@ -2319,16 +2332,21 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     }
     if (offeredServer(s)) return
     setAsking(sessionId)
-    void songLeftByCancel(s === undefined ? [] : [s]).then((left) => {
-      setAsking(undefined)
-      if (left !== null) {
-        void handleResumeServer(sessionId, { focus: true })
-        return
-      }
-      retryUvrSession(sessionId)
-      setCurrentView('processing')
-      void handleProcessStart(sessionId, s?.processingMode)
-    })
+    void songLeftByCancel(s === undefined ? [] : [s])
+      .finally(() => setAsking(undefined))
+      .then(
+        (left) => {
+          if (left !== null) {
+            void handleResumeServer(sessionId, { focus: true })
+            return
+          }
+          retryUvrSession(sessionId)
+          setCurrentView('processing')
+          void handleProcessStart(sessionId, s?.processingMode)
+        },
+        (error: unknown) =>
+          showNotification(failureText(error, 'Try again.'), 'error'),
+      )
   }
 
   // Refresh session outputs from API

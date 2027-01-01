@@ -15,6 +15,7 @@ import { offlineCloudSeparationMessage } from '@/lib/uvr-api'
 import { cancelSong, songLeftByCancel, startCollecting, stopCollecting, } from '@/lib/uvr-paid-song'
 import type { ProcessingCallbacks, ProcessingResult, } from '@/lib/uvr-processing-pipeline'
 import { isServerPollActive, resumeServerSession, runUvrPipeline, } from '@/lib/uvr-processing-pipeline'
+import { RunReplaced } from '@/lib/uvr-run-replaced'
 import type { UvrProcessingMode, UvrSession } from '@/stores/uvr-store'
 import { collectableJob, completeUvrSession, getAllUvrSessions, getUvrSession, getUvrSessionByHash, initSessionStore, persistSessionDurable, refreshUvrSessionFromDb, saveAllUvrSessions, setCurrentUvrSession, setErrorUvrSession, startUvrSession, uvrProcessingModeChoice, } from '@/stores/uvr-store'
 
@@ -365,6 +366,7 @@ async function separate(
     return failSession(sessionId, INCOMPLETE_MESSAGE)
   } catch (error) {
     if (outcome !== null) return outcome
+    if (error instanceof RunReplaced) return { status: 'cancelled', sessionId }
     if (cancelled() || abortError(error)) {
       return cancelRun()
     }

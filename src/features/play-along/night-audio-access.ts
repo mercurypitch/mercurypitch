@@ -74,9 +74,10 @@ export async function loadNightAudioFacts(
   const paid =
     collectableJob(match ?? undefined) !== null ||
     (match?.status === 'cancelled' &&
-      (await (
-        await import('@/lib/uvr-paid-song')
-      ).songLeftByCancel([match])) !== null)
+      // Without an answer nothing is promised; the preparation asks again.
+      (await (await import('@/lib/uvr-paid-song'))
+        .songLeftByCancel([match])
+        .catch(() => null)) !== null)
   const [me, pricing] = await settledBilling
   signal.throwIfAborted()
   if (signedIn !== accountHeld() || accountId !== currentAccountId())
