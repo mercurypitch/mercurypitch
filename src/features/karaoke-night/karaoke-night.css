@@ -1381,6 +1381,18 @@ textarea {
   }
 }
 
+@media (max-width: 560px) {
+  /* A phone has no width to give away there, so the footer ends above it. And
+     the pill floats at the foot itself: this page has no tab bar to clear. */
+  .kn-app .kn-footer {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .kn-body:not(.kn-body--staged) ~ [data-voice-control-hud] {
+    --tabbar-total: var(--safe-bottom, 0px);
+  }
+}
+
 @media (min-width: 901px) {
   .kn-body--staged ~ .kn-footer {
     min-height: 2.75rem;
