@@ -11880,3 +11880,14 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - PART 8 in its final form: 16b416dbb3c241bcc777620d396b5287ea9fc823 on f34dc0398 (refs/keep/web-8-coming; handed refs/keep/web-8-handed = d08f898f8dba4f7b0be9232d35a9a9f713d278d7), on-main.patch is IN it. Lanes a (b4qbmeotf) and c (b52pyfg2k) run, log folder web-gates/plan; then lane b (the app's suite too), then pull request "feat(i18n): The plan reads its English from messages" with web-8/PR-BODY.md (its numbers brought up to date).
 - SMALL PASS 6: c9584c760 on f34dc0398 in copy-6 (branch feat/web-copy-small-finds-6), texts copy-6/COMMIT.txt and PR-BODY.md (the "How it was checked" part is still empty). English diff: copy-6/english-diff.txt (14 static only at the fork, 15 only at the head; before the map's "Singing"). Gates to run: lanes a, b, c (specs onboarding, onboarding-map-doors, settings, mic-hint-fits).
 - Decided by me: the map's card says "Singing" (the menu's name); "Sing" on Home and on the plan's card stays, translators give it the page's name.
+
+## 01 Jan 10:31 UTC
+- PART 8 PUSHED: head 61cf257a03e81c3e2c180b0dc6e4d9a9071b5fef on main 47a17dacb (refs/keep/web-8-pushed), branch feat/web-i18n-plan; gates on the same change: types 0, lint 0, related 3,225 of 3,225 in 173 files, app check 0, store build 0 (223 surfaces), suite 4,513 of 4,516 (the known three), 57 browser tests, first paint 0, code health none worse. Merge with its title and web-8/merge-message-2.txt.
+- SMALL PASS 6: e49f5e412 on 91d5ac307; lane b runs (b4g3tacnt); text copy-6/PR-BODY.md (SUITE to fill in).
+
+## 01 Jan 10:49 UTC
+- PART 8 (the plan) MERGED as #1955: 8d2fea064907943f85cb3a7c318dfa210e7b5d06. Worktree and branch removed.
+
+## 01 Jan 11:03 UTC
+- SMALL PASS 6 = #1957 OPEN, head 582850b5e5b0f0c75e9ee37d4feff7640320c9f4 on main 8d2fea064 (refs/keep/copy-6-pushed), subscribed, wait-checks runs; gates on the same patch: types 0, lint 0, related 3,150 in 216 files (one test mended), app check 0, suite 4,530 of 4,533, 54 browser tests, joined with the plan 1,847 of 1,847. Merge with its title and copy-6/merge-message.txt. Worktree removed.
+- Writers at work: part 10 (web-10), part 11 (web-11), menus in five languages (lang-menus: all five written, polishing).
