@@ -31,7 +31,7 @@ import { PRACTICE_LIST_CEILING } from '@/lib/practice-lists'
 import { applyPersistedValue, onBeforePersistedWrite, onPersistedWrite, } from '@/lib/storage'
 import { AUTH_TOKEN_KEY } from '@/lib/storage-port'
 import { clearPendingIfUnchanged, markPending, readPending, } from './settings-pending'
-import { acknowledgeProgressReset, activateProgress, activateProgressKey, beforeProgressWrite, MERGE_DEFAULTS, MERGE_ON_PULL, PRACTICE_LIST_KEYS, progressReset, progressResetRevision, progressValue, saveLocalProgress, saveProgress, } from './settings-progress'
+import { acknowledgeProgressReset, activateProgress, activateProgressKey, beforeProgressWrite, hasNoCopies, isHeldBack, MERGE_DEFAULTS, MERGE_ON_PULL, PRACTICE_LIST_KEYS, progressReset, progressResetRevision, progressValue, saveLocalProgress, saveProgress, settleUnclaimed, } from './settings-progress'
 import { putAsideByReset } from './settings-reset'
 
 /** Preference keys all share this prefix (see src/stores/*.ts). */
@@ -215,6 +215,7 @@ async function uploadPending(
     let reset: string | undefined
     if (merge !== undefined) {
       activateProgressKey(key)
+      settleUnclaimed(key, existing !== undefined)
       reset = progressReset(key)
       value = progressValue(key) ?? value
       if (reset === undefined)
@@ -299,6 +300,7 @@ async function pullOnce(): Promise<boolean> {
       seen.add(row.key)
       const merge = MERGE_ON_PULL[row.key]
       if (merge !== undefined) {
+        if (isHeldBack(row.key)) continue
         // Reset survives a restart and an absent pending ledger (for example
         // after token expiry). Upload this owned copy before merging again.
         if (progressReset(row.key) !== undefined) {
@@ -307,6 +309,7 @@ async function pullOnce(): Promise<boolean> {
             markPending(row.key, local, identity.userId)
           continue
         }
+        settleUnclaimed(row.key, true)
         const next = merge(progressValue(row.key) ?? null, row.value)
         saveProgress(row.key, next)
         if (next !== row.value) {
@@ -334,7 +337,8 @@ async function pullOnce(): Promise<boolean> {
       }
     }
     for (const key of Object.keys(MERGE_ON_PULL)) {
-      if (seen.has(key)) continue
+      if (seen.has(key) || isHeldBack(key)) continue
+      settleUnclaimed(key, false)
       const local = progressValue(key)
       if (local !== undefined && !overPushCeiling(key, local)) {
         markPending(key, local, identity.userId)
@@ -398,18 +402,21 @@ export function initSettingsSync(): void {
   activateProgress()
   onBeforePersistedWrite((key) => {
     if (MERGE_ON_PULL[key] === undefined) return true
+    const noCopies = hasNoCopies(key)
     try {
       // A token changed in another tab before its storage event reached us.
       // Reconcile the live store, but reject this already-computed write:
       // an absolute caller may have calculated it from the previous singer.
-      return beforeProgressWrite(key)
+      // With no copies until now there was nothing to reconcile with.
+      return beforeProgressWrite(key) || noCopies
     } catch (err) {
+      if (noCopies) return true
       console.warn('[settings-sync] refused a write with unknown owner:', err)
       return false
     }
   })
   onPersistedWrite((key, serialized) => {
-    if (!isSyncedKey(key)) return
+    if (!isSyncedKey(key) || hasNoCopies(key)) return
     try {
       const value =
         MERGE_ON_PULL[key] === undefined

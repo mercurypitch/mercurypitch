@@ -12,7 +12,7 @@ import { EAR_ROOM_BESTS } from '@/lib/ear-room-bests'
 import { LIP_BESTS_KEY, mergeLipBestsOnPull } from '@/lib/glide/lip-bests'
 import { mergeNgBestsOnPull, NG_BESTS_KEY } from '@/lib/glide/ng-bests'
 import { LONG_NOTE_BESTS_KEY, mergeBestsOnPull } from '@/lib/hold/hold-bests'
-import { EAR_LAB_WITH_MERC, PREMIUM_EXERCISES } from '@/lib/native-build'
+import { EAR_LAB_WITH_MERC, PREMIUM_EXERCISES, WEB_ROOMS, } from '@/lib/native-build'
 import { EAR_CALIBRATIONS_KEY, EAR_RATINGS_KEY, EAR_READINGS_KEY, EXERCISE_HISTORY_KEY, mergeEarCalibrationsOnPull, mergeEarRatingsOnPull, mergeEarReadingsOnPull, mergeExerciseHistoryOnPull, } from '@/lib/practice-lists'
 import { ECHO_BESTS_KEY, mergeEchoBestsOnPull } from '@/lib/sequence/echo-bests'
 import { applyPersistedValue } from '@/lib/storage'
@@ -48,14 +48,16 @@ export const MERGE_ON_PULL: Record<
   },
 }
 
-// The premium exercises' bests are records too: a pull keeps the better
+// The exercise rooms' bests are records too: a pull keeps the better
 // best on each note (Long note, hold-bests.ts) and at each level (Echo,
 // echo-bests.ts; Ng slides, ng-bests.ts; Lip roll, lip-bests.ts; the Ear
 // rooms, ear-room-bests.ts), not the newest device's table. So are the days
 // warmed up (the Warm-up's week dots, warm-up-days.ts): a pull keeps the
-// days from both sides. Named only in a build with the premium exercises;
-// a build without them folds the keys and the merges away.
-if (PREMIUM_EXERCISES) {
+// days from both sides. Named wherever the rooms ship (native
+// PREMIUM_EXERCISES or the website's WEB_ROOMS); a native build without the
+// premium exercises folds both constants to false and drops the keys and
+// merges away.
+if (PREMIUM_EXERCISES || WEB_ROOMS) {
   MERGE_ON_PULL[LONG_NOTE_BESTS_KEY] = mergeBestsOnPull
   MERGE_ON_PULL[ECHO_BESTS_KEY] = mergeEchoBestsOnPull
   MERGE_ON_PULL[NG_BESTS_KEY] = mergeNgBestsOnPull
@@ -70,7 +72,7 @@ const PROGRESS_COPIES_PREFIX = 'mp_sync_progress:'
 export const MERGE_DEFAULTS: Record<string, string> = {
   [PATH_PROGRESS_KEY]: 'null',
 }
-if (PREMIUM_EXERCISES) {
+if (PREMIUM_EXERCISES || WEB_ROOMS) {
   MERGE_DEFAULTS[LONG_NOTE_BESTS_KEY] = '{}'
   MERGE_DEFAULTS[ECHO_BESTS_KEY] = '{}'
   MERGE_DEFAULTS[NG_BESTS_KEY] = '{}'
@@ -116,6 +118,22 @@ interface ProgressCopies {
   values: Record<string, string>
   resets?: Record<string, ResetIntent>
   guestWritten?: boolean
+  unclaimed?: UnclaimedBests
+}
+
+/**
+ * A table of bests from before January 2027, when the website kept them as
+ * plain preferences. Signing out left them in the browser, and nothing there
+ * says for certain that only one singer was ever here, so the table is
+ * nobody's. It shows wherever that website showed it: to everybody but an
+ * account with a table of its own. It is never sent: one singer's bests, once
+ * merged into another's account, can't be told apart again. `values` holds
+ * only what each singer is known to have.
+ */
+interface UnclaimedBests {
+  value: string
+  /** By slot: whether the account had a table of its own when first asked. */
+  hadOwn: Record<string, boolean>
 }
 
 // One atomic envelope per key is authoritative. The ordinary preference key
@@ -159,44 +177,119 @@ function stampedOwner(key: string): string | null {
   return localStorage.getItem(MERGE_OWNER_KEY)
 }
 
+/** Whether a stored text is a table at all, and of this key's kind. */
+function isTable(key: string, value: string): boolean {
+  try {
+    const table = JSON.parse(value) as unknown
+    return (
+      typeof table === 'object' &&
+      table !== null &&
+      Array.isArray(table) === (MERGE_DEFAULTS[key] === '[]')
+    )
+  } catch {
+    return false
+  }
+}
+
+/** The exercises' bests and the days warmed up, on the website. */
+function isWebsiteBest(key: string): boolean {
+  return WEB_ROOMS && key !== PATH_PROGRESS_KEY && !PRACTICE_LIST_KEYS.has(key)
+}
+
+/** The unclaimed table, where `slot` gets to see it. */
+function unclaimedFor(copies: ProgressCopies, slot: string): string | null {
+  const { unclaimed } = copies
+  return unclaimed === undefined || unclaimed.hadOwn[slot] === true
+    ? null
+    : unclaimed.value
+}
+
+/**
+ * What `slot` sees: its own, with the unclaimed table where that shows. In an
+ * account its own best stands before an older one that was better: that may be
+ * somebody else's, and nothing below it would count as a best any more.
+ */
+function shownValue(key: string, copies: ProgressCopies, slot: string): string {
+  const own = copies.values[slot]
+  const unclaimed = unclaimedFor(copies, slot)
+  if (unclaimed === null) return own ?? MERGE_DEFAULTS[key]
+  if (own === undefined) return unclaimed
+  if (slot === 'guest' || MERGE_DEFAULTS[key] === '[]')
+    return MERGE_ON_PULL[key](own, unclaimed)
+  return JSON.stringify({
+    ...(JSON.parse(unclaimed) as Record<string, unknown>),
+    ...(JSON.parse(own) as Record<string, unknown>),
+  })
+}
+
+/** The bests, or the days, of `table` that `known` doesn't have as they are. */
+function notIn(table: string, known: string): string {
+  const all = JSON.parse(table) as unknown
+  const old = JSON.parse(known) as unknown
+  if (Array.isArray(all))
+    return JSON.stringify(
+      all.filter((day) => !Array.isArray(old) || !old.includes(day)),
+    )
+  const before = old as Record<string, unknown>
+  return JSON.stringify(
+    Object.fromEntries(
+      Object.entries(all as Record<string, unknown>).filter(
+        ([level, best]) =>
+          JSON.stringify(best) !== JSON.stringify(before[level]),
+      ),
+    ),
+  )
+}
+
+function parseCopies(raw: string): ProgressCopies {
+  const parsed = JSON.parse(raw) as ProgressCopies
+  if (
+    parsed === null ||
+    typeof parsed !== 'object' ||
+    (parsed.owner !== null && typeof parsed.owner !== 'string') ||
+    parsed.values === null ||
+    typeof parsed.values !== 'object' ||
+    Array.isArray(parsed.values) ||
+    Object.values(parsed.values).some((value) => typeof value !== 'string') ||
+    (parsed.guestWritten !== undefined &&
+      typeof parsed.guestWritten !== 'boolean') ||
+    (parsed.unclaimed !== undefined &&
+      (typeof parsed.unclaimed?.value !== 'string' ||
+        typeof parsed.unclaimed.hadOwn !== 'object'))
+  )
+    throw new Error('Invalid saved progress ownership')
+  if (
+    parsed.resets !== undefined &&
+    (parsed.resets === null ||
+      typeof parsed.resets !== 'object' ||
+      Array.isArray(parsed.resets) ||
+      Object.values(parsed.resets).some(
+        (reset) =>
+          reset === null ||
+          typeof reset !== 'object' ||
+          typeof reset.id !== 'string' ||
+          typeof reset.pending !== 'boolean',
+      ))
+  )
+    throw new Error('Invalid saved progress reset')
+  return parsed
+}
+
 function readStoredCopies(key: string): ProgressCopies {
   const raw = localStorage.getItem(`${PROGRESS_COPIES_PREFIX}${key}`)
-  if (raw !== null) {
-    const parsed = JSON.parse(raw) as ProgressCopies
-    if (
-      parsed === null ||
-      typeof parsed !== 'object' ||
-      (parsed.owner !== null && typeof parsed.owner !== 'string') ||
-      parsed.values === null ||
-      typeof parsed.values !== 'object' ||
-      Array.isArray(parsed.values) ||
-      Object.values(parsed.values).some((value) => typeof value !== 'string') ||
-      (parsed.guestWritten !== undefined &&
-        typeof parsed.guestWritten !== 'boolean')
-    )
-      throw new Error('Invalid saved progress ownership')
-    if (
-      parsed.resets !== undefined &&
-      (parsed.resets === null ||
-        typeof parsed.resets !== 'object' ||
-        Array.isArray(parsed.resets) ||
-        Object.values(parsed.resets).some(
-          (reset) =>
-            reset === null ||
-            typeof reset !== 'object' ||
-            typeof reset.id !== 'string' ||
-            typeof reset.pending !== 'boolean',
-        ))
-    )
-      throw new Error('Invalid saved progress reset')
-    return parsed
+  if (raw !== null) return parseCopies(raw)
+  const value = localStorage.getItem(key)
+  if (isWebsiteBest(key)) {
+    const copies: ProgressCopies = { owner: progressOwner(), values: {} }
+    if (value !== null && isTable(key, value))
+      copies.unclaimed = { value, hadOwn: {} }
+    return copies
   }
   let owner = stampedOwner(key)
   // Old anonymous sessions stamped the device id. Do not mistake an account
   // upgraded in place (whose id is also the device id) for that guest.
   if (owner === getDeviceId() && storedTokenProvider() === 'anonymous')
     owner = null
-  const value = localStorage.getItem(key)
   const currentOwner = progressOwner()
   // On sign-out getUserId can still equal an upgraded-in-place account's
   // device ID. Its registered pending ledger must never become guest data.
@@ -229,7 +322,7 @@ function readProgressCopies(key: string): ProgressCopies {
 }
 
 function projectProgress(key: string, copies: ProgressCopies): void {
-  const value = copies.values[ownerSlot(copies.owner)] ?? MERGE_DEFAULTS[key]
+  const value = shownValue(key, copies, ownerSlot(copies.owner))
   // Store the ownership and every saved copy before changing the live view.
   // A failed write throws and prevents any upload; the previous envelope is
   // still complete. A failed projection is retried from this envelope later.
@@ -264,8 +357,10 @@ function reconcileOwnerPending(
   // Only the ledger's atomic provenance identifies which side wrote it.
   const actor = owner ?? getUserId()
   const { value: pending, scope } = readPendingEntry(key, actor)
+  // A website best that waits under this id was sung by whoever has the id now,
+  // as a guest or not. The older website kept no copy of it anywhere else.
   if (
-    (owner !== null && scope === 'guest') ||
+    (owner !== null && scope === 'guest' && !isWebsiteBest(key)) ||
     (anonymous && scope === 'account')
   )
     return
@@ -289,28 +384,69 @@ function reconcileOwnerPending(
   }
 }
 
+/**
+ * A tab that is still on a website from before these copies writes a best to
+ * the plain key alone, and somebody may have signed in or out in it. What it
+ * adds is as unclaimed as an old table. An account's own best is on its way to
+ * the cloud from there, or in its unsent writes.
+ */
+function keepOlderTabsBest(key: string, copies: ProgressCopies): void {
+  if (localStorage.getItem(`${PROGRESS_COPIES_PREFIX}${key}`) === null) return
+  const plain = localStorage.getItem(key)
+  const shown = shownValue(key, copies, ownerSlot(copies.owner))
+  if (plain === null || plain === shown || !isTable(key, plain)) return
+  const added = notIn(MERGE_ON_PULL[key](plain, shown), shown)
+  if (added === MERGE_DEFAULTS[key]) return
+  const before = copies.unclaimed
+  copies.unclaimed = {
+    value:
+      before === undefined ? added : MERGE_ON_PULL[key](before.value, added),
+    hadOwn: before?.hadOwn ?? {},
+  }
+}
+
+/**
+ * The account has answered, for the first time here, whether it has a table of
+ * its own. If so it keeps to that one, as it did on the older website.
+ */
+export function settleUnclaimed(key: string, hasOwn: boolean): void {
+  const copies = readProgressCopies(key)
+  const { unclaimed } = copies
+  const slot = ownerSlot(copies.owner)
+  if (unclaimed === undefined || unclaimed.hadOwn[slot] !== undefined) return
+  unclaimed.hadOwn[slot] = hasOwn
+  projectProgress(key, copies)
+}
+
+function adoptGuest(key: string, copies: ProgressCopies, owner: string): void {
+  // Guest practice follows the person making/signing into an account once.
+  // Remove the guest slot so a later sign-out cannot adopt it a second time.
+  const guest = copies.values.guest
+  if (guest !== undefined) {
+    const own = copies.values[ownerSlot(owner)]
+    copies.values[ownerSlot(owner)] =
+      own === undefined ? guest : MERGE_ON_PULL[key](guest, own)
+    delete copies.values.guest
+  }
+  // An account made in place has the guest's rows, and no others.
+  const { unclaimed } = copies
+  if (unclaimed?.hadOwn.guest !== undefined && owner === getDeviceId())
+    unclaimed.hadOwn[ownerSlot(owner)] ??= unclaimed.hadOwn.guest
+  // A guest reset replaces only that guest's cloud climb. Signing into an
+  // existing account adopts practice, never a command to erase its climb.
+  if (copies.resets !== undefined) delete copies.resets.guest
+  delete copies.guestWritten
+}
+
 export function activateProgressKey(key: string): boolean {
   const copies = readProgressCopies(key)
   const previousOwner = copies.owner
   const owner = progressOwner()
+  if (isWebsiteBest(key)) keepOlderTabsBest(key, copies)
   reconcileOwnerPending(key, copies, owner)
-  if (copies.owner === null && owner !== null) {
-    // Guest practice follows the person making/signing into an account once.
-    // Remove the guest slot so a later sign-out cannot adopt it a second time.
-    const guest = copies.values.guest
-    if (guest !== undefined) {
-      const own = copies.values[ownerSlot(owner)]
-      copies.values[ownerSlot(owner)] =
-        own === undefined ? guest : MERGE_ON_PULL[key](guest, own)
-      delete copies.values.guest
-    }
-    // A guest reset replaces only that guest's cloud climb. Signing into an
-    // existing account adopts practice, never a command to erase its climb.
-    if (copies.resets !== undefined) delete copies.resets.guest
-    delete copies.guestWritten
-  }
+  if (copies.owner === null && owner !== null) adoptGuest(key, copies, owner)
   copies.owner = owner
-  const value = copies.values[ownerSlot(owner)] ?? MERGE_DEFAULTS[key]
+  const value = shownValue(key, copies, ownerSlot(owner))
   const previous = progressViews.get(key)
   const changed =
     previous === undefined ||
@@ -336,19 +472,46 @@ export function activateProgressKey(key: string): boolean {
   return previous === undefined || previous.owner !== owner
 }
 
+/**
+ * Bests whose owner could not be noted, and who it was: nothing of them is sent
+ * or taken.
+ */
+const heldBack = new Map<string, string | null>()
+
+export function isHeldBack(key: string): boolean {
+  return heldBack.has(key)
+}
+
+/**
+ * The browser is too full even for the first copies. A new best stays as it
+ * did before there were any: on the screen and in the plain table, unsent.
+ */
+export function hasNoCopies(key: string): boolean {
+  return (
+    heldBack.has(key) &&
+    heldBack.get(key) === progressOwner() &&
+    localStorage.getItem(`${PROGRESS_COPIES_PREFIX}${key}`) === null
+  )
+}
+
 export function activateProgress(): boolean {
   let activated = true
   for (const key of Object.keys(MERGE_ON_PULL)) {
     try {
       activateProgressKey(key)
+      heldBack.delete(key)
     } catch (err) {
-      activated = false
+      // A full browser may have no room for the bests' copies. The account's
+      // other settings still arrive, as they did before there were any.
+      if (isWebsiteBest(key)) heldBack.set(key, progressOwner())
+      else activated = false
       console.warn('[settings-sync] could not switch local progress:', err)
     }
   }
   return activated
 }
 
+/** What the singer is known to have, and so what may be sent. */
 export function progressValue(key: string): string | undefined {
   const copies = readProgressCopies(key)
   if (copies.owner !== progressOwner())
@@ -361,12 +524,18 @@ export function saveProgress(
   value: string,
   reset?: ResetIntent,
   localWrite = false,
-): void {
+): string {
   const copies = readProgressCopies(key)
   if (copies.owner !== progressOwner())
     throw new Error('Progress owner changed')
   const slot = ownerSlot(copies.owner)
-  copies.values[slot] = value
+  const unclaimed = localWrite ? unclaimedFor(copies, slot) : null
+  // A room writes its whole table back: only what it added is the singer's.
+  const own =
+    unclaimed === null
+      ? value
+      : MERGE_ON_PULL[key](copies.values[slot] ?? null, notIn(value, unclaimed))
+  copies.values[slot] = own
   if (localWrite && copies.owner === null) {
     copies.guestWritten = true
   }
@@ -379,11 +548,12 @@ export function saveProgress(
   // retries that snapshot before allowing an account switch or an upload.
   unsavedProgress.set(key, {
     owner: copies.owner,
-    value,
+    value: own,
     reset: copies.resets?.[slot],
     guestWritten: copies.guestWritten,
   })
   projectProgress(key, copies)
+  return own
 }
 
 /** Reconcile before a setter; refuse stale actions across a singer or reset change. */
@@ -407,6 +577,7 @@ export function beforeProgressWrite(key: string): boolean {
   return true
 }
 
+/** Returns what may be sent: the singer's own part of it. */
 export function saveLocalProgress(key: string, value: string): string {
   const concurrent = reconciledWrites.get(key)
   reconciledWrites.delete(key)
@@ -416,8 +587,7 @@ export function saveLocalProgress(key: string, value: string): string {
       ? value
       : MERGE_ON_PULL[key](value, concurrent)
   const reset = resetting ? newResetIntent() : undefined
-  saveProgress(key, next, reset, true)
-  return next
+  return saveProgress(key, next, reset, true)
 }
 
 /** An explicit reset replaces this owner's previous climb until acknowledged. */
