@@ -20,6 +20,10 @@ export class SqliteD1Statement {
     private readonly values: SQLInputValue[] = [],
   ) {}
 
+  get isWrite(): boolean {
+    return !/^\s*(SELECT|WITH)/i.test(this.sql)
+  }
+
   bind(...values: SQLInputValue[]): SqliteD1Statement {
     return new SqliteD1Statement(this.database, this.sql, values)
   }
@@ -46,7 +50,7 @@ export class SqliteD1Statement {
     // and D1's batch() hands back results for every statement — including the
     // SELECTs the worker sends through it.
     const statement = this.database.prepare(this.sql)
-    if (/^\s*(SELECT|WITH)/i.test(this.sql)) {
+    if (!this.isWrite) {
       return {
         success: true,
         meta: { changes: 0, last_row_id: 0 },
@@ -133,7 +137,8 @@ export function interleaved(db: SqliteD1Database): D1Database {
 
 /**
  * Run `act`, to its end, just before the next statement whose SQL matches
- * `sql` is written: on its own (`run`), or in a batch with others. That is
+ * `sql` is written: on its own (`run`, or `first` where a write returns its
+ * row), or in a batch with others. That is
  * how another request lands between one request's reads and its write.
  * Fires once.
  */
@@ -155,10 +160,17 @@ export function justBefore(
     held.add(statement)
     const bind = statement.bind.bind(statement)
     const run = statement.run.bind(statement)
+    const first = statement.first.bind(statement)
     statement.bind = (...values: SQLInputValue[]) => hold(bind(...values))
     statement.run = async () => {
       await fire()
       return run()
+    }
+    if (statement.isWrite) {
+      statement.first = async <T>(column?: string) => {
+        await fire()
+        return first<T>(column)
+      }
     }
     return statement
   }
@@ -169,6 +181,47 @@ export function justBefore(
   db.batch = async (statements: SqliteD1Statement[]) => {
     if (statements.some((statement) => held.has(statement))) await fire()
     return batch(statements)
+  }
+}
+
+/**
+ * Run `act`, to its end, right after the next statement whose SQL matches
+ * `sql` has run on its own (`run`, or `first` where a write returns its
+ * row), before its request goes on. That is how another request lands
+ * between one request's write and its answer. Fires once.
+ */
+export function justAfter(
+  db: SqliteD1Database,
+  sql: RegExp,
+  act: () => Promise<unknown>,
+): void {
+  const prepare = db.prepare.bind(db)
+  let armed = true
+  const fire = async (): Promise<void> => {
+    if (!armed) return
+    armed = false
+    await act()
+  }
+  const hold = (statement: SqliteD1Statement): SqliteD1Statement => {
+    const bind = statement.bind.bind(statement)
+    const run = statement.run.bind(statement)
+    const first = statement.first.bind(statement)
+    statement.bind = (...values: SQLInputValue[]) => hold(bind(...values))
+    statement.run = async () => {
+      const result = await run()
+      await fire()
+      return result
+    }
+    statement.first = async <T>(column?: string) => {
+      const row = await first<T>(column)
+      await fire()
+      return row
+    }
+    return statement
+  }
+  db.prepare = (text: string) => {
+    const statement = prepare(text)
+    return armed && sql.test(text) ? hold(statement) : statement
   }
 }
 
