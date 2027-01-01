@@ -67,9 +67,11 @@ function playlistSubline(pl: LibraryPlaylist): string {
     `${pl.tracks.length} ${pl.tracks.length === 1 ? 'song' : 'songs'}`,
   ]
   if (pl.source === 'drive') parts.push('Drive')
-  else if (pl.singers.length > 0) parts.push(pl.singers.slice(0, 3).join(', '))
-  else parts.push('This device')
-  const base = escapeHtml(parts.join(' · '))
+  else if (pl.singers.length > 0) {
+    const names = escapeHtml(pl.singers.slice(0, 3).join(', '))
+    parts.push(`<span class="singers">${names}</span>`)
+  } else parts.push('This device')
+  const base = parts.join(' · ')
   if (pl.unassignedCount > 0) {
     return `${base} · <span class="pl-warn">${pl.unassignedCount} unassigned</span>`
   }
