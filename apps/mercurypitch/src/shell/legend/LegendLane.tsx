@@ -18,6 +18,7 @@
 import type { JSX } from 'solid-js'
 import { createMemo, createSignal, createUniqueId, Index, onCleanup, onMount, Show, } from 'solid-js'
 import type { LaneView, StageBox, StageNote } from './legend-lane'
+import { LANE } from './legend-lane'
 
 export interface LegendLaneProps {
   /** The lane for a box this size, now. */
@@ -26,7 +27,7 @@ export interface LegendLaneProps {
   summary: () => string
 }
 
-const NOTE_H = 24
+const NOTE_H = LANE.noteHeight
 
 /** A check or a cross on a passed note's corner: never colour alone. */
 function Badge(props: { note: () => StageNote }): JSX.Element {

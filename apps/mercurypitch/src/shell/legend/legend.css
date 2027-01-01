@@ -911,6 +911,14 @@
   font-size: 14px;
 }
 
+/* On a phone 375 px wide German takes three rows of that, and two of the line
+   under it: 11 px more than there are. */
+@media (orientation: portrait) and (max-width: 389px) {
+  .mp-legend-merc .mp-legend-bubble__say {
+    font-size: 13px;
+  }
+}
+
 /* Three rows of it are all a small phone has room for. Whoever the melody is
    too high or too low for has read on the Legend's page that it is sung as
    written. */
