@@ -11,6 +11,7 @@
 import type { Levels } from '../one-song/rooms'
 import type { SoundState } from '../one-song/song-sound'
 import type { VoiceLine } from '../one-song/sung-line'
+import type { Trouble } from '../one-song/visitor-voice'
 
 export const heard = {
   levels: {} as Record<string, number>,
@@ -34,7 +35,7 @@ export const mic = {
   /** What the microphone hears in every frame from now on. */
   hears: { singing: false, level: 0 },
   /** What a microphone is that does not open. */
-  says: 'refused' as 'refused' | 'silent',
+  says: 'refused' as Trouble,
   /** How loud the page said its song was, moment by moment; null for none. */
   beds: [] as Array<number | null>,
   /** The pitch it puts on the line, where there is one. */

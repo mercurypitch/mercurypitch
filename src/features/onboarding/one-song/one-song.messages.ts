@@ -70,6 +70,8 @@ const EN = {
   // a sign, which says `listening` until it hears somebody. The small button
   // beside it then says `off`, and `turnOff` to a screen reader.
   turnOn: 'Turn on the microphone',
+  // After the press, while the browser asks or the microphone comes on.
+  opening: 'Waiting for the microphone',
   listening: 'Sing. Merc is listening.',
   turnOff: 'Turn off the microphone',
   off: 'Turn off',
@@ -81,6 +83,8 @@ const EN = {
   // Above the button, where somebody said no to the microphone, or their
   // browser did: what there is instead.
   micRefused: 'The microphone stayed off. Hear the example instead.',
+  // Another tab of Mercury Pitch is listening already. In the same place.
+  micTaken: 'Another tab has the microphone. Close that one first.',
   // The microphone is on and gives no sound at all: it is muted, or another
   // app or a pair of earphones has it. In the same place as `micRefused`.
   micSilent: 'Your microphone gives no sound. Is it muted?',
@@ -133,6 +137,7 @@ const BUDGETS = {
   toInstruments: 28,
   toHome: 28,
   turnOn: 30,
+  opening: 30,
   listening: 32,
   turnOff: 26,
   off: 12,

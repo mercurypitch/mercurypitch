@@ -52,6 +52,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.de', {
 
   // ── Sing ──
   turnOn: 'Mikrofon einschalten',
+  opening: 'Warte auf das Mikrofon',
   listening: 'Sing. Merc hört zu.',
   turnOff: 'Mikrofon ausschalten',
   off: 'Ausschalten',
@@ -59,6 +60,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.de', {
   endExample: 'Beispiel beenden',
   exampleNote: 'Eine Beispielstimme.',
   micRefused: 'Das Mikrofon blieb aus. Hör dir das Beispiel an.',
+  micTaken: 'Ein anderer Tab hat das Mikrofon. Schließ ihn zuerst.',
   micSilent: 'Dein Mikrofon gibt keinen Ton. Ist es stummgeschaltet?',
   heard: 'Merc hört dich',
   notes: plural({

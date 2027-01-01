@@ -43,6 +43,8 @@ export const mocks = {
   setOffer: (_offer: FeaturedPromo | null): void => {},
   /** Somebody new, for whom One song comes up (`fake.newcomer`). */
   isNew: false,
+  /** They have a song of their own here, whatever else is known of them. */
+  hasSongs: false,
   /** Every fake voice session's `close`: the microphone let go. */
   sessionClose: vi.fn(),
   /** Every fake voice session's take: hears nothing unless a case hands it frames. */
@@ -57,7 +59,7 @@ export const fake = {
   /** Who knows the place: everybody, until `mocks.isNew` says otherwise. */
   newcomer: () => ({
     knowsThePlace: (): boolean => !mocks.isNew,
-    hasNoSongs: (): boolean => mocks.isNew,
+    hasNoSongs: (): boolean => !mocks.hasSongs,
   }),
 
   /** The microphone is allowed. */

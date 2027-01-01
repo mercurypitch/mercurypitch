@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const facts = vi.hoisted(() => ({
   account: false,
   first: new Set<string>(),
-  ready: true,
+  read: true,
   songs: [] as Array<{ sessionId: string; provider?: string }>,
 }))
 
@@ -14,7 +14,7 @@ vi.mock('@/lib/first-value', () => ({
   firstValueSeen: (kind: string) => facts.first.has(kind),
 }))
 vi.mock('@/stores/uvr-store', () => ({
-  isSessionStoreReady: () => facts.ready,
+  isSessionStoreRead: () => facts.read,
   getAllUvrSessionsReactive: () => facts.songs,
 }))
 
@@ -25,7 +25,7 @@ beforeEach(() => {
   Object.assign(facts, {
     account: false,
     first: new Set(),
-    ready: true,
+    read: true,
     songs: [],
   })
 })
@@ -56,8 +56,8 @@ describe('somebody new', () => {
     expect(hasNoSongs()).toBe(false)
   })
 
-  it('is not said of anybody before the songs are read', () => {
-    facts.ready = false
+  it('is not said of anybody whose songs are not read, or could not be', () => {
+    facts.read = false
     expect(hasNoSongs()).toBe(false)
   })
 })
