@@ -204,26 +204,35 @@ describe('the library, where songs can be imported', () => {
     expect(queue.removed).toEqual(['long'])
   })
 
-  it('offers Separate again and support, never free, on a song that expired', () => {
-    queue.rows = [
-      {
-        sessionId: 'lanterns',
-        title: 'Lanterns on the Water',
-        state: { kind: 'failed', reason: 'expired' },
-      },
-    ]
-    open([])
+  it.each([
+    ['expired', 'expired'],
+    ['partial', 'only+part'],
+  ] as const)(
+    'offers Separate again and support, never free, on a song that is %s',
+    (reason, said) => {
+      queue.rows = [
+        {
+          sessionId: 'lanterns',
+          title: 'Lanterns on the Water',
+          state: { kind: 'failed', reason },
+        },
+      ]
+      open([])
 
-    const expired = row('Lanterns on the Water')
-    expect(expired.textContent).not.toMatch(/free/iu)
-    expect(expired.textContent).toContain('Separating it again uses a song.')
-    const support = within(expired).getByRole('link', { name: 'Ask support' })
-    expect(support.getAttribute('href')).toContain('/contact/')
-    fireEvent.click(
-      within(expired).getByRole('button', { name: 'Separate again' }),
-    )
-    expect(queue.retried).toEqual(['lanterns'])
-  })
+      const expired = row('Lanterns on the Water')
+      expect(expired.textContent).not.toMatch(/free/iu)
+      expect(expired.textContent).toContain('Separating it again uses a song.')
+      const support = within(expired).getByRole('link', { name: 'Ask support' })
+      expect(support.getAttribute('href')).toContain('/contact/')
+      expect(support.getAttribute('href')?.replaceAll('%20', '+')).toContain(
+        said,
+      )
+      fireEvent.click(
+        within(expired).getByRole('button', { name: 'Separate again' }),
+      )
+      expect(queue.retried).toEqual(['lanterns'])
+    },
+  )
 
   it.each(['storage', 'saving'] as const)(
     'says that trying again uses no song while the server has it (%s)',

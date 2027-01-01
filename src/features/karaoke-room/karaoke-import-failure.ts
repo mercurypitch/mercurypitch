@@ -23,6 +23,7 @@ const COPY_GONE_SAID = /^The copy of this song on this \w+ is gone\./u
 export type ImportFailure =
   | 'separation'
   | 'expired'
+  | 'partial'
   | 'storage'
   | 'saving'
   | 'not-sent'
@@ -37,6 +38,7 @@ export function failureOf(session: UvrSession): ImportFailure {
   if (session.status === 'cancelled' || message === NOT_SENT) return 'not-sent'
   if (COPY_GONE_SAID.test(message)) return 'missing'
   if (/expired/iu.test(message)) return 'expired'
+  if (/only part of this song/iu.test(message)) return 'partial'
   // The server has it, separated: this device could not keep it.
   if (hasJob(session)) {
     return /storage is full|quota/iu.test(message) ? 'storage' : 'saving'
@@ -51,6 +53,8 @@ export function failureLine(reason: ImportFailure): string {
       return KARAOKE_QUEUE.notSeparated
     case 'expired':
       return KARAOKE_QUEUE.expired(deviceNoun())
+    case 'partial':
+      return KARAOKE_QUEUE.onlyPart
     case 'storage':
       return KARAOKE_QUEUE.storageFull(deviceNoun())
     case 'saving':
@@ -63,13 +67,14 @@ export function failureLine(reason: ImportFailure): string {
 }
 
 /**
- * MONEY. What another try uses, said under the reason. A song that expired is
- * separated again, and one the server still has is only fetched, as in
+ * MONEY. What another try uses, said under the reason. A song that expired, or
+ * that our server has only part of, is separated again, and one the server still has is only fetched, as in
  * `retryImport`. The other reasons say themselves that nothing was used, or
  * that the song was given back.
  */
 export function againLine(reason: ImportFailure | null): string | undefined {
-  if (reason === 'expired') return KARAOKE_QUEUE.againUses
+  if (reason === 'expired' || reason === 'partial')
+    return KARAOKE_QUEUE.againUses
   return reason === 'storage' || reason === 'saving'
     ? KARAOKE_QUEUE.againFree
     : undefined

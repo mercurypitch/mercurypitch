@@ -42,13 +42,16 @@ const REMOVABLE_WAITING: ReadonlySet<ImportRowState['kind']> = new Set([
 ])
 
 /**
- * Support, asked about a song that expired, from the device in hand. The line
- * stays English in every language: the singer sends it, and support reads it.
+ * Support, asked about a song that the server lost, from the device in hand.
+ * The line stays English in every language: the singer sends it, and support
+ * reads it.
  */
-function expiredSupport(): string {
+function failedSupport(partial: boolean): string {
   return contactFormUrl(
     'support',
-    `A Karaoke song expired on the server before it reached my ${deviceNoun()}.`,
+    partial
+      ? 'The server has only part of a Karaoke song that I added.'
+      : `A Karaoke song expired on the server before it reached my ${deviceNoun()}.`,
   )
 }
 
@@ -59,6 +62,8 @@ const QueueRow: Component<{ row: ImportRow }> = (props) => {
     const now = state()
     return now.kind === 'failed' ? now.reason : null
   }
+  /** Another try separates it again, and uses a song. */
+  const startsOver = () => failed() === 'expired' || failed() === 'partial'
   const RemoveButton: Component = () => (
     <button
       type="button"
@@ -99,7 +104,7 @@ const QueueRow: Component<{ row: ImportRow }> = (props) => {
         </Show>
         <Show when={failed() !== null || REMOVABLE_WAITING.has(state().kind)}>
           <span class={styles.queueActions}>
-            <Show when={failed() === 'expired'}>
+            <Show when={startsOver()}>
               <button
                 type="button"
                 class={styles.queueAction}
@@ -109,7 +114,7 @@ const QueueRow: Component<{ row: ImportRow }> = (props) => {
               </button>
               <a
                 class={styles.queueAction}
-                href={expiredSupport()}
+                href={failedSupport(failed() === 'partial')}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -118,9 +123,7 @@ const QueueRow: Component<{ row: ImportRow }> = (props) => {
             </Show>
             <Show
               when={
-                failed() !== null &&
-                failed() !== 'expired' &&
-                failed() !== 'missing'
+                failed() !== null && !startsOver() && failed() !== 'missing'
               }
             >
               <button

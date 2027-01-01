@@ -122,6 +122,8 @@ const EN = {
   // MONEY. Our server could not split it. "It" in the second sentence is the
   // one of the month's songs that it had used, which the singer has again.
   notSeparated: 'This song could not be separated. It was given back.',
+  // MONEY. One of its two parts never got there, and the song counts as used.
+  onlyPart: 'Our server has only part of this song.',
   // It was split, and nobody opened the app for a day, after which our server
   // deletes it. `againUses` stands under it.
   expired: select({

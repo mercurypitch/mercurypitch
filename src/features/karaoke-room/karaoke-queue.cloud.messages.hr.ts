@@ -78,6 +78,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-queue-cloud.hr', {
   // file, come back.
   notSeparated:
     'Ova pjesma se nije mogla razdvojiti. Ne ubraja se u\u00a0iskorištene.',
+  onlyPart: 'Naš poslužitelj ima samo dio ove\u00a0pjesme.',
   expired: select({
     phone:
       'Rok za ovu pjesmu na našem poslužitelju istekao je prije nego što je stigla na tvoj\u00a0telefon.',

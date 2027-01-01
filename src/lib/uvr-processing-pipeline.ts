@@ -21,6 +21,7 @@ import { IS_NATIVE_BUILD } from './native-build'
 import { splitsHere } from './splits-here'
 import type { OutputFile, UploadProgress } from './uvr-api'
 import { DEFAULT_PROCESS_REQUEST, deleteSession, getOutputFile, KEEP_POLLING, pollForCompletion, processAudio, TerminalPollError, } from './uvr-api'
+import { RunReplaced } from './uvr-run-replaced'
 import { VocalSeparator } from './vocal-separator'
 import type { LyricsLines, WordTimesLine } from './word-times-contract'
 import type * as WordTimesSong from './word-times-song'
@@ -638,6 +639,9 @@ async function pollAndPersistServer(
   }
 }
 
+/** The last run that was started for a song. */
+const latestRun = new Map<string, object>()
+
 async function processServer(
   file: File,
   sessionId: string,
@@ -652,6 +656,10 @@ async function processServer(
   const eta =
     SERVER_ETA_PROFILES[requestedModel] ?? SERVER_ETA_PROFILES.roformer
   const wanted = !isGivenUp(sessionId)
+  const run = {}
+  latestRun.set(sessionId, run)
+  /** Cancelled, and then asked for once more while this run went on. */
+  const replaced = () => latestRun.get(sessionId) !== run
   const [durationSecs, lyricsLines] = await Promise.all([
     audioDurationSecs(file),
     lyricsToSend(sessionId, file, signal),
@@ -661,6 +669,7 @@ async function processServer(
   }
   // Looking up the lyrics takes seconds: long enough to change one's mind, and
   // nothing has been sent or paid for yet.
+  if (replaced()) throw new RunReplaced()
   if (wanted && isGivenUp(sessionId)) return
   const estimatedSecs =
     durationSecs !== null
@@ -695,8 +704,19 @@ async function processServer(
   // in the window before the first progress tick would otherwise lose the id,
   // stranding the job as unrecoverable and forcing a re-billed fresh
   // separation. Awaited so recovery is guaranteed once the job is submitted.
-  await setUvrSessionApiIdDurable(sessionId, response.session_id)
-  if (signal?.aborted ?? false) {
+  const again = replaced()
+  if (!again) await setUvrSessionApiIdDurable(sessionId, response.session_id)
+  const stopped = signal?.aborted ?? false
+  // MONEY. Given up while it was sent, on a screen that holds no signal of this
+  // run: it still waits there, and is called off, so its credit comes back.
+  if (again || (!stopped && wanted && isGivenUp(sessionId))) {
+    cancelUvrPipeline('server', response.session_id)
+    await serverJobCalledOff(response.session_id)
+    throw again
+      ? new RunReplaced()
+      : new DOMException('Processing cancelled', 'AbortError')
+  }
+  if (stopped) {
     try {
       await deleteSession(response.session_id)
       clearUvrSessionApiId(sessionId)

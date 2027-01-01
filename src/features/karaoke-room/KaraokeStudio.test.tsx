@@ -409,6 +409,16 @@ describe('songs of your own (Stage 2)', () => {
         'This song expired on the server before it reached your phone. Separating it again uses a song.',
       ),
     )
+    // One of its two parts never got there: nothing was given back.
+    expect(
+      why(
+        'Our servers have only part of this song. Separating it again costs credits.',
+      ),
+    ).toEqual(
+      again(
+        'Our server has only part of this song. Separating it again uses a song.',
+      ),
+    )
     // Nothing is left to send: the list offers no second try either.
     const gone =
       'The copy of this song on this phone is gone. Choose it again from Files.'

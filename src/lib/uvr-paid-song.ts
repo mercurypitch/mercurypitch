@@ -60,6 +60,9 @@ function putBack(sessionId: string, before?: Collection): void {
 const NOT_CALLED_OFF_MESSAGE =
   "Our server didn't answer, so the song may still be on its way. Try again: it uses no second credit."
 
+const NOT_ASKED_MESSAGE =
+  "Our server didn't say whether it still has this song. Try again in a moment: separating it now could cost a second credit."
+
 /** Cancels that have yet to hear how the job stands. */
 const undecided = new Map<string, Promise<void>>()
 
@@ -75,6 +78,9 @@ async function decideCancel(
 ): Promise<void> {
   const state = await askForJob(job)
   const song = getUvrSession(sessionId)
+  // Deleted meanwhile: nobody wants it, and its credit can still come back.
+  if (song === undefined && state === 'at work')
+    cancelUvrPipeline('server', job)
   if (song?.status !== 'cancelled' || song.apiSessionId !== job) return
   if (state === 'at work') cancelUvrPipeline('server', job)
   else if (state === 'done') putBack(sessionId, before)
@@ -139,7 +145,8 @@ type Song = Pick<UvrSession, 'sessionId' | 'apiSessionId'> & {
  * with its job, or null. A call-off can get lost on the way, and it can come
  * when the server is done, on a page whose last answer is old: the song is
  * paid for then, and there to be had. So the server is asked before the same
- * song costs a second credit.
+ * song costs a second credit. Throws when it doesn't answer: the first request
+ * after a phone wakes often gets lost, and the next one would start a new job.
  */
 export async function songLeftByCancel(
   songs: readonly Song[],
@@ -158,8 +165,8 @@ export async function songLeftByCancel(
     await serverJobCalledOff(job)
     if (collectableJob(getUvrSession(sessionId)) === job)
       return { sessionId, job }
-    // Without an answer a new job would find nobody either.
     const state = await askForJob(job)
+    if (state === 'no answer') throw new Error(NOT_ASKED_MESSAGE)
     if (state === 'done' || state === 'at work') return { sessionId, job }
   }
   return null
