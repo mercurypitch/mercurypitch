@@ -42,9 +42,10 @@ let beat: ReturnType<typeof setTimeout> | undefined
 /** Whether the ask is up. Reactive. */
 export const voiceprintAskOpen = open
 
-/** Whether the ask is up or about to rise. Reactive. */
+/** Whether the ask is up or about to rise. Reactive. By what is on screen:
+ *  one left open by a session that ended keeps nobody waiting. */
 export function voiceprintAskAsking(): boolean {
-  return open() || pending()
+  return pending() || voiceprintAskUp()
 }
 
 /** Whether Keep on this account is saving. Reactive. */
@@ -81,7 +82,7 @@ export function askAfterSignIn(userId: string): void {
     const due = getUserId() === userId && adoptionNoticeDue()
     batch(() => {
       setPending(false)
-      if (due) setOpen(true)
+      setOpen(due)
     })
   }, ASK_BEAT_MS)
 }
