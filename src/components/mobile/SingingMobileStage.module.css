@@ -3,11 +3,33 @@
 .stage {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 0;
   --scrubber-track: color-mix(in srgb, var(--text-primary) 18%, transparent);
   --scrubber-fill: var(--accent);
   --scrubber-height: 3px;
+}
+
+/* ── Above the cookie question ──
+   The Piano stage wears this too. Until it is answered, the question stands
+   at the window's foot (ConsentBanner), and the transport under it took no
+   tap: one meant for Play hit Decline. So the stage ends where the question
+   begins: it gives up the question's room, less the tab bar's, which already
+   lies below the stage. It never gets lower than its controls and a strip of
+   notes need (--stage-floor). On a phone on its side that is often more than
+   is left above the question, and the content area scrolls.
+   The floor stands only while there is room to give (nine times the question's
+   is more than any floor, or nothing): with the question answered, the
+   confirm-email strip may still press the stage lower. */
+.aboveQuestion {
+  --question-room: max(
+    0px,
+    var(--consent-banner-space, 0px) - var(--tabbar-space, 0px)
+  );
+  --stage-floor: 250px;
+  height: 100%;
+  min-height: calc(
+    min(var(--stage-floor), 9 * var(--question-room)) + var(--question-room)
+  );
+  padding-bottom: var(--question-room);
 }
 
 /* ── Status chips ── */
@@ -345,6 +367,8 @@
    and the note names off one on the right. */
 .sideways {
   --sideways-column: clamp(196px, 28vw, 248px);
+  /* The column's rows, with no air between them. */
+  --stage-floor: 230px;
   display: grid;
   grid-template-columns: var(--sideways-column) minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto auto;
@@ -385,6 +409,11 @@
    options the key's chip does. */
 .sideways.inSession .keyChip {
   display: none;
+}
+
+/* The pill's row is the taller of the two. */
+.sideways.inSession {
+  --stage-floor: 242px;
 }
 
 /* The scrubber's box is its 44 px touch target; the negative block margins

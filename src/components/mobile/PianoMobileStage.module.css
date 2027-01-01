@@ -4,8 +4,6 @@
 .stage {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 0;
   --scrubber-track: color-mix(in srgb, var(--text-primary) 18%, transparent);
   --scrubber-fill: var(--purple);
   --scrubber-height: 3px;
@@ -22,6 +20,24 @@
   position: relative;
   flex: 1;
   min-height: 0;
+}
+
+/* ── Above the cookie question ──
+   On a phone on its side the stage is taller than the room over the question
+   (.aboveQuestion) and the content area scrolls, but a finger on the notes or
+   the scrubber moves those, not the page. So the bar doesn't wait below to be
+   scrolled to: it stands where the question begins, over the notes' foot. A
+   drag on the bar scrolls the page. The smallest phone has less room than the
+   chips and the bar need, and the chips stand over the bar's edge there. */
+.stage .transport {
+  position: sticky;
+  bottom: var(--question-room, 0px);
+  z-index: calc(var(--z-canvas-hud) + 1);
+}
+
+.stage .chips {
+  position: relative;
+  z-index: calc(var(--z-canvas-hud) + 2);
 }
 
 /* The finished-run readout docks bottom-right above the transport as a

@@ -112,9 +112,15 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
   }
 
   return (
-    <div class={styles.stage} data-testid="piano-mobile-stage">
+    <div
+      class={`${styles.stage} ${stageStyles.aboveQuestion}`}
+      data-testid="piano-mobile-stage"
+    >
       {/* ── Status chips ─────────────────────────────────── */}
-      <div class={stageStyles.chips} data-tour="piano-mobile-chips">
+      <div
+        class={`${stageStyles.chips} ${styles.chips}`}
+        data-tour="piano-mobile-chips"
+      >
         <button
           class={stageStyles.chip}
           onClick={() => setOptionsOpen(true)}
@@ -179,7 +185,10 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
       {/* ── Transport ────────────────────────────────────── */}
       {/* Across the foot upright and on its side alike (the Piano stage
           keeps its one column), so the notices always stand on it. */}
-      <TransportBar class={stageStyles.transport} dock={() => true}>
+      <TransportBar
+        class={`${stageStyles.transport} ${styles.transport}`}
+        dock={() => true}
+      >
         <button
           class={stageStyles.micBtn}
           onClick={onMicToggle}
