@@ -113,12 +113,12 @@ export async function verifyLoginCode(
     throw await accountError(res, 'That code is not valid', 'codeNotValid')
   }
   const outcome = (await res.json()) as SignInOutcome
+  // Nothing is stored on a challenge: the code was right and bought nothing
+  // until the second factor lands. A session comes before the note below,
+  // which alone reads as an account from before (oldAccountKnown).
+  if (!isTwofaChallenge(outcome)) adoptSession(outcome as AuthResponse)
   // The mailed code IS the first factor, so the hint is earned here whether or
   // not a second one is still owed. Mirrors postSignIn in auth-service.
   rememberSignInMethod('emailcode')
-  // Nothing is stored on a challenge: the code was right and bought nothing
-  // until the second factor lands.
-  if (isTwofaChallenge(outcome)) return outcome
-  adoptSession(outcome as AuthResponse)
   return outcome
 }

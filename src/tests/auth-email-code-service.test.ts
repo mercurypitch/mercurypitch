@@ -7,6 +7,7 @@
 // verify that comes back owing a second factor stores NOTHING — the code was
 // right and bought nothing, which is the whole point of the fork.
 
+import { createRenderEffect, createRoot } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/defaults', () => ({
@@ -19,8 +20,10 @@ vi.mock('@/stores/notifications-store', () => ({
   showNotification: vi.fn(),
 }))
 
+import { oldAccountKnown } from '@/db/services/account-known'
 import { requestLoginCode, verifyLoginCode, } from '@/db/services/auth-email-code-service'
 import { getAuthToken } from '@/db/services/user-service'
+import { forgetSignInMethod, lastSignInMethod } from '@/lib/last-sign-in'
 
 function makeToken(): string {
   const body = btoa(
@@ -54,6 +57,7 @@ function mockFetchOnce(
 beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
+  forgetSignInMethod()
 })
 
 afterEach(() => {
@@ -94,6 +98,19 @@ describe('verifyLoginCode', () => {
     expect(getAuthToken()).toBe(token)
   })
 
+  it('says at no moment that an account it has just made was there before', async () => {
+    const heard: boolean[] = []
+    const stop = createRoot((dispose) => {
+      createRenderEffect(() => heard.push(oldAccountKnown()))
+      return dispose
+    })
+    mockFetchOnce(200, { token: makeToken(), userId: 'user-1', isNew: true })
+    await verifyLoginCode('ceremony-1', '123456')
+    stop()
+    expect(heard.length).toBeGreaterThan(1)
+    expect(heard).not.toContain(true)
+  })
+
   it('stores nothing when the account still owes a second factor', async () => {
     mockFetchOnce(200, { twofaRequired: true, ceremony: 'twofa-ceremony' })
 
@@ -105,6 +122,12 @@ describe('verifyLoginCode', () => {
     // The one assertion that matters: a client which ignored `twofaRequired`
     // entirely would still be holding no token.
     expect(getAuthToken()).toBeNull()
+  })
+
+  it('notes the method, also while a second factor is owed', async () => {
+    mockFetchOnce(200, { twofaRequired: true, ceremony: 'twofa-1' })
+    await verifyLoginCode('ceremony-1', '123456')
+    expect(lastSignInMethod()).toBe('emailcode')
   })
 
   it('trims the code, because a pasted one carries whitespace', async () => {
