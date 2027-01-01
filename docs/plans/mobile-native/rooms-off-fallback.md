@@ -12,7 +12,8 @@ Until then they were the web app's own pages in the phone's shell.
   `MERCURYPITCH_CONTENTS=all node scripts/assert-bundle.mjs dist`, which holds the bundle to both pages. The
   assert and the browser walk (`scripts/probe-bundle.mjs`) read the contents from their own environment, so each
   needs the variable as the build does. That build carries Community too.
-- **A phone:** run Mercury Pitch Mobile by hand with `contents` set to `all`, on the dev worker.
+- **A phone:** every `mp-v` tag's TestFlight build has them. For a branch, run Mercury Pitch Mobile by hand with
+  `contents` set to `all`, on the dev worker.
 - **Every pull request:** PR Gate builds and asserts both columns: "all" with the rooms, the store contents
   without them.
 

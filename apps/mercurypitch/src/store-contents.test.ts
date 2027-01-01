@@ -5,10 +5,10 @@
 // Every switch rode KARAOKE_IMPORT, which the worker switch decided, so the
 // production worker meant a store build without the rooms, the onboarding,
 // Merc's Ear Lab or the native Progress page, and a test build meant all of
-// them and Community too. The owner tests from tag pushes and pushes to
-// main, which carry no inputs, so the build nobody asks anything of has to
-// be the one that ships; and a store binary takes its contents from the
-// committed table, never from an input.
+// them and Community too. The build nobody asks anything of has to be the
+// one that ships, and a store binary takes its contents from the committed
+// table, never from an input. A tag's TestFlight build asks for more
+// (api-target-workflow.test.ts).
 
 import { describe, expect, it } from 'vitest'
 import { PLANNED_LOCALES, PSEUDO_LOCALE as LAYER_PSEUDO_LOCALE, } from '@/lib/i18n/locale'

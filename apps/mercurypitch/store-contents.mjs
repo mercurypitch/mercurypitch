@@ -14,10 +14,16 @@
 //
 // THE DEFAULT IS WHAT SHIPS. A build nobody asks anything of carries the
 // store column, on any worker: a laptop build, a pull request, a push to
-// main, a tag. The owner tests from tag pushes and pushes to main, which
-// carry no inputs, so those must show what ships. `MERCURYPITCH_CONTENTS=all`
-// asks for the other column: the store's contents and what is lined up
-// behind them but not shipping (Community today).
+// main. `MERCURYPITCH_CONTENTS=all` asks for the other column: the store's
+// contents and what is lined up behind them but not shipping.
+//
+// A TAG'S TESTFLIGHT BUILD ASKS FOR ALL, LESS COMMUNITY
+// (.github/workflows/mercurypitch-mobile.yml): one build of a version, with
+// every room a tester is to try. The day Community's row turns on in the
+// store column, that workflow has to stop turning it off, which
+// src/api-target-workflow.test.ts holds it to. A test build of the store
+// column says "store version" beside its version number
+// (`__STORE_TEST_BUILD__`, vite.config.ts).
 //
 // A STORE BINARY IS THE TABLE AND NOTHING ELSE. On the production worker the
 // variable is refused whatever it says, so one tag makes one set of contents,

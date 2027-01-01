@@ -924,16 +924,16 @@ jobs:
       # the job's summary.
       #
       # The store contents with nothing asked for: the table's store column
-      # on the dev worker, the contents and worker of a TestFlight build
-      # from a tag.
+      # on the dev worker, as a push to main builds them.
       - name: Build the store contents
         run: pnpm --filter @irchiinnuss/mercury-pitch-app exec vite build
 
       - name: Assert the store contents
         run: node apps/mercurypitch/scripts/assert-bundle.mjs apps/mercurypitch/dist --summary "$GITHUB_STEP_SUMMARY"
 
-      # What a `contents: all` dispatch builds: the store contents and what
-      # is lined up behind them, on the dev worker, every piece asserted.
+      # What a `contents: all` dispatch builds, and a tag's TestFlight build
+      # less Community: the store contents and what is lined up behind them,
+      # on the dev worker, every piece asserted.
       - name: Build all the contents
         env:
           MERCURYPITCH_CONTENTS: all
@@ -1053,8 +1053,8 @@ jobs:
           path: apps/mercurypitch/native-only/karaoke/examples/**/*.m4a
           key-files: apps/mercurypitch/scripts/fetch-karaoke-examples.mjs
 
-      # The contents and the worker of a TestFlight build from a tag. The walk
-      # lets no request out, to that worker or any other.
+      # What ships, on the dev worker. The walk lets no request out, to that
+      # worker or any other.
       - name: Build the store contents
         run: pnpm --filter @irchiinnuss/mercury-pitch-app exec vite build
 

@@ -34,7 +34,8 @@ name: Mercury Pitch Mobile
 #   of the 194 Mac jobs of this workflow. It gave each up after 15 minutes and
 #   left the run red, three of the last four release tags among them. Now:
 #
-#     release tag   One Mac, for the archive that goes to TestFlight.
+#     release tag   One Mac, for the one build that goes to TestFlight. It
+#                   carries everything but Community, on the dev worker.
 #     push to main  One, for the archive, when what Xcode builds changed
 #                   (ios-changed-paths-regex below), and none otherwise. The
 #                   web part is built for iOS on Linux, by PR Gate.
@@ -65,7 +66,8 @@ on:
       # is picked by hand, for the build that goes to a store, and nothing
       # else in this repository can set it.
       #
-      # A TAG PUSH THEREFORE UPLOADS A DEV BUILD to TestFlight. The store
+      # A TAG PUSH THEREFORE UPLOADS A DEV BUILD to TestFlight, with all
+      # the contents but Community (see `contents` below). The store
       # binary is a dispatch run ON THE TAG REF with api-target=production,
       # and production reaches ONLY the store binaries of that run (the
       # Android release rebuild and the App Store archive): the debug APK,
@@ -81,14 +83,20 @@ on:
           - production
         default: dev
       # What every build of the run carries (apps/mercurypitch/
-      # store-contents.mjs). `store` is what ships, and what every push and
-      # tag builds, because only a dispatch has inputs: a TestFlight build
-      # from a tag shows a tester what the store will. `all` adds what is
-      # lined up behind the store build but not shipping (Community today),
-      # on the dev worker only: a store binary is built from the table and
-      # nothing else, so a production dispatch that asks for all fails
-      # before it builds, and what ships changes only through a commit to
-      # the table.
+      # store-contents.mjs). `store` is what ships, and what a push to main
+      # builds. `all` adds what is lined up behind the store build but not
+      # shipping, on the dev worker only: a store binary is built from the
+      # table and nothing else, so a production dispatch that asks for all
+      # fails before it builds, and what ships changes only through a commit
+      # to the table.
+      #
+      # A TAG PUSH HAS NO INPUTS AND BUILDS ALL BUT COMMUNITY
+      # (web-build-env below), the one TestFlight build of its version. Until
+      # 1 Jan 2027 it built `store`, a second run by hand built the rest, and
+      # testers had two builds of one version that looked the same. For a
+      # TestFlight build with the store contents, dispatch this on the tag
+      # with everything as it stands: the app then says "store version" beside
+      # its version number.
       contents:
         description: 'What the builds carry: store is what ships, all adds what is lined up but not shipping (dev worker only)'
         type: choice
@@ -148,8 +156,10 @@ jobs:
         shell: bash
         env:
           API_TARGET: ${{ inputs.api-target || 'dev' }}
-          CONTENTS: ${{ inputs.contents || 'store' }}
-          OFF: ${{ inputs.off || '' }}
+          # As web-build-env below has them: a tag's push builds all the
+          # contents but Community.
+          CONTENTS: ${{ inputs.contents || github.event_name == 'push' && github.ref_type == 'tag' && 'all' || 'store' }}
+          OFF: ${{ inputs.off || github.event_name == 'push' && github.ref_type == 'tag' && 'NATIVE_COMMUNITY' || '' }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
           STORE_LISTINGS: src/lib/store-listings.ts
@@ -237,7 +247,8 @@ jobs:
       # gives each build its store column; `all` reaches a dev build only,
       # because the guard above refuses it with production. The rows a run
       # turns off go the same way, and the guard refuses them with production
-      # too.
+      # too. A tag's push names both itself: all the contents, less Community.
+      # A dispatch on a tag is not a push, so it builds what its inputs say.
       #
       # The second store line is the portable console: the committed .env
       # turns it on, a process variable wins over an env file in Vite, and a
@@ -249,8 +260,8 @@ jobs:
       # (api-base.mjs portableConsoleFor); this is the belt to that brace.
       web-build-env: |
         MERCURYPITCH_API_TARGET=dev
-        ${{ inputs.contents == 'all' && 'MERCURYPITCH_CONTENTS=all' || '' }}
-        ${{ inputs.off && format('MERCURYPITCH_OFF={0}', inputs.off) || '' }}
+        ${{ (inputs.contents == 'all' || github.event_name == 'push' && github.ref_type == 'tag') && 'MERCURYPITCH_CONTENTS=all' || '' }}
+        ${{ inputs.off && format('MERCURYPITCH_OFF={0}', inputs.off) || github.event_name == 'push' && github.ref_type == 'tag' && 'MERCURYPITCH_OFF=NATIVE_COMMUNITY' || '' }}
       store-build-env: |
         MERCURYPITCH_API_TARGET=${{ inputs.api-target || 'dev' }}
         ${{ inputs.api-target == 'production' && 'VITE_PORTABLE_CONSOLE=false' || '' }}
@@ -271,8 +282,9 @@ jobs:
       # without its platform's key sells nothing and says "not available
       # yet" (apps/mercurypitch/src/infrastructure/purchases-setup.ts).
       testflight-purchase-mode: store
-      # A release tag leaves two builds of one version: the one its push
-      # makes, on the dev worker, and the store binary dispatched on it. App
+      # A release that goes to a store leaves two builds of one version: the
+      # one the tag's push makes, on the dev worker, and the store binary
+      # dispatched on it. App
       # Store Connect lists both, a build number apart, so every upload but
       # the store binary is marked for internal testing and cannot be
       # submitted. Play takes its bundle by hand; there the name says it.

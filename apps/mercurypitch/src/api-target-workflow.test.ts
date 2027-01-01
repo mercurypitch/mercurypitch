@@ -17,7 +17,11 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
 import { afterAll, describe, expect, it } from 'vitest'
+// @ts-expect-error -- a plain .mjs module with no types, shared with the Vite
+// config and with scripts/assert-bundle.mjs.
+import { resolveContents, SWITCHES } from '../store-contents.mjs'
 
 const WORKFLOWS = fileURLToPath(
   new URL('../../../.github/workflows/', import.meta.url),
@@ -66,34 +70,55 @@ function stepText(text: string, name: string): string {
 const STORE_EXPORT = "Export the caller's store build environment"
 const WEB_EXPORT = "Export the caller's build environment"
 
-/**
- * One of the caller's `key: |` blocks as GitHub renders it for a run whose
- * inputs are `inputs` (empty outside a dispatch). An expression this does
- * not know fails the test rather than guessing.
- */
-function renderCaller(key: string, inputs: Record<string, string>): string {
-  const values: Record<string, () => string> = {
-    "inputs.api-target || 'dev'": () => inputs['api-target'] || 'dev',
-    "inputs.api-target == 'production' && 'VITE_PORTABLE_CONSOLE=false' || ''":
-      () =>
-        inputs['api-target'] === 'production'
-          ? 'VITE_PORTABLE_CONSOLE=false'
-          : '',
-    "inputs.contents == 'all' && 'MERCURYPITCH_CONTENTS=all' || ''": () =>
-      inputs.contents === 'all' ? 'MERCURYPITCH_CONTENTS=all' : '',
-    "inputs.off && format('MERCURYPITCH_OFF={0}', inputs.off) || ''": () =>
-      inputs.off ? `MERCURYPITCH_OFF=${inputs.off}` : '',
+/** What started a run: its inputs, empty outside a dispatch, and its ref. */
+interface Run {
+  inputs?: Record<string, string>
+  event_name: 'push' | 'workflow_dispatch'
+  ref_type: 'branch' | 'tag'
+}
+
+const TAG_PUSH: Run = { event_name: 'push', ref_type: 'tag' }
+const MAIN_PUSH: Run = { event_name: 'push', ref_type: 'branch' }
+
+/** A run by hand, with the form's defaults where `inputs` names nothing. */
+function dispatch(
+  inputs: Record<string, string> = {},
+  ref_type: Run['ref_type'] = 'branch',
+): Run {
+  return {
+    inputs: { 'api-target': 'dev', contents: 'store', off: '', ...inputs },
+    event_name: 'workflow_dispatch',
+    ref_type,
   }
-  return dedent(block(CALLER, key)).replace(
-    /\$\{\{ (.*?) \}\}/gu,
-    (_, expression: string) => {
-      const value = values[expression]
-      if (value === undefined) {
-        throw new Error(`no rendering for \${{ ${expression} }}`)
-      }
-      return value()
-    },
+}
+
+/**
+ * One of the caller's own expressions, worked out for a run. GitHub's `&&`,
+ * `||` and `==` mean what JavaScript's do for the strings used here, and an
+ * input nobody gave is empty. A name this does not know throws, so the test
+ * fails rather than guessing.
+ */
+function evaluate(expression: string, run: Run): string {
+  const code = expression.replace(/\binputs\.([a-z-]+)/gu, "inputs['$1']")
+  const value: unknown = runInNewContext(code, {
+    inputs: run.inputs ?? {},
+    github: { event_name: run.event_name, ref_type: run.ref_type },
+    format: (text: string, ...given: string[]) =>
+      text.replace(/\{(\d)\}/gu, (_, at: string) => given[Number(at)]),
+  })
+  return typeof value === 'string' ? value : ''
+}
+
+/** Text of the caller with every expression in it worked out for a run. */
+function render(text: string, run: Run): string {
+  return text.replace(/\$\{\{ (.*?) \}\}/gu, (_, expression: string) =>
+    evaluate(expression, run),
   )
+}
+
+/** One of the caller's `key: |` blocks as GitHub renders it for a run. */
+function renderCaller(key: string, run: Run): string {
+  return render(dedent(block(CALLER, key)), run)
 }
 
 /** Where the listings the guard is given are written, for the whole file. */
@@ -138,21 +163,84 @@ function guard(env: Record<string, string>): {
 
 describe('the caller', () => {
   /** What the web export writes to GITHUB_ENV for a run's inputs. */
-  const webBuild = (inputs: Record<string, string>): string[] =>
+  const webBuild = (run: Run): string[] =>
     runStep('android', WEB_EXPORT, 'GITHUB_ENV', {
-      WEB_BUILD_ENV: renderCaller('web-build-env', inputs),
+      WEB_BUILD_ENV: renderCaller('web-build-env', run),
     })
 
+  /** What a run's bundles carry, as the build resolves those lines. */
+  const carried = (run: Run): Record<string, boolean> =>
+    resolveContents(
+      { target: 'dev' },
+      Object.fromEntries(webBuild(run).map((line) => line.split('='))),
+    ).switches as Record<string, boolean>
+
+  /** The guard's answer for a run, given what its own `env` renders to. */
+  const guarded = (run: Run): ReturnType<typeof guard> => {
+    const jobText = CALLER.slice(CALLER.indexOf('\n  target-guard:\n'))
+    const given = (name: string): string => {
+      const line = new RegExp(`\\n {10}${name}: (.*)\\n`, 'u').exec(jobText)
+      if (line === null) throw new Error(`the guard gets no ${name}`)
+      return render(line[1], run)
+    }
+    return guard({
+      API_TARGET: given('API_TARGET'),
+      CONTENTS: given('CONTENTS'),
+      OFF: given('OFF'),
+      REF_TYPE: run.ref_type,
+      REF_NAME: run.ref_type === 'tag' ? 'mp-v1.0.0' : 'main',
+    })
+  }
+
   it('builds every web bundle against dev, with the store contents when nothing asks', () => {
-    // A push or a tag has no inputs, and a dispatch picks store by default.
-    expect(webBuild({})).toEqual(['MERCURYPITCH_API_TARGET=dev'])
-    expect(webBuild({ 'api-target': 'dev', contents: 'store' })).toEqual([
+    // A push to main has no inputs, and a dispatch picks store by default.
+    expect(webBuild(MAIN_PUSH)).toEqual(['MERCURYPITCH_API_TARGET=dev'])
+    expect(webBuild(dispatch())).toEqual(['MERCURYPITCH_API_TARGET=dev'])
+  })
+
+  // On 1 Jan 2027 a tag's own build had the store's rooms and a second one,
+  // started by hand, had all of them. Testers took the first for the second.
+  it("gives a tag's push everything but Community, on the dev worker", () => {
+    expect(webBuild(TAG_PUSH)).toEqual([
       'MERCURYPITCH_API_TARGET=dev',
+      'MERCURYPITCH_CONTENTS=all',
+      'MERCURYPITCH_OFF=NATIVE_COMMUNITY',
     ])
+    expect(renderCaller('store-build-env', TAG_PUSH).trim()).toBe(
+      'MERCURYPITCH_API_TARGET=dev',
+    )
+    const said = guarded(TAG_PUSH)
+    expect(said.status).toBe(0)
+    expect(said.out).toContain(
+      "api-target dev, contents all less NATIVE_COMMUNITY, on the tag 'mp-v1.0.0'",
+    )
+  })
+
+  it("leaves nothing that ships out of a tag's build", () => {
+    const tag = carried(TAG_PUSH)
+    const rows = SWITCHES as readonly { name: string; store: boolean }[]
+
+    expect(tag).toMatchObject({ PIANO_GUITAR: true, PARTY_HOST: true })
+    // The day Community ships, the tag has to stop turning it off.
+    expect(
+      rows.filter((row) => row.store && !tag[row.name]).map((row) => row.name),
+    ).toEqual([])
+  })
+
+  it('still builds the store contents on a tag for a dispatch that asks', () => {
+    for (const run of [
+      dispatch({}, 'tag'),
+      dispatch({ 'api-target': 'production' }, 'tag'),
+    ]) {
+      expect(webBuild(run)).toEqual(['MERCURYPITCH_API_TARGET=dev'])
+      const said = guarded(run)
+      expect(said.status, said.out).toBe(0)
+      expect(said.out).toContain('contents store, on the tag')
+    }
   })
 
   it('builds all the contents into every bundle of a dispatch that asks', () => {
-    expect(webBuild({ 'api-target': 'dev', contents: 'all' })).toEqual([
+    expect(webBuild(dispatch({ contents: 'all' }))).toEqual([
       'MERCURYPITCH_API_TARGET=dev',
       'MERCURYPITCH_CONTENTS=all',
     ])
@@ -213,23 +301,24 @@ describe('the caller', () => {
   })
 
   it('hands the guard the contents a run asks for, store when it asks nothing', () => {
-    const jobText = CALLER.slice(CALLER.indexOf('\n  target-guard:\n'))
-    expect(jobText).toContain("CONTENTS: ${{ inputs.contents || 'store' }}")
+    expect(guarded(MAIN_PUSH).out).toContain('contents store, on the branch')
+    expect(guarded(dispatch()).out).toContain('contents store, on the branch')
+    expect(guarded(dispatch({ contents: 'all' })).out).toContain(
+      'contents all, on the branch',
+    )
+    expect(
+      guarded(dispatch({ 'api-target': 'production', contents: 'all' }, 'tag'))
+        .status,
+    ).toBe(1)
   })
 
   // Cloud's fallback is the store contents less KARAOKE_IMPORT; a tester's
   // phone gets it from a dispatch before the table has it.
   it('turns off the rows a dispatch names, in every bundle, and none when it names none', () => {
-    expect(
-      webBuild({ 'api-target': 'dev', contents: 'store', off: '' }),
-    ).toEqual(['MERCURYPITCH_API_TARGET=dev'])
-    expect(
-      webBuild({
-        'api-target': 'dev',
-        contents: 'store',
-        off: 'KARAOKE_IMPORT',
-      }),
-    ).toEqual([
+    expect(webBuild(dispatch({ off: '' }))).toEqual([
+      'MERCURYPITCH_API_TARGET=dev',
+    ])
+    expect(webBuild(dispatch({ off: 'KARAOKE_IMPORT' }))).toEqual([
       'MERCURYPITCH_API_TARGET=dev',
       'MERCURYPITCH_OFF=KARAOKE_IMPORT',
     ])
@@ -266,8 +355,15 @@ describe('the caller', () => {
   })
 
   it('hands the guard the rows a run turns off, none when it names none', () => {
-    const jobText = CALLER.slice(CALLER.indexOf('\n  target-guard:\n'))
-    expect(jobText).toContain("OFF: ${{ inputs.off || '' }}")
+    expect(guarded(dispatch()).out).not.toContain(' less ')
+    expect(guarded(dispatch({ off: 'KARAOKE_IMPORT' })).out).toContain(
+      'contents store less KARAOKE_IMPORT,',
+    )
+    expect(
+      guarded(
+        dispatch({ 'api-target': 'production', off: 'KARAOKE_IMPORT' }, 'tag'),
+      ).status,
+    ).toBe(1)
   })
 
   // The build writes off into every build's environment line by line
@@ -512,7 +608,7 @@ describe('the portable console in the store binary', () => {
    * An expression this does not know fails the test rather than guessing.
    */
   const render = (target: 'dev' | 'production'): string =>
-    renderCaller('store-build-env', { 'api-target': target })
+    renderCaller('store-build-env', dispatch({ 'api-target': target }, 'tag'))
 
   /** What a job's store export step writes to GITHUB_ENV, by running it. */
   const exported = (id: string, rendered: string): string[] =>
