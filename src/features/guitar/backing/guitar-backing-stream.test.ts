@@ -41,6 +41,8 @@ class FakeStemElement extends EventTarget {
   playbackRate = 1
   preservesPitch = false
   ended = false
+  /** Says that it plays, while its clock stands still. */
+  stalled = false
   src = ''
   preload = ''
   disableRemotePlayback = false
@@ -48,11 +50,14 @@ class FakeStemElement extends EventTarget {
   readonly attributes = new Map<string, string>()
   /** How long this element takes to complete a seek. */
   seekLatencyMs = 0
+  /** How long after the seek landed its `seeked` reaches the page. */
+  seekedEventDelayMs = 0
   /** Every seek this element was asked to perform. */
   readonly seeks: number[] = []
 
   private position = 0
   private pending: { to: number; remainingMs: number } | null = null
+  private seekedInMs: number | null = null
 
   get seeking(): boolean {
     return this.pending !== null
@@ -106,9 +111,11 @@ class FakeStemElement extends EventTarget {
     this.attributes.set(name, value)
   }
 
+  /** A browser sets `paused` at once and sends the event afterwards. */
   pause = vi.fn(() => {
+    if (this.paused) return
     this.paused = true
-    this.dispatchEvent(new Event('pause'))
+    queueMicrotask(() => this.dispatchEvent(new Event('pause')))
   })
 
   load = vi.fn()
@@ -125,11 +132,21 @@ class FakeStemElement extends EventTarget {
       if (seek.remainingMs > 0) return
       this.position = seek.to
       this.pending = null
+      if (this.seekedEventDelayMs > 0) {
+        this.seekedInMs = this.seekedEventDelayMs
+        return
+      }
       this.dispatchEvent(new Event('seeked'))
       return
     }
-    if (this.paused) return
-    this.position += (ms / 1000) * this.playbackRate
+    if (!this.paused && !this.stalled) {
+      this.position += (ms / 1000) * this.playbackRate
+    }
+    if (this.seekedInMs === null) return
+    this.seekedInMs -= ms
+    if (this.seekedInMs > 0) return
+    this.seekedInMs = null
+    this.dispatchEvent(new Event('seeked'))
   }
 }
 
@@ -481,6 +498,118 @@ describe('holding two stems together', () => {
     expect(element.currentTime).toBeLessThan(91)
   })
 
+  it('starts with a stem that plays although its play() is never answered', async () => {
+    // Safari's engine now and then leaves play() open when the stem was set
+    // to the spot it already stood on. The clock says that it runs.
+    const harness = rig(['vocal', 'guitar'])
+    const [vocal, guitar] = harness.elements
+    guitar.play.mockImplementation(() => {
+      guitar.paused = false
+      return new Promise<void>(() => {})
+    })
+    let settled = false
+    const start = harness.engine
+      .play(0, () => 1)
+      .then((result) => {
+        settled = true
+        return result
+      })
+    await flushMicrotasks()
+    guitar.dispatchEvent(new Event('timeupdate'))
+    await flushMicrotasks()
+    expect(settled).toBe(false)
+
+    for (let step = 0; step < 10; step += 1) {
+      harness.run(50)
+      guitar.dispatchEvent(new Event('timeupdate'))
+      await flushMicrotasks()
+    }
+
+    expect(settled).toBe(true)
+    await expect(start).resolves.toMatchObject({
+      playableTrackIds: ['vocal', 'guitar'],
+    })
+    expect(vocal.paused).toBe(false)
+    expect(guitar.currentTime).toBeCloseTo(vocal.currentTime, 5)
+  })
+
+  it.each([
+    ['at its first start', 1, 15_000],
+    ['when it is let go again', 2, 3_000],
+  ])(
+    'goes on without a stem that never runs %s',
+    async (_when, silentFromCall, deadlineMs) => {
+      const harness = rig(['vocal', 'guitar'])
+      const [vocal, guitar] = harness.elements
+      // A seek still under way when the stems are checked: they are held
+      // still, and let go again together.
+      for (const element of harness.elements) element.seekLatencyMs = 50
+      let calls = 0
+      guitar.play.mockImplementation(() => {
+        calls += 1
+        guitar.paused = false
+        if (calls < silentFromCall) return Promise.resolve()
+        guitar.stalled = true
+        return new Promise<void>(() => {})
+      })
+      let settled = false
+      const start = harness.engine
+        .play(0, () => 1)
+        .then((result) => {
+          settled = true
+          return result
+        })
+      await flushMicrotasks()
+      for (let ms = 0; ms < deadlineMs - 500; ms += 50) {
+        harness.run(50)
+        await flushMicrotasks()
+      }
+      expect(calls).toBe(silentFromCall)
+      expect(settled).toBe(false)
+
+      for (let ms = 0; ms < 1500; ms += 50) {
+        harness.run(50)
+        await flushMicrotasks()
+      }
+
+      await expect(start).resolves.toMatchObject({
+        playableTrackIds: ['vocal'],
+      })
+      // The song plays on: a stem paused here is no interruption.
+      await flushMicrotasks()
+      expect(harness.interrupted).not.toHaveBeenCalled()
+      expect(vocal.paused).toBe(false)
+      expect(guitar.paused).toBe(true)
+      expect(guitar.listeners.get('timeupdate')).toBe(0)
+    },
+  )
+
+  it('starts every stem together when each hears of its seek late', async () => {
+    // A busy phone: the seek lands, a playing stem moves on, and only then
+    // does `seeked` arrive. Asking again for a fixed time never catches up.
+    const harness = rig(['vocal', 'guitar', 'drums'])
+    const [vocal, guitar, drums] = harness.elements
+    for (const element of harness.elements) element.seekLatencyMs = 50
+    vocal.seekedEventDelayMs = 100
+    guitar.seekedEventDelayMs = 150
+
+    const start = harness.engine.play(0, () => 1)
+    await flushMicrotasks()
+    for (let step = 0; step < 40; step += 1) {
+      harness.run(50)
+      await flushMicrotasks()
+    }
+
+    await expect(start).resolves.toMatchObject({
+      playableTrackIds: ['vocal', 'guitar', 'drums'],
+    })
+    expect(vocal.currentTime).toBeGreaterThan(0)
+    expect(guitar.currentTime).toBeCloseTo(vocal.currentTime, 5)
+    expect(drums.currentTime).toBeCloseTo(vocal.currentTime, 5)
+    for (const element of harness.elements)
+      expect(element.seeks.length).toBeLessThanOrEqual(2)
+  })
+
   it('clamps the five-second window to the music remaining near the end', async () => {
     const harness = rig(['instrumental'])
     harness.elements[0].bufferedEnd = 240
@@ -527,10 +656,10 @@ describe('holding two stems together', () => {
     harness.run(1300, 100)
     await flushMicrotasks()
     expect(settled).toBe(false)
-    expect(element.paused).toBe(false)
 
     harness.run(900, 100)
     await expect(start).resolves.not.toBeNull()
+    expect(element.paused).toBe(false)
     expect(element.currentTime).toBeGreaterThanOrEqual(90)
     expect(element.currentTime).toBeLessThan(91)
   })
@@ -608,6 +737,7 @@ describe('holding two stems together', () => {
 
     // iOS's Now Playing control pauses the one element it attached to.
     harness.elements[1].pause()
+    await flushMicrotasks()
 
     expect(harness.interrupted).toHaveBeenCalledTimes(1)
     expect(harness.interrupted.mock.calls[0][0]).toBe('instrumental')
@@ -618,6 +748,7 @@ describe('holding two stems together', () => {
     harness.run(1000)
 
     harness.engine.pause()
+    await flushMicrotasks()
 
     expect(harness.interrupted).not.toHaveBeenCalled()
   })
@@ -628,6 +759,7 @@ describe('holding two stems together', () => {
 
     harness.elements[1].ended = true
     harness.elements[1].pause()
+    await flushMicrotasks()
 
     expect(harness.interrupted).not.toHaveBeenCalled()
   })

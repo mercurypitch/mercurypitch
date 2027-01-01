@@ -56,6 +56,11 @@ const SEEK_TIMEOUT_MS = 1_200
 const PLAYABLE_WINDOW_SECONDS = 5
 /** Do not leave a damaged element holding the room in its loading state forever. */
 const PLAYABLE_WINDOW_TIMEOUT_MS = 15_000
+/**
+ * A stem that has played once and is let go again starts in well under a
+ * second. The others already run while one is waited for, so not for long.
+ */
+const RELEASE_TIMEOUT_MS = 3_000
 const PLAYABLE_WINDOW_EVENTS = [
   'progress',
   'canplay',
@@ -402,6 +407,39 @@ export function createGuitarBackingStreamEngine(
     for (const cancel of [...pendingMediaWaitCancels]) cancel()
   }
 
+  /**
+   * Play, and wait until the element does. Safari's engine now and then never
+   * answers play() for an element that runs, so a clock that has moved past
+   * `seconds` counts as the answer too. Neither within `timeoutMs`: it fails.
+   */
+  const startElement = (
+    { element }: StreamedTrack,
+    seconds: number,
+    timeoutMs: number,
+  ): Promise<void> =>
+    new Promise<void>((resolve, reject) => {
+      const inspect = (): void => {
+        if (element.paused || element.seeking) return
+        if (element.currentTime > seconds) finish(resolve)
+      }
+      const finish = (answer: () => void): void => {
+        element.removeEventListener('timeupdate', inspect)
+        clearTimeout(timer)
+        pendingMediaWaitCancels.delete(cancel)
+        answer()
+      }
+      const cancel = (): void =>
+        finish(() => reject(new Error('The stem did not start')))
+      const timer = setTimeout(cancel, timeoutMs)
+      pendingMediaWaitCancels.add(cancel)
+      element.addEventListener('timeupdate', inspect)
+      const answered = (async () => element.play())()
+      answered.then(
+        () => finish(resolve),
+        (cause: unknown) => finish(() => reject(cause)),
+      )
+    })
+
   const pauseNow = (): void => {
     wantPlaying = false
     for (const streamed of streamedTracks) streamed.element.pause()
@@ -524,6 +562,9 @@ export function createGuitarBackingStreamEngine(
           const onPause = (): void => {
             // Reaching the end pauses the element too; that is `onEnded`'s.
             if (!wantPlaying || disposed || element.ended) return
+            // A stem left out of the start was paused here, and its `pause`
+            // arrives after the others are already counted as playing.
+            if (!playableIds.has(track.id)) return
             // Nobody here asked for this: the OS media control, an audio
             // interruption, or the element running dry.
             wantPlaying = false
@@ -568,11 +609,7 @@ export function createGuitarBackingStreamEngine(
         )
         applyPlaybackRate(streamed.element)
         streamed.gain.gain.value = targetGain(streamed.track.id)
-        try {
-          return Promise.resolve(streamed.element.play())
-        } catch (cause) {
-          return Promise.reject(cause)
-        }
+        return startElement(streamed, offsetSeconds, playableWindowTimeoutMs)
       })
       const settled = await Promise.allSettled(starts)
       if (disposed || currentGeneration !== generation) {
@@ -591,7 +628,7 @@ export function createGuitarBackingStreamEngine(
       // element and metadata exists. Ask again *before* waiting on a range at
       // that offset; otherwise a forward seek can buffer from zero forever
       // while the room waits for bytes the browser was never asked to fetch.
-      const aligned = await Promise.all(
+      const requested = await Promise.all(
         started.map((streamed) => {
           if (targetRequests.get(streamed) === true) return true
           return waitForSeekRequest(
@@ -605,7 +642,7 @@ export function createGuitarBackingStreamEngine(
         return null
       }
       const alignedStarted = started.filter((streamed, index) => {
-        if (aligned[index]) return true
+        if (requested[index]) return true
         streamed.element.pause()
         return false
       })
@@ -626,7 +663,13 @@ export function createGuitarBackingStreamEngine(
       })
       // The hidden warm-up above may have advanced while its buffer filled.
       // Align once more, and this time wait for WebKit's asynchronous seek to
-      // land before the transport opens the room bus.
+      // land before the transport opens the room bus. The stems hold still for
+      // it: a playing one has moved on by the time its `seeked` arrives, so it
+      // would be asked back to the same spot until the deadline.
+      const moved = playable.some(
+        ({ element }) => element.seeking || !isAtTime(element, offsetSeconds),
+      )
+      if (moved) for (const streamed of playable) streamed.element.pause()
       const realigned = await Promise.all(
         playable.map((streamed) =>
           waitForSeekSettlement(
@@ -641,8 +684,21 @@ export function createGuitarBackingStreamEngine(
         return null
       }
 
-      const settledPlayable = playable.filter((streamed, index) => {
-        if (realigned[index]) return true
+      const aligned = playable.filter((_, index) => realigned[index])
+      // Released in one turn, so they leave the same spot together.
+      const resumed = await Promise.allSettled(
+        moved
+          ? aligned.map((streamed) =>
+              startElement(streamed, offsetSeconds, RELEASE_TIMEOUT_MS),
+            )
+          : aligned,
+      )
+      if (disposed || currentGeneration !== generation) {
+        return null
+      }
+
+      const settledPlayable = aligned.filter((streamed, index) => {
+        if (resumed[index].status === 'fulfilled') return true
         streamed.element.pause()
         return false
       })
