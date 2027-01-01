@@ -2976,6 +2976,12 @@
   background: rgba(239, 68, 68, 0.1);
 }
 
+@media (pointer: coarse) {
+  .process-btn {
+    min-height: 44px;
+  }
+}
+
 /* Error action buttons — vertical icon + label layout */
 .process-actions:has(.process-btn-icon) {
   display: grid;
