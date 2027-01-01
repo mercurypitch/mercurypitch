@@ -1,12 +1,18 @@
 // ============================================================
-// Diagnostics sweep unit tests — D1 checks, Cloudflare APIs, Axiom, alerts
+// Diagnostics sweep unit tests — D1 checks, Cloudflare APIs, Axiom, alerts,
+// the second try of a check that could not be run
 // ============================================================
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Env } from './auth'
+import { alertMeaning } from './diagnostics-alert-words'
 import { ALERT_COOLDOWN_MS, DIAGNOSTICS_SWEEP_CRON, handleDiagnosticsSweepAdmin, runDiagnosticsSweep, } from './diagnostics-sweep'
 
 const FIXED_NOW = Date.parse('2026-12-30T16:15:00.000Z')
+const SWEEP_MS = 15 * 60_000
+
+/** Stands in for the pause before a check's second try. */
+const noPause = (): Promise<void> => Promise.resolve()
 
 interface QueryResponses {
   purchase?: number | Error
@@ -63,7 +69,30 @@ function makeMockDb(responses: QueryResponses = {}): D1Database {
           }
           return { n: 0 }
         },
+        async all() {
+          if (!sql.includes('FROM diagnosticsAlertState')) {
+            throw new Error(`Unexpected all(): ${sql}`)
+          }
+          if (alertState instanceof Error) throw alertState
+          return {
+            results: bound.map(String).flatMap((checkName) => {
+              const lastAlertedAt = alertState.get(checkName)
+              return lastAlertedAt === undefined
+                ? []
+                : [{ checkName, lastAlertedAt }]
+            }),
+          }
+        },
         async run() {
+          if (sql.includes('INSERT OR IGNORE INTO diagnosticsAlertState')) {
+            if (alertState instanceof Error) throw alertState
+            const name = String(bound[0] ?? '')
+            if (alertState.has(name)) {
+              return { success: true, meta: { changes: 0 } }
+            }
+            alertState.set(name, String(bound[1] ?? ''))
+            return { success: true, meta: { changes: 1 } }
+          }
           if (sql.includes('INTO diagnosticsAlertState')) {
             if (alertState instanceof Error) throw alertState
             const name = String(bound[0] ?? '')
@@ -81,8 +110,10 @@ function makeMockDb(responses: QueryResponses = {}): D1Database {
             !(alertState instanceof Error)
           ) {
             const name = String(bound[0] ?? '')
-            const ts = String(bound[1] ?? '')
-            if (alertState.get(name) === ts) {
+            const ts = sql.includes('lastAlertedAt = ?')
+              ? String(bound[1] ?? '')
+              : alertState.get(name)
+            if (alertState.has(name) && alertState.get(name) === ts) {
               alertState.delete(name)
               return { success: true, meta: { changes: 1 } }
             }
@@ -321,43 +352,40 @@ describe('runDiagnosticsSweep', () => {
       }),
     )
 
-    // Sweep 1: purchase check fails -> sends alert and records key sweep_check_error:purchase_without_billing_event.
-    const first = await runDiagnosticsSweep(
-      baseEnv({
-        PUBLIC_API_ORIGIN: 'https://api-dev.mercurypitch.com',
-        RESEND_API_KEY: 're_test',
-        BILLING_ALERT_EMAIL: 'ops@example.com',
-        DB: makeMockDb({
-          purchase: new Error('D1 query error'),
-          alertState,
+    const sweep = (
+      at: number,
+      failing: Pick<QueryResponses, 'purchase' | 'unverifiedMfa'>,
+    ) =>
+      runDiagnosticsSweep(
+        baseEnv({
+          PUBLIC_API_ORIGIN: 'https://api-dev.mercurypitch.com',
+          RESEND_API_KEY: 're_test',
+          BILLING_ALERT_EMAIL: 'ops@example.com',
+          DB: makeMockDb({ ...failing, alertState }),
         }),
-      }),
-      FIXED_NOW,
-    )
-    expect(first.errorCount).toBe(1)
-    expect(first.alertSent).toBe(true)
+        FIXED_NOW + at * SWEEP_MS,
+        noPause,
+      )
+    const purchase = new Error('D1 query error')
+    const unverifiedMfa = new Error('D1 lock timeout')
+
+    // Two sweeps without the purchase check: the second one mails.
+    expect((await sweep(0, { purchase })).alertSent).toBe(false)
+    const second = await sweep(1, { purchase, unverifiedMfa })
+    expect(second.errorCount).toBe(2)
+    expect(second.alertSent).toBe(true)
     expect(sentMails[0]?.subject).toContain('[dev]')
     expect(sentMails[0]?.text).toContain(
       'sweep_check_error:purchase_without_billing_event',
     )
-
-    // Sweep 2 (15m later): purchase is still failing AND unverifiedMfa now fails ->
-    // purchase is suppressed by cooldown, unverifiedMfa alerts immediately.
-    const second = await runDiagnosticsSweep(
-      baseEnv({
-        PUBLIC_API_ORIGIN: 'https://api-dev.mercurypitch.com',
-        RESEND_API_KEY: 're_test',
-        BILLING_ALERT_EMAIL: 'ops@example.com',
-        DB: makeMockDb({
-          purchase: new Error('D1 query error'),
-          unverifiedMfa: new Error('D1 lock timeout'),
-          alertState,
-        }),
-      }),
-      FIXED_NOW + 15 * 60_000,
+    expect(sentMails[0]?.text).not.toContain(
+      'sweep_check_error:unverified_mfa_accounts',
     )
-    expect(second.errorCount).toBe(2)
-    expect(second.alertSent).toBe(true)
+
+    // The third finds both failing: the cooldown holds the purchase check
+    // back, and the other one, failing for the second time now, mails.
+    const third = await sweep(2, { purchase, unverifiedMfa })
+    expect(third.alertSent).toBe(true)
     expect(sentMails).toHaveLength(2)
     expect(sentMails[1]?.text).toContain(
       'sweep_check_error:unverified_mfa_accounts',
@@ -471,6 +499,9 @@ describe('runDiagnosticsSweep', () => {
           bind(...values: unknown[]) {
             bound = values
             return statement
+          },
+          async all() {
+            return { results: [] }
           },
           async first() {
             if (sql.includes('FROM creditLedger')) return { n: 1 }
@@ -902,6 +933,274 @@ describe('runDiagnosticsSweep', () => {
     expect(sentMails[2]?.subject).toContain('flagged 3 items')
     expect(sentMails[2]?.text).toContain(
       '5 sensitive D1 audit actions in sweep',
+    )
+    expect(
+      sentMails[2]?.text.split(
+        alertMeaning({ name: 'audit_log_sensitive_actions' }),
+      ),
+    ).toHaveLength(2)
+  })
+})
+
+describe('a check that could not be run', () => {
+  const MIDNIGHT = Date.parse('2027-01-01T00:00:23.000Z')
+  const TIMEOUT = 'The operation was aborted due to timeout'
+
+  const NOT_AUTHORIZED = 'not authorized for that account'
+
+  /** Cloudflare's statistics: a number of rows, an empty day, or a failure. */
+  type VolumeAnswer = number | 'empty' | 'timeout' | typeof NOT_AUTHORIZED
+
+  function volumeResponse(answer: VolumeAnswer): Response {
+    if (answer === 'timeout') throw new DOMException(TIMEOUT, 'TimeoutError')
+    if (answer === 500 || answer === 403) {
+      return new Response('', { status: answer })
+    }
+    if (answer === NOT_AUTHORIZED) {
+      return Response.json({ data: null, errors: [{ message: answer }] })
+    }
+    const groups =
+      answer === 'empty' ? [] : [{ sum: { rowsRead: answer, rowsWritten: 1 } }]
+    return Response.json({
+      data: { viewer: { accounts: [{ d1AnalyticsAdaptiveGroups: groups }] } },
+      errors: null,
+    })
+  }
+
+  /** One sweep after another against the same alert state. Each takes the next
+   *  answers from the list, one per request; the last one stays. */
+  function volumeSweeps(...answers: VolumeAnswer[]) {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const alertState = new Map<string, string>()
+    const mails: Array<{ subject: string; text: string; html: string }> = []
+    const pauses: number[] = []
+    let requests = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.endsWith('/client/v4/graphql')) {
+          const answer = answers[Math.min(requests, answers.length - 1)]
+          requests += 1
+          return volumeResponse(answer as VolumeAnswer)
+        }
+        if (url.includes('/audit_logs?')) {
+          return Response.json({ success: true, result: [] })
+        }
+        if (url.includes('api.resend.com/emails')) {
+          mails.push(
+            JSON.parse(String(init?.body ?? '{}')) as (typeof mails)[number],
+          )
+          return Response.json({ id: `mail-${mails.length}` })
+        }
+        throw new Error(`Unexpected fetch: ${url}`)
+      }),
+    )
+    const env = baseEnv({
+      PUBLIC_API_ORIGIN: 'https://api.mercurypitch.com',
+      CF_DIAGNOSTICS_READ_TOKEN: 'cf-read-token',
+      CF_ACCOUNT_ID: 'acct-123',
+      CF_D1_DATABASE_ID: 'db-456',
+      RESEND_API_KEY: 're_test',
+      BILLING_ALERT_EMAIL: 'ops@example.com',
+      DB: makeMockDb({ alertState }),
+    })
+    return {
+      alertState,
+      mails,
+      pauses,
+      requests: () => requests,
+      async sweep(atMs: number) {
+        const report = await runDiagnosticsSweep(env, atMs, async (ms) => {
+          pauses.push(ms)
+        })
+        const volume = report.checks.find(
+          (check) => check.name === 'd1_rows_read_spike',
+        )
+        return { ...report, volume }
+      },
+    }
+  }
+
+  it('is tried once more after a short pause, and one slow answer mails nobody', async () => {
+    const run = volumeSweeps('timeout', 120_000)
+    const report = await run.sweep(MIDNIGHT)
+
+    expect(run.requests()).toBe(2)
+    expect(run.pauses).toHaveLength(1)
+    expect(run.pauses[0]).toBeGreaterThan(0)
+    expect(run.pauses[0]).toBeLessThanOrEqual(5_000)
+    expect(report.volume).toMatchObject({ status: 'ok', count: 120_000 })
+    expect(report.errorCount).toBe(0)
+    expect(run.mails).toHaveLength(0)
+    expect(run.alertState.size).toBe(0)
+  })
+
+  it('is tried twice at most in one sweep', async () => {
+    const run = volumeSweeps('timeout')
+    const report = await run.sweep(MIDNIGHT)
+
+    expect(run.requests()).toBe(2)
+    expect(report.volume?.status).toBe('error')
+    expect(report.errorCount).toBe(1)
+    expect(report.alertSent).toBe(false)
+    expect(run.mails).toHaveLength(0)
+  })
+
+  it.each(['timeout', 500, 403] as const)(
+    'mails when two sweeps in a row fail (%s), and then once a day',
+    async (answer) => {
+      const run = volumeSweeps(answer)
+      const sent: boolean[] = []
+      for (let i = 0; i < 4; i += 1) {
+        sent.push((await run.sweep(MIDNIGHT + i * SWEEP_MS)).alertSent)
+      }
+      expect(sent).toEqual([false, true, false, false])
+
+      const nextDay = MIDNIGHT + SWEEP_MS + ALERT_COOLDOWN_MS
+      expect((await run.sweep(nextDay)).alertSent).toBe(true)
+      expect(run.mails).toHaveLength(2)
+    },
+  )
+
+  it('starts over when a sweep in between could run the check', async () => {
+    // Two requests per failed sweep, one per sweep that gets its numbers.
+    const run = volumeSweeps('timeout', 'timeout', 5, 'timeout', 'timeout', 5)
+    for (let i = 0; i < 4; i += 1) await run.sweep(MIDNIGHT + i * SWEEP_MS)
+
+    expect(run.requests()).toBe(6)
+    expect(run.mails).toHaveLength(0)
+    expect(run.alertState.size).toBe(0)
+  })
+
+  it('does not count a sweep asked for by hand a minute later as the next one', async () => {
+    const run = volumeSweeps('timeout')
+    await run.sweep(MIDNIGHT)
+    expect((await run.sweep(MIDNIGHT + 60_000)).alertSent).toBe(false)
+    expect((await run.sweep(MIDNIGHT + SWEEP_MS)).alertSent).toBe(true)
+  })
+
+  it('tries a D1 check once more too, and keeps quiet when that works', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const db = makeMockDb()
+    const working = db.prepare.bind(db)
+    let failures = 0
+    db.prepare = (sql: string) => {
+      if (sql.includes('JOIN users u') && failures === 0) {
+        failures += 1
+        throw new Error('D1_ERROR: network connection lost')
+      }
+      return working(sql)
+    }
+    const report = await runDiagnosticsSweep(
+      baseEnv({
+        RESEND_API_KEY: 're_test',
+        BILLING_ALERT_EMAIL: 'ops@example.com',
+        DB: db,
+      }),
+      FIXED_NOW,
+      noPause,
+    )
+    expect(failures).toBe(1)
+    expect(report.errorCount).toBe(0)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('takes an empty day from Cloudflare for neither a zero nor an error', async () => {
+    const run = volumeSweeps('empty', 'empty', 900)
+    const first = await run.sweep(MIDNIGHT)
+    expect(first.volume).toMatchObject({
+      status: 'skipped',
+      detail: 'Cloudflare has no numbers for 2027-01-01 yet',
+    })
+    expect(first.errorCount).toBe(0)
+    expect((await run.sweep(MIDNIGHT + SWEEP_MS)).alertSent).toBe(false)
+
+    const third = await run.sweep(MIDNIGHT + 2 * SWEEP_MS)
+    expect(third.volume).toMatchObject({ status: 'ok', count: 900 })
+    expect(run.requests()).toBe(3)
+    expect(run.mails).toHaveLength(0)
+  })
+
+  it('still mails a find in the first sweep that sees it', async () => {
+    const run = volumeSweeps(9_000_000)
+    expect((await run.sweep(MIDNIGHT)).alertSent).toBe(true)
+    expect(run.requests()).toBe(1)
+  })
+
+  it.each([403, 'not authorized for that account'] as const)(
+    'asks for a new token when Cloudflare turned it down (%s)',
+    async (answer) => {
+      const run = volumeSweeps(answer)
+      await run.sweep(MIDNIGHT)
+      await run.sweep(MIDNIGHT + SWEEP_MS)
+      expect(run.mails[0]?.text.split('\n')[0]).toBe(
+        "The check for how many rows the database reads in a day couldn't be run, two sweeps in a row, because Cloudflare refused its read token: make a new one, or the check stays off.",
+      )
+    },
+  )
+
+  it('writes both failures of a sweep to the log', async () => {
+    const run = volumeSweeps('timeout', 500)
+    const warn = vi.mocked(console.warn)
+    await run.sweep(MIDNIGHT)
+    const logged = warn.mock.calls.map((call) => call.join(' ')).join('\n')
+    expect(logged).toContain('diagnostics_check_retry')
+    expect(logged).toContain(TIMEOUT)
+    expect(logged).toContain('diagnostics_check_failed')
+    expect(logged).toContain('returned 500')
+  })
+
+  it('mails the sentence first, then the technical line, and wraps on a phone', async () => {
+    const run = volumeSweeps('timeout')
+    await run.sweep(MIDNIGHT)
+    await run.sweep(MIDNIGHT + SWEEP_MS)
+
+    const mail = run.mails[0]
+    const lines = mail?.text.split('\n') ?? []
+    expect(lines[0]).toBe(
+      "The check for how many rows the database reads in a day couldn't be run, two sweeps in a row: nothing to do today, but if this mail comes again tomorrow, the check needs a look.",
+    )
+    expect(lines[1]).toBe(
+      `- sweep_check_error:d1_rows_read_spike: count=1 (TimeoutError: ${TIMEOUT})`,
+    )
+    expect(mail?.text).toContain('[prod] Periodic diagnostics sweep completed')
+    expect(mail?.html).toContain('white-space: pre-wrap')
+  })
+})
+
+describe('the words of an alert', () => {
+  const noWords = alertMeaning({ name: 'a_check_nobody_described' })
+
+  it('has a sentence for every check that can mail', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const { checks } = await runDiagnosticsSweep(baseEnv(), FIXED_NOW)
+    expect(checks.length).toBeGreaterThan(0)
+    for (const { name, notifyOwner } of checks) {
+      expect(alertMeaning({ name: `sweep_check_error:${name}` })).not.toBe(
+        noWords,
+      )
+      if (notifyOwner) expect(alertMeaning({ name })).not.toBe(noWords)
+    }
+  })
+
+  it('knows an audit log alert by the name in front of its id', () => {
+    expect(alertMeaning({ name: 'audit_log_sensitive_actions:cf-evt-1' })).toBe(
+      alertMeaning({ name: 'audit_log_sensitive_actions' }),
+    )
+  })
+
+  it('sends nobody to the sign-in for good when the database did answer', () => {
+    // A broken query fails as surely as a silent database, so the sentence
+    // has to be right for both.
+    expect(
+      alertMeaning({ name: 'sweep_check_error:unverified_mfa_accounts' }),
+    ).toBe(
+      "The check for passkeys on accounts without a confirmed address couldn't be run, two sweeps in a row: open MercuryPitch and see that you can sign in. If you can, the check itself needs a look.",
     )
   })
 })

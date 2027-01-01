@@ -478,7 +478,7 @@ export async function sendOwnerAlert(
   const ok = await resendSend(cfg, to, {
     subject: `[MercuryPitch ${topic}] ${subject}`,
     text,
-    html: `<pre style="font: 13px/1.5 monospace">${text
+    html: `<pre style="font: 13px/1.5 monospace; white-space: pre-wrap">${text
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')}</pre>`,
   })

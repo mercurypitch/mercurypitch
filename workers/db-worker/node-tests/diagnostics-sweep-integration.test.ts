@@ -668,6 +668,194 @@ describe('diagnostics sweep against real migrations', () => {
     expect(afterSuccess.n).toBe(1)
   })
 
+  it('keeps a row for a check Cloudflare did not answer, mails at the second such sweep, and drops the row once the check runs', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    let statisticsAnswer = false
+    const mails: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.endsWith('/client/v4/graphql')) {
+          if (!statisticsAnswer) return new Response('', { status: 502 })
+          const groups = [{ sum: { rowsRead: 7, rowsWritten: 1 } }]
+          const accounts = [{ d1AnalyticsAdaptiveGroups: groups }]
+          return Response.json({ data: { viewer: { accounts } } })
+        }
+        if (url.includes('/audit_logs?')) {
+          return Response.json({ success: true, result: [] })
+        }
+        if (url.includes('api.resend.com/emails')) {
+          mails.push((JSON.parse(String(init?.body)) as { text: string }).text)
+          return Response.json({ id: 'mail-statistics' })
+        }
+        throw new Error(`Unexpected fetch: ${url}`)
+      }),
+    )
+    const mailEnv: Env = {
+      ...env,
+      RESEND_API_KEY: 're_test',
+      BILLING_ALERT_EMAIL: 'ops@example.com',
+      CF_DIAGNOSTICS_READ_TOKEN: 'cf-read-token',
+      CF_ACCOUNT_ID: 'acct-123',
+      CF_D1_DATABASE_ID: 'db-456',
+    }
+    const midnight = Date.parse('2027-01-01T00:00:23.000Z')
+    const sweep = (at: number) =>
+      runDiagnosticsSweep(mailEnv, midnight + at * 15 * 60_000, async () => {})
+    const rows = () =>
+      sqlite
+        .prepare(
+          'SELECT checkName, lastAlertedAt FROM diagnosticsAlertState ORDER BY checkName',
+        )
+        .all()
+        .map((row) => ({ ...row }))
+    const mailed = {
+      checkName: 'sweep_check_error:d1_rows_read_spike',
+      lastAlertedAt: '2027-01-01T00:15:23.000Z',
+    }
+    const failing = {
+      checkName: 'sweep_check_failing_since:d1_rows_read_spike',
+      lastAlertedAt: '2027-01-01T00:00:23.000Z',
+    }
+
+    expect((await sweep(0)).alertSent).toBe(false)
+    expect(rows()).toEqual([failing])
+    expect((await sweep(1)).alertSent).toBe(true)
+    expect(mails).toHaveLength(1)
+    expect(rows()).toEqual([mailed, failing])
+
+    statisticsAnswer = true
+    expect((await sweep(2)).errorCount).toBe(0)
+    expect(rows()).toEqual([mailed])
+  })
+
+  describe('a find in the minutes one sweep could not look at', () => {
+    const NOON = Date.parse('2027-01-01T12:00:23.000Z')
+    const MINUTE = 60_000
+    const iso = (ms: number) => new Date(ms).toISOString()
+
+    /** Each puts its find into the world at a time, and names the query or
+     *  the address that has to fail for the sweep to miss it. */
+    const finds = {
+      audit_log_sensitive_actions: {
+        failsOn: '/audit_logs?',
+        happen: (at: number, exports: number[]) => void exports.push(at),
+      },
+      purchase_without_billing_event: {
+        failsOn: 'FROM creditLedger l',
+        happen: (at: number) =>
+          sqlite
+            .prepare(
+              `INSERT INTO creditLedger (id, createdAt, userId, delta, reason, idempotencyKey)
+               VALUES ('l-missed', ?, 'u1', 10, 'purchase', 'evt:evt_missed')`,
+            )
+            .run(iso(at)),
+      },
+      admin_key_under_strict: {
+        failsOn: "'admin-key', 'rejected_strict_key'",
+        happen: (at: number) =>
+          sqlite
+            .prepare(
+              `INSERT INTO adminRequestLog (id, createdAt, actorType, method, path, status)
+               VALUES ('a-missed', ?, 'rejected_strict_key', 'GET', '/api/admin/x', 403)`,
+            )
+            .run(iso(at).slice(0, 19).replace('T', ' ')),
+      },
+    } as const
+
+    function sweeps(failsOn: string, failsAt: (sweep: number) => boolean) {
+      vi.spyOn(console, 'log').mockImplementation(() => {})
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      sqlite.exec('PRAGMA foreign_keys = OFF')
+      const exports: number[] = []
+      const mails: string[] = []
+      let sweep = 0
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = String(input)
+          if (url.includes('/audit_logs?')) {
+            if (url.includes(failsOn) && failsAt(sweep)) {
+              return new Response('', { status: 503 })
+            }
+            const since = Date.parse(
+              new URL(url).searchParams.get('since') ?? '',
+            )
+            const now = NOON + sweep * 15 * MINUTE
+            const seen = exports.filter((at) => at >= since && at <= now)
+            return Response.json({
+              success: true,
+              result: seen.map((at) => ({
+                id: `evt-${at}`,
+                when: iso(at),
+                action: { type: 'd1.database.export' },
+                resource: { type: 'd1', name: 'mercurypitch-db' },
+              })),
+            })
+          }
+          if (url.includes('api.resend.com/emails')) {
+            mails.push(
+              (JSON.parse(String(init?.body)) as { text: string }).text,
+            )
+            return Response.json({ id: 'mail-find' })
+          }
+          throw new Error(`Unexpected fetch: ${url}`)
+        }),
+      )
+      const working = env.DB.prepare.bind(env.DB)
+      env.DB.prepare = (sql: string) => {
+        if (sql.includes(failsOn) && failsAt(sweep)) {
+          throw new Error('D1_ERROR: Network connection lost')
+        }
+        return working(sql)
+      }
+      const mailEnv: Env = {
+        ...env,
+        RESEND_API_KEY: 're_test',
+        BILLING_ALERT_EMAIL: 'ops@example.com',
+        CF_DIAGNOSTICS_READ_TOKEN: 'cf-read-token',
+        CF_ACCOUNT_ID: 'acct-123',
+        ACCESS_STRICT: '1',
+      }
+      return {
+        exports,
+        mails,
+        async run(count: number) {
+          for (sweep = 0; sweep < count; sweep += 1) {
+            await runDiagnosticsSweep(
+              mailEnv,
+              NOON + sweep * 15 * MINUTE,
+              async () => {},
+            )
+          }
+        },
+      }
+    }
+
+    it.each(Object.entries(finds))(
+      'is mailed by the next sweep, once: %s',
+      async (name, { failsOn, happen }) => {
+        const world = sweeps(failsOn, (sweep) => sweep === 0)
+        happen(NOON - 10 * MINUTE, world.exports)
+        await world.run(4)
+        expect(world.mails).toHaveLength(1)
+        expect(world.mails[0]).toContain(`- ${name}`)
+      },
+    )
+
+    it('is mailed every time when every other sweep fails', async () => {
+      const world = sweeps('/audit_logs?', (sweep) => sweep % 2 === 0)
+      for (const sweep of [0, 2, 4, 6]) {
+        world.exports.push(NOON + (sweep * 15 - 10) * MINUTE)
+      }
+      await world.run(8)
+      expect(world.mails).toHaveLength(4)
+    })
+  })
+
   it('flags D1 consistency issues and sends 1 email across 96 sweeps over 24 hours for a standing condition', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.spyOn(console, 'warn').mockImplementation(() => {})
