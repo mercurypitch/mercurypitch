@@ -34,8 +34,8 @@
 // separated) turns rows off on top of either column for one build: the
 // build a release would make with that row off, built and checked before
 // anyone has to change this table. PR Gate builds the store contents less
-// KARAOKE_IMPORT, Cloud's fallback, and LEGEND_PORTRAITS, the portraits', in
-// one build on every pull request. It is
+// KARAOKE_IMPORT, Cloud's fallback, LEGEND_PORTRAITS, the portraits', and
+// PIANO_GUITAR, the two rooms', in one build on every pull request. It is
 // refused where the column is (the production worker), and for a row this
 // table does not have, an empty item, a row named twice, or a row the column
 // already has off: a build's name never claims a change it did not make, and
@@ -96,14 +96,15 @@ export const SWITCHES = Object.freeze([
     store: true,
     all: true,
   }),
-  // Held back until the two rooms have a design of their own on the phone.
-  // Off, the phone has neither: their doors are scenery, More has no row for
-  // them, and their pages are not in the app. `store: true` brings both back
-  // (docs/plans/mobile-native/rooms-off-fallback.md).
+  // Off, the phone has neither room: their doors are scenery, More has no row
+  // for them, and their pages are not in the app
+  // (docs/plans/mobile-native/rooms-off-fallback.md). It was off in the store
+  // column from 24 Dec 2026 to 1 Jan 2027, until both had a design of their
+  // own on the phone.
   Object.freeze({
     name: 'PIANO_GUITAR',
     what: 'the Piano and Guitar rooms',
-    store: false,
+    store: true,
     all: true,
   }),
   Object.freeze({

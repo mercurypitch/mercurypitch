@@ -153,8 +153,8 @@ export const EAR_LAB_WITH_MERC: boolean =
 /**
  * Whether this build has the Piano and Guitar rooms. True on the web and in
  * the suite, and in a native build its row of the table
- * (apps/mercurypitch/store-contents.mjs), off in the store build until both
- * have a design of their own there. Off, neither tab exists
+ * (apps/mercurypitch/store-contents.mjs), on in the store build since 1 Jan
+ * 2027. Off, neither tab exists
  * (`isTabAvailable` in src/features/tabs/constants.ts): their doors are
  * scenery, More lists neither, an address of either goes Home, and App.tsx
  * folds both pages out (assert-bundle.mjs STAGE 2). Like `NATIVE_LEAGUES`,
