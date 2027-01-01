@@ -6,11 +6,13 @@
 // and on demand via POST /api/admin/diagnostics-sweep. Evaluates read-only
 // D1 consistency and throttle checks plus optional Cloudflare account audit
 // log and D1 volume telemetry, publishes aggregate check summaries to Axiom,
-// and sends per-condition cooldown-limited operator alerts when high-signal
-// conditions or check errors occur.
+// and sends per-condition cooldown-limited operator alerts. A finding is mailed
+// at once. A check that could not be run is tried once more in the same sweep,
+// and mailed only when the sweep before could not run it either.
 
 import type { AdminResolution } from './access'
 import type { Env } from './auth'
+import { alertMailLines, CHECK_ERROR_PREFIX } from './diagnostics-alert-words'
 import type { AlertCandidate, DiagnosticCheckResult, DiagnosticCheckStatus, } from './diagnostics-cloudflare'
 import { checkCloudflareAuditLogs, checkCloudflareD1Volume, } from './diagnostics-cloudflare'
 import { mailSender, maskAddresses, sendOwnerAlert } from './email'
@@ -26,10 +28,26 @@ export const DIAGNOSTICS_SWEEP_CRON = '*/15 * * * *'
 /** Minimum time between repeated operator emails for the same check key. */
 export const ALERT_COOLDOWN_MS = 24 * 60 * 60 * 1000
 
+/** How long a check that could not be run waits before its second try. With
+ *  two Cloudflare timeouts (8 s each) the checks still end within 20 s. */
+const RETRY_PAUSE_MS = 3_000
+
+/** Leads the diagnosticsAlertState row of a check that could not be run. The
+ *  row holds the time of the first such sweep, and goes when the check runs. */
+const FAILING_SINCE_PREFIX = 'sweep_check_failing_since:'
+
+/** A second failure sooner than this is the same one: a sweep asked for by
+ *  hand, or a cron delivered twice. */
+const SEPARATE_SWEEP_MS = 5 * 60_000
+
 const TWENTY_MINUTES_MS = 20 * 60_000
 const FIFTEEN_MINUTES_MS = 15 * 60_000
-const PURCHASE_LOOKBACK_MS = 22 * 60_000
+/** How far back the checks look whose every find is mailed: over the sweep
+ *  before as well, because one that could not run a check says nothing. The
+ *  cooldown keeps what two sweeps see to one mail. */
+const FIND_LOOKBACK_MS = 2 * FIFTEEN_MINUTES_MS + 5 * 60_000
 const PURCHASE_SETTLE_GRACE_MS = 2 * 60_000
+const PURCHASE_LOOKBACK_MS = FIND_LOOKBACK_MS + PURCHASE_SETTLE_GRACE_MS
 const MFA_LOOKBACK_MS = 24 * 60 * 60 * 1000
 
 const ADMIN_REFUSED_BURST_THRESHOLD = 5
@@ -267,6 +285,94 @@ async function checkAuthRateLimitSurge(
   })
 }
 
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Run a check, and once more after a pause when it could not be run. */
+async function withOneRetry<T>(
+  run: () => Promise<T>,
+  checkOf: (output: T) => DiagnosticCheckResult,
+  pause: (ms: number) => Promise<void>,
+): Promise<T> {
+  const logFailure = (output: T, diagEvent: string): boolean => {
+    const check = checkOf(output)
+    if (check.status !== 'error') return false
+    logDiagnosticEvent({
+      diagEvent,
+      level: 'warn',
+      detail: `${check.name}: ${check.detail ?? 'failed'}`,
+    })
+    return true
+  }
+  const first = await run()
+  if (!logFailure(first, 'diagnostics_check_retry')) return first
+  await pause(RETRY_PAUSE_MS)
+  const second = await run()
+  logFailure(second, 'diagnostics_check_failed')
+  return second
+}
+
+/**
+ * The checks that could not be run in this sweep nor in the one before it.
+ * Keeps one diagnosticsAlertState row per failing check, so a sweep in which
+ * every check ran costs a read and no write.
+ */
+async function checksFailingTwice(
+  db: D1Database,
+  checks: readonly DiagnosticCheckResult[],
+  nowMs: number,
+  ts: string,
+): Promise<DiagnosticCheckResult[]> {
+  const keyOf = (check: DiagnosticCheckResult): string =>
+    `${FAILING_SINCE_PREFIX}${check.name}`
+  const failingTwice: DiagnosticCheckResult[] = []
+  try {
+    const { results } = await db
+      .prepare(
+        `SELECT checkName, lastAlertedAt FROM diagnosticsAlertState
+          WHERE checkName IN (${checks.map(() => '?').join(', ')})`,
+      )
+      .bind(...checks.map(keyOf))
+      .all<{ checkName: string; lastAlertedAt: string }>()
+    const since = new Map(
+      results.map((row) => [row.checkName, Date.parse(row.lastAlertedAt)]),
+    )
+    for (const check of checks) {
+      const key = keyOf(check)
+      const failingSince = since.get(key)
+      if (check.status !== 'error') {
+        if (failingSince === undefined) continue
+        await db
+          .prepare('DELETE FROM diagnosticsAlertState WHERE checkName = ?')
+          .bind(key)
+          .run()
+      } else if (failingSince === undefined) {
+        await db
+          .prepare(
+            `INSERT OR IGNORE INTO diagnosticsAlertState
+               (checkName, lastAlertedAt, lastDetail) VALUES (?, ?, ?)`,
+          )
+          .bind(key, ts, (check.detail ?? '').slice(0, 256))
+          .run()
+      } else if (nowMs - failingSince >= SEPARATE_SWEEP_MS) {
+        failingTwice.push(check)
+      }
+    }
+  } catch (error) {
+    // Without the row nobody knows about the sweep before. The alert needs
+    // the same table for its cooldown, so it could not go out either.
+    logDiagnosticEvent(
+      {
+        diagEvent: 'diagnostics_failing_since_unread',
+        level: 'warn',
+        detail: maskAddresses(String(error)),
+      },
+      nowMs,
+    )
+  }
+  return failingTwice
+}
+
 async function claimAlertCooldown(
   db: D1Database,
   candidates: readonly AlertCandidate[],
@@ -345,7 +451,7 @@ async function releaseAlertCooldown(
 
 function collectAlertCandidates(
   issueChecks: readonly DiagnosticCheckResult[],
-  errorChecks: readonly DiagnosticCheckResult[],
+  failingTwice: readonly DiagnosticCheckResult[],
   auditAlertCandidates: readonly AlertCandidate[],
 ): AlertCandidate[] {
   const candidates: AlertCandidate[] = []
@@ -364,14 +470,22 @@ function collectAlertCandidates(
       detail: check.detail,
     })
   }
-  for (const check of errorChecks) {
+  for (const check of failingTwice) {
     candidates.push({
-      name: `sweep_check_error:${check.name}`,
+      name: `${CHECK_ERROR_PREFIX}${check.name}`,
       count: 1,
       detail: check.detail ?? `${check.name} failed`,
+      refused: check.refused,
     })
   }
   return candidates
+}
+
+function canMailOperator(env: Env): boolean {
+  return (
+    (env.RESEND_API_KEY?.trim() ?? '') !== '' &&
+    (env.BILLING_ALERT_EMAIL?.trim() ?? '') !== ''
+  )
 }
 
 async function dispatchOperatorAlert(
@@ -380,13 +494,7 @@ async function dispatchOperatorAlert(
   nowMs: number,
   ts: string,
 ): Promise<boolean> {
-  if (
-    alertCandidates.length === 0 ||
-    (env.RESEND_API_KEY?.trim() ?? '') === '' ||
-    (env.BILLING_ALERT_EMAIL?.trim() ?? '') === ''
-  ) {
-    return false
-  }
+  if (alertCandidates.length === 0) return false
   const claimedForAlert = await claimAlertCooldown(
     env.DB,
     alertCandidates,
@@ -396,14 +504,10 @@ async function dispatchOperatorAlert(
   if (claimedForAlert.length === 0) return false
 
   const envLabel = diagnosticsEnvLabel(env)
-  const lines = [
+  const lines = alertMailLines(
+    claimedForAlert,
     `[${envLabel}] Periodic diagnostics sweep completed at ${ts}.`,
-    '',
-    ...claimedForAlert.map(
-      (item) =>
-        `- ${item.name}: count=${item.count}${item.detail ? ` (${item.detail})` : ''}`,
-    ),
-  ]
+  )
   const sent = await sendOwnerAlert(
     { apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM },
     env.BILLING_ALERT_EMAIL ?? '',
@@ -421,14 +525,20 @@ async function dispatchOperatorAlert(
 /**
  * Run every operational diagnostic check, publish aggregate zero-PII check
  * summaries to Axiom, and send cooldown-deduplicated operator alerts for
- * high-signal conditions and check failures.
+ * high-signal conditions and for checks that two sweeps in a row could not run.
  */
 export async function runDiagnosticsSweep(
   env: Env,
   nowMs: number = Date.now(),
+  pause: (ms: number) => Promise<void> = sleep,
 ): Promise<DiagnosticsSweepReport> {
+  const retried = (
+    run: () => Promise<DiagnosticCheckResult>,
+  ): Promise<DiagnosticCheckResult> =>
+    withOneRetry(run, (check) => check, pause)
   const ts = new Date(nowMs).toISOString()
-  const since20mIso = new Date(nowMs - TWENTY_MINUTES_MS).toISOString()
+  const findSinceIso = new Date(nowMs - FIND_LOOKBACK_MS).toISOString()
+  const findSinceSqlite = formatSqliteTimestamp(nowMs - FIND_LOOKBACK_MS)
   const since20mSqlite = formatSqliteTimestamp(nowMs - TWENTY_MINUTES_MS)
   const purchaseSinceIso = new Date(nowMs - PURCHASE_LOOKBACK_MS).toISOString()
   const purchaseUntilIso = new Date(
@@ -446,17 +556,23 @@ export async function runDiagnosticsSweep(
     auditOutput,
     d1VolumeCheck,
   ] = await Promise.all([
-    checkPurchaseWithoutBillingEvent(
-      env.DB,
-      purchaseSinceIso,
-      purchaseUntilIso,
+    retried(() =>
+      checkPurchaseWithoutBillingEvent(
+        env.DB,
+        purchaseSinceIso,
+        purchaseUntilIso,
+      ),
     ),
-    checkUnverifiedMfaAccounts(env.DB, mfaSinceSqlite),
-    checkAdminKeyUnderStrict(env, since20mSqlite),
-    checkAdminRefusedBurst(env.DB, since20mSqlite),
-    checkAuthRateLimitSurge(env.DB, since15mMs),
-    checkCloudflareAuditLogs(env, since20mIso),
-    checkCloudflareD1Volume(env, ts),
+    retried(() => checkUnverifiedMfaAccounts(env.DB, mfaSinceSqlite)),
+    retried(() => checkAdminKeyUnderStrict(env, findSinceSqlite)),
+    retried(() => checkAdminRefusedBurst(env.DB, since20mSqlite)),
+    retried(() => checkAuthRateLimitSurge(env.DB, since15mMs)),
+    withOneRetry(
+      () => checkCloudflareAuditLogs(env, findSinceIso),
+      (output) => output.check,
+      pause,
+    ),
+    retried(() => checkCloudflareD1Volume(env, ts)),
   ])
 
   const checks: DiagnosticCheckResult[] = [
@@ -517,12 +633,15 @@ export async function runDiagnosticsSweep(
     nowMs,
   )
 
-  const alertCandidates = collectAlertCandidates(
-    issueChecks,
-    errorChecks,
-    auditOutput.alertCandidates,
-  )
-  const alertSent = await dispatchOperatorAlert(env, alertCandidates, nowMs, ts)
+  let alertSent = false
+  if (canMailOperator(env)) {
+    const alertCandidates = collectAlertCandidates(
+      issueChecks,
+      await checksFailingTwice(env.DB, checks, nowMs, ts),
+      auditOutput.alertCandidates,
+    )
+    alertSent = await dispatchOperatorAlert(env, alertCandidates, nowMs, ts)
+  }
 
   return {
     ts,

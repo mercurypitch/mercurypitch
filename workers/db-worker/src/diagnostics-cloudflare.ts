@@ -33,6 +33,8 @@ export interface DiagnosticCheckResult {
   /** Only high-signal internal/operator conditions may email the owner. */
   notifyOwner: boolean
   detail?: string
+  /** An error that doesn't pass by itself: the read token was turned down. */
+  refused?: boolean
   metrics?: Record<string, number>
 }
 
@@ -40,6 +42,7 @@ export interface AlertCandidate {
   name: string
   count: number
   detail?: string
+  refused?: boolean
 }
 
 export interface AuditLogCheckOutput {
@@ -225,9 +228,13 @@ function summarizeAuditEntries(
   }
 }
 
+/** Whether Cloudflare turned the read token down, by the status it sent. */
+const isRefusal = (status: number): boolean => status === 401 || status === 403
+
 function auditLogCheckResult(
   status: DiagnosticCheckStatus,
   detail: string,
+  refused = false,
 ): AuditLogCheckOutput {
   return {
     check: {
@@ -236,6 +243,7 @@ function auditLogCheckResult(
       status,
       count: 0,
       detail,
+      ...(refused ? { refused } : {}),
     },
     alertCandidates: [],
   }
@@ -271,6 +279,7 @@ export async function checkCloudflareAuditLogs(
       return auditLogCheckResult(
         'error',
         `Cloudflare audit logs API returned ${response.status}`,
+        isRefusal(response.status),
       )
     }
     const payload = (await response.json()) as {
@@ -333,12 +342,13 @@ function d1RowsReadWarnThreshold(raw: string | undefined): number {
     : DEFAULT_D1_ROWS_READ_WARN
 }
 
-function sumD1AnalyticsGroups(payload: D1VolumeResponse): {
-  rowsRead: number
-  rowsWritten: number
-} {
+/** The day's totals, or null when Cloudflare has no numbers for it yet. */
+function sumD1AnalyticsGroups(
+  payload: D1VolumeResponse,
+): { rowsRead: number; rowsWritten: number } | null {
   const groups =
     payload.data?.viewer?.accounts?.[0]?.d1AnalyticsAdaptiveGroups ?? []
+  if (groups.length === 0) return null
   let rowsRead = 0
   let rowsWritten = 0
   for (const group of groups) {
@@ -348,13 +358,14 @@ function sumD1AnalyticsGroups(payload: D1VolumeResponse): {
   return { rowsRead, rowsWritten }
 }
 
-function d1VolumeError(detail: string): DiagnosticCheckResult {
+function d1VolumeError(detail: string, refused = false): DiagnosticCheckResult {
   return {
     name: 'd1_rows_read_spike',
     notifyOwner: true,
     status: 'error',
     count: 0,
     detail,
+    ...(refused ? { refused } : {}),
   }
 }
 
@@ -403,18 +414,34 @@ export async function checkCloudflareD1Volume(
       },
     )
     if (!response.ok) {
-      return d1VolumeError(`Cloudflare GraphQL API returned ${response.status}`)
+      return d1VolumeError(
+        `Cloudflare GraphQL API returned ${response.status}`,
+        isRefusal(response.status),
+      )
     }
     const payload = (await response.json()) as D1VolumeResponse
     if (Array.isArray(payload.errors) && payload.errors.length > 0) {
+      const message =
+        payload.errors[0]?.message ?? 'Cloudflare GraphQL query error'
+      // GraphQL says a refusal in words, under a 200.
       return d1VolumeError(
-        maskAddresses(
-          payload.errors[0]?.message ?? 'Cloudflare GraphQL query error',
-        ),
+        maskAddresses(message),
+        /not authorized|authentication/i.test(message),
       )
     }
 
-    const { rowsRead, rowsWritten } = sumD1AnalyticsGroups(payload)
+    const totals = sumD1AnalyticsGroups(payload)
+    if (totals === null) {
+      // The first minutes of a UTC day: not a zero, and not an error.
+      return {
+        name: 'd1_rows_read_spike',
+        notifyOwner: true,
+        status: 'skipped',
+        count: 0,
+        detail: `Cloudflare has no numbers for ${utcDate} yet`,
+      }
+    }
+    const { rowsRead, rowsWritten } = totals
     return {
       name: 'd1_rows_read_spike',
       notifyOwner: true,
