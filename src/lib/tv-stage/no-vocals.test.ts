@@ -257,6 +257,16 @@ describe('the stage of a song without vocals', () => {
       expect(cut?.px).toBe(20)
     })
 
+    it('never makes the sung line that small', () => {
+      const sung = `${before} ${after} ${before} ${after}`
+      const texts = drawn([before, sung, after], true)
+      const yOf = (line: string) =>
+        texts.find(({ text }) => text === line)?.y ?? 0
+      const words = texts.filter(({ y }) => y > yOf(before) && y < yOf(after))
+      expect(words.length).toBeGreaterThan(10)
+      for (const { px } of words) expect(px).toBe(24)
+    })
+
     it('leaves a song with notes as it was', () => {
       const texts = drawn([`${before} ab`, 'Hold the light', after], false)
       const cut = texts.find(({ text }) => text.startsWith('Long after'))

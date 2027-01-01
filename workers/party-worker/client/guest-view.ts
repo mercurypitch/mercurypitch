@@ -369,7 +369,7 @@ function renderNowSinging(
 ): void {
   const mine = isMine(current)
   const singing = isSingingIt(current, state)
-  const still = why !== '' || state.paused
+  const still = holdsSong(why, state, isHost()) !== '' || state.paused
   const isTimed = hasSongTime(state)
   now.className = `card now${isTimed ? ' is-timed' : ''}${singing ? ' is-mine' : ''}${still ? ' is-paused' : ''}`
   now.style.setProperty('--singer', inkOf(current.guestId))
@@ -422,8 +422,7 @@ function renderNow(state: PublicState): void {
   stopAfterCountdown()
   stopOrbWatch()
   if (current === null) renderNowIdle(now, state, hint)
-  else
-    renderNowSinging(now, state, current, holdsSong(why, state, isHost()), hint)
+  else renderNowSinging(now, state, current, why, hint)
 }
 
 const orbIn = (id: string): HTMLElement =>
