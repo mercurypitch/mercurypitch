@@ -1,13 +1,15 @@
 // Night audio access inspects local sources and checks fresh cloud admission without starting work.
+import { browserKeepsFiles } from '@/db/keeps-files'
 import { accountHeld, currentAccountId } from '@/db/services/auth-service'
 import { fetchBillingMe, fetchPricing } from '@/db/services/billing-service'
 import { readUvrStemManifest } from '@/db/services/uvr-read-service'
 import { findSessionByFileHash } from '@/db/services/uvr-service'
 import { audioDurationSecs } from '@/lib/audio-duration'
+import { encodedAudioBudgetBytes } from '@/lib/audio-memory-budget'
 import { computeFileHash } from '@/lib/file-hash'
 import { getUvrSession, refreshUvrSessionFromDb } from '@/stores/uvr-store'
 import type { NightAudioFacts } from './night-audio-eligibility'
-import { nightAudioEligibility } from './night-audio-eligibility'
+import { nightAudioEligibility, nightAudioPartsBytes, } from './night-audio-eligibility'
 import type { NightAudioRequest, NightMusicTask } from './night-music-import'
 import { NightMusicActionError } from './night-music-import'
 import { DRUM_PLAY_ALONG_POLICY, GUITAR_PLAY_ALONG_POLICY, hasUsablePlayAlongParts, } from './song-port'
@@ -63,6 +65,12 @@ export async function loadNightAudioFacts(
       : file
         ? await audioDurationSecs(file, signal)
         : null
+  const mostInMemory = encodedAudioBudgetBytes()
+  // Only a song too long to load whole has to know how this browser keeps it.
+  const loadsWhole =
+    duration !== null &&
+    nightAudioPartsBytes(duration, request.target) > mostInMemory &&
+    !(await browserKeepsFiles())
   const [me, pricing] = await settledBilling
   signal.throwIfAborted()
   if (signedIn !== accountHeld() || accountId !== currentAccountId())
@@ -74,6 +82,7 @@ export async function loadNightAudioFacts(
     balance: me?.creditBalance ?? null,
     prices: pricing?.uvrModelCredits ?? null,
     duration,
+    ...(loadsWhole ? { memoryLimit: mostInMemory } : {}),
     bytes: file?.size ?? 0,
     existing,
     vocals: kinds.includes('vocal'),

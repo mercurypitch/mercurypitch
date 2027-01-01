@@ -23,6 +23,9 @@ const port = vi.hoisted(() => ({
   /** What the saved record says of that song, and what this tab knows of it. */
   saved: 'completed',
   known: undefined as string | undefined,
+  seconds: 180,
+  /** False in Safari's private window. */
+  keepsFiles: true,
   prepare: vi.fn(),
   openSong: vi.fn(),
   separateBand: vi.fn(),
@@ -72,7 +75,15 @@ vi.mock('@/db/services/uvr-read-service', () => ({
   readUvrStemManifest: async () => port.parts,
 }))
 vi.mock('@/lib/file-hash', () => ({ computeFileHash: async () => 'hash' }))
-vi.mock('@/lib/audio-duration', () => ({ audioDurationSecs: async () => 180 }))
+vi.mock('@/lib/audio-duration', () => ({
+  audioDurationSecs: async () => port.seconds,
+}))
+vi.mock('@/db/keeps-files', () => ({
+  browserKeepsFiles: async () => port.keepsFiles,
+}))
+vi.mock('@/lib/audio-memory-budget', () => ({
+  encodedAudioBudgetBytes: () => 256 * 1024 * 1024,
+}))
 vi.mock('@/stores/billing-store', () => ({ balanceVersion: () => 0 }))
 vi.mock('@/stores/uvr-store', async () => {
   const { createSignal } = await import('solid-js')
@@ -138,6 +149,8 @@ beforeEach(() => {
     sessionId: null,
     saved: 'completed',
     known: undefined,
+    seconds: 180,
+    keepsFiles: true,
     asked: [],
   })
   port.inspect.mockResolvedValue(undefined)
@@ -287,6 +300,26 @@ describe('Night audio choices', () => {
       screen.getByRole('button', { name: 'Get credits' }),
     ).toBeInTheDocument()
     expect(port.prepare).not.toHaveBeenCalled()
+  })
+  it('says before the button that a private window could not open the parts of a long song', async () => {
+    Object.assign(port, { signedIn: true, seconds: 300, keepsFiles: false })
+    setUvrProcessingMode('server')
+    setup()
+
+    expect(
+      await screen.findByText(/private window can't open a song this long/),
+    ).toBeInTheDocument()
+    expect(band()).toBeDisabled()
+    // Two parts of it still fit.
+    expect(vocals()).toBeEnabled()
+  })
+  it('offers the same long song wherever files are kept', async () => {
+    Object.assign(port, { signedIn: true, seconds: 300 })
+    setUvrProcessingMode('server')
+    setup()
+
+    await waitFor(() => expect(band()).toBeEnabled())
+    expect(screen.queryByText(/private window/)).toBeNull()
   })
   it('rechecks admission at click time and rejects a balance that changed after the quote', async () => {
     port.signedIn = true
