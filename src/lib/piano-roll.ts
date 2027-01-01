@@ -106,7 +106,9 @@ export function exportMelodyToMIDI(
   bpm: number,
   channel: number = 0,
 ): Uint8Array | null {
-  if (melody == null || melody.length === 0) return null
+  // A rest is a gap between notes, not a note.
+  const notes = melody?.filter((item) => item.isRest !== true) ?? []
+  if (notes.length === 0) return null
 
   const TICKS_PER_BEAT = 480
 
@@ -155,13 +157,37 @@ export function exportMelodyToMIDI(
     data: [0x04, 0x02, 0x18, 0x08],
   })
 
+  // A MIDI channel holds each pitch once: struck again while it sounds, the
+  // first note ends there, or its end would silence the second.
+  const held = new Map<number, { tickOn: number; tickOff: number }>()
+  const struck = notes
+    .map((item) => {
+      const tickOn = Math.round(item.startBeat * TICKS_PER_BEAT)
+      return {
+        midi: item.note?.midi ?? 60,
+        tickOn,
+        // At least a tick long: one that ends where it starts isn't heard.
+        tickOff: Math.max(
+          tickOn + 1,
+          Math.round((item.startBeat + item.duration) * TICKS_PER_BEAT),
+        ),
+      }
+    })
+    .sort((a, b) => a.tickOn - b.tickOn)
+    .filter((note) => {
+      const before = held.get(note.midi)
+      if (before?.tickOn === note.tickOn) {
+        before.tickOff = Math.max(before.tickOff, note.tickOff)
+        return false
+      }
+      if (before !== undefined)
+        before.tickOff = Math.min(before.tickOff, note.tickOn)
+      held.set(note.midi, note)
+      return true
+    })
+
   // Note events
-  melody.forEach((item) => {
-    const midi = item.note?.midi ?? 60
-    const tickOn = Math.round(item.startBeat * TICKS_PER_BEAT)
-    const tickOff = Math.round(
-      (item.startBeat + item.duration) * TICKS_PER_BEAT,
-    )
+  struck.forEach(({ midi, tickOn, tickOff }) => {
     absEvents.push({
       tick: tickOn,
       delta: 0,
@@ -178,7 +204,8 @@ export function exportMelodyToMIDI(
     })
   })
 
-  // Sort by tick
+  // Sort by tick. What was added first stays first on one tick, so a note ends
+  // before the same pitch is struck again.
   absEvents.sort((a, b) => a.tick - b.tick)
 
   // Recompute deltas
@@ -194,7 +221,7 @@ export function exportMelodyToMIDI(
   absEvents.forEach((e) => {
     trackData.push(...writeVarLen(e.delta))
     if (e.type === 0xff) {
-      trackData.push(e.subtype!)
+      trackData.push(e.type, e.subtype!)
       if (e.data) {
         trackData.push(e.data.length)
         trackData.push(...e.data)
@@ -206,8 +233,8 @@ export function exportMelodyToMIDI(
     }
   })
 
-  // End of track (0xFF 0x2F 0x00)
-  trackData.push(0xff, 0x2f, 0x00)
+  // End of track (0xFF 0x2F 0x00), after the delta time every event carries.
+  trackData.push(0x00, 0xff, 0x2f, 0x00)
 
   // Header chunk
   const header = [
@@ -3174,31 +3201,48 @@ export class PianoRollEditor {
       .querySelector('#roll-export-wav')
       ?.addEventListener('click', () => {
         const melody = this.getMelody()
-        if (!melody.length) {
+        const nothingToPlay = (): void => {
           showNotification(
             'No melody to export. Add some notes first.',
             'warning',
           )
+        }
+        const notReady = (): void => {
+          showNotification('Audio engine not ready. Please try again.', 'error')
+        }
+        if (melody.length === 0) {
+          nothingToPlay()
           return
         }
         const engine = (
           window as Window & { pianoRollAudioEngine?: AudioEngine }
         ).pianoRollAudioEngine
         if (!engine) {
-          showNotification('Audio engine not ready. Please try again.', 'error')
+          notReady()
           return
         }
         const instrumentSelect = container.querySelector(
           '#roll-instrument-select',
         ) as HTMLSelectElement | null
         const instrument = (instrumentSelect?.value as InstrumentType) || 'sine'
-        void engine.downloadMelodyAsWAV(
-          melody,
-          this.bpm,
-          exportFilename('wav'),
-          instrument,
-          this.kind,
-        )
+        engine
+          .downloadMelodyAsWAV(
+            melody,
+            this.bpm,
+            exportFilename('wav'),
+            instrument,
+            this.kind,
+          )
+          .then(
+            (saved) => {
+              // Only rests, or no note that Compose's drums have a voice for.
+              if (!saved) nothingToPlay()
+            },
+            (error: unknown) => {
+              console.error('[piano-roll] WAV export failed:', error)
+              notReady()
+            },
+          )
       })
 
     // Pitch track toggle

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { downloadMIDI, PianoRollEditor } from '../lib/piano-roll'
 
 const notificationMocks = vi.hoisted(() => ({
@@ -129,6 +129,51 @@ describe('PianoRollEditor', () => {
       'No melody to export. Add some notes first.',
       'warning',
     )
+  })
+
+  describe('the WAV button', () => {
+    const page = window as unknown as { pianoRollAudioEngine?: unknown }
+    const tone = (isRest?: boolean) => ({
+      id: 1,
+      note: { midi: 60, freq: 261.63, name: 'C' as const, octave: 4 },
+      startBeat: 0,
+      duration: 1,
+      isRest,
+    })
+    const press = async (save: () => Promise<boolean>): Promise<void> => {
+      page.pianoRollAudioEngine = { downloadMelodyAsWAV: save }
+      container.querySelector<HTMLButtonElement>('#roll-export-wav')!.click()
+      await Promise.resolve()
+      await Promise.resolve()
+    }
+
+    afterEach(() => {
+      delete page.pianoRollAudioEngine
+    })
+
+    it('says so when the file breaks off', async () => {
+      const logged = vi.spyOn(console, 'error').mockReturnValue(undefined)
+      const reason = new Error('no audio')
+      editor.setMelody([tone()])
+      await press(() => Promise.reject(reason))
+
+      expect(logged).toHaveBeenCalledWith(expect.any(String), reason)
+      logged.mockRestore()
+      expect(notificationMocks.showNotification).toHaveBeenCalledWith(
+        'Audio engine not ready. Please try again.',
+        'error',
+      )
+    })
+
+    it('asks for notes when nothing in the melody can be played', async () => {
+      editor.setMelody([tone(true)])
+      await press(() => Promise.resolve(false))
+
+      expect(notificationMocks.showNotification).toHaveBeenCalledWith(
+        'No melody to export. Add some notes first.',
+        'warning',
+      )
+    })
   })
 
   it('shifts octave and transposes notes', () => {
