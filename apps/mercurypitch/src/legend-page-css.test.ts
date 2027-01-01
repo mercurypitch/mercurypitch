@@ -12,6 +12,7 @@
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { LANE } from './shell/legend/legend-lane'
 
 const css = readFileSync(
   new URL('./shell/legend/legend.css', import.meta.url),
@@ -112,5 +113,50 @@ describe("the foot of the Legend's page", () => {
   it('keeps the buttons out of the strip beside the notch', () => {
     expect(declared(DOCK, 'padding')).toContain('var(--safe-left, 0px)')
     expect(declared(DOCK, 'padding')).toContain('var(--safe-right, 0px)')
+  })
+})
+
+// "It starts on A3" stood on that very A3: the speech bubble lay over the
+// first notes of the line on every phone. How many rows its words take is
+// measured in the built app, in all six languages.
+describe("Merc's line as a take counts in", () => {
+  const SMALL =
+    '@media (orientation: portrait) and (max-height: 700px), (max-width: 374px)'
+  const ON_STAGE = '.mp-legend-merc .mp-legend-bubble'
+  const px = (value: string) => Number.parseFloat(value)
+
+  /** From the foot of the lowest note a melody can have to Merc's own foot. */
+  const room = (from?: string) => {
+    const under = declared('.mp-legend-lane', 'inset', from).split(' ')[2] ?? ''
+    const note = 24
+    return (
+      LANE.pad -
+      note / 2 +
+      px(under) -
+      px(declared('.mp-legend-merc', 'bottom'))
+    )
+  }
+
+  /** The bubble's height with `rows` of his words. */
+  const height = (rows: number, from?: string) => {
+    const [over, , below] = declared('.mp-legend-bubble', 'padding').split(' ')
+    const size = px(declared(`${ON_STAGE}__say`, 'font-size', from))
+    return px(over) + px(below) + 2 + rows * size * 1.36
+  }
+
+  it('stands on the foot he stands on, and points at him', () => {
+    expect(declared(ON_STAGE, 'margin-bottom')).toBe('0')
+    expect(px(declared(`${ON_STAGE}::before`, 'bottom'))).toBe(30)
+  })
+
+  it('ends under the lowest note, three rows and the aside', () => {
+    const aside = 5 + 13 * 1.2
+    expect(height(3) + aside).toBeLessThan(room())
+  })
+
+  it('does so on a small phone, without the aside', () => {
+    const small = only(SMALL)
+    expect(declared(`${ON_STAGE}__aside`, 'display', small)).toBe('none')
+    expect(height(3, small)).toBeLessThan(room(small))
   })
 })

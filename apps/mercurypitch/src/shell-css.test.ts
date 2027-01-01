@@ -466,11 +466,13 @@ describe("the Legend's room on a small phone", () => {
     const line =
       Number.parseFloat(declaration(hint, 'min-height', LEGEND) ?? '') +
       Number.parseFloat(declaration(hint, 'margin', LEGEND) ?? '')
-    expect(declaration('.mp-legend-merc', 'bottom', side)).toBe(`-${line}px`)
+    expect(declaration('.mp-legend-merc', 'bottom', LEGEND)).toBe(`-${line}px`)
+    expect(declaration('.mp-legend-merc', 'bottom', side)).toBeNull()
     // German's line is the longest: 510 px, with 28 at its ends and an edge.
     expect(
       Number.parseFloat(
-        declaration('.mp-legend-bubble', 'max-width', side) ?? '',
+        declaration('.mp-legend-merc .mp-legend-bubble', 'max-width', side) ??
+          '',
       ),
     ).toBeGreaterThanOrEqual(510 + 28 + 2)
   })

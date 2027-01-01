@@ -698,9 +698,11 @@
   margin-top: 8px;
 }
 
+/* Higher than the stage is: the chip needs none of the room over the highest
+   row, and Merc's line as the take counts in needs more under the lowest. */
 .mp-legend-lane {
   position: absolute;
-  inset: 0;
+  inset: -20px 0 42px;
 }
 
 .mp-legend-lane svg {
@@ -824,10 +826,11 @@
   color: var(--legend-text-3);
 }
 
+/* He counts in on the hint's line, which is empty until he is done. */
 .mp-legend-merc {
   position: absolute;
   right: 16px;
-  bottom: 8px;
+  bottom: -27px;
   left: 12px;
   display: flex;
   align-items: flex-end;
@@ -894,6 +897,37 @@
   color: var(--legend-lit-pale);
 }
 
+/* Over the lane what he says ends under the lowest note, also of a line that
+   spans an octave: it names the note the line begins on. */
+.mp-legend-merc .mp-legend-bubble {
+  margin-bottom: 0;
+}
+
+.mp-legend-merc .mp-legend-bubble::before {
+  bottom: 30px;
+}
+
+.mp-legend-merc .mp-legend-bubble__say {
+  font-size: 14px;
+}
+
+/* Three rows of it are all a small phone has room for. Whoever the melody is
+   too high or too low for has read on the Legend's page that it is sung as
+   written. */
+@media (orientation: portrait) and (max-height: 700px), (max-width: 374px) {
+  .mp-legend-lane {
+    inset: -20px 0 20px;
+  }
+
+  .mp-legend-merc .mp-legend-bubble__say {
+    font-size: 13px;
+  }
+
+  .mp-legend-merc .mp-legend-bubble__aside {
+    display: none;
+  }
+}
+
 .mp-legend-take__dock {
   display: flex;
   flex-direction: column;
@@ -952,25 +986,29 @@
     min-width: 150px;
   }
 
-  /* The chip needs none of the room over the highest row, and Merc has use
-     for more of it under the lowest. A note comes out of the dark beside the
-     mic, not out of an edge. */
+  /* A note comes out of the dark beside the mic, not out of an edge. */
   .mp-legend-lane {
     inset: -16px 0 16px;
     -webkit-mask-image: linear-gradient(to left, transparent, #000 32px);
     mask-image: linear-gradient(to left, transparent, #000 32px);
   }
 
-  /* He counts in on the hint's line, which is empty until he is done, and
-     says it in one row (510px in German): under the mic there is room. */
+  /* He says it in one row (510px in German): under the mic there is room. */
   .mp-legend-merc {
     right: -124px;
-    bottom: -27px;
   }
 
-  .mp-legend-bubble {
+  .mp-legend-merc .mp-legend-bubble {
     max-width: 544px;
     margin-bottom: 6px;
+  }
+
+  .mp-legend-merc .mp-legend-bubble::before {
+    bottom: 14px;
+  }
+
+  .mp-legend-merc .mp-legend-bubble__say {
+    font-size: 15px;
   }
 }
 
