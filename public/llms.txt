@@ -15,9 +15,10 @@ https://llmstxt.org.
 
 ## Rooms
 
-- [Studio](https://mercurypitch.com/studio-night): Bring kept takes and audio
-  files into a project saved in this browser. Download an editable project
-  backup with its copied audio.
+- [Studio](https://mercurypitch.com/studio-night): Record several lanes at once
+  or bring in kept takes and audio files, arrange and mix them beside piano and
+  drum lanes, and export a WAV. Songs are saved in this browser, and a backup
+  puts a song and its audio into one file.
 - [Voice Mirror](https://mercurypitch.com/mirror): Sing one note and watch a
   range draw itself. No account, no setup, about sixty seconds.
 - [Vocal Range Test](https://mercurypitch.com/vocal-range-test): Glide from the
@@ -25,7 +26,8 @@ https://llmstxt.org.
 - [Karaoke Night](https://mercurypitch.com/karaoke-night): Sing one of the
   example songs, or turn an audio file from your device into karaoke. The vocal
   is separated out, the lyrics are timed to the words, and pitch is scored live
-  against the original melody.
+  against the original melody. Pasted lyrics without timings are placed on the
+  vocal once its notes are read, and timed lyrics can be saved as an LRC file.
 - [Glassworks](https://mercurypitch.com/glass-game): Explore a floating museum
   with Merc, discover comfortable notes, and sing glass exhibits open. Progress
   stays in this browser and microphone audio is processed on this device.
@@ -42,6 +44,7 @@ https://llmstxt.org.
   at a time, with the passage in front of you and every note checked.
 - [Guitar Night](https://mercurypitch.com/guitar-night): A room that reads your
   playing against a tab or a MIDI part, with the fretboard and the timing shown.
+  A part transcribed from a song can be saved as MIDI or Guitar Pro.
 - [Drum Night](https://mercurypitch.com/drum-night): Timing and dynamics
   practice against a groove, reported as how early or late each attack landed.
 - [Jam Rooms](https://mercurypitch.com/jam): Up to twelve singers in one shared
@@ -54,8 +57,9 @@ its own right, not a redirect — it explains the task, then opens the room that
 does it.
 
 - [Vocal Pitch Practice](https://mercurypitch.com/pitch-training): Practice
-  singing on pitch with live feedback, scored in cents rather than percentages.
-  Opens the exercises.
+  singing on pitch with live feedback. Each scored run gets a number out of
+  100 and shows where it drifted furthest, in cents. Opens the exercises, with a
+  free vocal warm-up among them.
 - [Voice Type Test](https://mercurypitch.com/voice-type-test): Which of the
   standard bands — soprano, mezzo, alto, tenor, baritone, bass — your measured
   range overlaps most. A guide, not a classification.
@@ -67,8 +71,8 @@ does it.
   compares notes, not timbre — a shared range is not a shared sound.
 - [Karaoke App](https://mercurypitch.com/karaoke-app): The karaoke side in one
   place: example songs or songs you own, synced lyrics, live pitch scoring,
-  key change, playlists with a singer per song, and Jam Rooms for singing
-  together. Opens Karaoke Night.
+  key change, playlists with a singer per song, a party on the TV, and Jam Rooms
+  for singing together. Opens Karaoke Night.
 
 ## Lessons
 

@@ -158,28 +158,38 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
     boot: '/src/index.tsx',
     bootHash: '#/studio-night',
     themeColor: '#17181b',
-    title: 'Studio: Your Takes Together | MercuryPitch',
+    title: 'Studio: Record and Mix a Song Online | MercuryPitch',
     description:
-      'Bring your kept takes and uploaded audio into a project saved in this browser. Keep a project backup with its audio.',
+      'Record your voice and instruments on separate lanes, arrange and mix them, and export the song as a WAV. Free, in your browser, with nothing to install.',
     og: {
-      title: 'Studio: Your Takes Together',
+      title: 'Studio: Record, Arrange and Mix a Song',
       description:
-        'A home for your kept takes and uploaded audio, saved on this device.',
+        'Record several lanes at once, add piano and drums, balance the mix and export a WAV. Free, in your browser.',
       imageAlt: 'MercuryPitch music practice and creation tools.',
     },
     twitter: {
-      title: 'Studio: Your Takes Together',
+      title: 'Studio: Record, Arrange and Mix a Song',
       description:
-        'Bring your kept takes and uploaded audio into a local project.',
+        'Record several lanes at once, add piano and drums, balance the mix and export a WAV. Free, in your browser.',
     },
-    h1: 'Your takes, together.',
-    lede: 'Create a Studio project from your kept recordings and audio files. Projects and their audio stay in this browser. Save a project backup to keep a copy elsewhere.',
+    h1: 'Studio: record, arrange and mix a song in your browser',
+    lede: 'Record your voice and instruments on separate lanes, several at once if you like, or bring in kept takes and audio files. Move, trim, split and fade the clips, add piano and drum lanes, balance the mix and export a WAV. Songs stay in this browser, and one backup file holds a song with its audio.',
     app: {
       name: 'Studio',
       category: 'MultimediaApplication',
       description:
         'A browser song workspace: put kept takes and audio files on tracks, record new takes in time with them, mix, and export the song as a WAV. Projects stay in this browser.',
     },
+    faq: [
+      {
+        q: 'Can I record a multitrack song in my browser for free?',
+        a: 'Yes. Studio records one lane or several at once, each from its own input or interface channel, and keeps every take you record over a clip, so you can pick the one that plays. Piano and drum lanes take a MIDI keyboard or notes you draw. Then you mix the lanes and export the song as a WAV.',
+      },
+      {
+        q: 'Where are my Studio songs saved?',
+        a: 'In the browser you record in. A backup puts a song and its audio into one file, and opening that file adds it as a new song.',
+      },
+    ],
     noscript:
       'Studio needs JavaScript to read and save projects in this browser.',
   },
@@ -222,6 +232,10 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
       {
         q: 'Am I tone deaf?',
         a: "True tone deafness (amusia) is rare. Most people who worry about it simply haven't trained pitch matching. Voice Mirror measures how close you sing to five reference notes, in cents, so you get a real number instead of a label.",
+      },
+      {
+        q: 'Can I see how my voice changes over time?',
+        a: 'Yes. A week after your last voice check, MercuryPitch offers the same check again as a Check-up. It sets then beside now for your range, accuracy and steadiness, and says “About the same” when a change is too small to count. Check-ups are kept in this browser, and a free account keeps them on every device.',
       },
       {
         q: 'How accurate is a browser pitch test?',
@@ -317,6 +331,10 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
       {
         q: 'Does it work with any song?',
         a: 'It works with audio files from your own library. Signed out, or without credits, a song is separated in your browser, for free, and isn’t uploaded. Signed in with credits, it is uploaded and separated on our servers in studio quality, which uses credits. Once you are signed in, the button above Add a song switches between the two.',
+      },
+      {
+        q: 'Can I use my own lyrics?',
+        a: 'Yes. Paste them in. Lyrics without timings are placed on the song’s vocal once its notes are read, which happens the first time you sing it with the microphone on, in Zen or on a phone. Timed lyrics can be saved as an LRC file for other players.',
       },
       {
         q: 'Can it score my singing?',
@@ -467,7 +485,7 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
         'Begin with one string, bring a song, or step straight into the full Guitar workspace.',
     },
     h1: 'Guitar Night — a rehearsal room that reads your playing',
-    lede: 'Start on one open string, or bring a song and mute the guitarist on it. The room listens through a microphone, an interface or MIDI, reads the bar back to you as tab, and loops the four bars you keep missing.',
+    lede: 'Start on one open string, or bring a song and mute the guitarist on it. The room listens through a microphone, an interface or MIDI, reads the bar back to you as tab, and loops the four bars you keep missing. Transcribe a part from your song, and save the line as MIDI or Guitar Pro.',
     lessonsPractised: [10],
     app: {
       name: 'Guitar Night',
@@ -689,6 +707,10 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
         a: 'Pitch distance is measured in cents, hundredths of a semitone. Most listeners stop hearing a note as out of tune somewhere under about 20 cents on a sustained tone, and trained singers hold much tighter than that. After each run MercuryPitch shows where you drifted furthest from the target, in cents, next to a score out of 100, so you can see a small gain.',
       },
       {
+        q: 'Is there a vocal warm-up?',
+        a: 'Yes, and it is free. Merc, the MercuryPitch mascot, leads a warm-up in the Exercises tab. Seven more rooms with him work on one thing each: a long note, an echo, lip rolls, ng slides, the home note, leaps and harmony.',
+      },
+      {
         q: 'Do I need an instrument or a teacher?',
         a: 'No. The target notes are generated for you and the scoring is automatic, so a microphone and a browser are enough. It does not replace a singing teacher, and does not claim to — it gives you something specific to bring to one.',
       },
@@ -781,6 +803,10 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
       {
         q: 'Does the separation happen on my device?',
         a: 'It depends on your account. Signed out, or without credits, the song is separated in your browser, for free, and isn’t uploaded. Signed in with credits, the ones you got for signing up included, it is uploaded and separated on our servers, which gives the cleanest result and uses credits. You can switch: once you are signed in, the button above Add a song goes between On this device and Studio quality. Separation in Settings, under Karaoke, has the same choice. Your choice is kept for the next songs.',
+      },
+      {
+        q: 'How big can the file be?',
+        a: 'Up to 100 MB when the song is separated on your device, and up to 50 MB on our servers.',
       },
       {
         q: 'What can I use it on?',

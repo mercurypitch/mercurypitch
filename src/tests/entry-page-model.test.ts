@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { LOCAL_MAX_UPLOAD_BYTES, SERVER_MAX_UPLOAD_BYTES, } from '@/lib/audio-upload-contract'
 import type { StoreListings } from '@/lib/store-listings'
 import { STORE_LISTINGS } from '@/lib/store-listings'
 import { canonicalPath, ENTRY_PAGES, nativeAppsAnswer, navLinksFor, } from '@/seo/entry-pages'
@@ -292,6 +293,13 @@ describe('where a song is separated', () => {
     expect(text).toMatch(/signed out, or without credits, .* in your browser/i)
     expect(text).toMatch(/signed in with credits, .* uploaded .* our servers/i)
     expect(text).toMatch(/switch/i)
+  })
+
+  it('the vocal remover names the size limits the upload checks', () => {
+    const mb = (bytes: number): string => `${bytes / 1024 / 1024} MB`
+    const text = answer('vocal-remover', 'How big can the file be?')
+    expect(text).toContain(`${mb(LOCAL_MAX_UPLOAD_BYTES)} when the song`)
+    expect(text).toContain(`${mb(SERVER_MAX_UPLOAD_BYTES)} on our servers`)
   })
 
   it('the karaoke app page says it where it says what is free', () => {
