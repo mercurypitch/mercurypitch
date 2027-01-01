@@ -10,6 +10,7 @@ export function createUvrGuitarNightSongPort(): GuitarNightSongPort {
   return {
     initialize: () => sources.initialize(),
     completedSongs: () => sources.completedSongs(),
+    dispose: () => sources.dispose?.(),
     openSession: async (sessionId, signal) => {
       const selected = await sources.openSession(sessionId, signal)
       if (!selected.ok) return selected

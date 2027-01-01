@@ -107,7 +107,10 @@ export function usePlayAlongSongController<
 
       try {
         const loaded = await portPromise
-        if (disposed) return null
+        if (disposed) {
+          loaded.dispose?.()
+          return null
+        }
         setPort(loaded)
         setLibraryState('ready')
         return loaded
@@ -306,6 +309,7 @@ export function usePlayAlongSongController<
     disposed = true
     catalogRequestGeneration += 1
     releaseSelection()
+    port()?.dispose?.()
   })
 
   return {
