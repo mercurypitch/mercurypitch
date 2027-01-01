@@ -25,7 +25,9 @@
 
   /* Song sheet */
   --sheet-backdrop: rgba(9, 4, 16, 0.55);
-  --sheet-bg: rgba(24, 12, 40, 0.96);
+  /* No lyrics shine through: the backdrop's own blur keeps the sheet's from
+     reaching them, and 4% of white letters still read. */
+  --sheet-bg: #180c28;
   --sheet-border: rgba(183, 154, 224, 0.3);
   --sheet-handle: rgba(244, 236, 255, 0.3);
 

@@ -285,19 +285,22 @@ async function keptBesideTheOriginal(
   current: LyricsData | null,
   correctedText: string,
 ): Promise<Partial<LyricsData>> {
-  const size =
-    current?.fontSize === undefined ? {} : { fontSize: current.fontSize }
+  const kept: Partial<LyricsData> = {
+    ...(current?.fontSize === undefined ? {} : { fontSize: current.fontSize }),
+    // The lyrics the song had before the example's own came back.
+    ...(current?.earlier === undefined ? {} : { earlier: current.earlier }),
+  }
   // Auto-timed is the app's timing of the old text, not the visitor's: the
   // corrected text is timed afresh.
   const theirs = (current?.versions ?? []).filter(
     (v) => v.kind !== 'imported' && v.kind !== 'auto-time',
   )
-  if (theirs.length === 0) return size
+  if (theirs.length === 0) return kept
   const { sortVersions, synthesizeVersions } =
     await import('@/lib/lyrics-versions')
   const original = synthesizeVersions({ text: correctedText }, Date.now())
   return {
-    ...size,
+    ...kept,
     versions: sortVersions([...original.versions, ...theirs]),
     activeVersionKind: 'imported',
   }

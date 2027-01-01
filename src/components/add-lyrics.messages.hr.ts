@@ -43,7 +43,7 @@ export const MESSAGES = registerCatalog(
     // ── What went wrong, in red under them ──
     badType:
       'Ta vrsta datoteke se ovdje ne može otvoriti. Odaberi .txt ili\u00a0.lrc.',
-    emptyFile: 'Čini se da je ta datoteka\u00a0prazna.',
+    emptyFile: 'U toj datoteci nema teksta. Odaberi\u00a0drugu.',
     unreadableFile: 'Ta datoteka se nije otvorila. Probaj s\u00a0drugom.',
     emptyBox: 'Prvo zalijepi ili upiši\u00a0tekst.',
     noClipboard:

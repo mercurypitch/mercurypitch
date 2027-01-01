@@ -38,7 +38,7 @@ export const MESSAGES = registerCatalog(
     // ── What went wrong, in red under them ──
     badType:
       'Dieser Dateityp wird nicht unterstützt. Wähle eine .txt- oder .lrc-Datei.',
-    emptyFile: 'Diese Datei scheint leer zu sein.',
+    emptyFile: 'In dieser Datei steht kein Text. Wähle eine andere.',
     unreadableFile:
       'Diese Datei konnte nicht gelesen werden. Versuch es mit einer anderen.',
     emptyBox: 'Füge zuerst einen Songtext ein oder tippe ihn ein.',

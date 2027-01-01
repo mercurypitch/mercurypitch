@@ -46,7 +46,8 @@ export const MESSAGES = registerCatalog(
     // ── What went wrong, in red under them ──
     badType:
       'Ce type de fichier n’est pas accepté. Choisis un .txt ou un\u00a0.lrc.',
-    emptyFile: 'Ce fichier semble vide.',
+    emptyFile:
+      'Ce fichier ne contient pas de paroles. Choisis-en un\u00a0autre.',
     unreadableFile: 'Ce fichier n’a pas pu être lu. Essaie avec un\u00a0autre.',
     emptyBox: 'Colle ou écris d’abord les\u00a0paroles.',
     noClipboard:

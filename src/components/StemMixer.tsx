@@ -916,7 +916,11 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
   // zen itself (`zenFirst`), until the mixer has been on screen.
   let mixerShown = false
   createEffect(() => {
-    if (!zenStage()) mixerShown = true
+    if (zenStage()) return
+    mixerShown = true
+    // The mixer has no "Keep these": lyrics that are only being tried go with
+    // the stage that asks about them (a small tablet turned in the app's tab).
+    untrack(lyricsChange.drop)
   })
   const handleZenBack = (): void => {
     const pageBehind = props.zenFirst === true && !mixerShown
@@ -1408,6 +1412,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     handleSongPickerRefine,
     handleSongPick,
     handleLyricsUpload,
+    lyricsChange,
     handleLyricsChange,
 
     // Actions — playback tracking
@@ -3072,6 +3077,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
             onSongPickerQuery={setSongPickerQuery}
             onSongPickerRefine={() => void handleSongPickerRefine()}
             onSongPick={(m) => void handleSongPick(m)}
+            lyricsChange={lyricsChange}
             alignedWords={displayAlignedWords}
             onEnsureNotes={canFindZenNotes() ? ensureZenNotes : undefined}
             notesAnalyzing={pitchAnalysis.isAnalyzing}
@@ -7741,6 +7747,19 @@ export const StemMixerStyles: string = `
   cursor: pointer;
   text-align: left;
   transition: background 0.14s ease;
+}
+
+/* With a second line: the name on the first, cut short where it has to be. */
+.sm-song-picker-row--told {
+  display: grid;
+  grid-template-columns: fit-content(50%) auto minmax(0, 1fr);
+  row-gap: 0.1rem;
+}
+
+.sm-song-picker-told {
+  grid-column: 1 / -1;
+  color: var(--fg-secondary, #8b949e);
+  font-size: 0.78rem;
 }
 
 .sm-song-picker-row:last-child {

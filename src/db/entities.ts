@@ -798,6 +798,9 @@ export interface UvrSessionLyrics extends DbEntity {
   activeVersionKind?: string
   /** The singer said no to timing these lyrics from the song's notes. */
   autoTimeDeclined?: boolean
+  /** JSON-serialized LyricsData: the lyrics the song had before these, one tap
+   *  away. Non-indexed, so no Dexie schema bump is required. */
+  earlierJson?: string
 }
 
 export interface OfflinePitchAnalysisRecord extends DbEntity {

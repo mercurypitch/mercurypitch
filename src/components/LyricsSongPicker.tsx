@@ -36,6 +36,10 @@ export interface LyricsSongPickerProps {
   onPasteText?: (text: string, isLrc: boolean) => void
   /** Studio-only Cancel (returns to the uploader). Omit to hide. */
   onCancel?: () => void
+  /** A second line under each result: what it is beside this song. */
+  describe?: (match: LyricsSearchMatch) => string
+  /** The result whose lyrics the song has now, and the words that say so. */
+  inUse?: { id: number; label: string } | null
   /** Autofocus the field on mount (the studio picker opens focused). */
   autoFocus?: boolean
 }
@@ -183,6 +187,10 @@ export const LyricsSongPicker: Component<LyricsSongPickerProps> = (props) => {
             {(m) => (
               <button
                 class="sm-song-picker-row"
+                classList={{
+                  'sm-song-picker-row--told': props.describe !== undefined,
+                }}
+                aria-current={props.inUse?.id === m.id ? 'true' : undefined}
                 onClick={() => props.onPick(m)}
               >
                 <span class="sm-song-picker-artist">
@@ -192,8 +200,25 @@ export const LyricsSongPicker: Component<LyricsSongPickerProps> = (props) => {
                 <span class="sm-song-picker-title">
                   {shownSongName(m.title)}
                 </span>
-                <Show when={m.syncedLyrics !== undefined}>
-                  <span class="sm-song-picker-badge">{ADD_LYRICS.timed}</span>
+                <Show
+                  when={props.describe}
+                  fallback={
+                    <Show when={m.syncedLyrics !== undefined}>
+                      <span class="sm-song-picker-badge">
+                        {ADD_LYRICS.timed}
+                      </span>
+                    </Show>
+                  }
+                >
+                  {(describe) => (
+                    <span class="sm-song-picker-told">
+                      <Show when={props.inUse?.id === m.id}>
+                        <strong>{props.inUse?.label}</strong>
+                        {' · '}
+                      </Show>
+                      {describe()(m)}
+                    </span>
+                  )}
                 </Show>
               </button>
             )}

@@ -161,6 +161,24 @@
   min-height: 44px;
 }
 
+/* A row that is a button itself, and leads on: the arrow points the way. */
+.goRow {
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.goRow > svg {
+  flex: none;
+  transform: scaleX(-1);
+}
+
 .rowText {
   display: flex;
   flex: 1 1 auto;

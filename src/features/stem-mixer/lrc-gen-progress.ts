@@ -96,6 +96,27 @@ export function lyricsIdentity(text: string): string {
 }
 
 /**
+ * Tie a half-finished mapping to `text`, the lyrics it was made on, before
+ * others take their place. One saved before blobs named their lyrics would be
+ * taken for a mapping of whatever is up next.
+ */
+export function nameSavedGenProgress(sessionId: string, text: string): void {
+  const key = genProgressKey(sessionId)
+  try {
+    const raw = localStorage.getItem(key)
+    if (raw === null) return
+    const data = JSON.parse(raw) as Partial<LrcGenProgressPayload>
+    if (data.lyricsIdentity !== undefined) return
+    localStorage.setItem(
+      key,
+      JSON.stringify({ ...data, lyricsIdentity: lyricsIdentity(text) }),
+    )
+  } catch {
+    /* unreadable or storage full: as below */
+  }
+}
+
+/**
  * Carry a half-finished mapping over to the same lyrics with other rows:
  * `rowAfter` says where a row stands now, and `count` how many there are.
  */

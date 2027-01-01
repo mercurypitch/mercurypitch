@@ -21,6 +21,9 @@ export interface LyricsData {
   /** The singer said no to timing these lyrics from the song's notes
    *  (useStemMixerLyricsController, "Untimed lyrics"). */
   autoTimeDeclined?: boolean
+  /** The lyrics the song had before these (lyrics-trial.ts). They have no
+   *  `earlier` of their own. */
+  earlier?: LyricsData
 }
 
 /** Writes under way, by session id -- see `inTurn`. */
@@ -112,6 +115,8 @@ async function replaceLyrics(
         : undefined,
     activeVersionKind: data.activeVersionKind,
     autoTimeDeclined: data.autoTimeDeclined === true ? true : undefined,
+    earlierJson:
+      data.earlier !== undefined ? JSON.stringify(data.earlier) : undefined,
   })
   for (const entry of existing) {
     if (entry.id !== created.id) await repo.delete(entry.id)
@@ -203,6 +208,9 @@ export async function loadLyricsFromDbStrict(
     data.activeVersionKind = entry.activeVersionKind as LyricsVersionKind
   }
   if (entry.autoTimeDeclined === true) data.autoTimeDeclined = true
+  if (entry.earlierJson !== undefined) {
+    data.earlier = JSON.parse(entry.earlierJson)
+  }
   return data
 }
 
@@ -259,6 +267,13 @@ export async function loadLyricsFromDb(
       data.activeVersionKind = entry.activeVersionKind as LyricsVersionKind
     }
     if (entry.autoTimeDeclined === true) data.autoTimeDeclined = true
+    if (entry.earlierJson !== undefined) {
+      try {
+        data.earlier = JSON.parse(entry.earlierJson)
+      } catch (err) {
+        if (IS_DEV) console.warn('[LyricsDB] corrupt earlierJson:', err)
+      }
+    }
     return data
   } catch (err) {
     if (IS_DEV) console.warn('[LyricsDB] loadLyricsFromDb failed:', err)

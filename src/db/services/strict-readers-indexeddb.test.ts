@@ -63,6 +63,30 @@ afterEach(async () => {
 })
 
 describe('strict IndexedDB readers propagate storage errors', () => {
+  it('reads the lyrics a song had before, as an export and a sync do', async () => {
+    const earlier = {
+      text: 'Paper boats are leaving',
+      format: 'txt' as const,
+      filename: 'mine.txt',
+      versions: [
+        {
+          kind: 'edited' as const,
+          text: 'Paper boats are leaving',
+          createdAt: 1,
+        },
+      ],
+    }
+    await saveLyricsToDbStrict('with-earlier', {
+      text: 'Lanterns on the water',
+      format: 'txt',
+      filename: 'other.txt',
+      earlier,
+    })
+    expect((await loadLyricsFromDbStrict('with-earlier'))?.earlier).toEqual(
+      earlier,
+    )
+  })
+
   it('aborts buildPortableBundle instead of stripping lyrics when uvrSessionLyrics fails transiently', async () => {
     const sessionId = 'strict-bundle-song'
     await importUvrSessionDurable({

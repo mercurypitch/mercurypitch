@@ -3,7 +3,8 @@
 // ============================================================
 
 import type { Accessor, Setter } from 'solid-js'
-import { createEffect, createMemo, createSignal, onCleanup, untrack, } from 'solid-js'
+import { batch, createEffect, createMemo, createSignal, onCleanup, untrack, } from 'solid-js'
+import { CHANGE_LYRICS } from '@/components/change-lyrics.messages'
 import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
 import { askLrclib } from '@/lib/song-name/ask-lrclib'
 import type { AskLrclib, ClosestSong, FoundSong, } from '@/lib/song-name/find-song'
@@ -13,7 +14,7 @@ import { createPersistedSignal } from '@/lib/storage'
 
 export type LyricsAlign = 'left' | 'center' | 'right'
 import type { LyricsData } from '@/db/services/lyrics-db-service'
-import { deleteLyricsFromDb, loadLyricsFromDb, saveLyricsToDb, } from '@/db/services/lyrics-db-service'
+import { deleteLyricsFromDb, loadLyricsFromDb, saveLyricsToDb, saveLyricsToDbStrict, } from '@/db/services/lyrics-db-service'
 import { songTagsOf } from '@/db/services/song-tags-service'
 import { isDemoSessionId, seedDemoLyricsForSession, } from '@/features/karaoke-night/demo-song'
 import { stripAudioExtension } from '@/lib/audio-file-name'
@@ -28,6 +29,7 @@ import type { SungNote } from '@/lib/lyric-sung-end'
 import { clampLineEndToVocal, synthesizeLastWordEnd, } from '@/lib/lyric-sung-end'
 import type { TimedNote } from '@/lib/lyrics-automap'
 import { automappedLrc } from '@/lib/lyrics-automap'
+import type { LyricsChange } from '@/lib/lyrics-change'
 import type { LrcLine, LyricsSearchMatch, LyricsSearchResult, } from '@/lib/lyrics-service'
 import { computeActiveWord, extractTitle, fetchLyricsById, parseLrcEntries, parseLrcFile, parseLrcWordTimings, parseTextLyrics, withoutLrcTags, } from '@/lib/lyrics-service'
 import type { LyricsVersion, LyricsVersionKind } from '@/lib/lyrics-versions'
@@ -38,7 +40,8 @@ import { buildEditedLrc, segmentsToLrc } from '@/lib/whisper-lyrics'
 import type { WhisperSegment } from '@/lib/whisper-service'
 import { showNotification } from '@/stores/notifications-store'
 import type { LrcGenPass, PreviewWordHighlight, SyllableSuggestState, } from './lrc-gen-passes'
-import { moveSavedGenProgress } from './lrc-gen-progress'
+import { moveSavedGenProgress, nameSavedGenProgress } from './lrc-gen-progress'
+import { createLyricsTrial, matchInUse, withoutEarlier } from './lyrics-trial'
 import type { WordMarker } from './overview-mapping'
 import type { BlockInstancesMap, BlockStartsInfo, CanonicalLrcEntry, DisplayLine, EditPopover, GenViewLine, LrcGenInputMode, LyricsBlock, LyricsSource, LyricsTimingExtension, LyricsUploadResult, WordSweepPoint, WordSweepTimingsMap, WordTimingsMap, } from './types'
 import { useLrcGenController } from './useLrcGenController'
@@ -232,6 +235,9 @@ export interface StemMixerLyricsController {
   handleSongPickerRefine: () => Promise<void>
   handleSongPick: (match: LyricsSearchMatch) => Promise<void>
   handleLyricsUpload: (result: LyricsUploadResult) => void
+  /** Other lyrics for a song that has some: tried on the stage, then kept or
+   *  not (lyrics-trial.ts). */
+  lyricsChange: LyricsChange
   handleLyricsChange: (e: Event) => void
 
   // Actions — playback tracking
@@ -507,6 +513,7 @@ export function useStemMixerLyricsController(
      *  block edits) — those keep the existing versions untouched. */
     versionKind?: LyricsVersionKind,
     timingExtension?: LyricsTimingExtension,
+    lrclibId?: number,
   ) => {
     let versions = lyricsVersions()
     let activeKind = activeVersionKind()
@@ -531,6 +538,7 @@ export function useStemMixerLyricsController(
             ? timingExtension.wordSweepTimings
             : undefined,
         createdAt: Date.now(),
+        ...(lrclibId === undefined ? {} : { lrclibId }),
       })
       activeKind = versionKind
       setLyricsVersions(versions)
@@ -553,12 +561,92 @@ export function useStemMixerLyricsController(
     if (versions.length > 0) payload.versions = versions
     if (activeKind !== null) payload.activeVersionKind = activeKind
     if (autoTimeDeclined()) payload.autoTimeDeclined = true
+    const earlier = _lyricsCache()?.earlier
+    if (earlier !== undefined) payload.earlier = earlier
+    storeLyrics(payload)
+  }
 
-    // Update local cache immediately (keeps reads sync)
-    _setLyricsCache(payload)
+  // Everything of a song's lyrics that is on the stage, as one value: what a
+  // trial of others puts back.
+  const readStage = () => ({
+    record: _lyricsCache(),
+    text: rawLyricsText(),
+    timed: lrcLines(),
+    untimed: lyricsLines(),
+    words: wordTimings(),
+    wordEnds: wordEndTimings(),
+    wordSweeps: wordSweepTimings(),
+    blocks: blocks(),
+    instances: blockInstances(),
+    versions: lyricsVersions(),
+    kind: activeVersionKind(),
+    declined: autoTimeDeclined(),
+    source: lyricsSource(),
+    loopStart: loopStartLyricIdx(),
+    loopEnd: loopEndLyricIdx(),
+    wordEdit: editMode() ? editBuffer() : null,
+  })
+  const putStage = (stage: ReturnType<typeof readStage>): void => {
+    _setLyricsCache(stage.record)
+    setRawLyricsText(stage.text)
+    setLrcLines(stage.timed)
+    setLyricsLines(stage.untimed)
+    setWordTimings(stage.words)
+    setWordEndTimings(stage.wordEnds)
+    setWordSweepTimings(stage.wordSweeps)
+    setBlocks(stage.blocks)
+    setBlockInstances(stage.instances)
+    setLyricsVersions(stage.versions)
+    setActiveVersionKind(stage.kind)
+    setAutoTimeDeclined(stage.declined)
+    setLyricsSource(stage.source)
+    setLoopStartLyricIdx(stage.loopStart)
+    setLoopEndLyricIdx(stage.loopEnd)
+    setEditBuffer(stage.wordEdit ?? {})
+    setEditMode(stage.wordEdit !== null)
+  }
+  /** What is marked on the rows of one text and means nothing on another's. */
+  const clearRowMarks = (): void => {
+    setBlocks([])
+    setBlockInstances({})
+    setLoopStartLyricIdx(null)
+    setLoopEndLyricIdx(null)
+  }
+  /** Close what the mixer left open on lyrics that leave the stage: its Save
+   *  would write their times on the ones that come. */
+  const closeEditors = (): void => {
+    setEditMode(false)
+    setEditBuffer({})
+    setEditPopover(null)
+    setTextEditMode(false)
+    setBlockMarkMode(false)
+    flushLrcGenProgress()
+    nameSavedGenProgress(deps.sessionId, rawLyricsText())
+    gen.resetGenState()
+  }
 
-    // Persist to IndexedDB (fire-and-forget)
-    void saveLyricsToDb(deps.sessionId, payload)
+  const trial = createLyricsTrial({
+    read: readStage,
+    put: putStage,
+    record: _lyricsCache,
+    store: async (record) => {
+      _setLyricsCache(record)
+      try {
+        await saveLyricsToDbStrict(deps.sessionId, record)
+      } catch (error) {
+        console.error('[lyrics] not kept:', error)
+        showNotification(CHANGE_LYRICS.notKept, 'error')
+        throw error
+      }
+    },
+    write: (record) => void saveLyricsToDb(deps.sessionId, record),
+  })
+
+  /** Every save goes through here: at once to the cache, which keeps reads
+   *  sync, and to the store unless other lyrics are only being tried. */
+  const storeLyrics = (record: CachedLyricsPayload): void => {
+    _setLyricsCache(record)
+    trial.save(record)
   }
 
   // ── Lyric versions (switch / delete) ─────────────────────────────
@@ -685,6 +773,7 @@ export function useStemMixerLyricsController(
    *  state — and return the panel to the "no lyrics" finder (seeded with the
    *  song title so a fresh search is one tap). There is no undo. */
   const clearLyrics = (): void => {
+    lyricsChange.drop()
     void deleteLyricsFromDb(deps.sessionId)
     setAutoTimeDeclined(false)
     clearLrcGenProgress()
@@ -766,14 +855,19 @@ export function useStemMixerLyricsController(
       blocks,
       blockInstances,
     }
-    _setLyricsCache(updated)
-    void saveLyricsToDb(deps.sessionId, updated as LyricsData)
+    storeLyrics(updated as CachedLyricsPayload)
   }
 
   // ── Lyrics loading ───────────────────────────────────────────────
 
-  const applyLyricsResult = (result: LyricsSearchResult, title: string) => {
-    clearLrcGenProgress()
+  const applyLyricsResult = (
+    result: LyricsSearchResult,
+    title: string,
+    lrclibId: number,
+  ) => {
+    // A half-done mapping of the lyrics before stays while others are tried.
+    // It is tied to their text, so it can't land on these.
+    if (trial.tried() === null) clearLrcGenProgress()
     setWordTimings({})
     setWordEndTimings({})
     setWordSweepTimings({})
@@ -789,6 +883,8 @@ export function useStemMixerLyricsController(
       undefined,
       undefined,
       'imported',
+      undefined,
+      lrclibId,
     )
     setLyricsSource('api')
   }
@@ -809,34 +905,37 @@ export function useStemMixerLyricsController(
   // brings nothing says why, to the singer and to the console.
   const handleSongPick = async (match: LyricsSearchMatch) => {
     endSearch()
-    const title = `${match.artist} - ${match.title}`
     const inHand = lyricsFromMatch(match)
-    if (inHand !== null) {
+    if (inHand === null) setLyricsLoading(true)
+    try {
+      const lyrics = inHand ?? (await recordsLyrics(match))
+      if (lyrics === null) return
       setShowSongPicker(false)
       setSongMatches([])
-      applyLyricsResult(inHand, title)
-      return
-    }
-    setLyricsLoading(true)
-    try {
-      const outcome = await fetchLyricsByIdOutcome(match.id)
-      if (outcome.kind === 'found') {
-        setShowSongPicker(false)
-        setSongMatches([])
-        applyLyricsResult(outcome.result, title)
-        return
-      }
-      const message = lyricsPickFailureMessage(outcome, match)
-      if (message === null) return
-      console.warn(
-        `[lyrics] LRCLIB record ${match.id} (${title}): ${outcome.kind}${
-          outcome.kind === 'http' ? ` ${outcome.status}` : ''
-        }`,
-      )
-      showNotification(message, 'warning')
+      applyLyricsResult(lyrics, nameOf(match), match.id)
     } finally {
       setLyricsLoading(false)
     }
+  }
+
+  const nameOf = (match: LyricsSearchMatch): string =>
+    `${match.artist} - ${match.title}`
+
+  /** One record's lyrics from LRCLIB; null once the singer is told why not. */
+  const recordsLyrics = async (
+    match: LyricsSearchMatch,
+  ): Promise<LyricsSearchResult | null> => {
+    const outcome = await fetchLyricsByIdOutcome(match.id)
+    if (outcome.kind === 'found') return outcome.result
+    const message = lyricsPickFailureMessage(outcome, match)
+    if (message === null) return null
+    console.warn(
+      `[lyrics] LRCLIB record ${match.id} (${nameOf(match)}): ${outcome.kind}${
+        outcome.kind === 'http' ? ` ${outcome.status}` : ''
+      }`,
+    )
+    showNotification(message, 'warning')
+    return null
   }
 
   /**
@@ -845,6 +944,9 @@ export function useStemMixerLyricsController(
    * later search has taken over.
    */
   let lookUps = 0
+  const [searchEnd, setSearchEnd] = createSignal<
+    'found' | 'nothing' | 'unreachable' | null
+  >(null)
   const lookUp = async (
     typed?: string,
     signal?: AbortSignal,
@@ -863,6 +965,13 @@ export function useStemMixerLyricsController(
     if (over()) return null
     setSongMatches([...found.matches])
     setSongClosest(found.closest)
+    setSearchEnd(
+      found.matches.length > 0 || found.closest !== null
+        ? 'found'
+        : found.answered
+          ? 'nothing'
+          : 'unreachable',
+    )
     return found
   }
 
@@ -906,13 +1015,19 @@ export function useStemMixerLyricsController(
     // Cancel any ongoing auto-search and open the picker for manual search,
     // pre-seeded with the song title so it starts from a useful query.
     cancelSearch()
+    setSongPickerAutoFocus(true)
+    setShowSongPicker(true)
+    await searchBySongName()
+  }
+
+  /** Empty the finder and fill it again with what the song's name finds. */
+  const searchBySongName = async (): Promise<void> => {
     setSongMatches([])
     setSongClosest(null)
+    setSearchEnd(null)
     const forced = extractTitle(deps.songTitle ?? deps.sessionId ?? '')
     const seed = forced && forced !== 'Unknown' ? forced : ''
     setSongPickerQuery(seed)
-    setSongPickerAutoFocus(true)
-    setShowSongPicker(true)
     if (seed === '') return
     // Open with answers rather than an empty box: the old finder made the
     // singer press Search to ask, which read as "we found nothing" when in
@@ -973,6 +1088,34 @@ export function useStemMixerLyricsController(
     return !(controller.signal.aborted && !timedOut)
   }
 
+  /** Put the stored record on the stage; false when the song has none. */
+  const putUpStored = (): boolean => {
+    const persisted = loadPersistedLyrics()
+    if (!persisted) return false
+    showLyricsText(persisted.text, persisted.format === 'lrc')
+    if (persisted.wordTimings) setWordTimings(persisted.wordTimings)
+    // Build the version list from the stored payload (migrating a legacy
+    // single-slot record once). Persist the migration so it sticks.
+    const cache = _lyricsCache()
+    const hadVersions =
+      cache?.versions !== undefined && cache.versions.length > 0
+    const activeVersion = hydrateVersions(cache)
+    setAutoTimeDeclined(cache?.autoTimeDeclined === true)
+    setWordEndTimings(activeVersion?.wordEndTimings ?? {})
+    setWordSweepTimings(activeVersion?.wordSweepTimings ?? {})
+    if (!hadVersions && lyricsVersions().length > 0) {
+      persistLyrics(
+        persisted.text,
+        persisted.format,
+        persisted.filename,
+        persisted.wordTimings,
+        persisted.originalText,
+      )
+    }
+    setLyricsSource('upload')
+    return true
+  }
+
   const loadLyrics = async () => {
     // Populate the local cache from IndexedDB
     if (_lyricsCache() === null) {
@@ -1001,31 +1144,7 @@ export function useStemMixerLyricsController(
       }
     }
 
-    const persisted = loadPersistedLyrics()
-    if (persisted) {
-      showLyricsText(persisted.text, persisted.format === 'lrc')
-      if (persisted.wordTimings) setWordTimings(persisted.wordTimings)
-      // Build the version list from the stored payload (migrating a legacy
-      // single-slot record once). Persist the migration so it sticks.
-      const cache = _lyricsCache()
-      const hadVersions =
-        cache?.versions !== undefined && cache.versions.length > 0
-      const activeVersion = hydrateVersions(cache)
-      setAutoTimeDeclined(cache?.autoTimeDeclined === true)
-      setWordEndTimings(activeVersion?.wordEndTimings ?? {})
-      setWordSweepTimings(activeVersion?.wordSweepTimings ?? {})
-      if (!hadVersions && lyricsVersions().length > 0) {
-        persistLyrics(
-          persisted.text,
-          persisted.format,
-          persisted.filename,
-          persisted.wordTimings,
-          persisted.originalText,
-        )
-      }
-      setLyricsSource('upload')
-      return
-    }
+    if (putUpStored()) return
 
     const rawInput = deps.songTitle ?? deps.sessionId ?? ''
     const title = extractTitle(rawInput)
@@ -1053,7 +1172,7 @@ export function useStemMixerLyricsController(
         if (signal.aborted) return
         if (lyrics) {
           setSongMatches([])
-          applyLyricsResult(lyrics, title)
+          applyLyricsResult(lyrics, title, only.id)
           return
         }
       }
@@ -1070,7 +1189,7 @@ export function useStemMixerLyricsController(
   const handleLyricsUpload = (result: LyricsUploadResult) => {
     // The singer's own lyrics: a search must not put others over them.
     endSearch()
-    clearLrcGenProgress()
+    if (trial.tried() === null) clearLrcGenProgress()
     setBlocks([])
     setBlockInstances({})
     const isLrc = result.format === 'lrc'
@@ -1094,6 +1213,104 @@ export function useStemMixerLyricsController(
     )
     setLyricsSource('upload')
     setShowSongPicker(false)
+  }
+
+  // ── Other lyrics for a song that has some ────────────────────────
+  // Found or brought, they go on the stage at once and are stored by "Keep
+  // these" alone (lyrics-trial.ts).
+  /** Counts what the singer asked for: an answer to an older tap is late. */
+  let asked = 0
+  let fetching = false
+  /** The record being fetched for a tap is not wanted any more, or is here. A
+   *  search that began since keeps its spinner. */
+  const endFetch = (): void => {
+    asked++
+    if (!fetching) return
+    fetching = false
+    if (abortRef === null) setLyricsLoading(false)
+  }
+  const lyricsChange: LyricsChange = {
+    has: () => rawLyricsText().trim() !== '',
+    search: () => void searchBySongName(),
+    searchEnd,
+    inUse: createMemo(() =>
+      songMatches().length === 0 || trial.tried() !== null
+        ? null
+        : matchInUse(_lyricsCache(), songMatches()),
+    ),
+    tried: createMemo(() => {
+      const tried = trial.tried()
+      // Timed by now from the song's notes: the bar goes by what is sung.
+      return tried !== null && !tried.timed && lrcLines().length > 0
+        ? { ...tried, timed: true }
+        : tried
+    }),
+    tryMatch: async (match) => {
+      endSearch()
+      endFetch()
+      const mine = asked
+      const inHand = lyricsFromMatch(match)
+      if (inHand === null) {
+        fetching = true
+        setLyricsLoading(true)
+      }
+      try {
+        const lyrics = inHand ?? (await recordsLyrics(match))
+        if (lyrics === null || left || mine !== asked) return false
+        trial.start(
+          {
+            artist: match.artist,
+            title: match.title,
+            timed: lyrics.format === 'lrc',
+            duration: match.duration,
+          },
+          () => {
+            closeEditors()
+            clearRowMarks()
+            applyLyricsResult(lyrics, nameOf(match), match.id)
+          },
+        )
+        return true
+      } finally {
+        if (mine === asked) endFetch()
+      }
+    },
+    tryOwn: (own) => {
+      endFetch()
+      trial.start(
+        {
+          artist: '',
+          title: own.filename.replace(/\.[^.]+$/, ''),
+          timed: own.format === 'lrc' && parseLrcFile(own.text).length > 0,
+        },
+        () => {
+          closeEditors()
+          clearRowMarks()
+          handleLyricsUpload(own)
+        },
+      )
+    },
+    keep: trial.keep,
+    drop: () => {
+      endFetch()
+      trial.drop()
+    },
+    hasEarlier: () =>
+      trial.tried() === null && _lyricsCache()?.earlier !== undefined,
+    bringBack: () => {
+      const now = _lyricsCache()
+      const earlier = now?.earlier
+      if (now === null || earlier === undefined) return
+      endSearch()
+      endFetch()
+      batch(() => {
+        closeEditors()
+        clearRowMarks()
+        setWordTimings({})
+        storeLyrics({ ...earlier, earlier: withoutEarlier(now) })
+        putUpStored()
+      })
+    },
   }
 
   /**
@@ -2317,6 +2534,7 @@ export function useStemMixerLyricsController(
     handleSongPickerRefine,
     handleSongPick,
     handleLyricsUpload,
+    lyricsChange,
     handleLyricsChange,
 
     // Actions — playback tracking

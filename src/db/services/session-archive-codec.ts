@@ -590,6 +590,14 @@ function parseLyrics(value: unknown): LyricsData | null {
       >
   }
   if (source.autoTimeDeclined === true) lyrics.autoTimeDeclined = true
+  if (source.earlier !== undefined) {
+    // One deep: what the lyrics before had before them is not read.
+    const earlier = parseLyrics({
+      ...record(source.earlier, 'lyrics.earlier'),
+      earlier: undefined,
+    })
+    if (earlier !== null) lyrics.earlier = earlier
+  }
   if (source.blocks !== undefined) {
     if (!Array.isArray(source.blocks) || source.blocks.length > 10_000)
       throw new SessionArchiveError('lyrics.blocks is malformed')
@@ -652,6 +660,14 @@ function parseLyrics(value: unknown): LyricsData | null {
           SESSION_ARCHIVE_LIMITS.jsonEntryBytes,
         ),
         createdAt: finiteNumber(version.createdAt, 'lyrics version createdAt'),
+        ...(version.lrclibId !== undefined
+          ? {
+              lrclibId: finiteNumber(
+                version.lrclibId,
+                'lyrics version lrclibId',
+              ),
+            }
+          : {}),
         ...(version.wordTimings !== undefined
           ? {
               wordTimings: parseWordTimings(

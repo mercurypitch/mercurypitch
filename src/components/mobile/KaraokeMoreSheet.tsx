@@ -31,8 +31,10 @@
 
 import type { Component, JSX } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
+import { CHANGE_LYRICS } from '@/components/change-lyrics.messages'
 import { HIDE_CONTROLS } from '@/components/hide-controls.messages'
 import type { KeyShiftBinding } from '@/components/key-shift/KeyShiftControl'
+import { ChevronLeftIcon } from '@/components/mobile/icons'
 import { KaraokeKey } from '@/components/mobile/KaraokeKey'
 import { OptionSection, OptionsSheet } from '@/components/mobile/OptionsSheet'
 import { TvSheetClose } from '@/components/mobile/TvSheetClose'
@@ -67,6 +69,13 @@ export interface KaraokeMoreLyrics {
   }
   /** The studio's word times, or the timing the song had without them. */
   wordTimes?: WordTimesSwitch
+  /** Other lyrics for the song, and the ones it had before. */
+  change?: {
+    has: () => boolean
+    open: () => void
+    hasEarlier: () => boolean
+    bringBack: () => void
+  }
 }
 
 /** Speed and the loop. StemMixer builds it from its audio. */
@@ -332,6 +341,36 @@ export const KaraokeMoreSheet: Component<KaraokeMoreSheetProps> = (props) => (
               onToggle={() => props.lyrics.wordTimes?.toggle()}
             />
           </Row>
+        </Show>
+        <Show when={props.lyrics.change}>
+          {(change) => (
+            <>
+              <button
+                type="button"
+                class={`${styles.row} ${styles.goRow}`}
+                aria-haspopup="dialog"
+                onClick={() => change().open()}
+              >
+                <span class={styles.rowLabel}>
+                  {change().has()
+                    ? CHANGE_LYRICS.changeLyrics
+                    : CHANGE_LYRICS.findLyrics}
+                </span>
+                <ChevronLeftIcon />
+              </button>
+              <Show when={change().hasEarlier()}>
+                <Row label={CHANGE_LYRICS.earlier}>
+                  <button
+                    type="button"
+                    class={styles.segment}
+                    onClick={() => change().bringBack()}
+                  >
+                    {CHANGE_LYRICS.bringBack}
+                  </button>
+                </Row>
+              </Show>
+            </>
+          )}
         </Show>
       </OptionSection>
 

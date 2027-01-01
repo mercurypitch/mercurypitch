@@ -60,7 +60,7 @@ const EN = {
 
   // ── What went wrong, in red under them ──
   badType: 'That file type is not supported. Choose a .txt or .lrc.',
-  emptyFile: 'That file looks empty.',
+  emptyFile: 'There are no words in that file. Choose another.',
   unreadableFile: "Couldn't read that file. Try another.",
   emptyBox: 'Paste or type some lyrics first.',
   noClipboard:

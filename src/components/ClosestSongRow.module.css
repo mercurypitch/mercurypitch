@@ -44,7 +44,7 @@
 
 .label {
   color: var(--fg-secondary, var(--text-secondary, #8b949e));
-  font-size: 0.75rem;
+  font-size: 0.82rem;
 }
 
 .song {

@@ -195,6 +195,46 @@ describe('session archive codec', () => {
     expect(read).toEqual(lyrics)
   })
 
+  it('keeps the lyrics a song had before, one deep', () => {
+    const before = {
+      text: '[00:12.00]First line',
+      format: 'lrc' as const,
+      filename: 'before.lrc',
+      versions: [
+        {
+          kind: 'edited' as const,
+          text: '[00:12.00]First line',
+          createdAt: 1,
+        },
+      ],
+      activeVersionKind: 'edited' as const,
+    }
+    const lyrics = {
+      text: 'Other line',
+      format: 'txt' as const,
+      filename: 'other.txt',
+      versions: [
+        {
+          kind: 'imported' as const,
+          text: 'Other line',
+          createdAt: 2,
+          lrclibId: 7,
+        },
+      ],
+      activeVersionKind: 'imported' as const,
+    }
+    const sent = {
+      ...lyrics,
+      earlier: { ...before, earlier: { ...lyrics } },
+    }
+
+    const read = parseSessionArchivePayload(
+      JSON.parse(JSON.stringify({ ...sessionPayload(), lyrics: sent })),
+    ).lyrics
+
+    expect(read).toEqual({ ...lyrics, earlier: before })
+  })
+
   it('validates bounded melody fingerprints in session manifests', () => {
     const fingerprint = {
       melodyId: 'stem:old-session',

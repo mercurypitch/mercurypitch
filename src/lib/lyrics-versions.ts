@@ -34,6 +34,9 @@ export interface LyricsVersion {
   wordSweepTimings?: WordSweepTimingsMap
   /** Epoch ms; stamped by the caller (kept out of this pure module). */
   createdAt: number
+  /** LRCLIB's number of the record an 'imported' version came from. Without
+   *  one it is a file, a paste, or a find from before the number was kept. */
+  lrclibId?: number
 }
 
 export const VERSION_LABELS: Record<LyricsVersionKind, string> = {
