@@ -876,7 +876,19 @@ textarea {
 .kn-app:has(.kn-picked) > [data-voice-control-hud][data-talking='false'] {
   position: static;
   align-self: flex-start;
-  margin: 0 0 0.75rem 0.75rem;
+  /* It ends the page there, so the room for the cookie question and the
+     confirm-email card, which the footer leaves otherwise, is under it. */
+  margin: 0 0
+    calc(
+      0.75rem +
+        max(var(--consent-banner-space, 0px), var(--verify-banner-space, 0px))
+    )
+    0.75rem;
+}
+
+.kn-app:has(.kn-picked):has(> [data-voice-control-hud][data-talking='false'])
+  .kn-footer {
+  margin-bottom: 0;
 }
 
 /* What the card says before a song is picked, the message now says. */

@@ -148,9 +148,10 @@ this category, and repeating them as fact would mislead someone.
 - It is not a music service. Karaoke Night comes with a few example songs
   under CC BY 4.0; any other song comes from an audio file the visitor picks on
   their device. Signed out, or without credits, it is separated in their own
-  browser, for free, and isn't uploaded. Signed in with credits, it is uploaded
-  and separated on MercuryPitch's servers, unless the visitor switches to their
-  own device. On a TV, YouTube videos play in YouTube's own player.
+  browser, for free, and isn't uploaded. An iPhone or iPad can't do that: there
+  it takes an account and a credit. Signed in with credits, it is uploaded and
+  separated on MercuryPitch's servers, unless the visitor switches to their own
+  device. On a TV, YouTube videos play in YouTube's own player.
 - Voice type and range results are a broad guide, not a verdict from a teacher.
 - Microphone audio is not uploaded for pitch detection. Recordings the visitor
   chooses to keep are stored in their own browser, not on a server.
