@@ -48,45 +48,56 @@ for (const { width, height, room } of SIZES) {
 
 // The microphone of voice control floats in the window's bottom left corner,
 // over the question while that is open. On a phone it lay on "Account &
-// credits", with and without the question.
-for (const { width, height, room } of [
-  { width: 320, height: 568, room: 192 },
-  { width: 360, height: 640, room: 174 },
-  { width: 390, height: 844, room: 0 },
+// credits", with and without the question, and so did the confirm-email card.
+for (const { width, height, room, space } of [
+  { width: 320, height: 568, room: 192, space: '--consent-banner-space' },
+  { width: 360, height: 640, room: 174, space: '--consent-banner-space' },
+  { width: 390, height: 844, room: 0, space: '--consent-banner-space' },
+  { width: 390, height: 844, room: 190, space: '--verify-banner-space' },
 ]) {
-  test(`the microphone covers nothing in the footer at ${width}x${height} @smoke`, async ({
+  test(`the microphone covers nothing in the footer at ${width}x${height} with ${room}px of ${space} @smoke`, async ({
     page,
   }) => {
+    // The microphone glides to its new place otherwise, and a first look would
+    // find it still on its way.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.setViewportSize({ width, height })
     await page.goto('/karaoke-night')
-    await expect(page.getByTestId('voice-control-pill')).toBeVisible()
-    await page.evaluate((px) => {
-      document.documentElement.style.setProperty(
-        '--consent-banner-space',
-        `${px}px`,
+    const pill = page.getByTestId('voice-control-pill')
+    await expect(pill).toBeVisible()
+    await page.evaluate(
+      ([name, px]) => {
+        document.documentElement.style.setProperty(name, px)
+      },
+      [space, `${room}px`] as const,
+    )
+    await expect
+      .poll(async () =>
+        pill.evaluate((el) => innerHeight - el.getBoundingClientRect().bottom),
       )
-    }, room)
+      .toBeGreaterThanOrEqual(room)
 
     await expect
       .poll(async () =>
-        page.locator('.kn-footer').evaluate((foot) => {
+        page.locator('.kn-footer').evaluate((foot, px) => {
           window.scrollTo(0, document.documentElement.scrollHeight)
-          const pill = document
+          const over = document
             .querySelector('[data-testid="voice-control-pill"]')
             ?.getBoundingClientRect()
-          if (pill === undefined) return ['no microphone']
+          if (over === undefined) return ['no microphone']
           return [...foot.querySelectorAll('a, button')]
             .filter((control) => {
               const box = control.getBoundingClientRect()
               return (
-                box.left < pill.right &&
-                box.right > pill.left &&
-                box.top < pill.bottom &&
-                box.bottom > pill.top
+                box.bottom > innerHeight - px ||
+                (box.left < over.right &&
+                  box.right > over.left &&
+                  box.top < over.bottom &&
+                  box.bottom > over.top)
               )
             })
             .map((control) => control.textContent)
-        }),
+        }, room),
       )
       .toEqual([])
   })
