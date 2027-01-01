@@ -1619,8 +1619,12 @@ textarea {
   gap: 0.75rem 1.5rem;
   padding: 1rem 1.5rem 1.4rem;
   /* The last thing on the page: scrolled to its end, it stands clear of the
-     cookie question, which publishes its room while it is open. */
-  margin-bottom: var(--consent-banner-space, 0px);
+     cookie question and the confirm-email card, which publish their room
+     while they are open (the card's counts the question's). */
+  margin-bottom: max(
+    var(--consent-banner-space, 0px),
+    var(--verify-banner-space, 0px)
+  );
   font-size: 0.82rem;
 }
 
