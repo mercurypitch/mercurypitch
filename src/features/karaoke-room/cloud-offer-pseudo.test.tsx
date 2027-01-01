@@ -399,6 +399,16 @@ const STATES: readonly [string, string, number, () => Promise<void>][] = [
     },
   ],
   [
+    'with none left this month, to an account',
+    'No songs are left this month. 20 more when your subscription renews.',
+    5,
+    async () => {
+      auth.account = true
+      resetKaraokeSongsForTests({ ...songs, left: 0, subscribed: true })
+      return subscribe('moved')
+    },
+  ],
+  [
     'with the songs here, on an iPad',
     '20 songs a month are yours. With an account you keep your subscription on a new iPad, and the songs you have left.',
     6,

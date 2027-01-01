@@ -1100,7 +1100,8 @@ describe('Restore purchase', () => {
     expect(karaokeSongs().left).toBe(20)
   })
 
-  // A plan moved here brings no second month: what its month had is used.
+  // A plan that leaves an account leaves that account's songs behind
+  // (db-worker revenuecat.ts, TRANSFER), so nobody here has used them.
   it('says when the next songs come where the plan came without any left', async () => {
     withStore(
       store({
@@ -1120,7 +1121,7 @@ describe('Restore purchase', () => {
     )
     await waitFor(() =>
       expect(done.textContent).toContain(
-        "You've used all your songs this month. Your subscription runs until 16 November.",
+        'No songs are left this month. Your subscription runs until 16 November.',
       ),
     )
     expect(done.textContent).not.toContain('songs a month are yours')

@@ -118,6 +118,7 @@ export const MESSAGES = registerCatalog(
       many: 'Ora hai {n}\u00a0di canzoni al\u00a0mese.',
       other: 'Ora hai {n}\u00a0canzoni al\u00a0mese.',
     }),
+    noneLeft: 'Non ti restano canzoni questo\u00a0mese.',
     songsComing: 'Le tue canzoni sono in arrivo. Ci vuole un\u00a0momento.',
     songsLate: 'Le tue canzoni arrivano entro qualche\u00a0minuto.',
     // MONEY. What is left to use, never the songs already made: those stay on

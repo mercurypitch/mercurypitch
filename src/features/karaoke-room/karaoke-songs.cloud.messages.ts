@@ -95,18 +95,16 @@ const EN = {
   rowNone: 'None left',
 
   // ── When the next ones come ──
-  // MONEY. To a subscriber who has used every song: `{n}` is what the next
-  // month brings. The second where the day is known.
-  usedUp: plural({
-    other: "You've used all your songs this month. {n} more next month.",
-  }),
-  usedUpUntil: plural({
-    other: "You've used all your songs this month. {n} more on {day}.",
-  }),
+  // MONEY. To a subscriber with no songs left, after words that say so: the
+  // sheet's title in the Karaoke room, `noneLeft` where a purchase ends.
+  // Never that they used them: a subscription moved here leaves its songs on
+  // the account it came from. `{n}` is what a renewal brings. The second
+  // where the day is known.
+  usedUp: plural({ other: '{n} more when your subscription renews.' }),
+  usedUpUntil: plural({ other: '{n} more on {day}.' }),
   // MONEY. The same to a subscriber who has canceled: no more songs come.
   // `{day}` is the last day of the month already paid.
-  usedUpEnds:
-    "You've used all your songs this month. Your subscription runs until {day}.",
+  usedUpEnds: 'Your subscription runs until {day}.',
   // MONEY. On the offer, over the plan, to a singer with an account whose
   // free song of the month is used. `{day}` is the 1st of the next month.
   nextFree: 'Your next free song comes on {day}.',

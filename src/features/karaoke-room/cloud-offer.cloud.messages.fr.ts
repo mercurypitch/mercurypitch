@@ -115,6 +115,7 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.fr', {
     many: 'Tu as maintenant {n} de chansons par\u00a0mois.',
     other: 'Tu as maintenant {n}\u00a0chansons par\u00a0mois.',
   }),
+  noneLeft: 'Il ne te reste aucune chanson ce\u00a0mois-\u2060ci.',
   songsComing:
     'Tes chansons sont en route. Elles arrivent dans un\u00a0instant.',
   songsLate: 'Tes chansons arrivent d’ici quelques\u00a0minutes.',

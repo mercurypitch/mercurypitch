@@ -94,18 +94,16 @@ export const MESSAGES = registerCatalog('i18n:karaoke-songs-cloud.es', {
   // ── When the next ones come ──
   // MONEY.
   usedUp: plural({
-    one: 'Ya has usado todas tus canciones de este mes. El mes que viene, {n} más.',
-    many: 'Ya has usado todas tus canciones de este mes. El mes que viene, {n} más.',
-    other:
-      'Ya has usado todas tus canciones de este mes. El mes que viene, {n} más.',
+    one: '{n} más cuando se renueve tu suscripción.',
+    many: '{n} más cuando se renueve tu suscripción.',
+    other: '{n} más cuando se renueve tu suscripción.',
   }),
   usedUpUntil: plural({
-    one: 'Ya has usado todas tus canciones de este mes. El {day}, {n} más.',
-    many: 'Ya has usado todas tus canciones de este mes. El {day}, {n} más.',
-    other: 'Ya has usado todas tus canciones de este mes. El {day}, {n} más.',
+    one: 'El {day}, {n} más.',
+    many: 'El {day}, {n} más.',
+    other: 'El {day}, {n} más.',
   }),
-  usedUpEnds:
-    'Ya has usado todas tus canciones de este mes. Tu suscripción sigue activa hasta el {day}.',
+  usedUpEnds: 'Tu suscripción sigue activa hasta el {day}.',
   // MONEY.
   nextFree: 'Tu próxima canción gratis llega el {day}.',
   // MONEY.

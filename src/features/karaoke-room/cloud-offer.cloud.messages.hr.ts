@@ -115,6 +115,7 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.hr', {
     few: 'Sad imaš {n}\u00a0pjesme mjesečno.',
     other: 'Sad imaš {n}\u00a0pjesama mjesečno.',
   }),
+  noneLeft: 'Ovaj mjesec nema više\u00a0pjesama.',
   songsComing: 'Tvoje pjesme su na putu. Stižu za koji trenutak.',
   songsLate: 'Tvoje pjesme stižu u\u00a0roku od nekoliko\u00a0minuta.',
   // MONEY. What is left to use, never the songs already made: those stay on

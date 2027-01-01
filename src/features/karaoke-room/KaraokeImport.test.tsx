@@ -267,9 +267,7 @@ describe('the Import button', () => {
 
     const used = await sheet('No songs left this month')
     expect(clicks).not.toHaveBeenCalled()
-    expect(used.textContent).toContain(
-      "You've used all your songs this month. 20 more on 27 October.",
-    )
+    expect(used.textContent).toContain('20 more on 27 October.')
     expect(used.textContent).toContain(
       'The songs you imported stay on this phone and still play.',
     )

@@ -1809,7 +1809,7 @@ And what that makes of the app's own lines:
 | You're subscribed                                             | `Pretplaćen si`                    | `Pretplata je aktivna`                                                  |
 | You're already subscribed, on another account.                | `Već si pretplaćen.`               | `Već imaš pretplatu, ali na drugom računu.`                             |
 | You are off the product news list                             | `Odjavljen si s popisa`            | `Novosti ti više neće stizati e-poštom`                                 |
-| You've used all your songs this month.                        | `Potrošio si sve pjesme.`          | `Sve pjesme za ovaj mjesec su iskorištene.`                             |
+| No songs are left this month.                                 | `Potrošio si sve pjesme.`          | `Ovaj mjesec nema više pjesama.`                                        |
 | You've had your free runs of {room}.                          | `Iskoristio si besplatne krugove.` | `Besplatni krugovi su iskorišteni: {room}`                              |
 | if you started this yourself                                  | `ako si to sam pokrenuo`           | `ako je to tvoj zahtjev`                                                |
 | You have not blocked anyone.                                  | `Nisi nikoga blokirao.`            | `Nema blokiranih osoba.`                                                |

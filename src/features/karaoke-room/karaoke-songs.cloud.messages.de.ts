@@ -72,17 +72,14 @@ export const MESSAGES = registerCatalog(
 
     // ── When the next ones come ──
     usedUp: plural({
-      one: 'Du hast diesen Monat alle deine Songs verbraucht. Nächsten Monat kommt {n} neuer.',
-      other:
-        'Du hast diesen Monat alle deine Songs verbraucht. Nächsten Monat kommen {n} neue.',
+      one: 'Wenn sich dein Abo verlängert, kommt {n} neuer Song.',
+      other: 'Wenn sich dein Abo verlängert, kommen {n} neue Songs.',
     }),
     usedUpUntil: plural({
-      one: 'Du hast diesen Monat alle deine Songs verbraucht. Am {day} kommt {n} neuer.',
-      other:
-        'Du hast diesen Monat alle deine Songs verbraucht. Am {day} kommen {n} neue.',
+      one: 'Am {day} kommt {n} neuer Song.',
+      other: 'Am {day} kommen {n} neue Songs.',
     }),
-    usedUpEnds:
-      'Du hast diesen Monat alle deine Songs verbraucht. Dein Abo läuft bis zum {day}.',
+    usedUpEnds: 'Dein Abo läuft bis zum {day}.',
     nextFree: 'Am {day} kommt dein nächster kostenloser Song.',
     confirmEmail:
       'Bestätige deine E-\u2060Mail-Adresse, um 1 kostenlosen Song im Monat zu bekommen.',

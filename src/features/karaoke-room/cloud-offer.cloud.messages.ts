@@ -193,6 +193,9 @@ const EN = {
   close: 'Close',
   // MONEY. Its one paragraph. The songs are here: `{n}` a month, 20 today.
   songsHere: plural({ other: '{n} songs a month are yours.' }),
+  // MONEY. Or the month has none left, with when more come after it
+  // (`usedUpUntil` and its like, karaoke-songs.cloud.messages.ts).
+  noneLeft: 'No songs are left this month.',
   // Or the store has said yes and our server has not heard yet: seconds.
   songsComing: 'Your songs are on their way. They arrive in a moment.',
   // Or it has still not heard after half a minute.

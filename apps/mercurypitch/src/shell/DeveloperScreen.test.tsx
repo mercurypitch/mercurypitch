@@ -183,6 +183,19 @@ describe('the Language preview', () => {
 })
 
 describe('Start as a new person', () => {
+  it('says what comes of a subscription, and nothing of one in a build without Cloud', () => {
+    const says = (): string =>
+      screen.getByTestId('dev-new-person').textContent ?? ''
+    render(() => <DeveloperScreen />)
+    expect(says()).toContain('A subscription stays with the phone')
+    cleanup()
+
+    build.cloud = false
+    render(() => <DeveloperScreen />)
+    expect(says()).toContain('Songs and settings stay.')
+    expect(says()).not.toMatch(/subscri/iu)
+  })
+
   it('is on the screen of a build with the onboarding, and starts at a tap', () => {
     render(() => <DeveloperScreen />)
 

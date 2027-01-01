@@ -94,19 +94,16 @@ export const MESSAGES = registerCatalog('i18n:karaoke-songs-cloud.fr', {
   // ── When the next ones come ──
   // MONEY.
   usedUp: plural({
-    one: 'Tu as utilisé toutes tes chansons du mois. Le mois prochain, tu en auras\u00a0{n}.',
-    many: 'Tu as utilisé toutes tes chansons du mois. Le mois prochain, tu en auras\u00a0{n}.',
-    other:
-      'Tu as utilisé toutes tes chansons du mois. Le mois prochain, tu en auras\u00a0{n}.',
+    one: 'Au renouvellement de ton abonnement, tu en auras\u00a0{n}.',
+    many: 'Au renouvellement de ton abonnement, tu en auras\u00a0{n}.',
+    other: 'Au renouvellement de ton abonnement, tu en auras\u00a0{n}.',
   }),
   usedUpUntil: plural({
-    one: 'Tu as utilisé toutes tes chansons du mois. Le\u00a0{day}, tu en auras\u00a0{n}.',
-    many: 'Tu as utilisé toutes tes chansons du mois. Le\u00a0{day}, tu en auras\u00a0{n}.',
-    other:
-      'Tu as utilisé toutes tes chansons du mois. Le\u00a0{day}, tu en auras\u00a0{n}.',
+    one: 'Le\u00a0{day}, tu en auras\u00a0{n}.',
+    many: 'Le\u00a0{day}, tu en auras\u00a0{n}.',
+    other: 'Le\u00a0{day}, tu en auras\u00a0{n}.',
   }),
-  usedUpEnds:
-    'Tu as utilisé toutes tes chansons du mois. Ton abonnement est actif jusqu’au\u00a0{day}.',
+  usedUpEnds: 'Ton abonnement est actif jusqu’au\u00a0{day}.',
   // MONEY.
   nextFree: 'Le\u00a0{day}, tu auras ta prochaine chanson\u00a0gratuite.',
   // MONEY.
