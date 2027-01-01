@@ -299,9 +299,17 @@ export function useExerciseCapture(
       micManager.release(owner)
       return
     }
+    // The question, or the phone's audio session changing for the mic, may
+    // have stopped the clock, or had it closed for a new one. A mic on a
+    // clock that stands hears nothing.
+    const clock = ctx.state === 'running' ? ctx : ((await unlock()) ?? ctx)
+    if (mine !== generation) {
+      micManager.release(owner)
+      return
+    }
     try {
-      f0 = createF0Stream(ctx, stream)
-      heardOn = ctx
+      f0 = createF0Stream(clock, stream)
+      heardOn = clock
     } catch {
       // No pitch stream, no reason to keep the mic.
       micManager.release(owner)
@@ -309,12 +317,12 @@ export function useExerciseCapture(
     }
     if (!soundMayStand()) return
     looking = setInterval(() => {
-      if (soundStands(ctx)) void bringTheSound(ctx)
+      if (soundStands(clock)) void bringTheSound(clock)
     }, LOOK_EVERY_MS)
     // Opening the mic can leave the sound standing: before the take. Past
     // help, it plays nothing and hears nothing, and the room says why
     // (MicBlocked, RoomControls.tsx).
-    if ((await soundRuns(ctx)) || mine !== generation) return
+    if ((await soundRuns(clock)) || mine !== generation) return
     release()
     throw new CaptureError('unavailable', room)
   }

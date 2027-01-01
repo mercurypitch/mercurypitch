@@ -67,10 +67,12 @@ export function useSungStart(
     // No wait for a tapped run, or where the last run left the microphone
     // open: the sound starts inside the tap, as an iPhone wants it to.
     const why = !sings() || capture.held() ? null : await open()
-    const sung = why === null && !left && sings()
+    // Or gone with the whole app, and not back with the phone's answer.
+    const gone = left || document.visibilityState === 'hidden'
+    const sung = why === null && !gone && sings()
     if (!sung) capture.release()
     if (why !== null) setFailure(why)
-    else if (!left) run(sung)
+    else if (!gone) run(sung)
   }
 
   return {

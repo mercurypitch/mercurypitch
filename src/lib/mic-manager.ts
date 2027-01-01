@@ -21,6 +21,7 @@ import { classifyError, heldElsewhere, NO_CAPTURE, superseded, } from './mic-err
 import { watchInputLoss } from './mic-input-loss'
 import type { MicLockRecord } from './mic-lock'
 import { claimMicLock, micLockStatus, releaseMicLock, requestMicHandoff, setMicYieldHandler, } from './mic-lock'
+import { askForMic } from './mic-question'
 
 export type { MicError, MicErrorKind } from './mic-errors'
 
@@ -489,8 +490,21 @@ export class MicManager {
     if (this.unheld()) this.scheduleLinger()
   }
 
-  /** Open `deviceId` (null for the default); `gone` hears when it fell back to the default. */
+  /**
+   * Open `deviceId` (null for the default); `gone` hears when it fell back to
+   * the default. A phone may ask the singer first (mic-question.ts).
+   */
   private async openDevice(
+    deviceId: string | null,
+    gone: () => void,
+  ): Promise<MediaStream> {
+    return askForMic(
+      async () => this.openNow(deviceId, gone),
+      (error) => classifyError(error).kind === 'permission-denied',
+    )
+  }
+
+  private async openNow(
     deviceId: string | null,
     gone: () => void,
   ): Promise<MediaStream> {

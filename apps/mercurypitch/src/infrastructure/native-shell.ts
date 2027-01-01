@@ -14,6 +14,7 @@
 import { suspendSharedAudioContext } from '@irchiinnuss/audio-io'
 import { minimizeApp, onAppState, onBackButton, } from '@irchiinnuss/mobile-runtime/platform'
 import { announceAppReturn } from '@/components/room-kit/app-leave'
+import { appMoved } from '@/lib/mic-question'
 
 /** Enough of `History` to decide whether there is anywhere to go back to. */
 interface HistoryLike {
@@ -111,6 +112,8 @@ export function installNativeShell(
   // `sing`), and every room that does is covered by this line from the day it
   // moves — which is why the hook goes in now rather than with the first one.
   const stopLifecycle = onAppState((state) => {
+    // First: a microphone the phone asked for goes on from here.
+    appMoved(state === 'active')
     if (state === 'background') suspendSharedAudioContext()
     else announceAppReturn()
   })

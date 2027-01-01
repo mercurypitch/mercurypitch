@@ -114,7 +114,17 @@ interface Room {
   frame: (atMs: number, freq: number) => void
 }
 
-function mountRoom(): Room {
+/** What the phone does with the first tap on the mic. */
+interface Phone {
+  /** Whether the audio clock runs. */
+  readonly audioRunning?: () => boolean
+  /** Resolves with the singer's "Allow". */
+  readonly asks?: () => Promise<void>
+  /** Hears each opening of the mic, and each closing. */
+  readonly mic?: (what: 'open' | 'shut') => void
+}
+
+function mountRoom(phone: Phone = {}): Room {
   const [isPlaying, setPlaying] = createSignal(false)
   const [isPaused, setPaused] = createSignal(false)
   // A mic that never turns on is a mic the room gives up on: it dispatches
@@ -124,6 +134,8 @@ function mountRoom(): Room {
   // asked for it, and an async arrow in a JSX attribute reads to the linter
   // as a tracked scope that cannot be tracked.
   const openStubMic = async (): Promise<boolean> => {
+    await phone.asks?.()
+    phone.mic?.('open')
     setMicActive(true)
     return true
   }
@@ -186,9 +198,12 @@ function mountRoom(): Room {
       }}
       micActive={micActive}
       startMic={openStubMic}
-      stopMic={() => setMicActive(false)}
+      stopMic={() => {
+        phone.mic?.('shut')
+        setMicActive(false)
+      }}
       primeAudio={() => {}}
-      audioRunning={() => true}
+      audioRunning={() => phone.audioRunning?.() ?? true}
       isPlaying={isPlaying}
       isPaused={isPaused}
       onPlay={transport.onPlay}
@@ -680,5 +695,59 @@ describe('a build without the premium exercises', () => {
     } finally {
       unregister()
     }
+  })
+})
+
+describe("the first tap on the mic, and the phone's question", () => {
+  const tapAndAllow = async (running: () => boolean) => {
+    const mic: string[] = []
+    let allow = (): void => undefined
+    mountRoom({
+      audioRunning: running,
+      asks: async () =>
+        new Promise((resolve) => {
+          allow = resolve
+        }),
+      mic: (what) => mic.push(what),
+    })
+    dispatchSingRoom({ type: 'enter', hasSummary: false })
+    // No grant left from the case before: the room asks.
+    dispatchSingRoom({ type: 'mic-denied' })
+    dispatchSingRoom({ type: 'sing-a-note' })
+    screen.getByTestId('sing-priming-continue').click()
+    await vi.advanceTimersByTimeAsync(3000)
+    allow()
+    await vi.advanceTimersByTimeAsync(0)
+    return mic
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('goes live with the answer, on the mic that was opened', async () => {
+    const mic = await tapAndAllow(() => true)
+    expect(singRoomContext().state).toBe('live')
+    expect(mic).toEqual(['open'])
+  })
+
+  it('goes live where the clock stood for a moment as the mic opened', async () => {
+    let runs = false
+    const mic = await tapAndAllow(() => runs)
+    await vi.advanceTimersByTimeAsync(300)
+    runs = true
+    await vi.advanceTimersByTimeAsync(100)
+    expect(singRoomContext().state).toBe('live')
+    expect(mic).toEqual(['open'])
+  })
+
+  it('rests, with the mic given back, where the clock never comes', async () => {
+    const mic = await tapAndAllow(() => false)
+    await vi.advanceTimersByTimeAsync(1100)
+    expect(singRoomContext().state).toBe('resting')
+    expect(mic).toEqual(['open', 'shut'])
   })
 })

@@ -2079,4 +2079,58 @@ describe('low notes carry on a small speaker', () => {
     const releaseEvents = voice.gains[0]!.gain.events.slice(before)
     expect(gainAt(releaseEvents, stopAt, peakOf(voice))).toBeLessThan(AUDIBLE)
   })
+
+  describe("the clock after the phone's question for the mic", () => {
+    const stream = {
+      getTracks: () => [],
+      getAudioTracks: () => [],
+    } as unknown as MediaStream
+    /** The question stops the clock; `resume` is what starts it again. */
+    const stopsTheClock = (resume: (ctx: { state: string }) => void) => {
+      vi.spyOn(micManager, 'release').mockImplementation(() => undefined)
+      vi.spyOn(micManager, 'acquire').mockImplementation(async () => {
+        const ctx = engine.getAudioContext() as unknown as {
+          state: string
+          resume: () => Promise<void>
+        }
+        ctx.state = 'suspended'
+        ctx.resume = vi.fn(async () => resume(ctx))
+        return stream
+      })
+    }
+
+    it('runs again before the mic counts as open', async () => {
+      stopsTheClock((ctx) => {
+        ctx.state = 'running'
+      })
+      expect(await engine.startMic()).toBe(true)
+      expect(engine.getAudioContext()?.state).toBe('running')
+      engine.stopMic()
+    })
+
+    it('is not waited on for ever', async () => {
+      vi.useFakeTimers()
+      await engine.init()
+      stopsTheClock(() => undefined)
+      const ctx = engine.getAudioContext() as unknown as {
+        resume: () => Promise<void>
+      }
+      const started = engine.startMic()
+      await vi.advanceTimersByTimeAsync(0)
+      ctx.resume = async () => new Promise(() => undefined)
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(await started).toBe(true)
+      engine.stopMic()
+      vi.useRealTimers()
+    })
+
+    it('opens nothing for a singer who left while it came back', async () => {
+      stopsTheClock((ctx) => {
+        engine.stopMic()
+        ctx.state = 'running'
+      })
+      expect(await engine.startMic()).toBe(false)
+      expect(engine.isMicActive()).toBe(false)
+    })
+  })
 })

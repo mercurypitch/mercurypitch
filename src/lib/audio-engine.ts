@@ -108,6 +108,10 @@ interface ChordVoice {
   lfos: OscillatorNode[]
 }
 
+/** How long the clock may take to run again once the mic is open, ms. An
+ *  iPhone's audio session can take a second (output-keeper.ts). */
+const CLOCK_BACK_MS = 3000
+
 export class AudioEngine {
   audioCtx: AudioContext | null = null
   private mainGain: GainNode | null = null
@@ -877,6 +881,7 @@ export class AudioEngine {
       // mic-manager.ts), exactly the constraints this engine requested before.
       // We just borrow its stream and wire it into our analyser graph.
       const stream = await micManager.acquire(this.micConsumerId)
+      await this.clockBack()
 
       // Permission prompts may outlive their initiating surface. A different
       // logical owner can adopt the same in-flight acquisition; with no owner
@@ -920,6 +925,25 @@ export class AudioEngine {
       console.error('[AudioEngine] Microphone access denied:', err)
       return false
     }
+  }
+
+  /**
+   * The clock, running again once the mic is open. The phone's question for
+   * the mic can stop it, and so can its audio session changing for the mic:
+   * nothing would be heard, and the singer would have to tap again. A page
+   * that hears the singer may start its clock without a tap. One that will
+   * not start in time is left as it is: each caller looks for itself.
+   */
+  private async clockBack(): Promise<void> {
+    if (this.audioCtx?.state === 'running') return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    await Promise.race([
+      this.resume().catch(() => undefined),
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, CLOCK_BACK_MS)
+      }),
+    ])
+    clearTimeout(timer)
   }
 
   /** A mic that stayed open through a new graph is heard on it again. */
