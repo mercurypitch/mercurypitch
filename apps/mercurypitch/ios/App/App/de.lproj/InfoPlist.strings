@@ -1,0 +1,5 @@
+/* What iOS itself asks for the app, in German (de-DE). Each key is one of
+   Info.plist's, which has the English. */
+
+NSLocalNetworkUsageDescription = "Auf einer Karaoke-Party schickt Mercury Pitch deine Songs direkt an den Fernseher in deinem WLAN.";
+NSMicrophoneUsageDescription = "Mercury Pitch hört dir beim Singen zu, um deine Tonhöhe zu zeigen, während du einen Ton hältst. Deine Stimme wird auf diesem Gerät analysiert und nicht hochgeladen.";
