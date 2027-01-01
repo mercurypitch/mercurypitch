@@ -2441,6 +2441,11 @@
   white-space: nowrap;
 }
 
+/* What went wrong, and what to do now, is read to its end. */
+.uvr-queue-item--error .uvr-queue-message {
+  white-space: normal;
+}
+
 /* Long-song surcharge marker on a queued item ("18 min · 2x credits") —
    priced per started block past the included length, quoted before
    Process is pressed. */
