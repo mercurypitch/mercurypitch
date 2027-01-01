@@ -274,8 +274,8 @@
   padding: 0.4rem 0.75rem;
   font-size: 0.82rem;
   font-weight: 600;
-  color: #fff;
-  background: var(--accent);
+  color: var(--on-accent);
+  background: var(--accent-fill);
   border: none;
   border-radius: 6px;
   cursor: pointer;
@@ -650,9 +650,9 @@
   text-overflow: ellipsis;
 }
 .pillActive {
-  color: #fff;
-  background: var(--accent, #58a6ff);
-  border-color: var(--accent, #58a6ff);
+  color: var(--on-accent);
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
 }
 .pillCount {
   flex: none;

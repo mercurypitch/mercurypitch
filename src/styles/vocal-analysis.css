@@ -514,10 +514,10 @@
 
 .primary-btn {
   padding: 12px 24px;
-  background: var(--accent);
+  background: var(--accent-fill);
   border: none;
   border-radius: 8px;
-  color: white;
+  color: var(--on-accent);
   font-weight: 500;
   cursor: pointer;
   font-size: 1rem;
@@ -4133,20 +4133,6 @@
   background: none;
   border-radius: 0;
   margin-bottom: 0;
-}
-
-/* White on --accent (#58a6ff in this theme) measures 2.53:1 — under the
-   4.5:1 floor for body text, so the label on the one button an empty page
-   offers was the least legible thing on it. The dark foreground the app
-   already uses on accent fills (see .rv-stem-btn-play) measures ~7.4:1.
-   Scoped rather than global: .primary-btn carries the same problem
-   everywhere it is used, and that is a wider change than this surface. */
-.community-share-tab .empty-state .primary-btn {
-  color: var(--bg-primary);
-}
-
-.community-share-tab .empty-state .primary-btn svg {
-  color: inherit;
 }
 
 /* The date sits beside the title, and baseline alignment dropped it: a
