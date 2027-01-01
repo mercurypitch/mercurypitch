@@ -74,6 +74,10 @@ const BIG_PITCH_NEXT_PX = 36
 /** No lyric is drawn smaller than this at 1080 lines (REQ-TV-022). */
 export const LYRIC_FLOOR_PX = 32
 
+/** But a line before or after the sung one is, in a song without vocals: with
+ * the queue beside it, it would lose its last words at the floor above. */
+export const NO_LANE_PREVIEW_FLOOR_PX = 26
+
 /** A wrapped line's rows sit this many times its size apart. */
 export const LYRIC_ROW_PITCH = 1.2
 
@@ -215,9 +219,12 @@ function drawHeader(
 }
 
 /** The least whole size a lyric may take on this screen (REQ-TV-022). */
-export function lyricFloorPx(layout: TvStageLayout): number {
+export function lyricFloorPx(
+  layout: TvStageLayout,
+  least = LYRIC_FLOOR_PX,
+): number {
   // A hair under first, so a floor that is a whole number stays itself.
-  return Math.ceil(LYRIC_FLOOR_PX * layout.unit - 1e-9)
+  return Math.ceil(least * layout.unit - 1e-9)
 }
 
 /** Where the lyrics' lines are centred for the active layout mode. */
@@ -420,7 +427,7 @@ interface NextLine {
   readonly width: number
 }
 
-/** Fits a single preview/context line inside `room`, stopping at the 32u floor. */
+/** Fits a single preview/context line inside `room`, stopping at the floor. */
 function fitSingleLine(
   ctx: CanvasRenderingContext2D,
   layout: TvStageLayout,
@@ -433,7 +440,8 @@ function fitSingleLine(
     natural > bounds.room
       ? Math.floor((bounds.largest * bounds.room) / natural)
       : bounds.largest
-  const px = Math.max(lyricFloorPx(layout), fitting)
+  const least = layout.noLane === true ? NO_LANE_PREVIEW_FLOOR_PX : undefined
+  const px = Math.max(lyricFloorPx(layout, least), fitting)
   ctx.font = font(PLAIN_WEIGHT, px)
   const fitted = fitText(ctx, text, bounds.room)
   return { text: fitted, px, width: ctx.measureText(fitted).width }

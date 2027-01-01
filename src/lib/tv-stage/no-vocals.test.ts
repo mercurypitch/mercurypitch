@@ -200,6 +200,71 @@ describe('the stage of a song without vocals', () => {
     expect(painted(false)).toBe(3)
   })
 
+  // Beside the queue at 720 lines: 753 px for a line, 24 px the sung line's
+  // least size, and a letter half as wide as it is high.
+  describe('with the queue beside it', () => {
+    const before =
+      'Long after the lanterns went out we kept singing by the river'
+    const after = 'And nobody on the harbour wall would be the first to go home'
+    const drawn = (words: readonly string[], noVocals: boolean) => {
+      const { ctx, texts } = recordingContext()
+      const size = { width: 793, height: 544 }
+      const view: TvStageView = {
+        ...createTvStageView(recordingSprites().factory),
+        layoutOf: (_size, noLane) =>
+          tvStageLayout(size.width, size.height, {
+            mode: 'big-lyrics',
+            inset: 0.025,
+            hideHeader: true,
+            unit: 0.75,
+            noLane,
+          }),
+      }
+      const lyrics = words.map((line, n) => ({
+        at: n * 4,
+        current: line.split(' '),
+        next: words[n + 1] ?? null,
+        words: line
+          .split(' ')
+          .map((_, k): [number, number] => [
+            n * 4 + k / 5,
+            n * 4 + k / 5 + 0.2,
+          ]),
+      }))
+      const notes = noVocals ? [] : [NOTE]
+      drawTvStage(ctx, onTv({ noVocals, notes, lyrics }), 0, size, view)
+      return texts
+    }
+
+    it('makes the lines around the sung one a little smaller, and keeps their words', () => {
+      // Two letters more than 753 px hold at 24 px.
+      const [wide, wider] = [`${before} ab`, `${after} abc`]
+      const texts = drawn([wide, 'Hold the light', wider], true)
+      for (const line of [wide, wider]) {
+        const px = texts.find(({ text }) => text === line)?.px ?? 0
+        expect(px).toBeGreaterThanOrEqual(20)
+        expect(px).toBeLessThan(24)
+      }
+    })
+
+    it('cuts a line that is too long even then', () => {
+      const texts = drawn(
+        [`${before} ${before}`, 'Hold the light', after],
+        true,
+      )
+      const cut = texts.find(({ text }) => text.startsWith('Long after'))
+      expect(cut?.text.endsWith('…')).toBe(true)
+      expect(cut?.px).toBe(20)
+    })
+
+    it('leaves a song with notes as it was', () => {
+      const texts = drawn([`${before} ab`, 'Hold the light', after], false)
+      const cut = texts.find(({ text }) => text.startsWith('Long after'))
+      expect(cut?.text.endsWith('…')).toBe(true)
+      expect(cut?.px).toBe(24)
+    })
+  })
+
   it('asks nobody to sing for a score', () => {
     expect(words(onTv({}))).toContain(STAGE_ENGLISH.sing)
     expect(words(onTv({ noVocals: true }))).not.toContain(STAGE_ENGLISH.sing)
