@@ -1,7 +1,7 @@
 # The Twin's Reveal: EARS Requirements
 
 > **EARS** = Easy Approach to Requirements Syntax
-> Version: 1.1 | Date: 2027-01-01 | Scope: the card that turns from the
+> Version: 1.2 | Date: 2027-01-01 | Scope: the card that turns from the
 > singer's own range to their voice twin, in First Light, the Voice Mirror and
 > the phone app's onboarding
 
@@ -33,9 +33,9 @@ performance on everywhere"). There is one of it. What the surfaces add is
 their own way on, their share, and what stands in for it where it cannot be
 shown.
 
-Open for the owner: the heading is the mockup's, "You and ... share 24 tenor
-notes". Nobody has measured the singer, so the notes are named as the voice
-type's (REQ-TWR-002).
+Decided on 1 January 2027: the heading stays the mockup's, "You and ... share
+24 tenor notes". Nobody has measured the singer, so the notes are named as the
+voice type's (REQ-TWR-002). One line is not the mockup's (REQ-TWR-014).
 
 ## What is shown
 
@@ -169,3 +169,13 @@ reveal gone back to shall open on its end. Verified by
 keys stay in it and the page under it does not scroll. After a reload it shall
 open on its end and say what the microphone refused. Verified by
 `TwinPeek.test.tsx` and `trap-key-handlers.test.ts`.
+
+### REQ-TWR-014: The Voice Mirror's button says what it takes
+
+**WHERE** the way on starts more singing, a small line under it shall say how
+much, in each of the six languages, and a screen reader shall read it with the
+button: under "Add my accuracy score" stands "Five short notes to sing back
+(about a minute)." First Light and the app, whose button starts no singing by
+itself, shall have no such line. Verified by `TwinRevealDoor.test.tsx`,
+`TwinPeek.test.tsx`, `FirstLight.reveal.test.tsx` and
+`TwinReveal.dom.test.tsx`.

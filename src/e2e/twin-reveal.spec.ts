@@ -78,6 +78,10 @@ for (const [screen, width, height] of [
     const words = reveal.getByRole('heading', { level: 1 })
     await expect(words).toHaveText(/^You and .+\sshare 2\d tenor notes$/)
     await expect(words).toBeFocused()
+    const go = page.getByTestId('twin-reveal-go')
+    await expect(go).toHaveAccessibleDescription(
+      'Five short notes to sing back (about a minute).',
+    )
 
     // Somebody is on the card: its picture weighs far more than the night
     // behind it, in the same place (297 KB against 84 on the phone).
@@ -91,7 +95,6 @@ for (const [screen, width, height] of [
     expect(drawn.byteLength).toBeGreaterThan(2 * night.byteLength)
 
     // Everything to tap is on the screen, and nothing runs over its side.
-    const go = page.getByTestId('twin-reveal-go')
     for (const button of await reveal.getByRole('button').all())
       await expect(button).toBeInViewport({ ratio: 1 })
     expect(

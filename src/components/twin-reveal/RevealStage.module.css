@@ -1,5 +1,6 @@
 /* The voice twin's reveal: mockup B's screen (26 December 2026). Sizes and
-   colors are the mockup's; compare pictures with it before changing one. */
+   colors are the mockup's; compare pictures with it before changing one.
+   `.takes` is not in it: the owner agreed to that line on 1 January 2027. */
 
 .stage {
   position: absolute;
@@ -180,6 +181,21 @@
   align-self: flex-start;
 }
 
+/* What the way on takes, close under it: the small buttons below have room of
+   their own over their words. */
+.takes {
+  margin: -2px 0 -8px;
+  color: #cbc4e6;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.stage[data-wide='on'] .takes {
+  text-align: left;
+}
+
 .small {
   display: flex;
   flex-wrap: wrap;
@@ -301,6 +317,10 @@
 
 .stage[data-low='2'] .note span {
   padding: 6px 12px;
+}
+
+.stage[data-low] .takes {
+  font-size: 13px;
 }
 
 /* Motion switched off: the end picture comes out of the dark, unmoved. */

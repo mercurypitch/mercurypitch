@@ -5,6 +5,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
 import { createRevealAhead } from '@/components/twin-reveal/reveal-loader'
+import { loadLocale } from '@/lib/i18n/copy'
+import { setAppLocale } from '@/lib/i18n/locale'
 import type { RangeResult } from '@/lib/mirror/metrics'
 import { fakeWorld, pretendCanvas, resetReveals, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
 import { legendSingerArt } from './LegendCaricature'
@@ -101,6 +103,27 @@ describe('the twin, met mid-run', () => {
     expect(onCopyLink).toHaveBeenCalledTimes(1)
     expect(onGo).toHaveBeenCalledTimes(1)
   })
+
+  it.each([
+    ['en', 'Five short notes to sing back (about a minute).'],
+    ['de', 'Fünf kurze Töne zum Nachsingen (etwa\u00a0eine\u00a0Minute).'],
+    [
+      'es',
+      'Cinco notas cortas para repetir (más\u00a0o\u00a0menos\u00a0un\u00a0minuto).',
+    ],
+    ['fr', 'Cinq notes courtes à reprendre (environ\u00a0une\u00a0minute).'],
+    ['it', 'Cinque note brevi da ripetere (circa\u00a0un\u00a0minuto).'],
+    ['hr', 'Pet kratkih tonova za ponavljanje (oko\u00a0jedne\u00a0minute).'],
+  ] as const)(
+    'says under its button that a minute of singing follows, in "%s"',
+    async (locale, words) => {
+      await loadLocale(locale)
+      setAppLocale(locale)
+      show()
+      const go = await screen.findByTestId('twin-reveal-go')
+      expect(go).toHaveAccessibleDescription(words)
+    },
+  )
 
   it('opens on its end after a reload, and says what the microphone refused, not a link that was copied', async () => {
     show({

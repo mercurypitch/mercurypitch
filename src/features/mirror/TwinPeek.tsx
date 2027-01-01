@@ -70,6 +70,7 @@ export const TwinPeek: Component<TwinPeekProps> = (props) => {
           match={match}
           seen={props.seen}
           go={MIRROR_RUN.addAccuracy}
+          takes={MIRROR_RUN.fiveNotes}
           onGo={() => props.onGo()}
           note={props.shareStatus?.text}
           trouble={props.micTrouble}

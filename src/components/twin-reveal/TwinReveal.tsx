@@ -33,6 +33,8 @@ export interface TwinRevealProps {
    */
   go?: string
   keeps?: boolean
+  /** What the way on takes, small under it: where it starts something long. */
+  takes?: string
   onGo: () => void
   onShare?: () => void
   /** A word on what was just tapped, gone again after a moment: a link copied. */
@@ -74,6 +76,7 @@ export function TwinReveal(props: TwinRevealProps): JSX.Element {
       {(ways) => (
         <RevealButtons
           go={go()}
+          takes={props.takes}
           onGo={props.onGo}
           share={TWIN_REVEAL.shareButton}
           onShare={props.onShare}
