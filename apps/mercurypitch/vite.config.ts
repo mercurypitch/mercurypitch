@@ -432,8 +432,8 @@ export default defineConfig(({ mode, command }) => {
       // being built. A store build keeps the shape it was reviewed with: the
       // shell has no door to one, and this app never asks the db-worker for
       // the owner's runtime switches, so a feature on here could not be
-      // switched off. Studio, on in every web build
-      // (src/lib/experimental-feature-defaults.ts), stays off here too: the
+      // switched off. Studio and word times, on in every web build
+      // (src/lib/experimental-feature-defaults.ts), stay off here too: the
       // store leaves that list out of a native build
       // (src/stores/experimental-features-store.ts).
       'import.meta.env.VITE_EXPERIMENTAL_FEATURES': JSON.stringify('0'),

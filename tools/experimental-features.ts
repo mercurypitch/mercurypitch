@@ -12,9 +12,9 @@
 // build that loses the variable keeps them off rather than shipping them.
 //
 // A feature on in production (src/lib/experimental-feature-defaults.ts:
-// Studio) does not wait for the switch. Every web build has it on and lists
-// it, the production one included, so mercurypitch.com lists Studio as the
-// dev deploy does. Any other feature, a new one included, is off in
+// Studio, and word times, which has no page) does not wait for the switch.
+// Every web build has it on and lists it, the production one included, so
+// mercurypitch.com lists Studio as the dev deploy does. Any other feature, a new one included, is off in
 // production until it joins that list.
 //
 // A feature's entry page is written and served either way, because the owner

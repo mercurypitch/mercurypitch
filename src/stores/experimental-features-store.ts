@@ -5,9 +5,9 @@
 // The build gives every experimental feature a default
 // (EXPERIMENTAL_FEATURES_BUILD_DEFAULT: on for the dev deploy, PR previews,
 // `pnpm dev` and the e2e bundle, off for mercurypitch.com and the native
-// app), and a feature on in production (Studio,
+// app), and a feature on in production (Studio and word times,
 // src/lib/experimental-feature-defaults.ts) is on in every web build
-// whatever that default says. The native app has every feature off, Studio
+// whatever that default says. The native app has every feature off, those
 // included: its entry never asks for the switches, so a feature on there
 // could not be switched off. The owner can switch a feature either way per
 // environment from his console; the db-worker serves the switches at GET
@@ -88,7 +88,7 @@ const LOOPBACK_HOSTS: readonly string[] = ['localhost', '127.0.0.1', '[::1]']
  * switches from, so on a loopback host the door reads them from the page's
  * own origin, where the spec answers them. `buildDefault` sets the bundle's
  * default as the build variable would: `false` boots it as mercurypitch.com
- * is built, Studio on (it is on in production) and any other feature off.
+ * is built: the features on in production on, and any other off.
  * `timeoutMs` lets a spec hold the read open for as long as it needs to look
  * at the page meanwhile. Nothing else sets it.
  */

@@ -29,8 +29,16 @@
 
 import type { ExperimentalFeature } from './experimental-features'
 
-/** Every experimental feature on by default in production. Studio: the owner's call of 19 Nov 2026. */
-export const ON_IN_PRODUCTION: readonly ExperimentalFeature[] = ['studio']
+/**
+ * Every experimental feature on by default in production. Studio: the
+ * owner's call of 19 Nov 2026. Word times: of 1 Jan 2027, for every song
+ * separated on our servers, with no question before it. The privacy notice
+ * says that the lyrics go along.
+ */
+export const ON_IN_PRODUCTION: readonly ExperimentalFeature[] = [
+  'studio',
+  'word-times',
+]
 
 /**
  * Whether feature `name` is on by default in the production web build. Any

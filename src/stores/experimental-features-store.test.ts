@@ -137,6 +137,20 @@ describe('the build default', () => {
     expect(page.experimentalFeatureOn('studio')).toBe(false)
   })
 
+  it('has word times on in the production build for a page that never asks for the switches, and off once the owner says so', async () => {
+    const page = await openPage('production')
+    const onForEverybody = page.experimentalFeatureOn('word-times')
+
+    await page.loadExperimentalFeatures({
+      base: API,
+      fetcher: answering({ 'word-times': false }),
+    })
+
+    expect(onForEverybody).toBe(true)
+    expect(page.experimentalFeatureOn('word-times')).toBe(false)
+    expect(page.experimentalFeatureOn('studio')).toBe(true)
+  })
+
   it('keeps a feature that is not on in production off there, and on for the dev deploy', async () => {
     const production = await openPage('production')
     const productionDefault =
@@ -147,11 +161,13 @@ describe('the build default', () => {
     expect(dev.experimentalFeatureDefault(STILL_BEING_BUILT)).toBe(true)
   })
 
-  it('keeps every feature off in the native app, Studio included', async () => {
+  it('keeps every feature off in the native app, those on in production included', async () => {
     const page = await openPage('native')
 
-    expect(page.experimentalFeatureDefault('studio')).toBe(false)
-    expect(page.experimentalFeatureOn('studio')).toBe(false)
+    for (const name of ['studio', 'word-times'] as const) {
+      expect(page.experimentalFeatureDefault(name), name).toBe(false)
+      expect(page.experimentalFeatureOn(name), name).toBe(false)
+    }
     expect(page.experimentalFeatureDefault(STILL_BEING_BUILT)).toBe(false)
   })
 })
