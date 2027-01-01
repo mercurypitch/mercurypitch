@@ -49,9 +49,14 @@
       "simple": { "limit": 30, "period": 60 },
     },
   ],
-  // The app's server (https://api…), for guests' songs in Google Drive. Empty
-  // on the home network, which leaves Drive out.
-  "vars": { "APP_API": "" },
+  // APP_API: the app's server (https://api…), for guests' songs in Google
+  // Drive. Empty on the home network, which leaves Drive out.
+  // APP_ORIGINS: where the phone app's own pages are (src/lib/native-app-cors.ts),
+  // so that the app can join a party. Not on the live site yet.
+  "vars": {
+    "APP_API": "",
+    "APP_ORIGINS": ["capacitor://localhost", "https://localhost"],
+  },
   "observability": { "enabled": false },
   "env": {
     // Deployed by .github/workflows/deploy-party.yml when main moves.
@@ -115,7 +120,10 @@
           "entrypoint": "RelayAccess",
         },
       ],
-      "vars": { "APP_API": "https://api-dev.mercurypitch.com" },
+      "vars": {
+        "APP_API": "https://api-dev.mercurypitch.com",
+        "APP_ORIGINS": ["capacitor://localhost", "https://localhost"],
+      },
       // What goes wrong on a TV in the next room is only seen here.
       "observability": {
         "enabled": false,
@@ -130,7 +138,8 @@
     },
     // Deployed by the same workflow, only as part of a release
     // (.github/workflows/build.yml, deploy-party-prod). What differs from dev:
-    // the addresses, the app's server, Jam's worker and the counters.
+    // the addresses, the app's server, Jam's worker, the counters, and that
+    // the phone app stays out.
     "prod": {
       "name": "mercury-pitch-party",
       // The TV's page is last: should wrangler set these one by one and stop
@@ -185,7 +194,10 @@
           "entrypoint": "RelayAccess",
         },
       ],
-      "vars": { "APP_API": "https://api.mercurypitch.com" },
+      "vars": {
+        "APP_API": "https://api.mercurypitch.com",
+        "APP_ORIGINS": [],
+      },
       "observability": {
         "enabled": false,
         "logs": {
