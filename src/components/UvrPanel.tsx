@@ -35,7 +35,7 @@ import { extractStemFingerprint } from '@/lib/shazam/stem-fingerprinter'
 import type { LivePitchContour, MatchCandidate } from '@/lib/shazam/types'
 import { creditsForSong } from '@/lib/song-credits'
 import { SONG_NEEDS_SERVER } from '@/lib/song-needs-server.messages'
-import { pickSongAgain } from '@/lib/song-to-pick-again'
+import { nothingToPickAgain, pickSongAgain } from '@/lib/song-to-pick-again'
 import { splitsHere } from '@/lib/splits-here'
 import { createPersistedSignal } from '@/lib/storage'
 import { isE2ETestMode } from '@/lib/test-utils'
@@ -2739,12 +2739,19 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                       }
                       onStart={() => void startUploadQueue()}
                       insteadOfStart={needsServer() ? serverWays : undefined}
-                      onRemove={uploadQueue.remove}
+                      onRemove={(id) => {
+                        uploadQueue.remove(id)
+                        if (uploadQueue.items().length === 0)
+                          nothingToPickAgain()
+                      }}
                       onSkip={uploadQueue.skipQueued}
                       onSkipRemaining={uploadQueue.skipRemaining}
                       onCancel={uploadQueue.cancelActive}
                       onRetryFailed={uploadQueue.requeueFailed}
-                      onClear={uploadQueue.clear}
+                      onClear={() => {
+                        uploadQueue.clear()
+                        nothingToPickAgain()
+                      }}
                     />
                   </div>
                 </Show>
