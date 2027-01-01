@@ -233,6 +233,7 @@ These are the rules that break things when ignored.
 | [sound-start.ts](../../src/lib/sound-start.ts) | 450 | Sound start: on an iPhone's browser, a start made so that it is heard An iPhone can play a page's sound into nothing. |
 | [transcription-alignment-utils.ts](../../src/lib/transcription-alignment-utils.ts) | 450 | Shared transcription + alignment utilities. |
 | [uvr-song-preparation.ts](../../src/lib/uvr-song-preparation.ts) | 450 | UVR song preparation — durable file-to-session orchestration shared by every upload surface UI remains outside this module. |
+| [vocal-separator.ts](../../src/lib/vocal-separator.ts) | 400 | Vocal Separator — Main-thread API wrapping the Web Worker |
 
 #### Stores (`src/stores/`) — global reactive state
 
