@@ -16,6 +16,8 @@
 //   GitHub often has none (25 Dec 2026): a release tag for its upload alone,
 //   main only when what Xcode builds has changed. A tag's or a branch's run
 //   that got no Mac is started again.
+// - A pull request's commit is gated once. Marking a draft ready starts nothing,
+//   and no job skips a draft.
 // - A pull request's scope is its own diff against current main: the first
 //   parent of GitHub's test merge, not pull_request.base.sha, which can be
 //   older than main (PR 1174 ran the adventure matrix for a skills change that
@@ -288,6 +290,18 @@ test("a pull request walks the phone's first screens in the build a TestFlight t
   )
   assert.equal(kept.if, 'failure()')
   assert.equal(kept.with.path, walk.steps[opened].env.MERCURYPITCH_WALK_RESULTS)
+})
+
+test('a commit of a pull request is gated once, a draft as any other', () => {
+  const { on } = readYaml(GATE)
+  assert.deepEqual(on.pull_request.types, ['opened', 'synchronize', 'reopened'])
+
+  // A job that skipped drafts would leave a pull request without its checks
+  // once it is marked ready, because nothing runs then.
+  assert.doesNotMatch(
+    readFileSync(join(ROOT, GATE), 'utf8'),
+    /pull_request\.draft/,
+  )
 })
 
 test('PR Gate waits for every other job, and only for jobs that exist', () => {
