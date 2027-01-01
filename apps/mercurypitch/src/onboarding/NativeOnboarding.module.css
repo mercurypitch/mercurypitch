@@ -329,7 +329,9 @@
   position: absolute;
   top: 2px;
   left: 0;
-  transform: translateX(calc(-100% - 10px));
+  /* The press in it too: a pressed control's own transform would give way to
+     this one (shell.css, EVERY CONTROL ANSWERS THE FINGER). */
+  transform: translateX(calc(-100% - 10px)) scale(var(--mp-press, 1));
   display: inline-flex;
   align-items: center;
   gap: 4px;

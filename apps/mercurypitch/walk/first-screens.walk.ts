@@ -317,6 +317,36 @@ test('Karaoke scores a song sung to its end, and then plays the next', async ({
   await expect(pause).toBeVisible()
 })
 
+test('a control gives way while a finger is on it', async ({
+  page,
+  errors: _errors,
+}) => {
+  await open(page, 'back')
+  /** How much narrower it is pressed. It is let go of beside itself: no tap. */
+  const givesWay = async (selector: string): Promise<number> => {
+    const control = page.locator(selector).first()
+    const width = async () => (await control.boundingBox())?.width ?? 0
+    const atRest = await width()
+    await control.hover()
+    await page.mouse.down()
+    // A row takes 80 ms to get there.
+    await page.waitForTimeout(150)
+    const pressed = await width()
+    await page.mouse.move(1, 1)
+    await page.mouse.up()
+    return atRest - pressed
+  }
+
+  expect(await givesWay('[data-rail-item="progress"]')).toBeGreaterThan(2)
+  await more(page, 'settings')
+  const back = '[data-testid="shell-pushed-back"]'
+  expect(await givesWay(back)).toBeGreaterThan(2)
+  // It lights up instead.
+  expect(await givesWay('.mp-set-row--button')).toBe(0)
+  await page.locator(back).tap()
+  await expect(byId(page, 'rooms-alley')).toBeVisible()
+})
+
 test('Progress, More, Settings and About', async ({
   page,
   errors: _errors,

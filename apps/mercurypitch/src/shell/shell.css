@@ -142,6 +142,93 @@
   }
 }
 
+/* EVERY CONTROL ANSWERS THE FINGER: it gives way for as long as it is
+   pressed. A phone has no pointer that changes over a control, and the tap
+   highlight is off, so a press on a tab, a header's button or a song in a
+   list showed nothing until the app had done what it asked for.
+
+   The rule weighs nothing (`:where`), so a control's own pressed look wins
+   over it. So does any transform a control has at rest: such a one takes
+   `scale(var(--mp-press, 1))` into its own, as the chip, the Long Note's tag
+   and the onboarding's example do. A button with nothing in it is a
+   picture's door or a sheet's ground, and stays as it is. */
+:where(
+  :root[data-native-shell]
+    :is(button, a[href], [role='button']):not(
+      :disabled,
+      [aria-disabled='true'],
+      :empty
+    ):active
+) {
+  --mp-press: 0.97;
+  transform: scale(var(--mp-press));
+}
+
+/* A row fills its place in a list, as wide as the phone, and is not to give
+   way by more than a button does. It takes 80 ms, so a scroll that begins on
+   it doesn't make it jump. A button beside something else in a row is a
+   button. */
+:where(
+  :root[data-native-shell]
+    li
+    > :is(button, a[href]):only-child:not([aria-label]):active
+) {
+  --mp-press: 0.985;
+  transition: transform 80ms ease;
+}
+
+/* A small one goes further, or nobody sees it: of 44 px this takes 3.5. */
+:where(
+  :root[data-native-shell]
+    :is(
+      [aria-label]:has(> svg:only-child),
+      [role='switch'],
+      .mp-rail__item,
+      .mp-transport__btn,
+      .mp-chip
+    ):active
+) {
+  --mp-press: 0.92;
+}
+
+/* A row that lights up keeps its size. Most lie in a card that clips, whose
+   ground would show at their two ends. */
+:where(
+  .mp-more-row,
+  .mp-set-row--button,
+  .mp-keep__not-now,
+  .mp-prog-item,
+  .mp-prog-row,
+  .mp-prog-week,
+  .mp-prog-league,
+  .mp-community-row__open,
+  .mp-tv-option,
+  .mp-tv-mirror
+):active {
+  --mp-press: 1;
+  --mp-press-dim: 1;
+}
+
+/* Less motion asked for: a control dims instead. */
+@media (prefers-reduced-motion: reduce) {
+  :where(
+    :root[data-native-shell]
+      :is(button, a[href], [role='button']):not(
+        :disabled,
+        [aria-disabled='true'],
+        :empty
+      ):active
+  ) {
+    --mp-press: 1;
+    transform: none;
+    opacity: var(--mp-press-dim, 0.7);
+  }
+
+  .mp-corner.is-on .mp-chip:active {
+    opacity: 0.7;
+  }
+}
+
 /* ---------- the dock: the one fixed element at the bottom ---------- */
 
 .mp-dock {
@@ -546,11 +633,17 @@
 .mp-corner.is-on .mp-chip {
   opacity: 1;
   visibility: visible;
-  transform: scale(1);
+  transform: scale(var(--mp-press, 1));
   transition:
     opacity var(--mp-chip-in) var(--mp-ease) var(--mp-gap),
     transform var(--mp-chip-in) var(--mp-ease) var(--mp-gap),
     visibility 0s linear var(--mp-gap);
+}
+
+/* A finger isn't kept waiting: it gives way at once, not in the time it
+   takes to come. */
+.mp-corner.is-on .mp-chip:active {
+  transition: none;
 }
 
 /* A session parked somewhere else while this run is going: the pill is gone

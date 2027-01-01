@@ -717,6 +717,9 @@
   white-space: nowrap;
   cursor: pointer;
   transition: opacity 200ms ease;
+  /* Pressed in the phone app (its shell.css), Compare as far as Replay: it
+     has words beside its glyph. */
+  --mp-press: 0.97;
 }
 
 .again:disabled {
