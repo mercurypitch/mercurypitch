@@ -76,6 +76,8 @@ export interface StemMixerPitchAnalysisController {
   setPitchSourceMode: Setter<'realtime' | 'offline'>
   offlinePitchHistory: Accessor<PitchNote[]>
   offlineMergedNotes: Accessor<MergedNote[]>
+  /** The vocal was read, now or before, and not one note was heard in it. */
+  heardNoNotes: Accessor<boolean>
   /** Cleaned notes from the shared denoise pipeline, as MergedNote[] */
   offlineSegmentedNotes: Accessor<MergedNote[]>
 
@@ -178,6 +180,7 @@ export const useStemMixerPitchAnalysisController = (
   const [offlineMergedNotes, setOfflineMergedNotes] = createSignal<
     MergedNote[]
   >([])
+  const [heardNoNotes, setHeardNoNotes] = createSignal(false)
   const [offlineSegmentedNotes, setOfflineSegmentedNotes] = createSignal<
     MergedNote[]
   >([])
@@ -586,6 +589,7 @@ export const useStemMixerPitchAnalysisController = (
 
       // Raw (un-cleaned) merged notes for reference.
       setOfflineMergedNotes(mergedNotes)
+      setHeardNoNotes(mergedNotes.length === 0 && segmentedNotes.length === 0)
 
       // A fresh analysis is a new starting point -- drop edits from the old take.
       setEditLayer(emptyEditLayer())
@@ -692,6 +696,7 @@ export const useStemMixerPitchAnalysisController = (
     readStoredTempo(data?.tempo)
     if (!data) return false
     if (data.mergedNotes.length === 0 && data.segmentedNotes.length === 0) {
+      setHeardNoNotes(true)
       return false
     }
 
@@ -723,6 +728,7 @@ export const useStemMixerPitchAnalysisController = (
     setPitchSourceMode,
     offlinePitchHistory,
     offlineMergedNotes,
+    heardNoNotes,
     offlineSegmentedNotes,
     cleanupAmount,
     setCleanupAmount,

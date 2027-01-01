@@ -94,8 +94,8 @@ export const SongRow: Component<SongRowProps> = (props) => (
         </Show>
       </span>
       <span class={styles.songText}>
-        <span class={styles.songTitle}>
-          {props.title}
+        <span class={styles.songLine}>
+          <span class={styles.songTitle}>{props.title}</span>
           {props.mark}
         </span>
         <Show when={props.sub}>

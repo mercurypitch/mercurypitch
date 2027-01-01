@@ -215,7 +215,8 @@ export function drawLane(
 /**
  * The stage behind everything that moves, painted once per screen size: the
  * background, the soft light around the lane, and the lane's glass panel
- * with its shadow. Opaque, so a frame begins by stamping it as a plain copy
+ * with its shadow. Without a lane there is neither light nor panel: round a
+ * strip at the top, the light would end in a hard edge. Opaque, so a frame begins by stamping it as a plain copy
  * rather than filling the screen and blending the light and the glass over
  * it, which at 4K is millions of pixels a frame. False where no sprite can
  * be made: the caller then fills the screen with the background.
@@ -235,6 +236,7 @@ export function drawStageBackdrop(
     (paint) => {
       paint.fillStyle = background
       paint.fillRect(0, 0, width, height)
+      if (layout.noLane === true) return
       const glow = glowSprite(
         sprites,
         { w: safe.w, h: safe.h },
@@ -243,14 +245,11 @@ export function drawStageBackdrop(
       if (glow !== null) {
         paint.drawImage(glow.image, Math.round(safe.x), Math.round(safe.y))
       }
-      const panel =
-        layout.noLane === true
-          ? null
-          : panelSprite(
-              sprites,
-              { w: lane.panel.w, h: lane.panel.h, unit: lane.unit },
-              LANE_NOW_RATIO,
-            )
+      const panel = panelSprite(
+        sprites,
+        { w: lane.panel.w, h: lane.panel.h, unit: lane.unit },
+        LANE_NOW_RATIO,
+      )
       if (panel !== null) {
         paint.drawImage(
           panel.image,

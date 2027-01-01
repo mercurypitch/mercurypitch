@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { laneGeometry } from '@/lib/tv-stage/lane'
 import { tvStageLayout } from '@/lib/tv-stage/layout'
+import { drawNoVocals } from '@/lib/tv-stage/no-vocals'
 import { recordingContext } from '@/lib/tv-stage/recording-context.fixture'
 import { createMicSign, micSignBounds } from './mic-sign'
 
@@ -32,6 +33,38 @@ describe('TV mic sign placement', () => {
         expect(bounds.top).toBeGreaterThanOrEqual(layout.lane.y)
         expect(bounds.bottom).toBeLessThanOrEqual(highestNoteTop)
         expect(bounds.right).toBeLessThanOrEqual(layout.safe.x + layout.safe.w)
+      }
+    },
+  )
+})
+
+// Full screen, and beside the queue: a narrower stage, its type as large.
+describe('the line about a song without vocals', () => {
+  it.each([
+    ...RESOLUTIONS.map((screen) => ({ ...screen, beside: false })),
+    { width: 1180, height: 1080, beside: true },
+    { width: 890, height: 1080, beside: true },
+    { width: 786, height: 720, beside: true },
+  ])(
+    'ends before the sign, on two rows at most, at $width by $height',
+    ({ width, height, beside }) => {
+      const layout = tvStageLayout(width, height, {
+        noLane: true,
+        inset: beside ? 0.025 : 0.05,
+        hideHeader: beside,
+        unit: height / 1080,
+      })
+      const { ctx, texts } = recordingContext()
+      drawNoVocals(ctx, layout, undefined)
+      const sign = micSignBounds(layout, 180 * layout.unit)
+      const ends = texts.map(({ text, x, px }) => x + (text.length * px) / 2)
+      expect(Math.max(...ends)).toBeLessThanOrEqual(sign.left)
+      expect(texts.map(({ text }) => text).join(' ')).toContain('follow.')
+      expect(new Set(texts.map(({ y }) => y)).size).toBeLessThanOrEqual(2)
+      for (const { y, px } of texts) {
+        expect(px / layout.unit).toBeGreaterThan(29)
+        expect(y - px / 2).toBeGreaterThanOrEqual(layout.lane.y)
+        expect(y + px / 2).toBeLessThanOrEqual(layout.lyrics.y)
       }
     },
   )

@@ -74,6 +74,8 @@ export interface HostedMixerControls {
   readonly duration: Accessor<number>
   /** The song has its notes (a stored analysis), so notes can be shown. */
   readonly hasNotes: Accessor<boolean>
+  /** The vocal was read, now or before, and not one note was heard in it. */
+  readonly heardNoNotes: Accessor<boolean>
   /**
    * The notes the stage's lane draws, as it draws them: the song's notes
    * with the singer's edits from Pitch Studio, in the key being heard. The

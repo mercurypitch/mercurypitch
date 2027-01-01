@@ -321,6 +321,57 @@ describe('runAnalysis, on a vocal that streams', () => {
   })
 })
 
+describe('a vocal with no notes in it', () => {
+  const NOTE = { midi: 60, noteName: 'C4', startSec: 1, endSec: 2 }
+  const kept = (notes: unknown[]) =>
+    ({
+      mergedNotes: notes,
+      segmentedNotes: notes,
+      pitchHistory: [],
+    }) as unknown as SessionPitchData
+  const open = () =>
+    createRoot((dispose) => {
+      disposeRoot = dispose
+      return useStemMixerPitchAnalysisController({
+        sessionId: 'song',
+        vocalBuffer: () => VOCAL,
+        sampleRate: () => VOCAL.sampleRate,
+        setPitchHistory: () => {},
+        showNotification: () => {},
+      })
+    })
+
+  it('is known once it was read, and not before, or after a read that failed', async () => {
+    const controller = open()
+    expect(controller.heardNoNotes()).toBe(false)
+    fakes.analyze.mockRejectedValueOnce(new Error('unreadable'))
+    await controller.runAnalysis({ quiet: true })
+    expect(controller.heardNoNotes()).toBe(false)
+
+    fakes.analyze.mockResolvedValueOnce(ANALYSED)
+    await controller.runAnalysis({ quiet: true })
+    expect(controller.heardNoNotes()).toBe(true)
+
+    fakes.analyze.mockResolvedValueOnce({
+      ...ANALYSED,
+      mergedNotes: [NOTE],
+    } as unknown as VocalAnalysis)
+    await controller.runAnalysis({ quiet: true })
+    expect(controller.heardNoNotes()).toBe(false)
+  })
+
+  it.each([
+    ['a read kept without notes', kept([]), true],
+    ['a read kept with one', kept([NOTE]), false],
+    ['no read kept', null, false],
+  ])('is known from %s when the song opens', async (_, data, known) => {
+    fakes.load.mockResolvedValue(data)
+    const controller = open()
+    await controller.loadCachedAnalysis()
+    expect(controller.heardNoNotes()).toBe(known)
+  })
+})
+
 describe('canAnalyse', () => {
   function controllerOver(
     vocalBuffer: AudioBuffer | null,

@@ -30,9 +30,12 @@ function rulesOf(css: string): CSSStyleRule[] {
   return rules
 }
 
+/** An ellipsis shows only where the rest is hidden. */
 const cuts = ({ style }: CSSStyleRule): boolean =>
-  style.getPropertyValue('text-overflow') === 'ellipsis' ||
-  style.getPropertyValue('-webkit-line-clamp') !== ''
+  style.getPropertyValue('overflow') === 'hidden' &&
+  (style.getPropertyValue('text-overflow') === 'ellipsis' ||
+    (style.getPropertyValue('-webkit-line-clamp') !== '' &&
+      style.getPropertyValue('display').startsWith('-webkit-')))
 
 const nameOf = (el: Element): string =>
   el.tagName.toLowerCase() +

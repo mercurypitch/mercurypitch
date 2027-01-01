@@ -459,7 +459,7 @@ export function PartyRoom(props: { party: PublicState }): JSX.Element {
           {(song) => (
             <div class="mp-set-row" data-testid="party-picked">
               <span class="mp-set-row__label">
-                {displayTitle(song().title)}
+                <span class="mp-party-name">{displayTitle(song().title)}</span>
                 <span class="mp-set-row__sub">
                   {PARTY.packing({ percent: packedPercent() })}
                 </span>
