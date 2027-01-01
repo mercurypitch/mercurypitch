@@ -11,9 +11,12 @@
 // it can be asked for, and a frame would ask it of every note.
 //
 // A sprite is asked for by a key that carries its size, and painted the
-// first time it is asked for. A new screen size forgets them all, so a TV
-// that comes back at another resolution gets sprites at its own pixels. The
-// canvases come from a factory, so a test can paint on a recording context.
+// first time it is asked for. Another scale forgets them all, so a TV that
+// comes back at another resolution gets sprites at its own pixels. At the same
+// scale, those of the last two sizes are kept: beside a party's queue the stage
+// is a little lower while the original singer's slider is open, and painting
+// them all anew, as it opens and as it closes, held a TV's picture up for long.
+// The canvases come from a factory, so a test can paint on a recording context.
 //
 // Tests: src/lib/tv-stage/sprites.test.ts.
 
@@ -67,8 +70,11 @@ export interface SpriteCache {
   ) => Sprite | null
   /** The pictures of what stands still on this screen (stills.ts). */
   readonly stills: Stills
-  /** A new frame on a screen this size: a new size forgets every sprite. */
-  screen: (width: number, height: number) => void
+  /**
+   * A new frame on a screen this size, with `unit` pixels to a unit. Another
+   * unit forgets every sprite.
+   */
+  screen: (width: number, height: number, unit: number) => void
 }
 
 /**
@@ -90,36 +96,67 @@ function spriteCanvas(
   return ctx === null ? null : { ctx, done: () => canvas }
 }
 
+/** What has been painted for one size of the stage. */
+interface PaintedScreen {
+  readonly width: number
+  readonly height: number
+  readonly painted: Map<string, Sprite | null>
+}
+
+const blankScreen = (width = 0, height = 0): PaintedScreen => ({
+  width,
+  height,
+  painted: new Map(),
+})
+
 export function createSpriteCache(
   factory: SpriteCanvasFactory = spriteCanvas,
 ): SpriteCache {
-  let painted = new Map<string, Sprite | null>()
   const stills = createStills(factory)
-  let [wide, tall] = [0, 0]
+  let scale = 0
+  let now = blankScreen()
+  let before = blankScreen()
+
+  /** The sprite as painted for this size or the one before. */
+  function paintedFor(key: string): Sprite | null | undefined {
+    const here = now.painted.get(key)
+    if (here !== undefined) return here
+    const there = before.painted.get(key)
+    if (there !== undefined) now.painted.set(key, there)
+    return there
+  }
+
   return {
     get: (key, size, paint) => {
-      const kept = painted.get(key)
+      const kept = paintedFor(key)
       if (kept !== undefined) return kept
       const width = Math.max(1, Math.ceil(size.width))
       const height = Math.max(1, Math.ceil(size.height))
       const made = factory(width, height, key, size.opaque === true)
       if (made === null) {
-        painted.set(key, null)
+        now.painted.set(key, null)
         return null
       }
       paint(made.ctx)
       const sprite = { image: made.done(), width, height }
-      painted.set(key, sprite)
+      now.painted.set(key, sprite)
       return sprite
     },
     stills,
-    screen: (width, height) => {
+    screen: (width, height, unit) => {
       stills.frame()
-      if (width === wide && height === tall) return
-      wide = width
-      tall = height
-      painted = new Map()
-      stills.forget()
+      if (unit !== scale) {
+        scale = unit
+        now = blankScreen(width, height)
+        before = blankScreen()
+        stills.forget()
+        return
+      }
+      if (width === now.width && height === now.height) return
+      const isBack = width === before.width && height === before.height
+      const next = isBack ? before : blankScreen(width, height)
+      before = now
+      now = next
     },
   }
 }

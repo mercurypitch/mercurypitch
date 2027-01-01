@@ -41,18 +41,21 @@ const SONG = stageSong({
 let clock = 0
 let nextFrame: ((time: number) => void) | null = null
 let screen = recordingContext()
+/** How many canvases of its own the stage has painted pictures on. */
+let painted = 0
 
 /** A canvas of the page's own, which the stage keeps its pictures on. */
 const pictureCanvas = () => {
   const { ctx } = recordingContext()
-  const canvas = { key: 'picture', width: 0, height: 0, getContext: () => ctx }
-  return canvas
+  painted += 1
+  return { key: 'picture', width: 0, height: 0, getContext: () => ctx }
 }
 
 beforeEach(() => {
   clock = 1_000_000
   nextFrame = null
   screen = recordingContext()
+  painted = 0
   vi.spyOn(Date, 'now').mockImplementation(() => clock)
   vi.stubGlobal('window', {
     ...globalThis,
@@ -75,13 +78,14 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function startStage(): Promise<PartyStage> {
+async function startStage(
+  shown = { clientWidth: 1920, clientHeight: 1080 },
+): Promise<PartyStage> {
   vi.resetModules()
   await import('./stage')
-  const canvas = {
-    ...{ clientWidth: 1920, clientHeight: 1080, width: 1920, height: 1080 },
+  const canvas = Object.assign(shown, {
     getContext: () => screen.ctx,
-  } as unknown as HTMLCanvasElement
+  }) as unknown as HTMLCanvasElement
   const stage = await window.PartyStage!.start(canvas, () => undefined)
   if (!stage.song(SONG, 'Ana', '#ff6bb0')) throw new Error('no such song')
   stage.listen(true)
@@ -136,5 +140,24 @@ describe('a picture of a song that is being sung', () => {
     expect(mean(pictures.map((picture) => picture.measured))).toBeLessThan(1)
     // Blur is the costliest thing a canvas can be asked for.
     expect(screen.blurs.filter((blur) => blur > 0)).toEqual([])
+  })
+
+  it('paints nothing anew for a slider that closes below it and opens again', async () => {
+    // Beside the queue, where the buttons take their room from the stage.
+    const shown = { clientWidth: 1345, clientHeight: 860 }
+    const stage = await startStage(shown)
+    sing(stage, 10, 14)
+    shown.clientHeight = 745
+    sing(stage, 14, 18)
+    const before = painted
+    for (const [clientHeight, from] of [
+      [860, 18],
+      [745, 19],
+      [860, 20],
+    ]) {
+      shown.clientHeight = clientHeight
+      sing(stage, from, from + 1 / 60)
+    }
+    expect(painted).toBe(before)
   })
 })
