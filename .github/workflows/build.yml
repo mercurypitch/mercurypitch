@@ -170,7 +170,7 @@ jobs:
       - uses: pnpm/action-setup@v4
         if: steps.preview-scope.outputs.deploy == 'true'
         with:
-          version: 11.12.0
+          version: 11.29.1
 
       - name: Setup Node.js
         if: steps.preview-scope.outputs.deploy == 'true'
