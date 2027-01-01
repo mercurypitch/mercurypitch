@@ -11897,3 +11897,12 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Second readers: table entries menus-a (es, fr, it) and menus-b (de, hr) in start-web-reader.py; start texts briefs/prompts/sent-reader-menus-{a,b}.txt (mended by hand: each has only its own open questions). Reader a STARTED now (xhigh); reader b starts with the next free place.
 - My decisions so far: Croatian app button Otvori tablicu -> Otvori poredak (progress-record.messages.hr.ts, open.leaderboard) goes into the same pull request; German Startseite/Lernpfad or Start/Pfad: waits for reader b; French Sentier/Parcours and Italian Sentiero/Percorso: waits for reader a; App Mode and General as in 4.11 bind the Settings package; the tour's question needs one message per tour (parts 40 to 43).
 - #1957 (small pass 6) in GitHub's checks.
+
+## 01 Jan 11:18 UTC
+- PART 10 (exercise help, warm-up, routine runner) HANDED BACK: dce239c03 on d9ce0109f (refs/keep/web-10-handed), moved to 6a3c72a8051249635d140a2268df9df2c6493e50 on main 8d2fea064 (refs/keep/web-10-coming), same patch. Reviewed: good. Decided: the help keeps loading with the app; the nine rooms' unused help and the definitions' summaries stay. Lanes a and c run (web-gates/exercise-help); lane b AFTER c (never a website build beside the app's suite in one worktree).
+- Second readers of the menus: a (es, fr, it) since 11:10, b (de, hr) since 11:17.
+- The two drafts #1827 and #1871, joined with main 8d2fea064: 88 of 88 language tests each, index right (release-stack/party-line/joined.sh).
+
+## 01 Jan 11:21 UTC
+- PART 12 STARTED (exercises on tone): /home/user/wt/web-12, branch feat/web-i18n-exercises-tone, base 6a3c72a8051249635d140a2268df9df2c6493e50 (= part 10's commit on main 8d2fea064), scratch web-12, ports 5650 to 5654. When part 10 is on main: rebase-onto.sh /home/user/wt/web-12 <main> 6a3c72a8051249635d140a2268df9df2c6493e50.
+- Second reader a (es, fr, it) BACK: web-reader-menus-a/FINDINGS.md: es 8, fr 5, it 2 findings. DECIDED: take all. Path is Parcours (fr) and Percorso (it), with an exception in banned-words.{fr,it}.ts for the page's name alone (catalog tab-names plus the phrases page Parcours, Ouvrir Parcours, parcours guide and their Italian), a test for both sides, and the glossary rows (4.11 and 9). Apply ONLY after reader b is done with the tree.
