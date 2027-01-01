@@ -26,7 +26,7 @@ export const LanternGlyph: Component = () => (
   </svg>
 )
 
-/** A small constellation: three stars joined by two lines. */
+/** A note, and the same note again, fainter: the one that comes back. */
 export const EchoGlyph: Component = () => (
   <svg
     viewBox="0 0 24 24"
@@ -37,27 +37,17 @@ export const EchoGlyph: Component = () => (
     stroke-linejoin="round"
     aria-hidden="true"
   >
-    <path d="M6.4 15.8 10.4 10.4M14 10.8 17.6 15" />
-    <path
-      d="M12 2.4Q12.76 6.24 16.6 7Q12.76 7.76 12 11.6Q11.24 7.76 7.4 7Q11.24 6.24 12 2.4z"
-      fill="currentColor"
-      stroke="none"
-    />
-    <path
-      d="M5 14.4Q5.59 17.41 8.6 18Q5.59 18.59 5 21.6Q4.41 18.59 1.4 18Q4.41 17.41 5 14.4z"
-      fill="currentColor"
-      stroke="none"
-    />
-    <path
-      d="M19 13.4Q19.59 16.41 22.6 17Q19.59 17.59 19 20.6Q18.41 17.59 15.4 17Q18.41 16.41 19 13.4z"
-      fill="currentColor"
-      stroke="none"
-    />
+    <ellipse cx="5.3" cy="17" rx="2.5" ry="2" fill="currentColor" />
+    <path d="M7.8 16.8V5.2c.5 2.2 3.1 2.7 3.1 5.2" />
+    <g opacity="0.45">
+      <ellipse cx="15.6" cy="17.3" rx="2.1" ry="1.7" fill="currentColor" />
+      <path d="M17.7 17.1V7.4c.4 1.9 2.7 2.3 2.7 4.4" />
+    </g>
   </svg>
 )
 
-/** A glass moon bridge: one arch and its opening over a line of water. */
-export const BridgeGlyph: Component = () => (
+/** A glide: one line up and down again, the voice a dot at its end. */
+export const GlideGlyph: Component = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -67,10 +57,8 @@ export const BridgeGlyph: Component = () => (
     stroke-linejoin="round"
     aria-hidden="true"
   >
-    <path d="M3 16c2.6-6.4 5.6-9.5 9-9.5s6.4 3.1 9 9.5" />
-    <path d="M7.5 16c1.3-3 2.8-4.5 4.5-4.5s3.2 1.5 4.5 4.5" />
-    <path d="M3 16h4.5M16.5 16H21" />
-    <path d="M4.5 19.6c1.2 0 1.2-.8 2.5-.8s1.2.8 2.5.8 1.2-.8 2.5-.8 1.2.8 2.5.8 1.2-.8 2.5-.8 1.2.8 2.5.8" />
+    <path d="M3.4 17.8c4.6 0 4.2-11.8 8.4-11.8 3.7 0 3.4 7.6 6 9.7" />
+    <circle cx="19" cy="16.9" r="2.3" fill="currentColor" stroke="none" />
   </svg>
 )
 

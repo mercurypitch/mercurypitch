@@ -155,7 +155,7 @@
 
 .trailCore {
   stroke: url(#warm-trail);
-  opacity: 0.7;
+  opacity: 0.85;
 }
 
 .litGlow,
@@ -167,12 +167,31 @@
 
 .litGlow {
   stroke: #4cc4ff;
-  opacity: 0.035;
+  opacity: 0.05;
 }
 
 .litCore {
   stroke: #f2fdff;
-  opacity: 0.95;
+}
+
+/* The end's pieces between the stops, over the stops' own light; they come
+   as the end lights. */
+.links {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease-out;
+}
+
+.links[data-lit='true'] {
+  opacity: 1;
+}
+
+.links line {
+  stroke: #e4fbff;
 }
 
 /* The newest lit segment before it draws in toward the next stop. */

@@ -9,14 +9,14 @@
 
 import type { Component, JSX } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
-import { BridgeGlyph, EchoGlyph, LanternGlyph, SongGlyph, SpotlightGlyph, WaveGlyph, } from '@/features/premium-exercises/glyphs'
+import { EchoGlyph, GlideGlyph, LanternGlyph, SongGlyph, SpotlightGlyph, WaveGlyph, } from '@/features/premium-exercises/glyphs'
 import type { StopGlyph } from './path-view'
 
 const GLYPHS: Readonly<Record<StopGlyph, Component>> = {
   wave: WaveGlyph,
-  arch: BridgeGlyph,
+  glide: GlideGlyph,
   lantern: LanternGlyph,
-  stars: EchoGlyph,
+  echo: EchoGlyph,
   spotlight: SpotlightGlyph,
   notes: SongGlyph,
 }

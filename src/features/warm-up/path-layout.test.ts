@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { ScreenBox } from './path-layout'
-import { columnX, columnY, fitScale, GLYPH_W, layoutTop, MAX_K, MERC_SCALE, mercFeet, MIN_K, openingScroll, pathFrame, pointClear, RIM_W, segmentD, sparkleCount, sparkles, SPARKLES_MAX, stopPlaces, TOP_END_PX, TOP_LOCKED_PX, TOP_REST_PX, } from './path-layout'
+import { columnX, columnY, fitScale, gapLine, GLYPH_W, layoutTop, MAX_K, MERC_SCALE, mercFeet, MIN_K, openingScroll, pathFrame, pointClear, RIM_W, segmentD, sparkleCount, sparkles, SPARKLES_MAX, stopPlaces, TOP_END_PX, TOP_LOCKED_PX, TOP_REST_PX, } from './path-layout'
 
 const PHONE: ScreenBox = { width: 390, height: 844, top: 56, bottom: 0 }
 const IPHONE: ScreenBox = { width: 390, height: 844, top: 103, bottom: 34 }
@@ -268,6 +268,32 @@ describe("the path's frame on a screen", () => {
 })
 
 describe('the path between two stops', () => {
+  it.each(['rest', 'end'] as const)(
+    "shows from one rim to the other and never over a stop's icon: %s",
+    (mode) => {
+      const places = stopPlaces(6, mode)
+      for (let i = 1; i < places.length; i++) {
+        const from = places[i - 1]!
+        const to = places[i]!
+        const line = gapLine(from, to, RIM_W)
+        expect(line).not.toBeNull()
+        if (line === null) continue
+        expect(Math.hypot(line.x1 - from.x, line.y1 - from.y)).toBeCloseTo(
+          RIM_W,
+          6,
+        )
+        expect(Math.hypot(line.x2 - to.x, line.y2 - to.y)).toBeCloseTo(RIM_W, 6)
+        expect(Math.hypot(line.x1 - to.x, line.y1 - to.y)).toBeGreaterThan(
+          RIM_W,
+        )
+      }
+    },
+  )
+
+  it('shows nothing where two rims meet', () => {
+    expect(gapLine({ x: 0, y: 0 }, { x: 0, y: 10 }, 5)).toBeNull()
+  })
+
   it('leaves the lower upright and arrives at the upper upright', () => {
     expect(segmentD({ x: 100, y: 500 }, { x: 80, y: 400 })).toBe(
       'M100 500C100 450 80 450 80 400',

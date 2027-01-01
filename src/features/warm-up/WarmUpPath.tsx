@@ -321,6 +321,7 @@ export function WarmUpPath(props: WarmUpPathProps): JSX.Element {
           litTo={
             view().state === 'start' || view().state === 'locked' ? 0 : litTo()
           }
+          carded={view().card?.stop ?? null}
           trailIn={motion.trailIn()}
           unlit={motion.unlit()}
           brightened={motion.brightened()}

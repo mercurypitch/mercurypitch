@@ -333,6 +333,18 @@ describe('back from a stop', () => {
     expect(haptics.success).not.toHaveBeenCalled()
   })
 
+  it('its result is on the card alone: not under its name as well', () => {
+    mount()
+    const stop = screen.getByTestId('warm-up-stop-0')
+    vi.advanceTimersByTime(HOP_AT_MS)
+    expect(screen.getByTestId('warm-up-path').textContent).toContain(
+      'Lip roll: 86% lit',
+    )
+    expect(stop.textContent).toBe('Lip roll')
+    // Somebody who hears the path still hears it there.
+    expect(stop.getAttribute('aria-label')).toContain('86% lit')
+  })
+
   it('Merc hops beside the next stop at the between pace, then stands', () => {
     mount()
     const track = screen.getByTestId('warm-up-merc-track')
@@ -421,14 +433,14 @@ describe('back from a stop', () => {
     expect(path.onOpenRoom).not.toHaveBeenCalled()
   })
 
-  it('Skip skips Ng slides: its card, "Skipped" under it, Next: Long note', () => {
+  it('Skip skips Ng slides: its card says so, Next: Long note', () => {
     mount()
     vi.advanceTimersByTime(ACTIONS_MS)
     fireEvent.click(screen.getByTestId('warm-up-skip'))
     vi.advanceTimersByTime(HOP_AT_MS)
     expect(text('warm-up-card')).toBe('Ng slides skipped')
     expect(screen.queryByTestId('warm-up-again')).toBeNull()
-    expect(text('warm-up-stop-1')).toContain('Skipped')
+    expect(text('warm-up-stop-1')).toBe('Ng slides')
     vi.advanceTimersByTime(ACTIONS_MS)
     expect(text('warm-up-next')).toBe('Next: Long note')
   })

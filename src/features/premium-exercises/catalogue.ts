@@ -35,7 +35,7 @@ import { exerciseName } from '@/stores/exercise-names'
 import { echoEntry } from './echo-entry'
 import { EXERCISES } from './exercises.messages'
 import { firstEntry } from './first-entry'
-import { BridgeGlyph, EchoGlyph, HarmonyGlyph, LanternGlyph, LeapGlyph, LighthouseGlyph, SpotlightGlyph, WarmUpGlyph, WaveGlyph, } from './glyphs'
+import { EchoGlyph, GlideGlyph, HarmonyGlyph, LanternGlyph, LeapGlyph, LighthouseGlyph, SpotlightGlyph, WarmUpGlyph, WaveGlyph, } from './glyphs'
 import { harmonyEntry } from './harmony-entry'
 import { homeEntry } from './home-entry'
 import { leapEntry } from './leap-entry'
@@ -163,7 +163,7 @@ export const EXERCISE_CATALOGUE: readonly PremiumExercise[] = [
     get line(): string {
       return EXERCISES.ngSlidesLine
     },
-    Glyph: BridgeGlyph,
+    Glyph: GlideGlyph,
     bestOnNote: false,
     ...ngEntry(),
   },
