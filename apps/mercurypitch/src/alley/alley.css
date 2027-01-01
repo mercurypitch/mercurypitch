@@ -134,6 +134,48 @@
   flex: 0 0 auto;
 }
 
+/* The way in to a party on a TV, at the top's right end: glass, as the room
+   header's chips. The smallest phones have room for its one word. */
+.mp-alley__party {
+  position: absolute;
+  top: calc(var(--safe-top, 0px) + 8px);
+  right: max(16px, var(--safe-right, 0px));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px 0 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--alley-ink);
+  font: 500 14px/1 var(--font-body, 'Inter', sans-serif);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.mp-alley__party-short {
+  display: none;
+}
+
+@media (max-width: 350px) {
+  .mp-alley__party-label {
+    display: none;
+  }
+
+  .mp-alley__party-short {
+    display: inline;
+  }
+}
+
+.mp-alley[data-phase='opening'] .mp-alley__party,
+.mp-alley[data-phase='open'] .mp-alley__party {
+  pointer-events: none;
+}
+
 /* The mark and the title share one 44 px row on a return. */
 .mp-alley[data-first='off'] .mp-alley__top {
   flex-direction: row;
@@ -158,13 +200,35 @@
     padding-right: 16px;
   }
 
-  .mp-alley__intro {
+  .mp-alley__intro,
+  .mp-alley__party {
     transition: opacity var(--alley-sel) var(--alley-ease);
   }
 
   .mp-alley[data-phase='selected'] .mp-alley__intro,
-  .mp-alley[data-phase='alive'] .mp-alley__intro {
+  .mp-alley[data-phase='alive'] .mp-alley__intro,
+  .mp-alley[data-phase='selected'] .mp-alley__party,
+  .mp-alley[data-phase='alive'] .mp-alley__party {
     opacity: 0;
+  }
+
+  .mp-alley[data-phase='selected'] .mp-alley__party,
+  .mp-alley[data-phase='alive'] .mp-alley__party {
+    pointer-events: none;
+  }
+
+  /* In the column with the words, under them. */
+  .mp-alley__party {
+    position: static;
+    align-self: flex-start;
+  }
+
+  .mp-alley[data-first='off'] .mp-alley__top {
+    flex-wrap: wrap;
+  }
+
+  .mp-alley[data-first='off'] .mp-alley__title {
+    flex: 1 1 60%;
   }
 }
 

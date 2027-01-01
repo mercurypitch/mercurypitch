@@ -8,7 +8,12 @@ import type { Translation } from '@/lib/i18n/copy'
 import { registerCatalog } from '@/lib/i18n/copy'
 import type { PartyWayMessages } from './party-way.messages'
 
-export const MESSAGES = registerCatalog('i18n:party-way.de', {
-  label: 'Party am Fernseher',
-  hint: 'Eine Warteschlange, Songs von jedem Handy',
-} satisfies Translation<PartyWayMessages>)
+export const MESSAGES = registerCatalog(
+  'i18n:party-way.de',
+  {
+    label: 'Party am Fernseher',
+    short: 'Party',
+    hint: 'Eine Warteschlange, Songs von jedem Handy',
+  } satisfies Translation<PartyWayMessages>,
+  { sameAsEnglish: ['short'] },
+)

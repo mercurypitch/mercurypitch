@@ -9,9 +9,10 @@
 // microphone doesn't.
 
 import type { JSX } from 'solid-js'
-import { createEffect, createSignal, onCleanup, Show } from 'solid-js'
+import { createEffect, createRoot, createSignal, onCleanup, Show, } from 'solid-js'
 import './party.css'
 import { createScreenAwake } from '@/components/room-kit/screen-awake'
+import { showPartySign } from '../party-sign'
 import { accountCard } from '../settings/account-state'
 import { SettingsGroup, SettingsRow } from '../settings/SettingsList'
 import { PARTY } from './party.messages'
@@ -22,9 +23,16 @@ import { joinParty, lastCode, lastName, outReason, phase, } from './party-sessio
 import { isSendingNow } from './party-songs'
 import { party } from './party-state'
 import { PartyRoom } from './PartyRoom'
+import { PartySign } from './PartySign'
 
 /** The server's own limit (PARTY_LIMITS.maxNameLength). */
 const NAME_MAX = 24
+
+// Once this screen has been opened, a party that runs is in sight from every
+// other one, and for as long as it runs: nothing of this ends with the screen.
+createRoot(() => {
+  createEffect(() => showPartySign(phase() === 'in' ? PartySign : null))
+})
 
 const reasonText = (reason: OutReason): string =>
   ({

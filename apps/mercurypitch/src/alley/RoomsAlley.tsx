@@ -38,7 +38,9 @@ import { batch, createEffect, createMemo, createSignal, For, on, onCleanup, onMo
 import './alley.css'
 import { roomName } from '@/features/rooms/room-names'
 import { exposeForE2E } from '@/lib/test-utils'
+import type { PartyWay } from '@/stores/native-shell-store'
 import { holdRoomArrival, registerSkipTarget, roomArrivalHeld, } from '@/stores/native-shell-store'
+import { TvIcon } from '../shell/icons'
 import { currentTab, shellCovered } from '../shell/run-shell-store'
 import { goToTab, registerDoorClear, registerDoorOpen, } from '../shell/shell-navigation'
 import { ambient, madeAmbient } from './alley-ambient'
@@ -72,7 +74,12 @@ const SETTLE_MS = 360
 /** A measured edge that moved by less than this has not moved. */
 const MEASURE_EPSILON = 0.5
 
-export const RoomsAlley: Component = () => {
+export interface RoomsAlleyProps {
+  /** The party on a TV, on a build with it (PARTY_HOST). */
+  party?: PartyWay
+}
+
+export const RoomsAlley: Component<RoomsAlleyProps> = (props) => {
   let root: HTMLDivElement | undefined
   let panel: HTMLDivElement | undefined
   let card: HTMLDivElement | undefined
@@ -651,6 +658,26 @@ export const RoomsAlley: Component = () => {
               {ALLEY_COPY.subline}
             </p>
           </div>
+        </Show>
+        {/* A party on a TV isn't a room, so it has no door: a button beside
+            the title, until a running one shows its own way back. */}
+        <Show when={props.party?.isOn() === false ? props.party : undefined}>
+          {(party) => (
+            <button
+              type="button"
+              class="mp-alley__party"
+              aria-label={party().label}
+              onClick={() => {
+                void hapticTap()
+                party().open()
+              }}
+              data-testid="alley-party"
+            >
+              <TvIcon size={20} />
+              <span class="mp-alley__party-label">{party().label}</span>
+              <span class="mp-alley__party-short">{party().short}</span>
+            </button>
+          )}
         </Show>
       </div>
 

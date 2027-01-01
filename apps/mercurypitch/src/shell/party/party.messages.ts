@@ -57,6 +57,8 @@ const EN = {
   // Over a choice of three: what the TV gives the most room, the lyrics or
   // the line that shows the melody and the singer's voice.
   onTv: 'On the TV',
+  // Before the song's title, on the strip that shows a running party.
+  onTvShort: 'On TV:',
   layoutBoth: 'Both',
   layoutLyrics: 'Big lyrics',
   layoutPitch: 'Big pitch',
@@ -166,6 +168,7 @@ const BUDGETS = {
   resume: 16,
   skip: 16,
   nextSong: 35,
+  onTvShort: 11,
   layoutBoth: 20,
   layoutLyrics: 20,
   layoutPitch: 20,

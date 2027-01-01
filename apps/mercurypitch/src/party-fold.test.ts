@@ -64,6 +64,12 @@ describe('the party on a TV, in the sources', () => {
     expect(read('./shell/NativeShell.tsx')).toMatch(
       /const PARTY_SCREEN: PartyScreenWay \| undefined = PARTY_HOST\s*\?/u,
     )
+    expect(read('./shell/NativeShell.tsx')).toMatch(
+      /const PARTY_DOOR: PartyWay \| undefined = PARTY_HOST\s*\?/u,
+    )
+    expect(read('./shell/NativeShell.tsx')).toMatch(
+      /\{PARTY_HOST \? \(?\s*<Dynamic component=\{partySign\(\)/u,
+    )
     expect(read('../vite.config.ts')).toContain(
       "'/apps/mercurypitch/src/shell/party/party-way.messages.ts',",
     )

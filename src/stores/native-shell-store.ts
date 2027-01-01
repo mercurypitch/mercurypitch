@@ -191,10 +191,16 @@ export interface LegendWay {
   readonly open: () => void
 }
 
-/** The party on a TV as a way in, for the Karaoke room's options. */
+/** The party on a TV as a way in, for the Rooms tab and the Karaoke room. */
 export interface PartyWay {
   readonly label: string
+  /** The label's one word, on a button beside a picture of a TV. */
+  readonly short: string
   readonly hint: string
+  /** This phone is in a party: the shell shows the way back to it. */
+  readonly isOn: () => boolean
+  /** The party's screen is on top. */
+  readonly isOpen: () => boolean
   readonly open: () => void
 }
 

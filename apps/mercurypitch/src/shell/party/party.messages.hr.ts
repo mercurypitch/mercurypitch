@@ -35,6 +35,7 @@ export const MESSAGES = registerCatalog('i18n:party.hr', {
   skipAsk: 'Preskočiti ovu pjesmu?',
   nextSong: 'Sljedeća pjesma',
   onTv: 'Na televizoru',
+  onTvShort: 'Na TV-u:',
   layoutBoth: 'Oboje',
   layoutLyrics: 'Veliki tekst',
   layoutPitch: 'Velika intonacija',

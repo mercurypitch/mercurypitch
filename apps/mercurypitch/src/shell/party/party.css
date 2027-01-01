@@ -256,3 +256,149 @@
 .mp-party-empty {
   color: var(--text-muted);
 }
+
+/* ---------- the running party, in sight from everywhere ---------- */
+
+/* The strip stands at the top edge, and the app begins under it: what a
+   screen keeps clear for the status bar grows by the strip's own place, 44 px
+   of it, 4 above and 4 below. */
+:root[data-party-on] {
+  --party-sign: 52px;
+  --safe-top: calc(env(safe-area-inset-top, 0px) + var(--party-sign));
+}
+
+/* The party's own screen lies over the strip and starts where screens do. */
+:root[data-party-on='under'] :is(.mp-pushed, .notice-pill) {
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+.mp-party-sign {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 4px);
+  right: max(12px, var(--safe-right));
+  left: max(12px, var(--safe-left));
+  z-index: var(--z-rail);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 520px;
+  height: 44px;
+  margin: 0 auto;
+  padding: 0 12px 0 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  /* Its edge is lit like a sign over a door, from peach to pink. */
+  background:
+    linear-gradient(var(--bg-secondary), var(--bg-secondary)) padding-box,
+    linear-gradient(100deg, #ffb48f, #ff6fa3 55%, #b48cff) border-box;
+  box-shadow: 0 2px 18px rgba(255, 111, 163, 0.22);
+  color: var(--text-primary);
+  font: 400 14px/20px var(--font-body, sans-serif);
+  text-align: left;
+  cursor: pointer;
+}
+
+:root[data-party-on='under'] .mp-party-sign {
+  z-index: calc(var(--z-rail) - 2);
+}
+
+.mp-party-sign strong {
+  flex: none;
+  font-weight: 600;
+}
+
+.mp-party-sign__words {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  white-space: pre;
+}
+
+/* A long title gives way to the singer's name, and not the other way. */
+.mp-party-sign__words span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mp-party-sign__who {
+  flex: none;
+  max-width: 60%;
+}
+
+/* On the narrowest phones the title needs the word's place. It is still read
+   out. */
+@media (max-width: 350px) {
+  .mp-party-sign strong:has(+ .mp-party-sign__words > .mp-party-sign__title) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.mp-party-sign__tv {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: #ff8fa8;
+}
+
+.mp-party-sign__go {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+}
+
+.mp-party-sign__bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
+
+/* Three bars move on the little TV while a song plays there. */
+.mp-party-sign[data-look='on'] .mp-party-sign__bar {
+  animation: mp-party-bar 0.9s ease-in-out infinite alternate;
+}
+
+.mp-party-sign[data-look='on'] .mp-party-sign__bar:nth-of-type(3) {
+  animation-duration: 0.7s;
+}
+
+.mp-party-sign[data-look='on'] .mp-party-sign__bar:nth-of-type(4) {
+  animation-duration: 1.1s;
+}
+
+@keyframes mp-party-bar {
+  from {
+    transform: scaleY(0.35);
+  }
+}
+
+/* Out of reach: the light is off, and the words say why. */
+.mp-party-sign[data-look='lost'] {
+  border-color: var(--glass-border);
+  background: var(--bg-secondary);
+  box-shadow: none;
+}
+
+.mp-party-sign[data-look='lost'] .mp-party-sign__tv {
+  color: var(--text-muted);
+}
+
+.mp-party-sign[data-look='lost'] .mp-party-sign__bar {
+  display: none;
+}
+
+:root[data-picture-in-picture] .mp-party-sign {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-party-sign[data-look='on'] .mp-party-sign__bar {
+    animation: none;
+  }
+}

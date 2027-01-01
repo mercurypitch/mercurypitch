@@ -10,6 +10,7 @@
 
 import { cleanup, fireEvent, render, screen, within, } from '@solidjs/testing-library'
 import type { Accessor, Setter } from 'solid-js'
+import { createSignal } from 'solid-js'
 import type { Mock } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { KeyShiftNotice } from '@/components/key-shift/KeyShiftControl'
@@ -2275,10 +2276,18 @@ describe('the Karaoke options', () => {
     const inShell = async (
       run: (open: Mock, press: () => Promise<void>) => Promise<void>,
     ): Promise<void> => {
-      const open = vi.fn()
+      const [isOpen, setOpen] = createSignal(false)
+      const open = vi.fn(() => setOpen(true))
       const unregisterShell = registerShellApi({
         pushSettings: vi.fn(),
-        party: { label: 'Party on a TV', hint: '', open },
+        party: {
+          label: 'Party on a TV',
+          short: 'Party',
+          hint: '',
+          isOn: () => false,
+          isOpen,
+          open,
+        },
       })
       try {
         await mountRoom()
@@ -2291,7 +2300,7 @@ describe('the Karaoke options', () => {
       }
     }
 
-    it('stop the song and let the microphone go before they open it', async () => {
+    it('stop the song and let the microphone go as it opens', async () => {
       await inShell(async (open, press) => {
         current().setLoading(false)
         current().setPlaying(true)

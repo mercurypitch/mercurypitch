@@ -28,7 +28,7 @@ import { LyricsUploader, LyricsUploaderStyles, } from '@/components/LyricsUpload
 import type { OverTheWords } from '@/components/mobile/cut-lines'
 import { createFrameTask, markCutLines, scrollClearOfEdge, } from '@/components/mobile/cut-lines'
 import { GuideVocalMic } from '@/components/mobile/GuideVocalMic'
-import { ChevronLeftIcon, EllipsisIcon, MicIcon, MusicLevelIcon, NextIcon, PauseIcon, PlayGlyphIcon, PlayIcon, PrevIcon, SongListIcon, } from '@/components/mobile/icons'
+import { ChevronLeftIcon, EllipsisIcon, MicIcon, MusicLevelIcon, NextIcon, PauseIcon, PlayGlyphIcon, PlayIcon, PrevIcon, SongListIcon, TvIcon, } from '@/components/mobile/icons'
 import { KaraokeKey } from '@/components/mobile/KaraokeKey'
 import type { KaraokeMoreBinding, KaraokeMoreLyrics, } from '@/components/mobile/KaraokeMoreSheet'
 import { KaraokeMoreSheet } from '@/components/mobile/KaraokeMoreSheet'
@@ -119,6 +119,9 @@ export interface KaraokeStageHosting {
   byline: () => string | null
   /** The song line's tap: the room's library. */
   onOpenLibrary: () => void
+  /** A party on a TV, beside the song: its word, its whole name and the way
+   *  in. Null where there is none, or while one runs. */
+  party?: () => { short: string; label: string; open: () => void } | null
   /** Set in the room's Options, not by a header button. */
   lyricsSize: () => ZenLyricsSize
   /** Notes over the lyrics, set in the room's Options. */
@@ -1130,6 +1133,22 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
               </Show>
               <SongListIcon />
             </button>
+            <Show when={host().party?.()}>
+              {(party) => (
+                <button
+                  type="button"
+                  class={styles.partyButton}
+                  onClick={() => party().open()}
+                  aria-label={party().label}
+                  data-testid="karaoke-party"
+                >
+                  <span class={styles.partyChip}>
+                    <TvIcon size={18} />
+                    {party().short}
+                  </span>
+                </button>
+              )}
+            </Show>
             <Show when={isPlaylistActive() && nextSong()}>
               <p class={styles.subtitle}>Up next: {nextSong()!.songTitle}</p>
             </Show>
