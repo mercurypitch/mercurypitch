@@ -14,6 +14,7 @@ import { replaceHash } from '@/lib/hash-router'
 import { formatDate } from '@/lib/i18n/format'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { reloadToLatest } from '@/lib/pwa-service-worker'
+import { unregisterWorkers } from '@/lib/unregister-workers'
 import { appError } from '@/stores'
 import { CRASH } from './crash.messages'
 import styles from './CrashModal.module.css'
@@ -55,7 +56,7 @@ export async function hardResetAppData(env: HardResetEnv = {}): Promise<void> {
       ('serviceWorker' in navigator ? navigator.serviceWorker : undefined)
     if (container !== undefined) {
       const registrations = await container.getRegistrations()
-      await Promise.all(registrations.map((r) => r.unregister()))
+      await unregisterWorkers(registrations)
     }
   } catch (e) {
     console.error('Failed to clear storage:', e)

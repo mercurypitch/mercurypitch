@@ -207,6 +207,28 @@ describe('resetAppData — scopes', () => {
     expect(onBlocked).toHaveBeenCalledTimes(2)
   })
 
+  it('finishes while the browser is still installing a worker', async () => {
+    vi.useFakeTimers()
+    try {
+      const { env } = fakeEnv({
+        swContainer: {
+          getRegistrations: async () =>
+            [
+              { unregister: () => new Promise(() => {}) },
+            ] as unknown as readonly ServiceWorkerRegistration[],
+        },
+      })
+      const finished = vi.fn()
+      void resetAppData('factory', {}, env).then(finished)
+
+      await vi.advanceTimersByTimeAsync(2_000)
+
+      expect(finished).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('factory copes with no cache storage and no service worker', async () => {
     const { env } = fakeEnv({ caches: undefined, swContainer: undefined })
     await expect(resetAppData('factory', {}, env)).resolves.toBeUndefined()
