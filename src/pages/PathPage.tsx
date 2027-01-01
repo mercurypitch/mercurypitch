@@ -184,9 +184,7 @@ const PathPage: Component = () => {
               ascent: () => <em>{PATH_PAGE.ascent}</em>,
             })}
           </h1>
-          <p class={styles.tagline}>
-            {`${PATH_PAGE.tagline} — ${PATH_PAGE.taglineMore}`}
-          </p>
+          <p class={styles.tagline}>{PATH_PAGE.tagline}</p>
           <Show when={started() && !finished()}>
             <p class={styles.progressLine}>
               {withSlots(
@@ -221,7 +219,7 @@ const PathPage: Component = () => {
         <Show when={finished()}>
           <div class={`${styles.graduation} path-graduation`}>
             <h2>{PATH_PAGE.finished}</h2>
-            <p>{`${PATH_PAGE.finishedText} — ${PATH_PAGE.finishedMore}`}</p>
+            <p>{PATH_PAGE.finishedText}</p>
           </div>
         </Show>
 
@@ -299,7 +297,11 @@ const PathPage: Component = () => {
                       data-orb-center
                       onClick={() => setExpanded(isOpen() ? null : week.order)}
                       aria-expanded={isOpen()}
-                      aria-label={`${PATH_PAGE.orb({ week: week.order, title: PATH_WEEKS.title(week.theme) })} — ${stateLabel(state(), week.order)}`}
+                      aria-label={PATH_PAGE.orb({
+                        week: week.order,
+                        title: PATH_WEEKS.title(week.theme),
+                        state: stateLabel(state(), week.order),
+                      })}
                     >
                       <PathOrb
                         fill={ringFill(week.order)}
@@ -340,9 +342,7 @@ const PathPage: Component = () => {
           </For>
         </div>
 
-        <div class={styles.foot}>
-          {`${PATH_PAGE.foot} — ${PATH_PAGE.footMore}`}
-        </div>
+        <div class={styles.foot}>{PATH_PAGE.foot}</div>
       </div>
     </Show>
   )

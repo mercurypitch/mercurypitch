@@ -104,10 +104,7 @@ export const PathWeekGuide: Component<PathWeekGuideProps> = (props) => {
     // should cost them nothing.
     const first = template?.segments?.[0]
     if (first === undefined) return
-    showNotification(
-      `${PATH_WEEK_GUIDE.routineDone} — ${PATH_WEEK_GUIDE.runningAgain}`,
-      'info',
-    )
+    showNotification(PATH_WEEK_GUIDE.routineDone, 'info')
     launchRoutineSegment(first)
   }
 

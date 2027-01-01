@@ -102,7 +102,7 @@ async function openSongRoom(page: Page): Promise<void> {
   await dismissOverlays(page)
   await page.getByRole('button', { name: 'Create Room' }).click()
   await expect(
-    page.getByText('Preview room — these peers are not real'),
+    page.getByText('Preview room: these peers are not real'),
   ).toBeVisible()
   await page.getByRole('button', { name: 'Choose a drill or a song' }).click()
   await page

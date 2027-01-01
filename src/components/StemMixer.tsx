@@ -3682,8 +3682,8 @@ const LoopMetricsBar: Component<{
 export const StemMixerStyles: string = `
 .stem-mixer {
   --sm-stage-alpha: ${KARAOKE_STAGE_ALPHA.defaultValue};
-  /* The analysis canvas stays a dark plate in every theme — the waveform and
-     pitch ink are drawn for it — but it is still stage glass, so it follows
+  /* The analysis canvas stays a dark plate in every theme (the waveform and
+     pitch ink are drawn for it), but it is still stage glass, so it follows
      the slider a step behind the panels. */
   --sm-canvas-bg: rgba(
     13,

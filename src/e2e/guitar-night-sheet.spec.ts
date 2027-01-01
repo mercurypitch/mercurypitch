@@ -130,7 +130,7 @@ test('seeks and edits a full-width sheet loop without horizontal scroll @smoke',
 
   await loopControls
     .getByRole('button', {
-      name: 'A — start the loop at the playhead',
+      name: 'A: start the loop at the playhead',
       exact: true,
     })
     .click()
@@ -142,7 +142,7 @@ test('seeks and edits a full-width sheet loop without horizontal scroll @smoke',
     .toBe(duration)
   await loopControls
     .getByRole('button', {
-      name: 'B — end the loop at the playhead',
+      name: 'B: end the loop at the playhead',
       exact: true,
     })
     .click()

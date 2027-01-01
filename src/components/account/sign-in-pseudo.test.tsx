@@ -120,8 +120,7 @@ describe('the sign-in window, turned', () => {
 
   it.each([
     ['sign in', (): string => inPseudo(() => AUTH_MODAL.signedIn)],
-    // Its dash keeps this one out of the messages, so it stays in English.
-    ['sign up', (): string => AUTH_MODAL.created],
+    ['sign up', (): string => inPseudo(() => AUTH_MODAL.created)],
   ] as const)('the word after a %s', async (how, line) => {
     render(() => <AuthModal />)
     setAppLocale('en-XA')

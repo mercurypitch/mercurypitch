@@ -79,14 +79,8 @@ const WebFriendCodePanel: Component<FriendCodePanelProps> = (props) => {
       showNotification(FRIENDS.copied(what), 'info')
     } catch {
       // Clipboard is permission-gated and blocked outright in some contexts;
-      // the code is selectable, so say so instead of failing silently. In
-      // English: no message may hold a dash (lib/i18n/catalog-rules.ts).
-      showNotification(
-        what === 'code'
-          ? "Couldn't copy — select the code"
-          : "Couldn't copy — select the invite link",
-        'warning',
-      )
+      // the code is selectable, so say so instead of failing silently.
+      showNotification(FRIENDS.notCopied(what), 'warning')
     }
   }
 

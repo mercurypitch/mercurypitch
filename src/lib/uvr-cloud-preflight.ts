@@ -96,14 +96,11 @@ export function cloudSplitBlocker(
       const topUp = CAN_TAKE_PAYMENT
         ? ' Add credits and the split is one tap away.'
         : ''
-      const emptyTail = CAN_TAKE_PAYMENT
-        ? ' — add credits and the split is one tap away.'
-        : '.'
       return {
         reason: 'insufficient-credits',
         message: known
           ? `Separating the band needs ${cost} credit${cost === 1 ? '' : 's'} and you have ${balance}.${topUp}`
-          : `Separating the band runs on a cloud GPU and uses credits. Your balance is empty${emptyTail}`,
+          : `Separating the band runs on a cloud GPU and uses credits. Your balance is empty.${topUp}`,
         cta: CAN_TAKE_PAYMENT
           ? { label: 'Get credits', section: 'credits' }
           : null,

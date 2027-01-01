@@ -39,13 +39,13 @@ for (const width of [1440, 390, 320]) {
     ).toBe(true)
     await expect(
       page.getByRole('button', {
-        name: 'A — start the loop at the playhead',
+        name: 'A: start the loop at the playhead',
         exact: true,
       }),
     ).toBeVisible()
     await expect(
       page.getByRole('button', {
-        name: 'B — end the loop at the playhead',
+        name: 'B: end the loop at the playhead',
         exact: true,
       }),
     ).toBeVisible()

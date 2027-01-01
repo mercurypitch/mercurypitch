@@ -73,10 +73,15 @@ const EN = {
   // ── MUST BE CLEAR. The recovery codes ──
   // Two more buttons under the list: one saves it as a file, the other closes
   // it for good.
+  // Over the list, beside a warning sign.
+  saveNow: 'Save these now. This is the only time they are shown.',
   download: 'Download',
   saved: "I've saved them",
-  // Under the buttons. "The app" is the authenticator app.
+  // Under the buttons, one after the other. "The app" is the authenticator
+  // app. "They" are the other devices.
   eachOnce: 'Each one works once, in place of the app.',
+  othersOut:
+    'Your other devices have been signed out. They got in on a password alone.',
   // The file: its title, then two lines over the codes.
   fileTitle: 'Mercury Pitch recovery codes',
   fileOnce: 'Each code works once, in place of your authenticator app.',

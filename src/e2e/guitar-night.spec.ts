@@ -1667,12 +1667,9 @@ test('imports authored drums into a backing-only free-play room @smoke', async (
   ).toHaveCount(0)
   await expect(
     sheet
-      .getByText(
-        'Studio Drums — 3 authored hits · drum notation · not scored',
-        {
-          exact: true,
-        },
-      )
+      .getByText('Studio Drums: 3 authored hits · drum notation · not scored', {
+        exact: true,
+      })
       .first(),
   ).toBeVisible()
 
@@ -1769,11 +1766,11 @@ test('imports authored drums into a backing-only free-play room @smoke', async (
     exact: true,
   })
   const markAButton = loopControls.getByRole('button', {
-    name: 'A — start the loop at the playhead',
+    name: 'A: start the loop at the playhead',
     exact: true,
   })
   const markBButton = loopControls.getByRole('button', {
-    name: 'B — end the loop at the playhead',
+    name: 'B: end the loop at the playhead',
     exact: true,
   })
   await expect(timeline).toBeVisible()
@@ -2651,7 +2648,7 @@ test('activates, edits, and clears an authored A B loop while playing with a rea
 
   await loopControls
     .getByRole('button', {
-      name: 'A — start the loop at the playhead',
+      name: 'A: start the loop at the playhead',
       exact: true,
     })
     .click()
@@ -2668,7 +2665,7 @@ test('activates, edits, and clears an authored A B loop while playing with a rea
   const beforeB = Number(await seek.inputValue())
   await loopControls
     .getByRole('button', {
-      name: 'B — end the loop at the playhead',
+      name: 'B: end the loop at the playhead',
       exact: true,
     })
     .click()

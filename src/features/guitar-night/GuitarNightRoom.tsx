@@ -1061,7 +1061,7 @@ export function GuitarNightRoom(props: GuitarNightRoomProps) {
           if (authored.scoreMode === 'backing-only') {
             return `${authored.title} carries authored drums on their own clock. Open its backing-only room for free play.`
           }
-          return `${authored.title} is attached, but it keeps its own tempo — it plays in the tab room, not against this recording.`
+          return `${authored.title} is attached, but it keeps its own tempo: it plays in the tab room, not against this recording.`
         }}
         invitationAction={
           <>

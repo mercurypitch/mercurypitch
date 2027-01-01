@@ -65,12 +65,8 @@ describe('the friend code, turned', () => {
     ['the invite link copied', () => FRIENDS.copied('link')],
     ['a friend added', () => FRIENDS.added({ name: FRIEND })],
     ['a friend added, with no name', () => FRIENDS.addedNoName],
-    // Their dash keeps these two out of the messages, so they stay in English.
-    ['the code not copied', () => "Couldn't copy — select the code"],
-    [
-      'the invite link not copied',
-      () => "Couldn't copy — select the invite link",
-    ],
+    ['the code not copied', () => FRIENDS.notCopied('code')],
+    ['the invite link not copied', () => FRIENDS.notCopied('link')],
   ])('the word after it: %s', async (what, message) => {
     setAppLocale('en-XA')
 

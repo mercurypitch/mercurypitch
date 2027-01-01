@@ -58,7 +58,7 @@ describe('AppNavTabs group collapse', () => {
 
     expect(roomLink?.getAttribute('href')).toBe('/drum-night')
     expect(roomLink?.getAttribute('aria-label')).toBe(
-      'Drums — open Drum Night room',
+      'Drums: open Drum Night room',
     )
     expect(roomLink?.textContent).toContain('Drums')
   })

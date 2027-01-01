@@ -174,7 +174,7 @@ const SongLyricsFinder: Component<{ song: string }> = (props) => {
     const lines = linesFromLrc(text)
     if (lines.length === 0) {
       setError(
-        'Those lyrics have no timings. Paste LRC — lines starting [00:12.34] — so the words can follow the song.',
+        'Those lyrics have no timings. Paste LRC (lines starting [00:12.34]) so the words can follow the song.',
       )
       return
     }

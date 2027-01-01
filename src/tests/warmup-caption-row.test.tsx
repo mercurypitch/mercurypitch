@@ -3,7 +3,7 @@
 // ============================================================
 //
 // The run view used to spend two full rows on two short lines: the
-// approach-run announcement ("Nice — next: Humming") in the shell's phase
+// approach-run announcement ("Nice. Next: Humming") in the shell's phase
 // slot at the very top of the runner, and the guide toggle stacked under
 // the step instruction. On a landscape tablet that is the height that
 // decides whether the step fits the fold (owner report, 2026-08-17).

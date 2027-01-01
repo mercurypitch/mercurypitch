@@ -93,7 +93,7 @@ describe('the voice-control section of Settings', () => {
       await renderPracticeTab(false)
 
       expect(section()).not.toBeNull()
-      expect(section()?.textContent).toContain('turn on the mic pill')
+      expect(section()?.textContent).toContain('Turn on the mic pill')
       expect(section()?.textContent).toContain('press V')
       expect(screen.getByTestId('settings-voice-commands')).toBeInTheDocument()
       expect(screen.getByTestId('settings-voice-tour')).toBeInTheDocument()

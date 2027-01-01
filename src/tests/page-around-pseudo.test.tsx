@@ -151,6 +151,7 @@ const GIVEN = [
   'App Store',
   'Google Play',
   'v9.9.9',
+  '9.9.9',
   'abc1234',
   'Merc',
 ].sort((a, b) => b.length - a.length)

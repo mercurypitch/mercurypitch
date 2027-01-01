@@ -818,8 +818,8 @@ export const PitchOverTimeCanvas: Component<PitchOverTimeCanvasProps> = (
         onClick={toggleAutoZoom}
         title={
           isAutoZoom()
-            ? 'Auto-zoom ON — click for manual'
-            : 'Manual zoom — click for auto'
+            ? 'Auto-zoom is on. Click for manual.'
+            : 'Manual zoom is on. Click for auto.'
         }
       >
         {isAutoZoom() ? 'AUTO' : 'MAN'}

@@ -876,7 +876,7 @@ test('lists Drum Night with the Home rooms and opens its doors @smoke', async ({
   await expect(drumCard).toHaveAttribute('href', '/drum-night')
 
   const desktopDoor = page.getByRole('link', {
-    name: 'Drums — open Drum Night room',
+    name: 'Drums: open Drum Night room',
   })
   await expect(desktopDoor).toHaveAttribute('href', '/drum-night')
   await desktopDoor.click()
@@ -888,7 +888,7 @@ test('lists Drum Night with the Home rooms and opens its doors @smoke', async ({
   await page.getByRole('button', { name: 'More tabs' }).click()
   const mobileDoor = page
     .getByRole('dialog', { name: 'More tabs' })
-    .getByRole('link', { name: 'Drum Night — open standalone room' })
+    .getByRole('link', { name: 'Drum Night: open standalone room' })
   await expect(mobileDoor).toBeVisible()
   await mobileDoor.click()
   await expect(page).toHaveURL(/\/drum-night$/)
@@ -1379,7 +1379,7 @@ test('plays a real prepared groove and changes its authored variation @smoke', a
   await grooveDrawer.getByRole('button', { name: 'Close rack drawer' }).click()
   await expect(
     page.getByRole('button', {
-      name: /^First Pocket — Funk Built-in groove/,
+      name: /^First Pocket: Funk Built-in groove/,
     }),
   ).toBeVisible()
 
@@ -1406,7 +1406,7 @@ test('plays a real prepared groove and changes its authored variation @smoke', a
     .toBeGreaterThan(0)
   const oscillatorBaseline = (await boundaryCounts(page)).oscillator
   await page
-    .getByRole('button', { name: /^Play First Pocket — Funk$/ })
+    .getByRole('button', { name: /^Play First Pocket: Funk$/ })
     .filter({ visible: true })
     .click()
 

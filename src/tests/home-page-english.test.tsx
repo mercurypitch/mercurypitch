@@ -364,16 +364,16 @@ const SAID: Record<Screen, string[]> = {
   'a Legend and my take, off the board': legend(
     '41 sang this',
     ...TOP,
-    'Your best 81% · not on the board — turn on public boards in Settings to be ranked',
+    'Your best 81% · not on the board. Turn on public boards in Settings to be ranked.',
   ),
   'a Legend and my take, over the Founder’s': legend(
     '41 sang this',
     ...TOP,
-    'You beat the Founder — 81%',
+    'You beat the Founder · 81%',
   ),
   'the question before a take for the board': [
     'Sing it for the board?',
-    "A ranked take puts your display name and score on this challenge's public board, and keeps them on its podium after it closes. You can turn public boards off again in Settings at any time — past podiums redact your name when you do." +
+    "A ranked take puts your display name and score on this challenge's public board, and keeps them on its podium after it closes. You can turn public boards off again in Settings at any time. Past podiums redact your name when you do." +
       'Prefer not to? You can still sing this melody as practice. Nothing is recorded to the board.',
     'Cancel',
     'Sing as practice',
@@ -563,7 +563,7 @@ const RAISED: Record<keyof typeof NOTICES, string> = {
     'The streak could not be repaired. Nothing was changed; try again in a moment.',
   'a session’s link was copied': 'Routine link copied.',
   'a session’s link was not copied': 'Could not copy the link.',
-  'the yes to the board was not kept': 'Could not save that — try again',
+  'the yes to the board was not kept': 'Could not save that. Try again.',
 }
 
 /** As the server stores them; the last is one this build does not know. */

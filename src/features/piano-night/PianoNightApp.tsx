@@ -1665,7 +1665,7 @@ export function PianoNightApp(): JSX.Element {
                   id="piano-night-stage-motion-note"
                 >
                   {controller.systemReducedMotion()
-                    ? 'Your system asks for reduced motion, so the trim and panels stay still. The notes keep advancing either way — their descent is how the stage tells you when to play. Choose Stepped if you would rather they move a bar at a time.'
+                    ? 'Your system asks for reduced motion, so the trim and panels stay still. The notes keep advancing either way: their descent is how the stage tells you when to play. Choose Stepped if you would rather they move a bar at a time.'
                     : 'Flowing scrolls the notes continuously. Stepped advances them a bar at a time instead.'}
                 </p>
               </fieldset>

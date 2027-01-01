@@ -72,8 +72,8 @@ describe('the friend code, word for word', () => {
   it.each([
     ['the code copied', 'Code copied'],
     ['the invite link copied', 'Invite link copied'],
-    ['the code not copied', "Couldn't copy — select the code"],
-    ['the invite link not copied', "Couldn't copy — select the invite link"],
+    ['the code not copied', "Couldn't copy. Select the code."],
+    ['the invite link not copied', "Couldn't copy. Select the invite link."],
     ['a friend added', 'Alice added'],
     ['a friend added, with no name', 'Friend added'],
   ] as const)('the word after it: %s', async (what, line) => {

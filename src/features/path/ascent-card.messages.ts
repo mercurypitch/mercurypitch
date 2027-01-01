@@ -21,9 +21,10 @@ const EN = {
 
   // ── Before the singer has begun ──
   begin: 'Begin your guided path',
-  // Under it are these two, with a dash between them. `{n}` is seven.
-  weeks: plural({ other: '{n} weeks, one orb at a time' }),
-  lights: 'your daily practice lights the way.',
+  // Under it. `{n}` is seven.
+  weeks: plural({
+    other: '{n} weeks, one orb at a time. Your daily practice lights the way.',
+  }),
 
   // ── On the way ──
   // The heading: the week in hand and its title, which is `title` in

@@ -56,7 +56,7 @@ export function SessionDrummer(props: {
     return snapshot.sampledReady
       ? null
       : snapshot.status === 'error'
-        ? 'Samples unavailable — synth fallback is playing.'
+        ? 'Samples unavailable. Synth fallback is playing.'
         : 'Loading kit samples; synth fills any gaps.'
   }
   return (
@@ -325,7 +325,7 @@ export function SessionDrummer(props: {
               </div>
               <span class={styles.state} role="status">
                 {drummer().waiting()
-                  ? 'Ready — joins when the score plays'
+                  ? 'Ready: joins when the score plays'
                   : drummer().changed()
                     ? `${pattern().name} · changing next bar`
                     : drummer().armed()

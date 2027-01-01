@@ -113,7 +113,7 @@ export const LiveCapture: Component<{ capture: LiveCaptureController }> = (
             note={
               snap().spectral
                 ? 'measured from the spectrum'
-                : 'estimated — waiting for spectral frames'
+                : 'estimated, waiting for spectral frames'
             }
           >
             <StatTile

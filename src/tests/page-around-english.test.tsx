@@ -40,7 +40,7 @@ const HEAD = [
 ]
 const BADGE = [
   'name: Show the changelog',
-  "tip: MercuryPitch v9.9.9 (abc1234) — what's new",
+  "tip: MercuryPitch v9.9.9 (abc1234): what's new",
   'v9.9.9',
   'name: Support MercuryPitch',
   'tip: Support MercuryPitch',
@@ -201,7 +201,7 @@ const SAID: Record<Screen, string[]> = {
     'name: Dismiss notification',
   ],
   'Merc in a corner': [
-    'name: Merc — drag to reposition, or press Enter to move to the next corner',
+    'name: Merc: drag to reposition, or press Enter to move to the next corner',
     'tip: Drag Merc anywhere',
   ],
   'a page of an old build that reloads': [

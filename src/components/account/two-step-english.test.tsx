@@ -64,12 +64,12 @@ const key = ({
 
 const codes = (copy = 'Copy'): string[] => [
   'Two-step verification',
-  'Save these now — this is the only time they are shown.',
+  'Save these now. This is the only time they are shown.',
   ...RECOVERY_CODES,
   copy,
   'Download',
   "I've saved them",
-  'Each one works once, in place of the app. Your other devices have been signed out — they got in on a password alone.',
+  'Each one works once, in place of the app. Your other devices have been signed out. They got in on a password alone.',
 ]
 
 const on = ({

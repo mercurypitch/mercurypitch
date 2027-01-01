@@ -410,7 +410,7 @@ export function GuitarNightScoreDebug(props: GuitarNightScoreDebugProps) {
   return (
     <section class={styles.panel} data-testid="guitar-score-debug">
       <div class={styles.head}>
-        <h3 class={styles.title}>Score debug — played vs expected</h3>
+        <h3 class={styles.title}>Score debug: played vs expected</h3>
         <div class={styles.chips}>
           <Show when={summary()} keyed>
             {(current) => (
@@ -552,7 +552,7 @@ export function GuitarNightScoreDebug(props: GuitarNightScoreDebugProps) {
 
       <div class={styles.tuning}>
         <div class={styles.tuningHead}>
-          <span>Matcher tuning — applies on the next Play</span>
+          <span>Matcher tuning: applies on the next Play</span>
           <button
             type="button"
             class={styles.tuningReset}

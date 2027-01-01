@@ -31,6 +31,9 @@ const EN = {
   comingSoon: 'Credit packs are coming soon.',
 
   // ── The ways to separate a song ──
+  // Over the cards: how our server takes the voice out of a song, and the
+  // singer picks the one that is used from now on.
+  processing: 'Processing: pick your default',
   // The tip over a card, and its name to a screen reader. {tier} is what the
   // way is called ("Cloud GPU").
   use: 'Use {tier} for vocal separation',

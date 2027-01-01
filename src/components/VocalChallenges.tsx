@@ -289,7 +289,7 @@ export const VocalChallenges: Component = () => {
                   </div>
                   <span class="progress-label">
                     {challenge.status === 'completed'
-                      ? `Completed — best ${challenge.bestScore}%`
+                      ? `Completed, best ${challenge.bestScore}%`
                       : `Best ${challenge.bestScore}% of ${challenge.targetScore}% target`}
                   </span>
                 </div>
@@ -453,7 +453,7 @@ const ChallengeModal: Component<ChallengeModalProps> = (props) => {
                   Hit <strong>{props.challenge.targetScore}%</strong> on one run
                   to complete it.
                 </li>
-                <li>Retry as often as you like — your best score stands.</li>
+                <li>Retry as often as you like. Your best score stands.</li>
                 <li>{drillTip()}</li>
               </ul>
             </Show>
@@ -473,7 +473,7 @@ const ChallengeModal: Component<ChallengeModalProps> = (props) => {
             </div>
             <span class="progress-text-large">
               {props.challenge.status === 'completed'
-                ? `Completed — best ${props.challenge.bestScore}%`
+                ? `Completed, best ${props.challenge.bestScore}%`
                 : `Best ${props.challenge.bestScore}% of ${props.challenge.targetScore}% target`}
             </span>
           </div>

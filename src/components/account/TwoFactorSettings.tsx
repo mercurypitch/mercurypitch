@@ -329,9 +329,7 @@ export const TwoFactorSettings: Component = () => {
           <Match when={stage() === 'codes'}>
             <p class={styles.warnLine}>
               <AlertTriangle />
-              {/* In English, as the last line under the codes: no message may
-                  hold a dash (lib/i18n/catalog-rules.ts). */}
-              Save these now — this is the only time they are shown.
+              {TWO_FACTOR.saveNow}
             </p>
             <ul class={styles.codeSheet} data-testid="twofa-recovery-codes">
               <For each={recoveryCodes()}>
@@ -373,8 +371,7 @@ export const TwoFactorSettings: Component = () => {
               </button>
             </div>
             <p class={styles.subHint}>
-              {TWO_FACTOR.eachOnce} Your other devices have been signed out —
-              they got in on a password alone.
+              {TWO_FACTOR.eachOnce} {TWO_FACTOR.othersOut}
             </p>
           </Match>
 

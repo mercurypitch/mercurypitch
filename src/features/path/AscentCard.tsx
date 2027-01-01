@@ -47,10 +47,9 @@ export const AscentCard: Component = () => {
             <>
               <div class={styles.title}>{ASCENT_CARD.begin}</div>
               <div class={styles.sub}>
-                {withSlots(
-                  `${ASCENT_CARD.weeks(ASCENT_WEEKS.length, slots('n'))} — ${ASCENT_CARD.lights}`,
-                  { n: () => ASCENT_WEEKS.length },
-                )}
+                {withSlots(ASCENT_CARD.weeks(ASCENT_WEEKS.length, slots('n')), {
+                  n: () => ASCENT_WEEKS.length,
+                })}
               </div>
             </>
           }

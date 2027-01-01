@@ -94,7 +94,7 @@ describe('summarizeGuitarListeningEvidence', () => {
     expect(observations[1]).toEqual({
       label: 'Notes without a pick',
       value: '2',
-      detail: 'Hammer-ons, pull-offs or slides — heard as pitch changes.',
+      detail: 'Hammer-ons, pull-offs or slides, heard as pitch changes.',
     })
     // Two picks 500 ms apart is not enough to claim anything about steadiness,
     // and the legato notes in between must not be borrowed to make it four.

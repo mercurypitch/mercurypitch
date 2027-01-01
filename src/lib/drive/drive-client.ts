@@ -50,7 +50,7 @@ export class DriveApiError extends Error {
 /** The access token is dead and a fresh one could not be minted. */
 export class DriveAuthError extends Error {
   constructor() {
-    super('Google Drive access has expired — reconnect Drive to continue.')
+    super('Google Drive access has expired. Reconnect Drive to continue.')
     this.name = 'DriveAuthError'
   }
 }
@@ -358,7 +358,7 @@ export function createDriveClient(deps: DriveClientDeps) {
           if (stalledSlices > UPLOAD_STALL_LIMIT) {
             throw new DriveApiError(
               0,
-              'Drive stopped accepting this song — the upload made no progress.',
+              'Drive stopped accepting this song. The upload made no progress.',
             )
           }
         } else {
@@ -393,7 +393,7 @@ export function createDriveClient(deps: DriveClientDeps) {
       await trashFile(fileId).catch(() => {})
       throw new DriveApiError(
         0,
-        'The upload did not arrive intact — Drive stored a different number of bytes than was sent.',
+        'The upload did not arrive intact. Drive stored a different number of bytes than was sent.',
       )
     }
     return fileId

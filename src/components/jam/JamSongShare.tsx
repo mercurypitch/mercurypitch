@@ -121,7 +121,7 @@ export const JamSongShare: Component<JamSongShareProps> = (props) => {
       return 'Only you can hear this song. The others see the words, the notes and everyone’s pitch. Send it so they can hear it too.'
     }
     return missing().length === 1
-      ? `${who()} cannot hear this song — they may have reloaded. Send it again.`
+      ? `${who()} cannot hear this song. They may have reloaded. Send it again.`
       : `${who()} cannot hear this song. Send it again.`
   }
 

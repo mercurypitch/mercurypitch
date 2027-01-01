@@ -91,20 +91,21 @@ const EN = {
   // `since`, and this stands in it after the colon when nothing has moved.
   steady: 'holding steady',
 
-  // At the foot, for a singer who is not signed in. "Above" is the button
-  // that signs in.
+  // At the foot, for a singer who is signed in, and for one who is not.
+  // "Above" is the button that signs in.
+  onAccount: 'Kept on your account: every one, on every device you sing on.',
   onDevice:
     'These are saved on this device. Create an account above to make as many as you like, keep them all, and have them follow you to any device you sing on.',
 
   // ── The portrait, large ──
   // Its name to a screen reader.
   portrait: '{singer} portrait',
-  // Under it, small, after the singer's name and a dash: what a click does,
+  // Under it, small, after the singer's name and a dot: what a click does,
   // and while the other side is being drawn.
   flip: 'click card to flip',
   drawing: 'preparing card…',
   // What the other side shows, to a screen reader, after the singer's name
-  // and a dash.
+  // and a comma.
   card: 'your voiceprint card',
   // The tip of the button that sends the side in sight: the numbers, or the
   // portrait.
@@ -116,6 +117,9 @@ const EN = {
   // where the browser has no menu to share with, it was saved as a file.
   noCard: 'This voiceprint has no twin card to share.',
   cardSaved: 'Card saved, and the link is copied. Paste it beside the picture.',
+  // The same where the link could not be copied. "Copy link" is `copyLink`.
+  linkNotCopied:
+    'Card saved. The link did not copy here. Use Copy link for that.',
 } as const
 
 export type VoiceSectionMessages = typeof EN

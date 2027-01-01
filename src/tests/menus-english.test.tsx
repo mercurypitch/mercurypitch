@@ -76,7 +76,7 @@ const pictures = (...names: Tab[]): string[] =>
     return picture(short, full)
   })
 
-const DRUMS = ['name: Drums \u2014 open Drum Night room', 'Drums']
+const DRUMS = ['name: Drums: open Drum Night room', 'Drums']
 const YOU = [...tabs('home', 'path', 'progress'), 'name: More You tabs']
 const PRACTICE = [
   ...tabs('singing', 'piano', 'guitar'),
@@ -87,7 +87,7 @@ const PLAY = [...tabs('karaoke', 'jam', 'community'), 'name: More Play tabs']
 
 /** A door to a room of its own, as a row of the sheet. */
 const door = (room: string): string[] => [
-  `name: ${room} \u2014 open standalone room`,
+  `name: ${room}: open standalone room`,
   room,
   'Open the standalone room',
 ]
@@ -168,7 +168,7 @@ const SAID: Record<Screen, string[]> = {
     ...pictures('home', 'path', 'progress'),
     'name: More You tabs',
     ...pictures('singing', 'piano', 'guitar'),
-    'name: Drums \u2014 open Drum Night room',
+    'name: Drums: open Drum Night room',
     'tip: Drum Night room',
     'Drums',
     'name: More Practice tabs',
@@ -181,7 +181,7 @@ const SAID: Record<Screen, string[]> = {
     ...pictures('home', 'path', 'progress'),
     'name: More You tabs',
     ...pictures('guitar', 'earLab'),
-    'name: Drums \u2014 open Drum Night room',
+    'name: Drums: open Drum Night room',
     'tip: Drum Night room',
     'Drums',
     ...pictures('community', 'leaderboard', 'studio', 'settings'),

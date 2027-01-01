@@ -188,13 +188,13 @@ describe('GuidedVoiceCheck', () => {
     await vi.advanceTimersByTimeAsync(0)
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Breathe — your turn in 2 seconds',
+      'Breathe. Your turn in 2 seconds',
     )
     expect(controller.resumeSegment).not.toHaveBeenCalled()
 
     await vi.advanceTimersByTimeAsync(1_000)
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Breathe — your turn in 1 second',
+      'Breathe. Your turn in 1 second',
     )
     expect(controller.resumeSegment).not.toHaveBeenCalled()
 
@@ -235,7 +235,7 @@ describe('GuidedVoiceCheck', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try one landing' }))
     await vi.advanceTimersByTimeAsync(0)
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Breathe — your turn in 2 seconds',
+      'Breathe. Your turn in 2 seconds',
     )
 
     fireEvent.click(
@@ -290,12 +290,12 @@ describe('GuidedVoiceCheck', () => {
     await vi.advanceTimersByTimeAsync(1_900)
     expect(controller.pauseSegment).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Rest — next note in 2 seconds',
+      'Rest. Next note in 2 seconds',
     )
 
     await vi.advanceTimersByTimeAsync(1_000)
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Rest — next note in 1 second',
+      'Rest. Next note in 1 second',
     )
 
     await vi.advanceTimersByTimeAsync(999)
@@ -306,7 +306,7 @@ describe('GuidedVoiceCheck', () => {
     expect(playReferenceTone).toHaveBeenCalledTimes(2)
     expect(controller.resumeSegment).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Breathe — your turn in 2 seconds',
+      'Breathe. Your turn in 2 seconds',
     )
 
     await vi.advanceTimersByTimeAsync(1_999)

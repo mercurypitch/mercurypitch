@@ -91,7 +91,7 @@ export const BottomTabBar: Component<BottomTabBarProps> = (props) => {
         href={DRUM_NIGHT_PATH}
         class={styles.moreRoomLink}
         data-testid="nav-drum-night"
-        aria-label={`${APP_NAV.room('drum')} — ${APP_NAV.openRoomName}`}
+        aria-label={APP_NAV.openRoomName({ room: APP_NAV.room('drum') })}
         busyLabel={APP_NAV.opening('drum')}
         onClick={() => setMoreOpen(false)}
       >
@@ -122,7 +122,7 @@ export const BottomTabBar: Component<BottomTabBarProps> = (props) => {
           data-testid={
             room === 'piano' ? 'nav-piano-night' : 'nav-guitar-night'
           }
-          aria-label={`${APP_NAV.room(room)} — ${APP_NAV.openRoomName}`}
+          aria-label={APP_NAV.openRoomName({ room: APP_NAV.room(room) })}
           busyLabel={APP_NAV.opening(room)}
           onClick={() => setMoreOpen(false)}
         >

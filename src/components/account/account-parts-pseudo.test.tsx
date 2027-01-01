@@ -145,15 +145,8 @@ describe('the blocked singers in Settings, turned', () => {
 })
 
 describe('two-step verification in Settings, turned', () => {
-  /** The key and the codes, and two sentences that stay in English until they
-   *  are worded without a dash (lib/i18n/catalog-rules.ts). */
-  const GIVEN = [
-    'JBSW Y3DP EHPK 3PXP',
-    ...RECOVERY_CODES,
-    '123456',
-    'Save these now — this is the only time they are shown.',
-    'Your other devices have been signed out — they got in on a password alone.',
-  ]
+  /** The key and the codes. */
+  const GIVEN = ['JBSW Y3DP EHPK 3PXP', ...RECOVERY_CODES, '123456']
 
   it.each(Object.entries(TWO_STEPS))('%s', async (_, reach) => {
     await reach(drawn(TwoFactorSettings))
@@ -206,14 +199,12 @@ describe('two-step verification in Settings, turned', () => {
 })
 
 describe('the passkeys in Settings, turned', () => {
-  /** The names our server gives them, and a sentence that stays in English
-   *  until it is worded without a dash. */
+  /** The names our server gives them. */
   const GIVEN = [
     KEY,
     'Passkey on Mac',
     ...[3, 4, 5, 6, 7].map((n) => `Passkey ${n}`),
     '123456',
-    'Sign in with your fingerprint, face or device PIN — no password and no code.',
   ]
 
   it.each(Object.entries(PASSKEY_STATES))('%s', async (_, reach) => {

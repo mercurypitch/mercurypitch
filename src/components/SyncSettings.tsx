@@ -212,7 +212,7 @@ export const SyncSettings: Component = () => {
               Using <strong>{megabytes(s().usage)}</strong> of{' '}
               <strong>{megabytes(s().quota)}</strong>
               <Show when={percentUsed()}>
-                {(pct) => <> — {pct().toFixed(1)}%</>}
+                {(pct) => <> ({pct().toFixed(1)}%)</>}
               </Show>
             </p>
           )}
@@ -253,8 +253,8 @@ export const SyncSettings: Component = () => {
               fallback="Asks the browser for persistent storage. Some grant it silently, some show a prompt, and some decide for themselves from how often you use the app."
             >
               The browser said no for now. Most grant this once the app has been
-              used a few times, or once it is installed to the home screen — it
-              is worth asking again later.
+              used a few times, or once it is installed to the home screen, so
+              it is worth asking again later.
             </Show>
           </p>
         </Show>
@@ -273,7 +273,7 @@ export const SyncSettings: Component = () => {
                 fallback="Installing the app makes browsers far more willing to keep your library, and it opens without browser chrome, so there is more room for the words."
               >
                 On an iPhone or iPad, adding Mercury Pitch to the Home Screen is
-                what lets Safari keep your library — and it opens without the
+                what lets Safari keep your library. It also opens without the
                 browser chrome, so there is more room for the words. Until there
                 is a native app, this is the way to do it.
               </Show>
@@ -318,7 +318,7 @@ export const SyncSettings: Component = () => {
         </p>
 
         <p class={styles.note}>
-          Signing in shares the <em>list</em> of your songs between devices —
+          Signing in shares the <em>list</em> of your songs between devices:
           titles and sizes, never the audio. To move the audio itself, back it
           up to your Google Drive below, or send it straight to another device
           from the Karaoke tab.
@@ -361,7 +361,7 @@ export const SyncSettings: Component = () => {
           fallback={
             <p class={styles.note}>
               Sign in to back your library up to your own Google Drive. The
-              songs go to your Drive, not to us — but the connection belongs to
+              songs go to your Drive, not to us, but the connection belongs to
               an account, so there has to be one.
             </p>
           }
@@ -379,7 +379,7 @@ export const SyncSettings: Component = () => {
             <p class={styles.note}>
               Back your songs up to a folder in your own Google Drive, and get
               them back on any device you sign in on. The audio goes from this
-              browser straight to Google — it never passes through our servers,
+              browser straight to Google. It never passes through our servers,
               and we only ever see the folder we created. You can pick any
               Google account here; it does not have to be the one you signed in
               with, and choosing one will not change who you are signed in as.
@@ -437,7 +437,7 @@ export const SyncSettings: Component = () => {
                       scan().toRestore.length === 0
                     }
                   >
-                    {' — everything matches'}
+                    {' · everything matches'}
                   </Show>
                 </p>
               )}
@@ -536,7 +536,7 @@ export const SyncSettings: Component = () => {
                     </p>
                   </Show>
                   <p class={styles.note}>
-                    Keep the app open — packing and moving songs pause while it
+                    Keep the app open. Packing and moving songs pause while it
                     is in the background.
                   </p>
                 </div>
@@ -554,7 +554,7 @@ export const SyncSettings: Component = () => {
                   <For each={driveJobFailures()}>
                     {(failure) => (
                       <li>
-                        {failure.title} — {failure.reason}
+                        {failure.title}: {failure.reason}
                       </li>
                     )}
                   </For>
@@ -630,7 +630,7 @@ export const SyncSettings: Component = () => {
             {IS_NATIVE_BUILD ? null : <SyncDrivePlaylists />}
 
             <p class={styles.note}>
-              Songs are stored in a MercuryPitch folder in your Drive — one file
+              Songs are stored in a MercuryPitch folder in your Drive: one file
               each, at the portable quality, with the lyrics and analysis
               alongside.
             </p>

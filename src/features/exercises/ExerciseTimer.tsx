@@ -53,7 +53,7 @@ export const ExerciseTimerToggle: Component<ExerciseTimerToggleProps> = (
           class="exercise-timer-segment"
           classList={{ active: timerMode() === 'manual' }}
           onClick={() => choose('manual')}
-          title={`${EXERCISE_SHELL.manualTip} — ${EXERCISE_SHELL.manualTipStop}`}
+          title={EXERCISE_SHELL.manualTip}
         >
           {EXERCISE_SHELL.manual}
         </button>

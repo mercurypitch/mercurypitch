@@ -1113,7 +1113,7 @@ export function ProgressPage(props: ProgressPageProps): JSX.Element {
                           alt={
                             snapshot().voice?.twinName === undefined
                               ? 'Latest voiceprint portrait'
-                              : `${snapshot().voice?.twinName} — your latest voice twin`
+                              : `${snapshot().voice?.twinName}, your latest voice twin`
                           }
                         />
                       )}

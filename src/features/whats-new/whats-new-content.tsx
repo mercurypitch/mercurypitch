@@ -78,7 +78,7 @@ export const RELEASE_0_9: Release = {
       icon: () => <Ear />,
       body: 'A room for training your ear, built around measuring what you actually hear instead of asking you to grade yourself. Thirteen drills across melody, rhythm, meter and harmony, each on its own stage. The Ear Path lays them out as a route rather than a menu, and the Daily Sprint picks a short run for you when you do not want to choose.',
       tryIt:
-        'Start with the Daily Sprint — it is three or four minutes and it picks the drills. The Ear Path shows what comes next.',
+        'Start with the Daily Sprint. It is three or four minutes, and it picks the drills. The Ear Path shows what comes next.',
       go: {
         label: 'Open Ear Lab',
         run: () => {
@@ -118,7 +118,7 @@ export const RELEASE_0_9: Release = {
       id: 'hear-yourself',
       title: 'Hear Yourself',
       icon: () => <Headphones />,
-      body: 'Every take you keep is here to listen back to, from any room — singing, guitar, piano and now drums. Put two takes side by side and hear the difference rather than trusting your memory of last week. The audio stays on your device.',
+      body: 'Every take you keep is here to listen back to, from any room: singing, guitar, piano and now drums. Put two takes side by side and hear the difference rather than trusting your memory of last week. The audio stays on your device.',
       tryIt:
         'Record anything, keep it, then open Hear Yourself and compare it with an older take of the same thing.',
       go: {
@@ -145,9 +145,9 @@ export const RELEASE_0_9: Release = {
       id: 'voice-commands',
       title: 'Talk to the app',
       icon: () => <Mic />,
-      body: 'Say "play", "stop", "pause", "rewind", "faster" — and the app does it, whether you are in the mixer, on the Guitar Night or Karaoke Night stage, or anywhere in the app itself. It is built for the moment your hands are on an instrument and your phone is across the room.',
+      body: 'Say "play", "stop", "pause", "rewind" or "faster", and the app does it, whether you are in the mixer, on the Guitar Night or Karaoke Night stage, or anywhere in the app itself. It is built for the moment your hands are on an instrument and your phone is across the room.',
       tryIt:
-        'Tap the mic pill in the bottom-left corner to start listening — its cog sets everything up — or press V, and Shift+V for the list of what it understands.',
+        'Tap the mic pill in the bottom-left corner to start listening (its cog sets everything up), or press V, and Shift+V for the list of what it understands.',
       go: {
         label: 'Voice settings',
         run: () => {
@@ -157,11 +157,11 @@ export const RELEASE_0_9: Release = {
     },
     {
       id: 'mercury-sing',
-      title: 'Mercury Sing — find a song by singing it',
+      title: 'Mercury Sing: find a song by singing it',
       icon: () => <MercuryPlanet />,
       body: 'Sing it, hum the melody, or say a line of the lyrics, and the app finds that song in your own library and opens it ready to play. Say "Mercury sing" or "name that song" from anywhere. It needs a reasonably modern browser for the on-device listening, and tells you plainly when a device cannot do it.',
       tryIt:
-        'Separate a song or two first — it searches what you already have — then hum a chorus.',
+        'Separate a song or two first, since it searches what you already have. Then hum a chorus.',
       go: {
         label: 'Find a song',
         run: () => {
@@ -173,9 +173,9 @@ export const RELEASE_0_9: Release = {
       id: 'piano-night',
       title: 'Piano Night',
       icon: () => <PianoKeys />,
-      body: 'A room for keyboard players. It plays the music already on your device, and a connected MIDI keyboard can be mapped and practiced against, with falling notes that were tuned for tablets — the screen most people actually prop up on a piano.',
+      body: 'A room for keyboard players. It plays the music already on your device, and a connected MIDI keyboard can be mapped and practiced against, with falling notes that were tuned for tablets, the screen most people actually prop up on a piano.',
       tryIt:
-        'Connect a MIDI keyboard first if you have one — it is offered on arrival. There is a door to the room in the Piano tab too.',
+        'Connect a MIDI keyboard first if you have one. It is offered on arrival. There is a door to the room in the Piano tab too.',
       go: {
         label: 'Open Piano Night',
         run: () => {
@@ -187,7 +187,7 @@ export const RELEASE_0_9: Release = {
       id: 'guitar-night',
       title: 'Guitar Night',
       icon: () => <Guitar />,
-      body: 'A room for guitarists. Load a score and play along on the view that suits you — a 3D stage, a flat fretboard, or written tab — with a built-in tuner, and a Jam Doctor that listens to what you actually played and tells you where it drifted, phrase by phrase rather than as one verdict on the whole song.',
+      body: 'A room for guitarists. Load a score and play along on the view that suits you: a 3D stage, a flat fretboard, or written tab. There is a built-in tuner, and a Jam Doctor that listens to what you actually played and tells you where it drifted, phrase by phrase rather than as one verdict on the whole song.',
       tryIt:
         'Tune up first, then stage a score and play a phrase. There is a door to the room in the Guitar tab too.',
       go: {
@@ -201,9 +201,9 @@ export const RELEASE_0_9: Release = {
       id: 'library-travels',
       title: 'Your library, on every device',
       icon: () => <DeviceSync />,
-      body: 'Sign in and your songs and playlists show up on every device on your account — phone, tablet, computer, TV. When you want the audio itself on another device, send it straight across: phone or tablet to the TV, computer to your phone, any direction you need.',
+      body: 'Sign in and your songs and playlists show up on every device on your account: phone, tablet, computer, TV. When you want the audio itself on another device, send it straight across: phone or tablet to the TV, computer to your phone, any direction you need.',
       tryIt:
-        'Sign in, then use send/receive — beside the upload box here, or on the Karaoke Night rail.',
+        'Sign in, then use send/receive, beside the upload box here or on the Karaoke Night rail.',
       go: {
         label: 'Open Karaoke',
         run: () => {
@@ -227,14 +227,14 @@ export const RELEASE_0_9: Release = {
     },
   ],
   alsoIn: [
-    'Sign in with a passkey, a code sent to your email, or a second factor \u2014 and see every device signed in to your account, with a way to revoke any of them.',
+    'Sign in with a passkey, a code sent to your email, or a second factor, and see every device signed in to your account, with a way to revoke any of them.',
     'Guitar Night records what you play. A melody take, with amp tones and monitoring while you are playing it.',
     'Every badge and achievement is in one cabinet in Progress, the leaderboard has its own Legends view, and the vocal challenges sit beside the exercises in Practice.',
     'Separated songs are stored as files rather than in the database and play back a window at a time, which is what lets a phone open a full band.',
     'Voice control works inside the rooms: "go home" and its friends now get you out of Karaoke Night, Guitar Night, Drum Night and Piano Night.',
     'Loading a separated song shows real progress instead of counting whole stems and appearing to stall.',
     'The app adapts to televisions and slower devices, so a session on a living-room screen behaves like one.',
-    'Compose fits on a phone — the editor header no longer stacks five rows of controls above the notes.',
+    'Compose fits on a phone. The editor header no longer stacks five rows of controls above the notes.',
     'The tabs are grouped by what you came to do, instead of one long row.',
     'The guide vocal has its own microphone control, separate from everything else that makes noise.',
     'Notifications are one plain row at half the size, and no longer call everything an "Update".',

@@ -184,7 +184,7 @@ const ArpeggioJumperExercise: Component<ArpeggioJumperExerciseProps> = (
           </Show>
           <p>
             {mode() === 'echo'
-              ? 'Hear the whole arpeggio, then sing it back from memory — train your inner ear, not just your pitch.'
+              ? 'Hear the whole arpeggio, then sing it back from memory. It trains your inner ear, not just your pitch.'
               : 'Sing chord tones one at a time. Master the leaps between root, third, fifth, and octave.'}
           </p>
           <span class="idle-hint">

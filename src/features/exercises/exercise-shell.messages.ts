@@ -35,19 +35,17 @@ const EN = {
   // dash between them.
   level: 'Lv {level}',
   guided: 'Guided',
-  levelTip: 'Adaptive difficulty level (1-10)',
-  levelTipMoves: 'adjusts to your recent scores',
+  levelTip:
+    'Adaptive difficulty level (1-10). It adjusts to your recent scores.',
 
   // ── How long a run lasts ──
   // A row of pills, and its name to a screen reader: the run ends by itself
   // after so many seconds and is scored. Manual has no timer: the singer ends
   // the run. Custom is a length of the singer's own, set with a slider. Manual
-  // and Custom say more where the pointer rests on them; Manual's two lines
-  // have a dash between them.
+  // and Custom say more where the pointer rests on them.
   timer: 'Auto-score timer',
   manual: 'Manual',
-  manualTip: 'No timer',
-  manualTipStop: 'you press Stop',
+  manualTip: 'No timer. You press Stop.',
   custom: 'Custom',
   customTip: 'Pick any length between the presets',
   customSlider: 'Custom run length in seconds',

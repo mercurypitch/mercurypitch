@@ -99,13 +99,13 @@ const EN = {
   // The Founder's row, where the others have the singer's name.
   founder: 'The Founder',
   // Under it, the singer's own best, one of three: here are two, and the
-  // third is "You beat the Founder" with the score after a dash. The first:
+  // third is "You beat the Founder" with the score after a dot. The first:
   // `{n}` singers are ranked, and this one is in the top `{top}` percent.
   myPlace: plural({ other: 'Your best {best}% · top {top}% of {n}' }),
   // The second is for a singer whose name is not on public boards, a switch
-  // in Settings: what follows the dash is `toBeRanked`.
-  notRanked: 'Your best {best}% · not on the board',
-  toBeRanked: 'turn on public boards in Settings to be ranked',
+  // in Settings.
+  notRanked:
+    'Your best {best}% · not on the board. Turn on public boards in Settings to be ranked.',
   // A link at the foot: it leads to the Legends that have closed.
   pastOnes: 'See past challenges',
 
@@ -115,21 +115,17 @@ const EN = {
   // and how to take it back. "Display name" is the name the account shows
   // other singers.
   consentTitle: 'Sing it for the board?',
-  // The first paragraph is these two, with a dash between them: the second
-  // goes on with the last sentence of the first.
+  // The first paragraph. To redact a name is to take it off.
   consentBody:
-    "A ranked take puts your display name and score on this challenge's public board, and keeps them on its podium after it closes. You can turn public boards off again in Settings at any time",
-  consentPast: 'past podiums redact your name when you do.',
+    "A ranked take puts your display name and score on this challenge's public board, and keeps them on its podium after it closes. You can turn public boards off again in Settings at any time. Past podiums redact your name when you do.",
   // The second paragraph.
   consentPractice:
     'Prefer not to? You can still sing this melody as practice. Nothing is recorded to the board.',
   // Its two answers, beside Cancel.
   consentYes: 'Put me on the board',
   consentNo: 'Sing as practice',
-  // A notice, when the yes was not saved: these two, with a dash between
-  // them.
-  consentFailed: 'Could not save that',
-  consentRetry: 'try again',
+  // A notice, when the yes was not saved.
+  consentFailed: 'Could not save that. Try again.',
 } as const
 
 export type LegendHeroMessages = typeof EN

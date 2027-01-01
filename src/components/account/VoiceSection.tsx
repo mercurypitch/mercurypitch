@@ -149,12 +149,8 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
       // Firefox and Safari refuse a clipboard write that did not start in
       // the tap, and drawing the card takes longer than that. Point at the
       // button that always works rather than leaving the link unmentioned.
-      // In English: no message may hold a dash (lib/i18n/catalog-rules.ts).
       if (outcome === 'downloaded')
-        showNotification(
-          'Card saved. The link did not copy here — use Copy link for that.',
-          'info',
-        )
+        showNotification(VOICE_SECTION.linkNotCopied, 'info')
     } finally {
       setSharing(false)
     }
@@ -508,9 +504,7 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
 
         <p class={styles.note}>
           <Show when={props.signedIn} fallback={<>{VOICE_SECTION.onDevice}</>}>
-            {/* In English: no message may hold a dash
-                (lib/i18n/catalog-rules.ts). */}
-            Kept on your account — every one, on every device you sing on.
+            {VOICE_SECTION.onAccount}
           </Show>
         </p>
       </Show>
@@ -571,7 +565,7 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
                     <img
                       class={styles.zoomImg}
                       src={src()}
-                      alt={`${twin()} — ${VOICE_SECTION.card}`}
+                      alt={`${twin()}, ${VOICE_SECTION.card}`}
                     />
                   )}
                 </Show>
@@ -582,14 +576,14 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
                 src={portraitSrc()}
                 width="928"
                 height="1152"
-                alt={`${twin()} — ${VOICEPRINT.yourTwin}`}
+                alt={`${twin()}, ${VOICEPRINT.yourTwin}`}
               />
             </Show>
             <figcaption class={styles.zoomCaption}>
               <span class={styles.zoomCaptionText}>
                 {latest()?.twin}
                 <span class={styles.zoomHint}>
-                  {` — ${flipRequested() ? VOICE_SECTION.drawing : VOICE_SECTION.flip}`}
+                  {` · ${flipRequested() ? VOICE_SECTION.drawing : VOICE_SECTION.flip}`}
                 </span>
               </span>
               {/* Shares the side being looked at: portrait card on the

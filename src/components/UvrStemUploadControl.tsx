@@ -75,7 +75,7 @@ export const UvrStemUploadControl: Component<UvrStemUploadControlProps> = (
       <div class="stem-upload-header">
         <h5>Upload pre-separated stems</h5>
         <span class="stem-upload-hint">
-          No separation — packaged as a session
+          No separation, packaged as a session
         </span>
       </div>
 

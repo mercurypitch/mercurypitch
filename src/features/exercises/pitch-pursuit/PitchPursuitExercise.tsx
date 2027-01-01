@@ -207,7 +207,7 @@ const PitchPursuitExercise: Component<PitchPursuitExerciseProps> = (props) => {
             <div
               class="pursuit-combo-text"
               classList={{ pulse: comboPulse() }}
-              title="Combo — notes hit in a row. A miss resets it to 0; your longest streak adds a bonus to the final score."
+              title="Combo: notes hit in a row. A miss resets it to 0; your longest streak adds a bonus to the final score."
             >
               {met().combo ?? 0}x
             </div>

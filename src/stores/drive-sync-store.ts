@@ -312,11 +312,11 @@ function noteError(error: unknown): void {
     if (lastTokenFailure === 'disconnected') {
       setDriveState('disconnected')
       setDriveEmail(null)
-      setDriveError('Google Drive access has expired — reconnect to continue.')
+      setDriveError('Google Drive access has expired. Reconnect to continue.')
       return
     }
     setDriveError(
-      'Could not reach Google Drive just now. Your connection is still set up — try again.',
+      'Could not reach Google Drive just now. Your connection is still set up. Try again.',
     )
     return
   }
@@ -402,7 +402,7 @@ export async function disconnectDriveSync(): Promise<void> {
     const gone = await disconnectDrive().catch(() => false)
     if (!gone) {
       setDriveError(
-        'Google Drive could not be disconnected just now — it is still connected. Please try again.',
+        'Google Drive could not be disconnected just now. It is still connected. Please try again.',
       )
       return
     }

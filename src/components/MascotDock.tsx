@@ -139,7 +139,7 @@ export const MascotDock: Component<MascotDockProps> = (props) => {
       style={dockStyle()}
       role="button"
       tabindex="0"
-      aria-label={`Merc — ${MASCOT_DOCK.move}`}
+      aria-label={MASCOT_DOCK.move}
       title={MASCOT_DOCK.drag}
       onKeyDown={onKeyDown}
     >

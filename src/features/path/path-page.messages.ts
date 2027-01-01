@@ -53,10 +53,9 @@ const EN = {
   // together they are the path's name.
   title: 'The {ascent}',
   ascent: 'Ascent',
-  // Under the title are these two, with a dash between them.
-  tagline: 'Seven weeks through the craft of singing',
-  taglineMore:
-    'one luminous week at a time. Practice ~5 minutes a day and watch each orb fill.',
+  // Under the title.
+  tagline:
+    'Seven weeks through the craft of singing, one luminous week at a time. Practice ~5 minutes a day and watch each orb fill.',
   // Once the singer has begun: the week in hand, of seven, and the days
   // practiced so far in all of them.
   progress: plural({
@@ -67,20 +66,16 @@ const EN = {
   week: 'Week {week}',
   // Under the theme of the week in hand: `{day}` of its seven days are done.
   dayOf: plural({ other: 'Day {day} of {n}' }),
-  // An orb's name to a screen reader, before a dash and how the week stands.
-  // `{title}` is the week's own.
-  orb: 'Week {week}: {title}',
-  // At the foot of the page are these two, with a dash between them. A
-  // segment is a part of the ring around an orb. Freeform singing is singing
-  // what one likes, outside the path.
-  foot: 'Any practice that meets your daily goal lights a segment',
-  footMore: 'freeform singing counts too. Missing a day never empties a ring.',
-  // At the end of the seventh week: a heading, then two sentences and a half
-  // with a dash before the last half.
+  // An orb's name to a screen reader. `{title}` is the week's own, and
+  // `{state}` how it stands: one of `state`, or `dayOf`.
+  orb: 'Week {week}: {title}. {state}',
+  // At the foot of the page. A segment is a part of the ring around an orb.
+  // Freeform singing is singing what one likes, outside the path.
+  foot: 'Any practice that meets your daily goal lights a segment. Freeform singing counts too. Missing a day never empties a ring.',
+  // At the end of the seventh week: a heading, then its text.
   finished: 'The Ascent, complete.',
-  finishedText: 'Seven weeks, every orb radiant. Your voice has climbed',
-  finishedMore:
-    'keep it aloft with the daily session, or replay any week below.',
+  finishedText:
+    'Seven weeks, every orb radiant. Your voice has climbed. Keep it aloft with the daily session, or replay any week below.',
 
   // ── The list ──
   yourPath: 'Your Path',

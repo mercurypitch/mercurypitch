@@ -99,7 +99,7 @@ const SAID: Record<Screen, string[]> = {
     'Daily Practice',
     'No routine for today yet.',
     'Focus',
-    'Auto — target my weak spots',
+    'Auto: target my weak spots',
     'Surprise me',
     'Vibrato Focus',
     'Breath & Stability',
@@ -225,7 +225,7 @@ const SAID: Record<Screen, string[]> = {
     '1 of 1',
     'Back to routine',
     'Siren / Range Explorer',
-    'That was the last one — today’s session is complete.',
+    'That was the last one. Today’s session is complete.',
   ],
   'the ribbon beside a segment that names no drill': [
     'Scales with Marta',

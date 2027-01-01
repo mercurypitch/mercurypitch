@@ -92,7 +92,7 @@ export function targetFraction(phase: number, elapsedFraction: number): number {
 
 /** Plain-language read on how much dynamic range that is. */
 export function rangeVerdict(rangeDb: number): string {
-  if (rangeDb < 3) return 'Flat — try starting softer'
+  if (rangeDb < 3) return 'Flat. Try starting softer.'
   if (rangeDb < 8) return 'Some swell'
   if (rangeDb < 15) return 'Good swell'
   return 'Big swell'

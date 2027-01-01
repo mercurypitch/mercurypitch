@@ -209,7 +209,7 @@ describe('GuitarNightSheetView', () => {
 
     expect(
       screen.getByText(
-        'Drum kit — 2 authored hits · 1 unmapped · drum notation · not scored',
+        'Drum kit: 2 authored hits · 1 unmapped · drum notation · not scored',
       ),
     ).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Drum kit/ })).toBeNull()
@@ -223,7 +223,7 @@ describe('GuitarNightSheetView', () => {
         playheadBeat={() => 0}
       />
     ))
-    expect(screen.getByText('Lead guitar — 1 note off this neck')).toBeTruthy()
+    expect(screen.getByText('Lead guitar: 1 note off this neck')).toBeTruthy()
   })
 
   it('counts more than one unreachable note in the plural', () => {
@@ -233,7 +233,7 @@ describe('GuitarNightSheetView', () => {
         playheadBeat={() => 0}
       />
     ))
-    expect(screen.getByText('Lead guitar — 3 notes off this neck')).toBeTruthy()
+    expect(screen.getByText('Lead guitar: 3 notes off this neck')).toBeTruthy()
   })
 
   it('draws one canvas per system on the page', () => {

@@ -107,7 +107,7 @@ export const ofToday = (
   practiced(count, bestScore, sources)
   const { container } = render(() => <StreakCalendar days={1} />)
   const tip = container.querySelector('[title]')?.getAttribute('title') ?? ''
-  return tip.slice(tip.indexOf('\u2014') + 2)
+  return tip.slice(tip.indexOf(': ') + 2)
 }
 
 /** What is said once five runs at this score move a drill's level. */

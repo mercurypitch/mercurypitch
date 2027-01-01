@@ -262,7 +262,7 @@ describe('voice history guided comparison groups', () => {
     }
 
     expect(buildVoiceThreads([take])[0]?.title).toBe(
-      'Pitch Center — unanalysed',
+      'Pitch Center, not analyzed',
     )
   })
 })

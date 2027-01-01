@@ -170,7 +170,7 @@ const StaccatoPrecisionExercise: Component<StaccatoPrecisionExerciseProps> = (
               </>
             ) : (
               <>
-                <IconMic size={16} /> Sing {midiToNoteName(currentMidi())} —
+                <IconMic size={16} /> Sing {midiToNoteName(currentMidi())},
                 crisp and short!
               </>
             )}

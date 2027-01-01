@@ -792,10 +792,7 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
           {/* An ungraded drill has no level: it is never scored, so there is
               nothing for a level to adjust to. */}
           <Show when={props.ungraded === undefined}>
-            <span
-              class="exercise-level-chip"
-              title={`${EXERCISE_SHELL.levelTip} — ${EXERCISE_SHELL.levelTipMoves}`}
-            >
+            <span class="exercise-level-chip" title={EXERCISE_SHELL.levelTip}>
               {props.guidedPractice === undefined
                 ? EXERCISE_SHELL.level({ level: getDifficulty(props.type) })
                 : EXERCISE_SHELL.guided}

@@ -252,7 +252,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
       setResetBlocked(false)
       setPendingDanger(null)
       showNotification(
-        'Could not finish clearing data — please try again.',
+        'Could not finish clearing data. Please try again.',
         'error',
       )
     }
@@ -282,7 +282,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
       )
     } catch {
       showNotification(
-        'Could not clear karaoke data — please try again.',
+        'Could not clear karaoke data. Please try again.',
         'error',
       )
     }
@@ -458,7 +458,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
               </p>
             ) : (
               <p class={styles.settingsDesc}>
-                Replay the guided intro — or make another voiceprint any time in
+                Replay the guided intro, or make another voiceprint any time in
                 the Voice Mirror (a free 60-second run; no need to redo the
                 intro). Every voiceprint stacks in your history above.
               </p>
@@ -507,7 +507,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             <p class={styles.settingsDesc}>
               Scope the app to what you practice, and choose how much interface
               you want. Simple mode shows only the practice tabs for your
-              instrument (plus Settings) — a focused, distraction-free view.
+              instrument (plus Settings): a focused, distraction-free view.
             </p>
 
             <div class={styles.settingsRow}>
@@ -535,8 +535,8 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   setUiMode(e.currentTarget.value as UiMode)
                 }}
               >
-                <option value="advanced">Advanced — the full app</option>
-                <option value="simple">Simple — practice only</option>
+                <option value="advanced">Advanced: the full app</option>
+                <option value="simple">Simple: practice only</option>
               </SafeSelect>
             </div>
           </div>
@@ -551,7 +551,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             <div class={styles.settingsDivider} />
             <p class={styles.settingsDesc}>
               The Ascent normally opens one week at a time as you practice. Turn
-              this on to unlock every week now — jump ahead to preview a week or
+              this on to unlock every week now. Jump ahead to preview a week or
               try its drills. Your rings and streak are unaffected.
             </p>
 
@@ -867,7 +867,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                     <small>
                       {micLatencyMs() > 0
                         ? `Set to ${micLatencyMs()} ms for the current input.`
-                        : 'Not measured — scoring is uncompensated.'}
+                        : 'Not measured. Scoring is uncompensated.'}
                     </small>
                   </>
                 }
@@ -1059,17 +1059,17 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
               <h3 class={styles.settingsSectionTitle}>Voice Control</h3>
               <div class={styles.settingsDivider} />
               <p class={styles.settingsDesc} data-tour="voice.what">
-                Control playback with your voice: turn on the mic pill
-                (bottom-left, or press V), then speak a command — "play",
+                Control playback with your voice. Turn on the mic pill
+                (bottom-left, or press V), then speak a command: "play",
                 "pause", "from the top", "loop off". Navigation works too: "go
                 to karaoke", "go to guitar night", "go home". To see every
                 phrase, press Shift+V or ask aloud: "what can I say".
               </p>
               <p class={styles.settingsDesc} data-tour="voice.sing">
                 Forgotten what a song is called? Say "what song is this" and
-                sing a few bars — Mercury Sing listens, matches it against your
-                library, and you pick from the results by saying "sing number
-                two".
+                sing a few bars. Mercury Sing listens and matches it against
+                your library, and you pick from the results by saying "sing
+                number two".
               </p>
               <div class={styles.settingsActionRow}>
                 <button
@@ -1343,7 +1343,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
               </SafeSelect>
               <small>
                 On-device separation is unavailable on low-power hardware such
-                as televisions — prepare songs on a phone or computer and open
+                as televisions. Prepare songs on a phone or computer and open
                 them here.
               </small>
             </div>
@@ -1568,7 +1568,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
               </label>
               <small>
                 Swipe left or right across the screen to move between tabs. Off
-                by default so accidental swipes don't switch views — on a phone
+                by default so accidental swipes don't switch views. On a phone
                 the bottom bar is the quick way to navigate.
               </small>
             </div>
@@ -2151,8 +2151,8 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                     Reset to Factory Defaults
                   </label>
                   <small class={styles.dangerDesc}>
-                    Erase everything stored on this device — melodies, sessions,
-                    karaoke files, settings, sign-in, and cached app files — and
+                    Erase everything stored on this device (melodies, sessions,
+                    karaoke files, settings, sign-in, and cached app files) and
                     reload the app with factory defaults.
                   </small>
                 </div>
@@ -2235,9 +2235,8 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                               class={styles.dangerBlockedHint}
                               data-testid="danger-reset-blocked"
                             >
-                              Waiting for other MercuryPitch tabs to close —
-                              this finishes as soon as the app is open only
-                              here.
+                              Waiting for other MercuryPitch tabs to close. This
+                              finishes as soon as the app is open only here.
                             </p>
                           </Show>
                         </div>
@@ -2470,7 +2469,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 onClose={() => setShowChangelog(false)}
               />
               <p class={styles.aboutCredits}>
-                Vocal Pitch Practice — Redefined.
+                Vocal Pitch Practice, Redefined.
               </p>
               <div class={styles.aboutLinks}>
                 <a
