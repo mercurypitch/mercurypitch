@@ -36,7 +36,7 @@ export interface DrumPlayAlongStageProps {
   durationSeconds?: number | null
   isPlaying?: boolean
   isLoading?: boolean
-  recentPadId?: DrumPlayAlongPadId | null
+  activePads?: ReadonlySet<DrumPlayAlongPadId>
   /** Set when this device's decode budget forced a lower rate or a mono mix. */
   reducedFidelity?: DrumPlayAlongReducedFidelity | null
   /** Set when stems stream off storage in windows instead of a full decode. */
@@ -207,7 +207,7 @@ export function DrumPlayAlongStage(
                 class={styles.strikePad}
                 type="button"
                 data-pad={pad.id}
-                data-active={props.recentPadId === pad.id}
+                data-active={props.activePads?.has(pad.id) === true}
                 disabled={props.strikeDisabled}
                 aria-label={`Play ${pad.label}`}
                 aria-keyshortcuts={pad.keyboardLabel}

@@ -56,6 +56,7 @@ import { drumKitManifest } from './audio'
 import type { DrumNightAudioSession } from './drum-night-audio-session'
 import type { DrumNightClickController, DrumNightClickControllerOptions, DrumNightClickSnapshot, } from './drum-night-click'
 import { DrumNightApp } from './DrumNightApp'
+import styles from './DrumNightApp.module.css'
 import { DEFAULT_DRUM_FEEL_SETTINGS, DRUM_FEEL_STORAGE_KEY, readDrumFeelSettings, writeDrumFeelSettings, } from './groove'
 import type { DrumTakeFinishState } from './persistence/drum-persistence-ui'
 import type { DrumProject, HydratedDrumProject, } from './persistence/drum-project'
@@ -1215,6 +1216,73 @@ afterEach(() => {
     value: originalGetUserMedia,
   })
 })
+
+/** One song with its stems ready, as the song drawer lists it. */
+function oneSong(): ReturnType<typeof songPortHarness> {
+  return songPortHarness([
+    preparedBackingHarness({
+      sessionId: 'night-drive',
+      title: 'Night Drive',
+      kind: 'two-stem',
+    }),
+  ])
+}
+
+async function loadTheSong(): Promise<void> {
+  fireEvent.click(screen.getAllByRole('button', { name: 'Songs' })[0])
+  const drawer = screen.getByRole('dialog', { name: 'Bring a song' })
+  fireEvent.click(
+    await within(drawer).findByRole('button', {
+      name: /Night Drive.*Load backing/i,
+    }),
+  )
+  fireEvent.click(
+    within(drawer).getByRole('button', { name: 'Close rack drawer' }),
+  )
+}
+
+/** Every place with pads a finger can hit: how it opens and how a pad lights. */
+const PAD_SURFACES: ReadonlyArray<
+  readonly [
+    name: string,
+    open: () => Promise<HTMLElement>,
+    isLit: (button: HTMLElement) => boolean,
+    snare: RegExp,
+    hat: RegExp,
+  ]
+> = [
+  [
+    'the photographed pocket kit',
+    () => screen.findByLabelText('Pocket Console drum kit'),
+    (button) => button.classList.contains(styles.isHit),
+    /Acoustic snare/i,
+    /Closed hi-hat/i,
+  ],
+  [
+    "the phone's touch pads",
+    () => screen.findByRole('group', { name: 'Touch drum pads' }),
+    (button) => button.classList.contains(styles.isHit),
+    /Acoustic snare/i,
+    /Closed hi-hat/i,
+  ],
+  [
+    'the Drummer Seat',
+    openDrummerSeatKit,
+    (button) => button.getAttribute('data-live-active') === 'true',
+    /Acoustic snare/i,
+    /Closed hi-hat/i,
+  ],
+  [
+    'the play-along stage',
+    async () => {
+      await loadTheSong()
+      return screen.findByRole('group', { name: 'Pocket playable drum kit' })
+    },
+    (button) => button.getAttribute('data-active') === 'true',
+    /Play Snare drum/i,
+    /Play Hi-hat/i,
+  ],
+]
 
 describe('DrumNightApp', () => {
   it('mounts without Web Audio, samples, MIDI, workers, or microphone work', () => {
@@ -2733,6 +2801,42 @@ describe('DrumNightApp', () => {
       ['snare', 'hi-hat'],
     )
   })
+
+  it.each(PAD_SURFACES)(
+    'lights both pads when two are hit together on %s',
+    async (_, open, isLit, snareName, hatName) => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value: 390,
+      })
+      backgroundSurfaceController('drum').select('drum-pocket-console')
+      renderRoom({ loadSongPort: oneSong().loadSongPort })
+      const kit = await open()
+      const snare = within(kit).getByRole('button', { name: snareName })
+      const hat = within(kit).getByRole('button', { name: hatName })
+
+      vi.useFakeTimers()
+      onTestFinished(() => {
+        vi.useRealTimers()
+      })
+
+      dispatchPointerDown(snare, { button: 0, isPrimary: true, pressure: 0.5 })
+      vi.advanceTimersByTime(60)
+      dispatchPointerDown(hat, { button: 0, isPrimary: false, pressure: 0.5 })
+
+      expect(isLit(snare)).toBe(true)
+      expect(isLit(hat)).toBe(true)
+
+      vi.advanceTimersByTime(90)
+
+      expect(isLit(snare)).toBe(false)
+      expect(isLit(hat)).toBe(true)
+
+      vi.advanceTimersByTime(60)
+
+      expect(isLit(hat)).toBe(false)
+    },
+  )
 
   it('starts sound from pointer and keyboard strikes and uses Space for one transport', async () => {
     const room = renderRoom()

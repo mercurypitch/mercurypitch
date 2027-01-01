@@ -63,7 +63,7 @@ describe('DrumPlayAlongStage', () => {
         view="pocket"
         positionSeconds={67}
         durationSeconds={184}
-        recentPadId="snare"
+        activePads={new Set(['snare'])}
         onStrike={onStrike}
       />
     ))
@@ -86,6 +86,28 @@ describe('DrumPlayAlongStage', () => {
     expect(
       screen.getByRole('button', { name: 'Play Snare drum' }),
     ).toHaveAttribute('data-active', 'true')
+  })
+
+  it('lights every pad in activePads together', () => {
+    render(() => (
+      <DrumPlayAlongStage
+        title="Night Drive"
+        mixKind="separated"
+        view="pocket"
+        activePads={new Set(['snare', 'hi-hat'])}
+      />
+    ))
+
+    expect(
+      screen.getByRole('button', { name: 'Play Snare drum' }),
+    ).toHaveAttribute('data-active', 'true')
+    expect(screen.getByRole('button', { name: 'Play Hi-hat' })).toHaveAttribute(
+      'data-active',
+      'true',
+    )
+    expect(
+      screen.getByRole('button', { name: 'Play Kick drum' }),
+    ).toHaveAttribute('data-active', 'false')
   })
 
   it('keeps a finger held on a pad from selecting text', () => {
