@@ -14,44 +14,51 @@ const EN = {
   // Why this device doesn't do it.
   why: select({
     phone:
-      'Separating a song needs more memory than an iPhone gives a web page.',
-    iPad: 'Separating a song needs more memory than an iPad gives a web page.',
+      'Taking the voice out of a song needs more memory than an iPhone gives a web page.',
+    iPad: 'Taking the voice out of a song needs more memory than an iPad gives a web page.',
     tablet:
-      'Separating a song needs more memory than an iPad gives a web page.',
+      'Taking the voice out of a song needs more memory than an iPad gives a web page.',
   }),
   // The same in Settings and on the price list, where nobody has picked a song.
   whyServers: select({
     phone:
-      'Separating a song needs more memory than an iPhone gives a web page, so our servers do it.',
-    iPad: 'Separating a song needs more memory than an iPad gives a web page, so our servers do it.',
+      'Taking the voice out of a song needs more memory than an iPhone gives a web page, so our servers do it.',
+    iPad: 'Taking the voice out of a song needs more memory than an iPad gives a web page, so our servers do it.',
     tablet:
-      'Separating a song needs more memory than an iPad gives a web page, so our servers do it.',
+      'Taking the voice out of a song needs more memory than an iPad gives a web page, so our servers do it.',
   }),
 
   // The first way: our servers. Its price, then its button.
   ours: plural({
-    one: 'Our servers separate it for {n} credit.',
-    other: 'Our servers separate it for {n} credits.',
+    one: 'Our servers do it for {n} credit.',
+    other: 'Our servers do it for {n} credits.',
   }),
   // The same while the price can't be read.
-  oursNoPrice: 'Our servers can separate it.',
+  oursNoPrice: 'Our servers can do it.',
   // A link to the list of prices.
   costs: 'What a song costs',
   signIn: 'Sign in',
   getCredits: 'Get credits',
   separate: 'Separate it',
 
-  // The second way: the same page on a computer. The button hands this page's
-  // address to another device, or copies it.
+  // The second way: the same page on a computer. The button sends the link to
+  // this page to another device, or copies it.
   computer: 'On a computer, this page does it for free.',
-  sendAddress: 'Send the address',
-  addressCopied: 'Address copied',
+  sendLink: 'Send the link',
+  linkCopied: 'Link copied',
 
-  // The third way.
+  // The third way: a song that is ready now, and its button.
+  orSing: 'Or sing right away.',
   example: 'Sing an example song',
 
   // After signing in with Google, which leaves the page and loses the file.
   pickAgain: "You're signed in. Pick your song again.",
+  // The same for an account without credits, over a button to get some.
+  creditsFirst: "You're signed in. Get credits, then pick your song again.",
+
+  // In the Studio's list of picked songs, beside each song, while the message
+  // stands there.
+  notYet: 'Not separated yet',
 
   // The small cross beside the name of the picked song.
   remove: 'Remove {name}',

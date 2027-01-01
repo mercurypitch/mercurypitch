@@ -27,6 +27,17 @@
   white-space: nowrap;
 }
 
+/* Back without the song: the sentence, and the way to credits. */
+.again {
+  display: grid;
+  justify-items: start;
+  margin-bottom: 0.9rem;
+}
+
+.again button {
+  min-height: 44px;
+}
+
 /* A finger's height, and the card's width: the ways stand as one column. */
 .way button {
   width: 100%;

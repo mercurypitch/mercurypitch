@@ -49,6 +49,7 @@ import { chosenView, onPhone, rememberView } from './karaoke-view'
 import type { VerseBack } from './KaraokeHero'
 import { KaraokeHero } from './KaraokeHero'
 import type { KaraokeSong } from './KaraokeRailPanels'
+import { pickedSong } from './picked-song'
 import { SidePanelIcon } from './SidePanelIcon'
 import { askForSignIn } from './sign-up-ask'
 import { KARAOKE_STAGE_ALPHA, loadKaraokeStageAlpha, persistKaraokeStageAlpha, } from './stage-transparency'
@@ -223,14 +224,15 @@ export function KaraokeNightApp() {
   const [creditsOpen, setCreditsOpen] = createSignal(false)
   // Merc's tour (karaoke-tour.ts): an ad's `?tour=first` starts it, and a
   // first visit to an empty stage is offered it by a chip under the top bar
-  // instead, which goes once a song is on stage.
+  // instead, which goes once a song is on stage, or picked and waiting for
+  // what it takes: the chip would lie over that.
   const [tourOffered, setTourOffered] = createSignal(false)
   // The chip holds an offer handed back by a tour that did not load: it was
   // not spent again as it showed, so Not now spends it.
   const [offerHandedBack, setOfferHandedBack] = createSignal(false)
   createEffect(
-    on(activeSong, (song) => {
-      if (song !== null) setTourOffered(false)
+    on([activeSong, pickedSong], ([staged, picked]) => {
+      if (staged !== null || picked !== null) setTourOffered(false)
     }),
   )
   // A scanned #/sync:CODE, parked here until the rail mounts and takes it.

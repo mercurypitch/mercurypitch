@@ -8,6 +8,7 @@ import type { UvrUploadQueueItem, UvrUploadQueueStatus, } from '@/lib/uvr-upload
 import { isTerminalUploadQueueStatus } from '@/lib/uvr-upload-queue'
 import type { UvrProcessingMode } from '@/stores/app-store'
 import { CheckCircle, Clock, Cpu, Loader2, MusicNote, RotateCcw, SkipForward, Trash2, X, XCircle, Zap, } from './icons'
+import { SONG_NEEDS_SERVER } from './song-needs-server.messages'
 
 interface UvrUploadQueueProps {
   items: Accessor<UvrUploadQueueItem[]>
@@ -153,6 +154,10 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
     return Math.round(total / props.items().length)
   }
 
+  /** Nothing can start yet: what it takes stands in the card instead. */
+  const waits = () =>
+    !props.running() && !allFinished() && props.insteadOfStart !== undefined
+
   return (
     <section class="uvr-queue" aria-label="Upload queue">
       <div class="uvr-queue-head">
@@ -166,7 +171,7 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
               <Show when={!allFinished()} fallback={finishedTitle()}>
                 {props.running()
                   ? `Track ${Math.max(1, activeIndex() + 1)} of ${props.items().length}`
-                  : `${props.items().length} song${props.items().length === 1 ? '' : 's'} ready`}
+                  : `${props.items().length} song${props.items().length === 1 ? '' : 's'}${waits() ? '' : ' ready'}`}
               </Show>
             </h3>
           </div>
@@ -218,7 +223,11 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
                   </Show>
                 </div>
                 <div class="uvr-queue-state-line">
-                  <span>{statusLabel[item.status]}</span>
+                  <span>
+                    {waits() && item.status === 'queued'
+                      ? SONG_NEEDS_SERVER.notYet
+                      : statusLabel[item.status]}
+                  </span>
                   <Show when={item.message !== undefined}>
                     <span class="uvr-queue-message">{item.message}</span>
                   </Show>
@@ -280,7 +289,7 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
         </For>
       </ol>
 
-      <Show when={!props.running() && !allFinished() && props.insteadOfStart}>
+      <Show when={waits() && props.insteadOfStart}>
         {(instead) => (
           <div class="uvr-queue-instead">{instead()(batchCost())}</div>
         )}
@@ -292,8 +301,10 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
             when={props.running() && !allFinished()}
             fallback={
               <Show when={!allFinished()} fallback={finishedNote()}>
-                Songs run one at a time. You can keep this tab in the
-                background.
+                <Show when={!waits()}>
+                  Songs run one at a time. You can keep this tab in the
+                  background.
+                </Show>
               </Show>
             }
           >

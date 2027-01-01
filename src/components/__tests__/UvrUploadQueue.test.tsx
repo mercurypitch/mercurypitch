@@ -258,8 +258,12 @@ describe('UvrUploadQueue background full-band split step', () => {
     expect(screen.getByText('Our servers, 2 credits')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^process/i })).toBeNull()
     expect(screen.getByRole('button', { name: /clear/i })).toBeInTheDocument()
+    // Nothing on the card says that it could start.
+    expect(screen.getAllByText('Not separated yet')).toHaveLength(2)
+    expect(screen.getByRole('heading')).toHaveTextContent(/^2 songs$/u)
+    expect(screen.queryByText(/^Ready$|run one at a time/u)).toBeNull()
     waiting.unmount()
     render(() => queue(true))
-    expect(screen.queryByText(/Our servers/u)).toBeNull()
+    expect(screen.queryByText(/Our servers|Not separated yet/u)).toBeNull()
   })
 })

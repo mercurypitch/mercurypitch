@@ -27,7 +27,8 @@ vi.mock('@/lib/song-credits', () => ({
 const trackKaraoke = vi.hoisted(() => vi.fn())
 vi.mock('./funnel', () => ({ trackKaraoke }))
 
-import { KaraokePickedSong, keptForServer, pickedSong, } from './KaraokePickedSong'
+import { KaraokePickedSong, keptForServer } from './KaraokePickedSong'
+import { pickedSong } from './picked-song'
 import { answerSignUpAsk, formAsked } from './sign-up-ask'
 
 const song = new File(['x'], 'Night Tram.mp3')
@@ -57,12 +58,12 @@ describe('on an iPhone', () => {
     expect(screen.getByText('Night Tram.mp3')).toBeTruthy()
     expect(
       screen.getByText(
-        'Separating a song needs more memory than an iPhone gives a web page.',
+        'Taking the voice out of a song needs more memory than an iPhone gives a web page.',
       ),
     ).toBeTruthy()
-    expect(await screen.findByText(/separate it for 1 credit\./u)).toBeTruthy()
+    expect(await screen.findByText(/do it for 1 credit\./u)).toBeTruthy()
     button('Sign in')
-    button('Send the address')
+    button('Send the link')
     button('Sing an example song')
   })
 
@@ -90,10 +91,10 @@ describe('on an iPhone', () => {
     setSignedIn(true)
     setCredits(3)
     expect(button('Separate it')).toBeDisabled()
-    expect(screen.getByText(/^Our servers can separate it\./u)).toBeTruthy()
+    expect(screen.getByText(/^Our servers can do it\./u)).toBeTruthy()
     price.credits = 2
     window.dispatchEvent(new Event('online'))
-    await screen.findByText(/separate it for 2 credits\./u)
+    await screen.findByText(/do it for 2 credits\./u)
     expect(button('Separate it')).toBeEnabled()
   })
 
@@ -130,7 +131,7 @@ describe('on an iPhone', () => {
     setCredits(0)
     render(() => <KaraokePickedSong onSeparate={vi.fn()} />)
     await keptForServer(song)
-    await screen.findByText(/separate it for 2 credits\./u)
+    await screen.findByText(/do it for 2 credits\./u)
     setCredits(1)
     expect(button('Get credits')).toBeEnabled()
     setCredits(2)
@@ -145,8 +146,8 @@ describe('on an iPhone', () => {
     })
     render(() => <KaraokePickedSong onSeparate={vi.fn()} />)
     await keptForServer(song)
-    fireEvent.click(button('Send the address'))
-    await screen.findByRole('button', { name: 'Address copied' })
+    fireEvent.click(button('Send the link'))
+    await screen.findByRole('button', { name: 'Link copied' })
     expect(writeText).toHaveBeenCalledWith(
       `${window.location.origin}${window.location.pathname}`,
     )

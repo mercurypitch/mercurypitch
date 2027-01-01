@@ -35,9 +35,9 @@ interface SongNeedsServerProps {
   buttonClass: string
 }
 
-/** Hands this page's address to another device, or copies it. True when it
+/** Sends the link to this page to another device, or copies it. True when it
  *  was copied: the share sheet says for itself where it went. */
-async function sendAddress(): Promise<boolean> {
+async function sendLink(): Promise<boolean> {
   const { origin, pathname, hash } = window.location
   const url = `${origin}${pathname}${hash}`
   if (typeof navigator.share === 'function') {
@@ -104,17 +104,18 @@ export function SongNeedsServer(props: SongNeedsServerProps) {
         <button
           type="button"
           class={props.buttonClass}
-          onClick={() => void sendAddress().then(setCopied)}
+          onClick={() => void sendLink().then(setCopied)}
         >
           {copied()
-            ? SONG_NEEDS_SERVER.addressCopied
-            : SONG_NEEDS_SERVER.sendAddress}
+            ? SONG_NEEDS_SERVER.linkCopied
+            : SONG_NEEDS_SERVER.sendLink}
         </button>
       </div>
 
       <Show when={props.onExample}>
         {(sing) => (
           <div class={styles.way}>
+            <p>{SONG_NEEDS_SERVER.orSing}</p>
             <button
               type="button"
               class={props.buttonClass}
@@ -126,5 +127,41 @@ export function SongNeedsServer(props: SongNeedsServerProps) {
         )}
       </Show>
     </div>
+  )
+}
+
+interface PickSongAgainProps {
+  /** What the account holds; null while that isn't known. */
+  balance: number | null
+  onGetCredits: () => void
+  textClass: string
+  mainClass: string
+}
+
+/** Back from Google's sign-in, which lost the picked song. Picking it again
+ *  only helps once there are credits for it. */
+export function PickSongAgain(props: PickSongAgainProps) {
+  return (
+    <Show
+      when={props.balance === 0}
+      fallback={
+        <Show when={props.balance !== null}>
+          <p class={props.textClass} role="status">
+            {SONG_NEEDS_SERVER.pickAgain}
+          </p>
+        </Show>
+      }
+    >
+      <div class={styles.again} role="status">
+        <p class={props.textClass}>{SONG_NEEDS_SERVER.creditsFirst}</p>
+        <button
+          type="button"
+          class={props.mainClass}
+          onClick={() => props.onGetCredits()}
+        >
+          {SONG_NEEDS_SERVER.getCredits}
+        </button>
+      </div>
+    </Show>
   )
 }

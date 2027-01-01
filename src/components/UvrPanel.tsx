@@ -7,7 +7,7 @@ import { batch, createEffect, createMemo, createResource, createSignal, For, laz
 import { OptionsSheet } from '@/components/mobile/OptionsSheet'
 import { BusyLink, FancyDivider } from '@/components/shared'
 import { SONG_NEEDS_SERVER } from '@/components/song-needs-server.messages'
-import { SongNeedsServer } from '@/components/SongNeedsServer'
+import { PickSongAgain, SongNeedsServer } from '@/components/SongNeedsServer'
 import { hasRoomFor } from '@/db/durable-write'
 import { accountHeld } from '@/db/services/auth-service'
 import { fetchBillingMe, fetchPricing } from '@/db/services/billing-service'
@@ -2725,7 +2725,12 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
 
                 <Show when={uploadQueue.items().length > 0} fallback={
                   <Show when={!IS_NATIVE_BUILD && pickSongAgain() && accountHeld()}>
-                    <p class="uvr-pick-again" role="status">{SONG_NEEDS_SERVER.pickAgain}</p>
+                    <PickSongAgain
+                      balance={billingMe.latest?.creditBalance ?? null}
+                      onGetCredits={seeThePacks}
+                      textClass="uvr-pick-again"
+                      mainClass="uvr-queue-button uvr-queue-button--primary"
+                    />
                   </Show>
                 }>
                   <div ref={uploadQueueAnchor} data-testid="uvr-upload-queue">

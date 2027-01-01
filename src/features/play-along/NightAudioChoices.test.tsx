@@ -161,7 +161,7 @@ describe('Night audio choices on an iPhone', () => {
   it('says why and how to go on, in place of the choices', async () => {
     const { controller } = setup()
     await screen.findByText(/more memory than an iPhone gives a web page/u)
-    await screen.findByText(/separate it for 2 credits\./u)
+    await screen.findByText(/do it for 2 credits\./u)
     expect(screen.queryByRole('group', { name: 'Processing method' })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Prepare vocals/ })).toBeNull()
     expect(screen.queryByText(/Local/u)).toBeNull()

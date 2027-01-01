@@ -12,32 +12,35 @@ import type { SongNeedsServerMessages } from './song-needs-server.messages'
 export const MESSAGES = registerCatalog('i18n:song-needs-server.es', {
   why: select({
     phone:
-      'Separar una canción necesita más memoria de la que un iPhone le da a una página web.',
-    iPad: 'Separar una canción necesita más memoria de la que un iPad le da a una página web.',
+      'Quitarle la voz a una canción necesita más memoria de la que un iPhone le da a una página web.',
+    iPad: 'Quitarle la voz a una canción necesita más memoria de la que un iPad le da a una página web.',
     tablet:
-      'Separar una canción necesita más memoria de la que un iPad le da a una página web.',
+      'Quitarle la voz a una canción necesita más memoria de la que un iPad le da a una página web.',
   }),
   whyServers: select({
     phone:
-      'Separar una canción necesita más memoria de la que un iPhone le da a una página web, así que lo hace nuestro servidor.',
-    iPad: 'Separar una canción necesita más memoria de la que un iPad le da a una página web, así que lo hace nuestro servidor.',
+      'Quitarle la voz a una canción necesita más memoria de la que un iPhone le da a una página web, así que lo hace nuestro servidor.',
+    iPad: 'Quitarle la voz a una canción necesita más memoria de la que un iPad le da a una página web, así que lo hace nuestro servidor.',
     tablet:
-      'Separar una canción necesita más memoria de la que un iPad le da a una página web, así que lo hace nuestro servidor.',
+      'Quitarle la voz a una canción necesita más memoria de la que un iPad le da a una página web, así que lo hace nuestro servidor.',
   }),
   ours: plural({
-    one: 'Nuestro servidor la separa por {n}\u00a0crédito.',
-    many: 'Nuestro servidor la separa por {n} de\u00a0créditos.',
-    other: 'Nuestro servidor la separa por {n}\u00a0créditos.',
+    one: 'Nuestro servidor lo hace por {n}\u00a0crédito.',
+    many: 'Nuestro servidor lo hace por {n} de\u00a0créditos.',
+    other: 'Nuestro servidor lo hace por {n}\u00a0créditos.',
   }),
-  oursNoPrice: 'Nuestro servidor puede separarla.',
+  oursNoPrice: 'Nuestro servidor puede hacerlo.',
   costs: 'Cuánto cuesta una canción',
   signIn: 'Iniciar sesión',
   getCredits: 'Conseguir créditos',
   separate: 'Separarla',
   computer: 'En un ordenador, esta página lo hace gratis.',
-  sendAddress: 'Enviar la dirección',
-  addressCopied: 'Dirección copiada',
+  sendLink: 'Enviar el enlace',
+  linkCopied: 'Enlace copiado',
+  orSing: 'O canta ahora mismo.',
   example: 'Cantar una canción de ejemplo',
   pickAgain: 'Has iniciado sesión. Vuelve a elegir tu canción.',
+  creditsFirst: 'Has iniciado sesión. Consigue créditos y vuelve a elegir tu canción.',
+  notYet: 'Aún sin separar',
   remove: 'Quitar {name}',
 } satisfies Translation<SongNeedsServerMessages>)

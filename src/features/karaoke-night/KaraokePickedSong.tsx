@@ -10,21 +10,17 @@
 import { createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { MusicNote, X } from '@/components/icons'
 import { SONG_NEEDS_SERVER } from '@/components/song-needs-server.messages'
-import { SongNeedsServer } from '@/components/SongNeedsServer'
+import { PickSongAgain, SongNeedsServer } from '@/components/SongNeedsServer'
 import { creditsForSong } from '@/lib/song-credits'
 import { pickSongAgain, songIsPicked } from '@/lib/song-to-pick-again'
 import { splitsHere } from '@/lib/splits-here'
 import { accountReady, credits, refreshAccount, refreshCredits, signedIn, } from '@/lib/standalone-account'
 import { trackKaraoke } from './funnel'
+import { pickedSong, setPickedSong } from './picked-song'
 import { askForSignIn } from './sign-up-ask'
 
-// Module scope, as the rail's upload is: folding the rail away must not lose it.
-const [pickedSong, setPickedSong] = createSignal<File | null>(null)
-
-/** What it costs on our servers; null while that isn't known. */
+/** What the picked song costs on our servers; null while that isn't known. */
 const [cost, setCost] = createSignal<number | null>(null)
-
-export { pickedSong }
 
 /**
  * Keeps `file` here and answers true, where our servers have to separate it and
@@ -52,6 +48,11 @@ export async function keptForServer(file: File): Promise<boolean> {
   return true
 }
 
+/** In a tab of its own, so that this page and its song stay. */
+function buyCredits(): void {
+  window.open('/#/settings/credits', '_blank', 'noopener,noreferrer')
+}
+
 interface KaraokePickedSongProps {
   onSeparate: (file: File) => void
   /** Starts the page's first example song; left out while there is none. */
@@ -63,9 +64,10 @@ export function KaraokePickedSong(props: KaraokePickedSongProps) {
     // Back from the tab where credits are bought, or online again.
     const lookAgain = (): void => {
       const file = pickedSong()
-      if (file === null || document.visibilityState !== 'visible') return
+      if (document.visibilityState !== 'visible') return
+      if (file === null && !pickSongAgain()) return
       if (signedIn()) void refreshCredits()
-      if (cost() !== null) return
+      if (file === null || cost() !== null) return
       void creditsForSong(file).then((price) => {
         if (pickedSong() === file) setCost(price)
       })
@@ -84,9 +86,12 @@ export function KaraokePickedSong(props: KaraokePickedSongProps) {
       keyed
       fallback={
         <Show when={pickSongAgain() && signedIn()}>
-          <p class="kn-card-sub" role="status">
-            {SONG_NEEDS_SERVER.pickAgain}
-          </p>
+          <PickSongAgain
+            balance={credits()}
+            onGetCredits={buyCredits}
+            textClass="kn-card-sub"
+            mainClass="kn-btn kn-btn--primary"
+          />
         </Show>
       }
     >
@@ -111,13 +116,7 @@ export function KaraokePickedSong(props: KaraokePickedSongProps) {
             balance={credits()}
             cost={cost()}
             onSignIn={askForSignIn}
-            onGetCredits={() => {
-              window.open(
-                '/#/settings/credits',
-                '_blank',
-                'noopener,noreferrer',
-              )
-            }}
+            onGetCredits={buyCredits}
             onSeparate={() => {
               setPickedSong(null)
               props.onSeparate(file)
