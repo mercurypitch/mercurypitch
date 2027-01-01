@@ -2,18 +2,32 @@
 import { cleanup, fireEvent, render } from '@solidjs/testing-library'
 import { createSignal, untrack } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { GuitarRecorderArtwork } from './GuitarRecorderArtwork'
+import { GuitarRecorderArtwork, RECORDER_REEL_LOOP, } from './GuitarRecorderArtwork'
 
 let preference: EventTarget & { matches: boolean }
 let intersect: (entries: { isIntersecting: boolean }[]) => void
 let visible = true
 let disconnected = false
 const media = new Map<HTMLMediaElement, boolean>()
+/** The films in memory: made, and given back. */
+const films = { made: 0, released: [] as string[] }
 
 beforeEach(() => {
   visible = true
   disconnected = false
   media.clear()
+  films.made = 0
+  films.released = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(new Blob(['film'], { type: 'video/mp4' }))),
+  )
+  vi.spyOn(URL, 'createObjectURL').mockImplementation(
+    () => `blob:film-${(films.made += 1)}`,
+  )
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => {
+    films.released.push(url)
+  })
   preference = Object.assign(new EventTarget(), { matches: false })
   vi.stubGlobal('matchMedia', () => preference)
   vi.stubGlobal('CSS', { supports: () => true })
@@ -55,6 +69,11 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** The film has come, and the element has been asked to play it. */
+async function started(video: HTMLMediaElement | null): Promise<void> {
+  await vi.waitFor(() => expect(media.get(video!)).toBe(true))
+}
+
 function setup(initial = false) {
   const [recording, setRecording] = createSignal(initial)
   const view = render(() => <GuitarRecorderArtwork recording={recording()} />)
@@ -65,13 +84,35 @@ function setup(initial = false) {
 }
 
 describe('recorder reel motion', () => {
-  it('does not load video while idle and retires it immediately when capture ends', () => {
+  it('plays the film from memory, because our server sends no parts of a file', async () => {
+    const view = setup(true)
+    const video = view.video()!
+    await started(video)
+
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe(RECORDER_REEL_LOOP)
+    expect(video.getAttribute('src')).toBe('blob:film-1')
+    view.setRecording(false)
+    expect(films.released).toEqual(['blob:film-1'])
+  })
+
+  it('makes no film for a recording that ended while it was coming', async () => {
+    const view = setup(true)
+    const video = view.video()!
+    view.setRecording(false)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(media.get(video)).toBe(false)
+    expect(films.made).toBe(0)
+  })
+
+  it('does not load video while idle and retires it immediately when capture ends', async () => {
     const view = setup()
     expect(view.video()).toBeNull()
-    expect(media.size).toBe(0)
+    expect(fetch).not.toHaveBeenCalled()
     view.setRecording(true)
     const video = view.video()!
-    expect(media.get(video)).toBe(true)
+    await started(video)
     expect(video.muted).toBe(true)
     expect(video.loop).toBe(true)
     expect(video.tabIndex).toBe(-1)
@@ -90,9 +131,10 @@ describe('recorder reel motion', () => {
 
   it.each(['reduced motion', 'hidden document', 'offscreen'] as const)(
     'pauses and releases video for %s and resumes only while still recording',
-    (reason) => {
+    async (reason) => {
       const view = setup(true)
       const video = view.video()!
+      await started(video)
       const change = (blocked: boolean) => {
         if (reason === 'reduced motion') {
           preference.matches = blocked
@@ -107,7 +149,7 @@ describe('recorder reel motion', () => {
       expect(media.get(video)).toBe(false)
       expect(video.getAttribute('src')).toBeNull()
       change(false)
-      expect(media.get(view.video()!)).toBe(true)
+      await started(view.video())
       view.setRecording(false)
       change(true)
       change(false)
@@ -130,7 +172,7 @@ describe('recorder reel motion', () => {
     expect(media.size).toBe(0)
   })
 
-  it('keeps the still after media failure without retrying each capture or losing the button action', () => {
+  it('keeps the still after media failure without retrying each capture or losing the button action', async () => {
     const [recording, setRecording] = createSignal(true)
     const view = render(() => (
       <button onClick={() => setRecording(!recording())}>
@@ -139,6 +181,7 @@ describe('recorder reel motion', () => {
       </button>
     ))
     const video = view.container.querySelector('video')!
+    await started(video)
     fireEvent.error(video)
     expect(media.get(video)).toBe(false)
     expect(view.container.querySelector('video')).toBeNull()
@@ -161,9 +204,11 @@ describe('recorder reel motion', () => {
     })
     const view = setup(true)
     const oldVideo = view.video()!
+    await started(oldVideo)
     view.setRecording(false)
     view.setRecording(true)
     const newVideo = view.video()!
+    await started(newVideo)
     fireEvent.error(oldVideo)
     reject(new Error('Aborted play'))
     await Promise.resolve()
@@ -180,8 +225,7 @@ describe('recorder reel motion', () => {
       new Error('Not allowed'),
     )
     const view = setup(true)
-    await Promise.resolve()
-    expect(view.video()).toBeNull()
+    await vi.waitFor(() => expect(view.video()).toBeNull())
     expect(view.still()).toBeInTheDocument()
   })
 })
