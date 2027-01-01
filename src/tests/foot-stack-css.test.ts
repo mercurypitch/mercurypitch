@@ -136,10 +136,10 @@ describe('everything else pinned to the foot stands on the banner', () => {
       /padding-bottom\s*:\s*var\(--consent-banner-space, 0px\);/,
     )
     expect(rule(sheet, '.panel')).toMatch(
-      /max-height\s*:\s*calc\(\s*var\(--sheet-max-h, 68dvh\) - var\(--consent-banner-space, 0px\)\s*\);/,
+      /max-height\s*:\s*calc\(\s*var\(--sheet-max-h, 68dvh\) \+ var\(--sheet-line\) -\s*var\(--consent-banner-space, 0px\)\s*\);/,
     )
     expect(rule(sheet, '.tall')).toMatch(
-      /height\s*:\s*calc\(\s*var\(--sheet-max-h, 68dvh\) - var\(--consent-banner-space, 0px\)\s*\);/,
+      /height\s*:\s*calc\(\s*var\(--sheet-max-h, 68dvh\) \+ var\(--sheet-line\) -\s*var\(--consent-banner-space, 0px\)\s*\);/,
     )
     const fallback = sheet.slice(sheet.indexOf('@supports not (height: 1dvh)'))
     expect(fallback).toMatch(

@@ -604,6 +604,10 @@ test('Progress, More, Settings and About', async ({
 
   const list = page.locator('.mp-pushed__body')
   const place = () => list.evaluate((body) => Math.round(body.scrollTop))
+  /** As far down as the list goes: less far once a message under the title has
+      gone, and given the list its height back. */
+  const end = () =>
+    list.evaluate((body) => body.scrollHeight - body.clientHeight)
   const about = page.locator('[data-settings-row="about"]')
   await about.scrollIntoViewIfNeeded()
   const left = await place()
@@ -616,5 +620,8 @@ test('Progress, More, Settings and About', async ({
   // Back to the row it was opened from, not to the top of the list.
   await byId(page, 'shell-pushed-back').tap()
   await expect(byId(page, 'settings-screen')).toBeVisible()
-  await expect.poll(place).toBe(left)
+  await expect
+    .poll(async () => (await place()) - Math.min(left, await end()))
+    .toBe(0)
+  await expect(about).toBeInViewport()
 })

@@ -441,6 +441,58 @@
   }
 }
 
+/* While a message stands under the title the orb gives up its place, then the
+   gaps theirs: the buttons stay clear of the tabs. */
+.mp-notice-slot--flow:not(:empty) ~ .mp-prog-empty {
+  --spare: 0px;
+}
+
+.mp-notice-slot--flow:not(:empty) ~ .mp-prog-empty .mp-prog-empty__art {
+  flex-basis: 0;
+}
+
+.mp-notice-slot--flow:not(:empty) ~ .mp-prog-empty .mp-prog-empty__actions {
+  margin-top: 12px;
+}
+
+@media (orientation: portrait) {
+  .mp-notice-slot--flow:not(:empty) ~ .mp-prog-empty .mp-prog-empty__title {
+    margin-top: 12px;
+  }
+}
+
+/* On the lowest phone on its side the longest words, French and Italian, take
+   the two lines that the buttons would need. */
+@media (orientation: landscape) and (max-height: 340px) {
+  .mp-notice-slot--flow:not(:empty) ~ .mp-prog-empty {
+    margin-top: -6px;
+  }
+
+  .mp-notice-slot--flow:not(:empty) ~ .mp-prog-empty .mp-prog-empty__text {
+    margin-top: 4px;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .mp-notice-slot--flow:not(:empty) ~ .mp-prog-empty .mp-prog-empty__actions {
+    margin-top: 8px;
+  }
+
+  .mp-notice-slot--flow:not(:empty)
+    ~ .mp-prog-empty
+    .mp-prog-empty__actions
+    .mp-prog-button {
+    min-height: 44px;
+  }
+}
+
+/* Under 40 px its bars are specks. */
+@container (max-height: 39px) {
+  .mp-prog-empty__orb {
+    visibility: hidden;
+  }
+}
+
 .mp-prog-failure__icon {
   display: grid;
   place-items: center;

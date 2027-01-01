@@ -67,7 +67,7 @@ import { EchoRibbon, RIBBON_REFERENCE_W } from './EchoRibbon'
 import styles from './EchoRoom.module.css'
 import { EchoSky } from './EchoSky'
 import type { SkyLayout } from './sky-layout'
-import { inSky, layoutSky } from './sky-layout'
+import { inPhrase, layoutSky } from './sky-layout'
 import { useEchoController } from './useEchoController'
 import type { VoicePoint } from './voice-path'
 
@@ -104,6 +104,8 @@ interface RoomBox {
   readonly top: number
   readonly chipClear: number
   readonly resultClear: number
+  /** Two lines of Merc's words under the name (RoomHeader.module.css). */
+  readonly say?: { readonly top: number; readonly bottom: number }
 }
 
 /** "17 of 20": the result's big number counts the lit stars. */
@@ -184,12 +186,16 @@ export function EchoRoom(props: EchoRoomProps): JSX.Element {
     (el): RoomBox => {
       const style = window.getComputedStyle(el)
       const top = Number.parseFloat(style.paddingTop) || 0
+      const say = top + cssPx(style, '--room-say-top')
+      const lines = cssPx(style, '--room-say-lines')
       return {
         width: el.clientWidth,
         height: el.clientHeight,
         top,
         chipClear: top + cssPx(style, '--echo-chip-clear'),
         resultClear: top + cssPx(style, '--echo-result-clear'),
+        // Beside the sky, on a phone on its side: none of it to keep clear.
+        say: lines === 0 ? undefined : { top: say, bottom: say + lines },
       }
     },
   )
@@ -203,6 +209,7 @@ export function EchoRoom(props: EchoRoomProps): JSX.Element {
       edgeClear: b.top,
       chipClear: b.chipClear,
       resultClear: b.resultClear,
+      say: b.say,
     })
   })
 
@@ -213,8 +220,8 @@ export function EchoRoom(props: EchoRoomProps): JSX.Element {
   const ribbonScale = (l: SkyLayout): number =>
     (l.unit / RIBBON_REFERENCE_W) * l.k
   const ribbonBox = (l: SkyLayout) => {
-    const top = inSky(l, { u: 0.5, v: RIBBON_BAND_V[0] }, l.k).y
-    const bottom = inSky(l, { u: 0.5, v: RIBBON_BAND_V[1] }, l.k).y
+    const top = inPhrase(l, { u: 0.5, v: RIBBON_BAND_V[0] }).y
+    const bottom = inPhrase(l, { u: 0.5, v: RIBBON_BAND_V[1] }).y
     return { left: 0, top, width: l.width, height: Math.max(1, bottom - top) }
   }
   const drawVoice = (points: readonly VoicePoint[] | null): void => {
@@ -226,7 +233,7 @@ export function EchoRoom(props: EchoRoomProps): JSX.Element {
       return
     }
     ribbon.draw({
-      points: points.map((p) => ({ ...inSky(l, p, l.k), filling: p.filling })),
+      points: points.map((p) => ({ ...inPhrase(l, p), filling: p.filling })),
       scale: ribbonScale(l),
     })
   }

@@ -1298,7 +1298,8 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding-top: calc(var(--safe-top, 0px) + 52px);
+  /* Under the room's header, and under a message's line in the native app. */
+  padding-top: calc(var(--safe-top, 0px) + 52px + var(--notice-tab, 0px));
   color: var(--stage-color);
   opacity: 0;
   transition: opacity 0.22s ease-out;
@@ -1466,8 +1467,8 @@
       'aside lyrics'
       'bar lyrics';
     column-gap: 26px;
-    padding: calc(var(--safe-top, 0px) + 52px) max(12px, var(--safe-right, 0px))
-      0 max(16px, var(--safe-left, 0px));
+    padding: calc(var(--safe-top, 0px) + 52px + var(--notice-tab, 0px))
+      max(12px, var(--safe-right, 0px)) 0 max(16px, var(--safe-left, 0px));
   }
 
   /* Anything the stage adds that has no place of its own (the notes hint,
@@ -1541,6 +1542,25 @@
   .hosted .singPill {
     right: max(12px, var(--safe-right, 0px));
     bottom: calc(18px + var(--safe-bottom));
+  }
+}
+
+/* The lowest phone there is, 320 px: a message of three lines, or with a
+   button, stood the row of buttons 10 px into the tabs. The row gives up the
+   room round it then, and no sooner. */
+@media (orientation: landscape) and (max-height: 340px) {
+  .hosted {
+    --line-over: max(0px, var(--notice-tab, 0px) - 34px);
+
+    padding-top: calc(
+      var(--safe-top, 0px) + 52px + var(--notice-tab, 0px) -
+        min(6px, var(--line-over))
+    );
+  }
+
+  .hosted .bottomBar {
+    padding-top: max(0px, 6px - var(--line-over));
+    padding-bottom: max(0px, 8px + var(--safe-bottom) - var(--line-over));
   }
 }
 
@@ -1692,7 +1712,8 @@
   --row: calc(var(--foot) + 14px);
   --line: calc(var(--foot) + 112px);
   --levels: calc(var(--foot) + 134px);
-  --strip: calc(var(--safe-top, 0px) + 58px);
+  --strip-rest: calc(var(--safe-top, 0px) + 58px);
+  --strip: var(--strip-rest);
   --strip-height: 56px;
   --head-ground: calc(112px + var(--safe-top, 0px));
   --foot-ground: calc(258px + var(--foot));
@@ -1755,7 +1776,10 @@
 /* The first line, and the dots that count it in, start clear of the strip: on
    a short phone a quarter of the screen ends above it. */
 .overlaid.withRibbon .lyrics::before {
-  height: max(min(24vh, 40%), calc(var(--strip) + var(--strip-height) + 52px));
+  height: max(
+    min(24vh, 40%),
+    calc(var(--strip-rest) + var(--strip-height) + 52px)
+  );
 }
 
 /* The last line can come to the middle, clear of the controls. */
@@ -1768,11 +1792,11 @@
    stays there when they go. */
 @media (max-height: 700px) {
   .overlaid:not(.oneRow):not(.wide) .lyrics {
-    scroll-padding: var(--strip) 0 calc(var(--levels) + var(--btn));
+    scroll-padding: var(--strip-rest) 0 calc(var(--levels) + var(--btn));
   }
 
   .overlaid.withRibbon:not(.oneRow):not(.wide) .lyrics {
-    scroll-padding-top: calc(var(--strip) + var(--strip-height) + 9px);
+    scroll-padding-top: calc(var(--strip-rest) + var(--strip-height) + 9px);
   }
 
   .overlaid:not(.oneRow):not(.wide) .lyrics::after {
@@ -2056,7 +2080,7 @@
 }
 
 .overlaid.oneRow.withRibbon .lyrics::before {
-  height: max(40%, calc(var(--strip) + var(--strip-height) + 52px));
+  height: max(40%, calc(var(--strip-rest) + var(--strip-height) + 52px));
 }
 
 .overlaid.oneRow .line {
@@ -2517,11 +2541,15 @@
    Upright, the same stage under the shell's header, whose back button stays.
    On its side its two columns keep the controls beside the words, and they
    go from there. While the shell's rail is up (before the first play, and
-   after the song) what stands at the foot stands on the rail. */
+   after the song) what stands at the foot stands on the rail.
+
+   A message's line comes in under the header: the song's line and the strip
+   make room for it, and no line of the words moves (`--strip-rest`). */
 .stage.overlaid.hosted {
   --under: 0px;
-  --strip: calc(var(--safe-top, 0px) + 102px);
-  --head-ground: calc(174px + var(--safe-top, 0px));
+  --strip-rest: calc(var(--safe-top, 0px) + 102px);
+  --strip: calc(var(--strip-rest) + var(--notice-tab, 0px));
+  --head-ground: calc(174px + var(--safe-top, 0px) + var(--notice-tab, 0px));
 }
 
 :global(:root[data-shell-rail='on']) .stage.overlaid.hosted {
@@ -2530,7 +2558,7 @@
 
 .overlaid.hosted .songLine {
   position: absolute;
-  top: calc(var(--safe-top, 0px) + 52px);
+  top: calc(var(--safe-top, 0px) + 52px + var(--notice-tab, 0px));
   right: 0;
   left: 0;
   z-index: 4;

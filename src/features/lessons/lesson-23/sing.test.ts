@@ -28,6 +28,7 @@ import { ledgerCount, placeOf } from '@/features/lessons/kit/staff-places'
 import { VoiceChoice } from '@/features/lessons/kit/voice-choice'
 import { listenNotes, listenSaid } from './listen-pair'
 import { el, loadPage, settle, soundOn, words } from './page-dom.test-fixtures'
+import type { Sing } from './sing'
 import { FLOW, initSing, singLines, singStaff } from './sing'
 import { SING_HALF, SING_ONSETS, SING_SEC } from './sounds'
 
@@ -46,7 +47,20 @@ beforeEach(() => {
   VisitEnding.set('practise')
 })
 
+/** The pages a test opened: a play's lights run on until it stops. */
+const opened: Sing[] = []
+
+function open(): Sing {
+  const sing = initSing()
+  opened.push(sing)
+  return sing
+}
+
 afterEach(() => {
+  for (const sing of opened.splice(0)) {
+    sing.stop()
+    sing.pair.stop()
+  }
   vi.useRealTimers()
   vi.restoreAllMocks()
   document.body.textContent = ''
@@ -132,7 +146,7 @@ describe('the sing-along', () => {
 describe('Sing it on the page', () => {
   it('opens on the comfort check, the staff waiting in the treble with no notes, and nothing to listen to yet', () => {
     // Act
-    initSing()
+    open()
 
     // Assert
     expect(status()).toBe(FLOW.STATUS.comfort)
@@ -147,7 +161,7 @@ describe('Sing it on the page', () => {
 
   it("asks for the voice before anything plays, then draws the lower voice's four notes on the bass staff", () => {
     // Arrange
-    initSing()
+    open()
     click('[data-comfort="sing"]')
     const before = [shown('[data-panel="notes"]'), shown('[data-listen-pair]')]
 
@@ -169,7 +183,7 @@ describe('Sing it on the page', () => {
 
   it('follows a change of voice at once: the treble staff for the higher voice, Tavi beside it, and the listening staff with it', () => {
     // Arrange
-    initSing()
+    open()
     choose('lower')
 
     // Act
@@ -189,7 +203,7 @@ describe('Sing it on the page', () => {
   it("plays Merc's notes as two halves a breath apart in Merc's voice, each note lit amber as it sounds and none through the breath", async () => {
     // Arrange
     vi.useFakeTimers()
-    initSing()
+    open()
     choose('lower')
 
     // Act
@@ -219,7 +233,7 @@ describe('Sing it on the page', () => {
   it('lights no more notes once their sound has ended', async () => {
     // Arrange
     vi.useFakeTimers()
-    initSing()
+    open()
     choose('lower')
     click('[data-notes-play]')
     vi.advanceTimersByTime(100)
@@ -233,9 +247,26 @@ describe('Sing it on the page', () => {
     expect(count(staffSvg(), '.st-head.is-amber')).toBe(0)
   })
 
+  it('leaves no timer behind when it stops: every light still to come is dropped', () => {
+    // Arrange: Merc's notes under way, a light still to come for each
+    vi.useFakeTimers()
+    const sing = open()
+    choose('higher')
+    // the answers' own timer, which moves the focus on, is done at once
+    vi.advanceTimersByTime(0)
+    click('[data-notes-play]')
+    expect(vi.getTimerCount()).toBe(SING_ONSETS.length + 1)
+
+    // Act
+    sing.stop()
+
+    // Assert
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it("waits to start the guide until Merc's notes have been heard, and says why", () => {
     // Arrange
-    initSing()
+    open()
     choose('higher')
 
     // Act
@@ -249,7 +280,7 @@ describe('Sing it on the page', () => {
 
   it("counts in on do, sweeps 7.0 s with no voice, then asks how it felt, and gives this page's line after Easy", async () => {
     // Arrange
-    initSing()
+    open()
     choose('higher')
     await hearMerc()
     vi.mocked(Sound.voice).mockClear()
@@ -282,7 +313,7 @@ describe('Sing it on the page', () => {
     'puts the guide away after %s, with its line, and picks the rest ending',
     async (feeling, after, doctor) => {
       // Arrange
-      initSing()
+      open()
       choose('lower')
 
       // Act
@@ -299,7 +330,7 @@ describe('Sing it on the page', () => {
 
   it("plays Merc's notes on a tap for Just listen today, offers no guide, and picks the rest ending", () => {
     // Arrange
-    initSing()
+    open()
 
     // Act
     click('[data-comfort="listen"]')
@@ -315,7 +346,7 @@ describe('Sing it on the page', () => {
 
   it("lets a newer sound anywhere stop Merc's notes, which then count as not heard", async () => {
     // Arrange
-    initSing()
+    open()
     choose('lower')
     click('[data-notes-play]')
 
@@ -333,7 +364,7 @@ describe('Sing it on the page', () => {
 describe('Then just listen', () => {
   it("plays C♯ and G together, then D and F♯, 1.5 s each, in the soft tone and the voice's octave", () => {
     // Arrange
-    initSing()
+    open()
     choose('lower')
 
     // Act
@@ -352,7 +383,7 @@ describe('Then just listen', () => {
 
   it('writes each pair on its staff as it sounds, with its sharp, lit while it sounds, the house under do', async () => {
     // Arrange
-    initSing()
+    open()
     choose('higher')
     click('[data-pair-play]')
     const r = runs[0]
@@ -389,7 +420,7 @@ describe('Then just listen', () => {
 
   it('says its four notes in words as it starts, each with its letter and octave', () => {
     // Arrange
-    initSing()
+    open()
     choose('lower')
 
     // Act
@@ -407,7 +438,7 @@ describe('Then just listen', () => {
       // Arrange
       loadPage()
       resetRuns()
-      initSing()
+      open()
 
       // Act
       if (ending === 'listen') {
@@ -427,7 +458,7 @@ describe('Then just listen', () => {
 
   it("is the page's one sound: it stops Merc's notes, and a newer sound stops it, its button put out", async () => {
     // Arrange
-    initSing()
+    open()
     choose('lower')
     click('[data-notes-play]')
 
@@ -446,7 +477,7 @@ describe('Then just listen', () => {
 
   it('stops for a change of voice, its staff written afresh in the new clef', () => {
     // Arrange
-    initSing()
+    open()
     choose('lower')
     click('[data-pair-play]')
     runs[0].note(0)

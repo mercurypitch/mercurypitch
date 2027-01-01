@@ -12,6 +12,7 @@
 
 import type { JSX } from 'solid-js'
 import { createUniqueId, For, onMount, Show } from 'solid-js'
+import { NoticeSlot } from '@/components/notice-pill/NoticeSlot'
 import { MercPresence } from '@/components/room-kit/MercPresence'
 import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { IconCheck, IconChevron, IconClose } from '@/features/ear-lab/ear-icons'
@@ -133,6 +134,10 @@ export function TodayDone(props: {
       <h1 id={titleId} class={styles.dayTitle}>
         {TODAY_DONE.headline}
       </h1>
+      <NoticeSlot
+        level="sheet"
+        class="mp-notice-slot--flow mp-notice-slot--headline"
+      />
       <p class={styles.dayCount}>
         {benchDays(Math.max(1, sprintHistory().length))}
       </p>

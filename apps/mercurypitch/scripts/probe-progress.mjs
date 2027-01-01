@@ -511,17 +511,17 @@ const PROGRESS = '[data-testid="shell-progress"]'
 const SIGNED_OUT = /session has expired/iu
 
 /**
- * In the page, from the first script on: every line the notice pill shows.
+ * In the page, from the first script on: every notice the shell shows.
  * The banner leaves after a few seconds, so reading the screen at one
  * moment could miss it.
  */
 function watchNotices() {
   window.__mpProbeNotices = []
   const read = () => {
-    for (const pill of document.querySelectorAll(
-      '[data-testid="notice-pill"]',
+    for (const notice of document.querySelectorAll(
+      '[data-testid="notice-line"], [data-testid="notice-pill"]',
     )) {
-      const line = (pill.textContent ?? '').trim().replace(/\s+/gu, ' ')
+      const line = (notice.textContent ?? '').trim().replace(/\s+/gu, ' ')
       if (line !== '' && !window.__mpProbeNotices.includes(line)) {
         window.__mpProbeNotices.push(line)
       }

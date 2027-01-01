@@ -15,7 +15,8 @@
 //                unlock chip, mounted for the room's whole life
 //   ShellBarEnd  the level pill and "?" in the bar (RoomBar.tsx)
 //   ShellSkip    the demo's Skip
-//   ShellBubble  Merc's line, where the room says his head is
+//   ShellBubble  Merc's line: under the room's name while a round goes on,
+//                and at the result where the room says his head is
 //   ShellDock    under the world: the mic with the demo's take pill over
 //                it, or Again and Done, or the mic's notice
 //
@@ -61,6 +62,7 @@ import { RoomAsk, RoomBarEnd } from './RoomBar'
 import { MicBlocked, MicButton, ResultActions } from './RoomControls'
 import controls from './RoomControls.module.css'
 import { RoomBubble, RoomChip } from './RoomHeader'
+import header from './RoomHeader.module.css'
 import type { ShellRoutine } from './routine-stop'
 import { createRoutineHold, ROUTINE_WORDS, routineChip } from './routine-stop'
 import routineStyles from './RoutineStop.module.css'
@@ -226,7 +228,7 @@ export function RoomShell<C extends string, T extends string>(
       }}
       data-testid={props.testId}
       class={props.class}
-      classList={props.classList}
+      classList={{ [header.room]: true, ...props.classList }}
       data-phase={shell.phase()}
       data-demo={shell.mode()}
       data-demo-due={shell.demo?.due() === true ? '' : undefined}
@@ -292,7 +294,7 @@ export function ShellHead<C extends string, T extends string, S>(
           {(summary) => props.children(summary)}
         </Match>
         <Match when={shell.phase() !== 'result'}>
-          <div class={shell.styles.chip}>
+          <div class={`${shell.styles.chip} ${header.count}`}>
             <RoomChip
               text={
                 shell.take() !== null
@@ -429,35 +431,46 @@ export interface ShellBubbleProps<C extends string, T extends string> {
   /** Merc's line shows. */
   show: boolean
   line: string
-  /** Its bottom edge, px up from the room's bottom: over Merc's head. */
+  /** Its bottom edge at the result, px up from the room's bottom: over Merc's
+   *  head. */
   bottom: number
-  /** Its left edge, px from the room's left: the room's stylesheet's when unset. */
+  /** Its left edge there, px from the room's left: the room's stylesheet's
+   *  when unset. */
   left?: number
   /** A class of the room's own while its result shows (Lip roll's). */
   atResult?: string
+  /** Where it stands on a phone on its side, when not under the room's name:
+   *  at the left of the mic, or beside the room's column (RoomHeader.module.css). */
+  onSide?: 'low' | 'beside'
 }
 
-/** Merc's line in his bubble, placed by the room. */
+/** Merc's line in his bubble: under the name, and at the result by the room. */
 export function ShellBubble<C extends string, T extends string>(
   props: ShellBubbleProps<C, T>,
 ): JSX.Element {
   // eslint-disable-next-line solid/reactivity -- the room's, made once
   const shell = props.shell
-  const atResult = (): Record<string, boolean> | undefined => {
-    const name = props.atResult
-    return name === undefined
-      ? undefined
-      : { [name]: shell.phase() === 'result' }
-  }
+  const result = (): boolean => shell.phase() === 'result'
   return (
     <Show when={props.show}>
       <div
         class={shell.styles.bubble}
-        classList={atResult()}
-        style={{
-          bottom: `${props.bottom}px`,
-          left: props.left === undefined ? undefined : `${props.left}px`,
+        classList={{
+          [header.say]: !result(),
+          [header.low]: !result() && props.onSide === 'low',
+          [header.beside]: !result() && props.onSide === 'beside',
+          ...(props.atResult === undefined
+            ? {}
+            : { [props.atResult]: result() }),
         }}
+        style={
+          !result()
+            ? undefined
+            : {
+                bottom: `${props.bottom}px`,
+                left: props.left === undefined ? undefined : `${props.left}px`,
+              }
+        }
       >
         <RoomBubble testId={`${shell.ids}-bubble`}>{props.line}</RoomBubble>
       </div>

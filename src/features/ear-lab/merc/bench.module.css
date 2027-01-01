@@ -159,11 +159,30 @@
 
 /* ── The hero: the Regulator Room at night, Merc on the desk ────── */
 
+/* A message's line hangs from the title, 52px under the clock, and Merc's
+   bubble begins 45.6cqw down. What the line lacks over it, the whole picture
+   gives: with a button or three rows, where a party's strip has pushed the
+   title down. In text so large that his bubble has grown up to the title
+   (past 56px, more than three rows take otherwise), all of the line's height.
+   Without a message, and on the web, nothing. */
 .hero {
+  --hero-down: max(
+    0px,
+    min(
+      var(--notice-tab, 0px),
+      var(--safe-top, 0px) + 58px + var(--notice-tab, 0px) - 45.6cqw
+    ),
+    min(var(--notice-tab, 0px), (var(--notice-tab, 0px) - 56px) * 100)
+  );
+
   position: relative;
-  height: 82cqw;
+  height: calc(82cqw + var(--hero-down));
   overflow: clip;
   isolation: isolate;
+}
+
+.hero > :not(.heroNight, .heroShade) {
+  translate: 0 var(--hero-down);
 }
 
 .painting {
@@ -194,7 +213,7 @@
   pointer-events: none;
   background:
     radial-gradient(
-      16cqw 5cqw at 32.8cqw 43.6cqw,
+      16cqw 5cqw at 32.8cqw calc(43.6cqw + var(--hero-down)),
       rgb(5 8 22 / 50%),
       transparent 100%
     ),
@@ -926,7 +945,11 @@
   /* A phone's width or a little more, in the middle of a tablet. */
   max-width: 600px;
   margin-inline: auto;
-  max-height: calc(100% - 64px - var(--consent-banner-space, 0px));
+  /* And by a message's line, as far as the clock (NoticeSlot.tsx). */
+  max-height: calc(
+    100% - 64px - var(--consent-banner-space, 0px) +
+      min(var(--notice-sheet, 0px), max(0px, 56px - var(--safe-top, 0px)))
+  );
   overflow: auto;
   overscroll-behavior: contain;
   padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
@@ -1533,7 +1556,8 @@
     }
 
     .topBar {
-      position: static;
+      position: relative;
+      inset: auto;
       grid-column: 1 / -1;
       margin-top: calc(12px + var(--safe-top, 0px));
     }
@@ -1541,6 +1565,8 @@
     /* Drawn to its own width now, not the column's: the painting, Merc
        and his line keep their places on the desk. */
     .hero {
+      --hero-down: 0px;
+
       grid-column: 1;
       container: merc-hero / inline-size;
       height: auto;
@@ -1641,16 +1667,21 @@
 
   /* The Index comes right under it here, and its pill touched the "?". */
   .topBar {
-    position: static;
+    /* A message's line hangs from it. */
+    position: relative;
+    inset: auto;
     grid-column: 2;
     grid-row: 1;
     margin-top: calc(4px + var(--safe-top, 0px));
-    margin-bottom: 8px;
+    /* One line of it fits over the Index (notice-line.css); more moves it. */
+    margin-bottom: calc(8px + max(0px, var(--notice-tab, 0px) - 16px));
   }
 
   /* Drawn to its own width, as on the desk: the painting, Merc and his
      line keep their places. */
   .hero {
+    --hero-down: 0px;
+
     grid-column: 1;
     grid-row: 1 / -1;
     position: sticky;

@@ -48,9 +48,8 @@ import surface from '@/components/room-kit/RoomSurface.module.css'
 import type { RoutineStop } from '@/components/room-kit/routine-stop'
 import { routineRun } from '@/components/room-kit/routine-stop'
 import { EXERCISE_LIP_ROLL_BAY } from '@/lib/domain/exercise-contracts'
-import { WAVE } from './bay-geometry'
 import type { BayLayout } from './bay-layout'
-import { layoutBay, MERC_INTRO_X, mercBoxAt, zoomAt } from './bay-layout'
+import { layoutBay, mercBoxAt, zoomAt } from './bay-layout'
 import { LIP_MOUTH } from './bay-ride'
 import { BayScene } from './BayScene'
 import { aimLipTip } from './demo/tip-targets'
@@ -84,11 +83,6 @@ export interface LipRollRoomProps {
   routine?: RoutineStop
 }
 
-/**
- * Merc's bubble sits this far down his canvas: just over his head (the
- * top of his head is about 0.2 down it).
- */
-const BUBBLE_OVER_MERC = 0.17
 /**
  * How far ahead a tooltip keeps clear of Merc, s: the longest a tooltip
  * stays up inside a take (demo-cues.ts), while he rides on under it.
@@ -131,20 +125,6 @@ const LIP_WORDS: GlideScreenWords<LipSummary> = {
   best: bestText,
 }
 
-/**
- * Merc's line over his head as he waits at a root, at the intro's camera
- * or the run's, whichever holds him higher: the count-in zooms between the
- * two while he listens.
- */
-function mercHead(l: BayLayout): number {
-  return Math.min(
-    ...[0, 1].map((z) => {
-      const merc = mercBoxAt(l, zoomAt(z), MERC_INTRO_X, WAVE.rootY)
-      return merc.top + merc.size * BUBBLE_OVER_MERC
-    }),
-  )
-}
-
 export function LipRollRoom(props: LipRollRoomProps): JSX.Element {
   // eslint-disable-next-line solid/reactivity -- read once, as documented
   const own = props.controller === undefined
@@ -177,7 +157,6 @@ export function LipRollRoom(props: LipRollRoomProps): JSX.Element {
       clear={LIP_CLEAR}
       words={LIP_WORDS}
       layout={layoutBay}
-      mercHead={mercHead}
       bubbleAtResult={styles.bubbleResult}
       aim={(tip, layer, l) =>
         aimLipTip(tip.target, layer, l === null ? [] : mercLane(l))

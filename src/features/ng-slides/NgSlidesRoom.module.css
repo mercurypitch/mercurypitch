@@ -377,7 +377,8 @@
   visibility: hidden;
 }
 
-/* Merc's line, over his head. The room sets its bottom. */
+/* Merc's line at the result, over his head (a round's stands under the
+   room's name, RoomHeader.module.css). The room sets its bottom. */
 .bubble {
   position: absolute;
   left: 16px;
@@ -434,5 +435,13 @@
 
   .bottom {
     bottom: calc(var(--pushed-bottom, 0px) + 16px);
+  }
+}
+
+/* A phone on its side: Merc's words stand in the dark beside the column
+   (RoomHeader.module.css), which must not cut them off. The scene cuts itself. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .room {
+    overflow: visible;
   }
 }

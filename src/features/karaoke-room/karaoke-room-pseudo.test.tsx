@@ -176,7 +176,11 @@ async function everyNotice(): Promise<string[]> {
 function chosen(): string {
   openPicker()
   fireEvent.click(screen.getByTestId('a-picture'))
-  const said = screen.getByRole('status').textContent
+  // The sheet's place for a message is a status too, and empty here.
+  const said = screen
+    .getAllByRole('status')
+    .map((one) => one.textContent)
+    .join('')
   cleanup()
   return said
 }

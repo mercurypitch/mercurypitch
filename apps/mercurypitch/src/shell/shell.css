@@ -1022,8 +1022,6 @@
      or its island, at one end of the bar. */
   padding: calc(var(--safe-top) + 4px) max(12px, var(--safe-right)) 8px
     max(12px, var(--safe-left));
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-secondary);
 }
 
 .mp-pushed__title {
@@ -1103,19 +1101,13 @@
    data-shell-bleed). The room keeps its content clear of the floating bar
    with --pushed-top and of the bottom edge with --pushed-bottom. */
 .mp-pushed--bleed {
-  /* The bar's own height: its padding round the 44 px back button. */
-  --pushed-top: calc(var(--safe-top) + 56px);
+  /* --pushed-top is the bar's own height, its padding round the 44 px back
+     button, and what a message under the name is taller than the strip the
+     room leaves it (notice-line.css, which sets it). */
   --pushed-bottom: var(--safe-bottom);
 }
 
 .mp-pushed--bleed .mp-pushed__bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1;
-  border-bottom: 0;
-  background: none;
   /* Its glass is the stage's in either theme too: mixed at the root
      (mobile-kit.css), it stayed the light theme's, a grey disc on the night.
      The Sing room mixes its own the same way. */
@@ -1411,8 +1403,15 @@
 
 [role='dialog'].mp-more {
   --sheet-bg: var(--mp-more-sheet);
+  --sheet-head-bg: var(--bg-secondary);
   --sheet-border: var(--glass-border);
   --sheet-max-h: calc(100dvh - var(--safe-top, 0px) - 8px);
+}
+
+/* The sheet lets a little of the room through, a message's line over its rows
+   can't: for as long as one is there, neither does. */
+[role='dialog'].mp-more:has(> .mp-notice-slot--flow:not(:empty)) {
+  --sheet-bg: var(--bg-secondary);
 }
 
 .mp-more-body {

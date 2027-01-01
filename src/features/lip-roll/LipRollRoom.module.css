@@ -442,7 +442,8 @@
   visibility: hidden;
 }
 
-/* Merc's line, over his head. The room sets its bottom. */
+/* Merc's line at the result, over his head (a round's stands under the
+   room's name, RoomHeader.module.css). The room sets its bottom. */
 .bubble {
   position: absolute;
   left: 16px;

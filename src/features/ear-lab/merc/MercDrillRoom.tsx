@@ -34,11 +34,11 @@
 
 import type { JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show, untrack, useContext, } from 'solid-js'
+import { NoticeSlot } from '@/components/notice-pill/NoticeSlot'
 import { MercPresence } from '@/components/room-kit/MercPresence'
 import { EngineContext } from '@/contexts/EngineContext'
 import { VIEW_FOR_DRILL } from '@/features/ear-lab/drill-views'
 import { IconClose } from '@/features/ear-lab/ear-icons'
-import { EAR_ROOM } from '@/features/ear-lab/ear-room.messages'
 import type { EarStageProps } from '@/features/ear-lab/EarStage'
 import { StageSkinContext, useStageKeys } from '@/features/ear-lab/EarStage'
 import { InstrumentSkinContext } from '@/features/ear-lab/instrument-skin'
@@ -62,7 +62,6 @@ import { LIT_INSTRUMENTS } from './lit'
 import { IconQuestion } from './merc-icons'
 import type { SoundStop } from './merc-lines'
 import { calibrationBefore, compareHint, exitWords, modeWords, plateLine, practiceLine, soundStoppedWords, } from './merc-lines'
-import { MERC_LINES } from './merc-lines.messages'
 import { PlateNext, PlateOnDesk } from './MercPlate'
 import { markMoreBelow } from './more-below'
 import { PinnedRow } from './PinnedRow'
@@ -72,7 +71,7 @@ import styles from './room.module.css'
 import type { RoomState } from './room-context'
 import { RoomContext } from './room-context'
 import type { PlateAction, TodaySegment } from './room-policy'
-import { bubbleShows, closeAsksFirst, doneLabel, mercPose, plateAction, verdictHaptic, } from './room-policy'
+import { bubbleShows, closeAsksFirst, closeLabel, mercPose, plateAction, verdictHaptic, } from './room-policy'
 import { RunLine } from './RunLine'
 import { noteReturn, recordTodayMove, roomOrigin, setRoomOrigin, todayMoveOf, } from './session'
 import { CalibrationBefore, ExitConfirm, HelpSheet, SoundStopped, } from './Sheets'
@@ -567,13 +566,7 @@ export function MercDrillRoom(props: EarStageProps): JSX.Element {
               <button
                 type="button"
                 class={styles.round}
-                aria-label={
-                  done()
-                    ? doneLabel(roomOrigin())
-                    : running()
-                      ? MERC_LINES.endRun
-                      : EAR_ROOM.close
-                }
+                aria-label={closeLabel(done(), running(), roomOrigin())}
                 data-testid="merc-close"
                 onClick={close}
               >
@@ -584,6 +577,7 @@ export function MercDrillRoom(props: EarStageProps): JSX.Element {
                 <span class={styles.mode} data-testid="merc-mode">
                   {modeLine()}
                 </span>
+                <NoticeSlot level="over-tab" class="mp-notice-slot--drill" />
               </div>
               <button
                 type="button"

@@ -49,16 +49,20 @@ const MARKUP = `
   </div>`
 
 let owner = createSoundOwner()
+/** The toys a test mounted: a played note runs on until its toy stops. */
+const mounted: IntervalToy[] = []
 
 function mount(o: Partial<IntervalOptions> = {}): IntervalToy {
   const root = document.getElementById('t')
   if (root === null) throw new Error('no #t')
-  return mountIntervalStaff(root, {
+  const toy = mountIntervalStaff(root, {
     state: { top: n('E') },
     owner,
     clef: 'treble',
     ...o,
   })
+  mounted.push(toy)
+  return toy
 }
 
 const root = (): HTMLElement => document.getElementById('t') as HTMLElement
@@ -91,7 +95,9 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  for (const toy of mounted.splice(0)) toy.stop()
   vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 describe('the interval state', () => {
@@ -411,6 +417,23 @@ describe("a page's plays", () => {
     // Assert
     expect(await play).toBe(false)
     expect(last().stopped).toBe(true)
+  })
+})
+
+describe('a stop', () => {
+  it('leaves no timer behind: the notes that were sounding end with it', () => {
+    // Arrange: both notes of a pair, each with its own end still to come
+    vi.useFakeTimers()
+    const toy = mount()
+    btn('[data-staff-step="1"]').click()
+    sound()
+    expect(vi.getTimerCount()).toBeGreaterThan(0)
+
+    // Act
+    toy.stop()
+
+    // Assert
+    expect(vi.getTimerCount()).toBe(0)
   })
 })
 

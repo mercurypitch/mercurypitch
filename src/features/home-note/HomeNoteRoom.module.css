@@ -93,7 +93,8 @@
   visibility: hidden;
 }
 
-/* Merc's line, over his head. The room sets its bottom. */
+/* Merc's line at the result, over his head (a round's stands under the
+   room's name, RoomHeader.module.css). The room sets its bottom. */
 .bubble {
   position: absolute;
   left: 16px;
@@ -163,5 +164,14 @@
 
   .bottom {
     bottom: calc(var(--pushed-bottom, 0px) + 16px);
+  }
+}
+
+/* A short phone, upright: the words stand right under the count (two rows of
+   it in French), clear of the lighthouse's lamp. The chords' lamps under the
+   count are never there with them. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .room.room {
+    --room-say-top: 58px;
   }
 }

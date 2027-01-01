@@ -122,8 +122,9 @@
   font: 600 15px/1 var(--font-body, sans-serif);
 }
 
-/* Merc's line, over the lamps. The room sets its bottom, and at the
-   result its left: beside Merc on the jetty, to the room's right margin. */
+/* Merc's line at the result (a round's stands under the room's name,
+   RoomHeader.module.css): beside Merc on the jetty, to the room's right
+   margin. The room sets its bottom and its left. */
 .bubble {
   position: absolute;
   left: 16px;
@@ -200,5 +201,20 @@
 
   .bottom {
     bottom: calc(var(--pushed-bottom, 0px) + 16px);
+  }
+}
+
+/* A phone on its side has the two lines where the count and the task stand.
+   Both go under the room's name at the left: Merc's words are by the mic
+   there (RoomHeader.module.css). On the lowest phones the place is his own. */
+@media (orientation: landscape) and (min-height: 341px) and (max-height: 500px) {
+  .room:not(.atResult) .head {
+    right: auto;
+    left: max(16px, env(safe-area-inset-left, 0px));
+    align-items: flex-start;
+  }
+
+  .room:not(.atResult) .chip {
+    transform: none;
   }
 }

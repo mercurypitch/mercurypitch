@@ -20,6 +20,7 @@
 import type { JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, untrack, } from 'solid-js'
 import { Dynamic, Portal } from 'solid-js/web'
+import { NoticeSlot } from '@/components/notice-pill/NoticeSlot'
 import { MercPresence } from '@/components/room-kit/MercPresence'
 import { VIEW_FOR_DRILL } from '@/features/ear-lab/drill-views'
 import { IconCheck, IconChevron, IconEar, IconPlay, } from '@/features/ear-lab/ear-icons'
@@ -112,6 +113,26 @@ export function MercBench(props: MercBenchProps): JSX.Element {
       }),
     )
   })
+
+  // Once the title has scrolled up to the clock, a message of the native
+  // app's stands in a bar at the top of the screen instead of under it
+  // (NoticeSlot.tsx). `noticeEdge` leaves the screen at that moment.
+  const [titleGone, setTitleGone] = createSignal(false)
+  let noticeEdge: HTMLSpanElement | undefined
+  if (IS_NATIVE_BUILD) {
+    onMount(() => {
+      if (
+        noticeEdge === undefined ||
+        typeof IntersectionObserver !== 'function'
+      )
+        return
+      const seen = new IntersectionObserver(([entry]) =>
+        setTitleGone(entry?.isIntersecting === false),
+      )
+      seen.observe(noticeEdge)
+      onCleanup(() => seen.disconnect())
+    })
+  }
 
   /** The Ear Report, from its row or the day's close; the bench keeps
    *  its place to come back to (tab-scroll.ts). */
@@ -261,6 +282,11 @@ export function MercBench(props: MercBenchProps): JSX.Element {
       data-testid="merc-bench"
       id="ear-lab-panel"
     >
+      <NoticeSlot
+        level="tab"
+        class="mp-notice-slot--strip mp-dark-stage"
+        open={titleGone()}
+      />
       <div class={styles.column}>
         {/* Over the hero on a phone; a row of its own over the desk on a
             wide window (bench.module.css). */}
@@ -276,6 +302,14 @@ export function MercBench(props: MercBenchProps): JSX.Element {
           >
             <IconQuestion size={20} />
           </button>
+          {IS_NATIVE_BUILD ? (
+            <span ref={noticeEdge} class="mp-notice-edge" aria-hidden="true" />
+          ) : null}
+          <NoticeSlot
+            level="tab"
+            class="mp-notice-slot--bench mp-notice-slot--art"
+            open={!titleGone()}
+          />
         </div>
         <div class={styles.hero} data-testid="merc-bench-hero">
           <img

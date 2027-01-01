@@ -55,7 +55,7 @@ import { HarmonyResult, HarmonyTask } from './HarmonyResult'
 import styles from './HarmonyRoom.module.css'
 import { HarmonyWays } from './HarmonyWays'
 import type { LakeLayout } from './lake-layout'
-import { layoutLake, nameTop, restingLines, xOf, yOf } from './lake-layout'
+import { layoutLake, restingLines, xOf, yOf } from './lake-layout'
 import { LakeScene } from './LakeScene'
 import { useHarmonyController } from './useHarmonyController'
 
@@ -278,22 +278,9 @@ export function HarmonyRoom(props: HarmonyRoomProps): JSX.Element {
     phase() !== 'together' &&
     phase() !== 'starting' &&
     bubbleClear()
-  /**
-   * Just over the highest lamp and the harmony's first name, px up from
-   * the room's bottom; at the result beside Merc, its foot on the jetty's
-   * deck, under the lines' card.
-   */
-  const bubbleBottom = (): number => {
-    const { lampsTop, height, jetty } = layout()
-    if (phase() === 'result') return height - jetty.top
-    const first = lines().harmony[0]
-    const named =
-      room.current() !== null &&
-      room.rules().showsHarmony &&
-      first !== undefined
-    const top = named ? Math.min(lampsTop, nameTop(layout(), first)) : lampsTop
-    return height - (top - 14)
-  }
+  /** At the result: beside Merc, its foot on the jetty's deck, under the
+   *  lines' card, px up from the room's bottom. */
+  const bubbleBottom = (): number => layout().height - layout().jetty.top
   /** The line's task: a third above his line until one says below. */
   const side = (): HarmonySide => room.task() ?? 'above'
 
@@ -428,6 +415,7 @@ export function HarmonyRoom(props: HarmonyRoomProps): JSX.Element {
         line={room.line()}
         bottom={bubbleBottom()}
         left={bubbleLeft()}
+        onSide="low"
       />
 
       <ShellBarEnd

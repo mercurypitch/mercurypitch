@@ -129,9 +129,6 @@ export const OPEN_SKY_FLOOR: readonly (readonly [number, number])[] = [
   [0.98, 0.5],
 ]
 
-/** The floor of the phrase's band: no ring or star lower than this. */
-export const PHRASE_FLOOR_V = 0.4485
-
 /** Faint painted stars that twinkle, with the painted star's peak L*. */
 export const TWINKLES: readonly (PlatePoint & { readonly peakL: number })[] = [
   { u: 0.2748, v: 0.4553, peakL: 99.9 },

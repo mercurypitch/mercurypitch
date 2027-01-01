@@ -813,14 +813,14 @@ async function signedIn(browser, args, frame, kit, results) {
               'account-signed-in',
             )
             // A notice: the relay address copied, or why it was not. The
-            // native shell draws it as its pill under the status bar
-            // (NoticePill.tsx), once it has found its place.
+            // native shell draws it as a line under the page's name
+            // (NoticeHost.tsx).
             await go.toTop()
             await page.locator('[data-testid="account-copy-address"]').click()
-            const pill = '[data-testid="notice-pill"].is-placed'
-            await go.visible(pill)
+            const line = '[data-testid="notice-line"]'
+            await go.visible(line)
             await go.settle()
-            await go.measure('toast', pill)
+            await go.measure('toast', line)
             await go.row(
               'account-name',
               '[data-testid="account-name-screen"]',

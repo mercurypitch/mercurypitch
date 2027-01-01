@@ -663,9 +663,10 @@ describe('Licenses and credits', () => {
       expect(said?.textContent?.trim()).toBe(FAILED)
       // An error that appears is an alert, as the shell's others are
       // (StorageScreen, AccountScreen): a status region that arrives
-      // already holding its words is often not read out.
+      // already holding its words is often not read out. The one that is
+      // there from the start is the line for the app's messages.
       expect(said?.getAttribute('role')).toBe('alert')
-      expect(q('[role="status"]')).toBeNull()
+      expect(q('[role="status"]:not([data-notice-slot])')).toBeNull()
       expect(q('[data-settings-group]')).toBeNull()
 
       back()

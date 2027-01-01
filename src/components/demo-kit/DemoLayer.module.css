@@ -27,7 +27,7 @@
    room (--pushed-top). */
 .progress {
   position: absolute;
-  top: var(--pushed-top, 0px);
+  top: calc(var(--pushed-top, 0px) + var(--notice-clear, 0px));
   left: 0;
   right: 0;
   height: 3px;

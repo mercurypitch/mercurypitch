@@ -34,9 +34,18 @@
   --sheet-gutter-right: max(16px, var(--safe-right, 0px));
   --sheet-gutter-bottom: calc(18px + var(--safe-bottom));
 
+  /* What the sheet may grow by for a message's line over its name, in the
+     native app (NoticeSlot.tsx): all of it where the screen has the height,
+     so the name stays where it is. */
+  --sheet-line: min(
+    var(--notice-sheet, 0px),
+    max(0px, 100dvh - var(--safe-top, 0px) - 8px - var(--sheet-max-h, 68dvh))
+  );
+
   width: 100%;
   max-height: calc(
-    var(--sheet-max-h, 68dvh) - var(--consent-banner-space, 0px)
+    var(--sheet-max-h, 68dvh) + var(--sheet-line) -
+      var(--consent-banner-space, 0px)
   );
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -55,7 +64,10 @@
 }
 
 .tall {
-  height: calc(var(--sheet-max-h, 68dvh) - var(--consent-banner-space, 0px));
+  height: calc(
+    var(--sheet-max-h, 68dvh) + var(--sheet-line) -
+      var(--consent-banner-space, 0px)
+  );
 }
 
 /* A tablet, or a wide window: the sheet keeps a phone's width or a little

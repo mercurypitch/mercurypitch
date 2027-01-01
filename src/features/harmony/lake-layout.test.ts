@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { JETTY_PLATE, jettyBox, layoutLake, nameTop, restingLines, stepsPath, xOf, yOf, } from './lake-layout'
+import { JETTY_PLATE, jettyBox, layoutLake, restingLines, stepsPath, xOf, yOf, } from './lake-layout'
 
 const FEET = 0.81
 
@@ -35,9 +35,6 @@ describe("the lake's layout", () => {
         expect(y).toBeLessThan(layout.jetty.top)
         expect(y + 8).toBeLessThanOrEqual(height - Math.max(height * 0.25, 200))
       }
-      // The bubble floats over the highest lamp, under the head.
-      expect(layout.lampsTop).toBeLessThan(yOf(layout, 62) - 7)
-      expect(layout.lampsTop).toBeGreaterThan(layout.shore)
       // Merc's feet on the deck.
       expect(layout.merc.top + layout.merc.size * FEET).toBeCloseTo(
         layout.jetty.top,
@@ -59,16 +56,9 @@ describe("the lake's layout", () => {
       expect(low.merc.top + low.merc.size * FEET).toBeCloseTo(low.jetty.top)
       // The lamps keep their places: only the jetty and Merc move.
       expect(low.lampX).toEqual(live.lampX)
-      expect(low.lampsTop).toBe(live.lampsTop)
+      expect(yOf(low, 62)).toBe(yOf(live, 62))
     },
   )
-
-  it("puts a harmony note's name over its lamp, clear of the lamp's top", () => {
-    const layout = layoutLake(390, 844, restingLines(4), FEET)
-    // The highest lamp is D4's: its name's top is over the lamps' top.
-    expect(nameTop(layout, 62)).toBeLessThan(layout.lampsTop)
-    expect(yOf(layout, 62) - nameTop(layout, 62)).toBe(26)
-  })
 
   it('draws a higher note higher, on one semitone scale for both lines', () => {
     const layout = layoutLake(390, 844, restingLines(4), FEET)

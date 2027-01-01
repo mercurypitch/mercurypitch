@@ -1,34 +1,33 @@
 // ============================================================
-// Notices in the native app: the pill under the status bar, and a room's chip
+// Notices in the native app: a line under the page's name, and a room's chip
 // ============================================================
 //
-// Owner, 17 Oct 2026: two badges earned in one take stacked at the bottom of
-// a premium room and covered its controls. The native app now draws its
-// notices as one pill under the status bar (NoticePill.tsx), placed between
-// the header's controls or below them (notice-pill-place.ts), and a room
-// shows its unlocks in a chip under its result (room-kit/UnlockChip.tsx).
+// Owner, 1 January 2027 (D-127, B): a message is a line of text under the
+// name of the page or room it arrives on (NoticeHost.tsx), and a room shows
+// its unlocks in a chip under its result (room-kit/UnlockChip.tsx). A dialog
+// with no place of its own for a line gets the pill (NoticePill.tsx).
 //
-// This walk proves both against the BUILT bundle, on the owner's iPhone and
+// This walk proves it against the BUILT bundle, on the owner's iPhone and
 // iPad sizes, upright and on their sides:
 //
-//   THE PILL. On every surface the shell draws (the alley, the Sing room,
+//   THE NOTICE. On every surface the shell draws (the alley, the Sing room,
 //   the Ear Lab, Progress, the More sheet, Settings, the account, Karaoke,
 //   Developer, each premium room, and Piano and Guitar in a build with them),
 //   a merged unlock and a notice with an action are raised the way the app
-//   raises them. Each pill
-//   is hit-tested against every control a tap can reach on that screen: no
-//   control may lie under it. It must sit inside the safe area, be at most
-//   420 px wide, read at 4.5:1 or better, keep an action at 44 px, and go
-//   on a tap and on a swipe up. Where a list leaves it no clear place it may
-//   lie over the list's rows, and over nothing beside them: a tap on its
-//   words must still reach the row, and its button is what sends it away.
+//   raises them. Each is hit-tested against every control a tap can reach on
+//   that screen: no control may lie under it. It must sit inside the safe
+//   area, keep an action at 44 px, and go on a tap and on a swipe up. The
+//   pill must be at most 420 px wide and read at 4.5:1 or better; where a
+//   list leaves it no clear place it may lie over the list's rows, and over
+//   nothing beside them: a tap on its words must still reach the row, and
+//   its button is what sends it away.
 //
 //   THE CHIP. In each premium room a take is started with Chromium's fake
 //   voice, two unlocks are announced during it, and the take is taken to
-//   its result. No pill may show, and the chip under the result must say
+//   its result. No notice may show, and the chip under the result must say
 //   "2 new badges" and list both. One more after the result joins the chip.
 //   And one announced in a take the singer walks out of falls back to the
-//   pill on the screen they return to.
+//   line on the screen they return to.
 //
 // A phone holds a premium room upright (portrait-lock.ts), so on a phone's
 // side the rooms are not walked: there is no such screen on a device.
@@ -99,8 +98,15 @@ export const NOTICE_FRAMES = [
 /** The frames a full take is sung in every room; elsewhere Long note only. */
 const FULL_TAKE_FRAMES = new Set(['phone 390x844', 'iPad 820x1180'])
 
+const LINE = '[data-testid="notice-line"]'
 const PILL = '[data-testid="notice-pill"]'
-const PLACED = `${PILL}.is-placed:not(.is-leaving)`
+/** The notice on show, whichever way it is drawn. */
+const NOTICE = `:is(${LINE}, ${PILL})`
+const PLACED = `:is(${LINE}, ${PILL}.is-placed):not(.is-leaving)`
+const BODY =
+  ':is([data-testid="notice-line-body"], [data-testid="notice-pill-body"])'
+/** Each drawing's own parts end alike: `mp-notice-line__action`. */
+const ACTION = '[class*="__action "], [class$="__action"]'
 const PUSHED = '[data-testid="shell-pushed"]'
 const MAX_WIDTH = 420
 const MIN_CONTRAST = 4.5
@@ -162,12 +168,12 @@ const ROOM_STORAGE = {
  * four points inside its edges. A control counts if any sample lands on it
  * (a control half under a sheet still takes taps on its other half).
  */
-function readPill() {
-  const pill = document.querySelector('[data-testid="notice-pill"]')
-  if (pill === null) return { error: 'no pill' }
+function readPill({ notice, action }) {
+  const pill = document.querySelector(notice)
+  if (pill === null) return { error: 'no notice' }
+  const line = pill.matches('[data-testid="notice-line"]')
   const off = document.createElement('style')
-  off.textContent =
-    '[data-testid="notice-pill"], [data-testid="notice-pill"] * { pointer-events: none !important; }'
+  off.textContent = `${notice}, ${notice} * { pointer-events: none !important; }`
   document.head.append(off)
   const box = (r) => ({
     left: Math.round(r.left * 10) / 10,
@@ -189,9 +195,14 @@ function readPill() {
   let reachable = 0
   let header = 0
   const under = []
-  const safe = document
-    .querySelector('.mp-notice-safe')
-    ?.getBoundingClientRect()
+  // The safe area, as a box: `env()` cannot be read from script, but an
+  // element placed by it can.
+  const area = document.createElement('div')
+  area.style.cssText =
+    'position:fixed;visibility:hidden;top:var(--safe-top);right:var(--safe-right);bottom:var(--safe-bottom);left:var(--safe-left)'
+  document.body.append(area)
+  const safe = area.getBoundingClientRect()
+  area.remove()
   for (const el of document.querySelectorAll(SELECTOR)) {
     if (pill.contains(el)) continue
     const r = el.getBoundingClientRect()
@@ -220,7 +231,7 @@ function readPill() {
     })
     if (!tappable) continue
     reachable += 1
-    if (safe !== undefined && r.top < safe.top + 120) header += 1
+    if (r.top < safe.top + 120) header += 1
     const overlapX = Math.min(p.right, r.right) - Math.max(p.left, r.left)
     const overlapY = Math.min(p.bottom, r.bottom) - Math.max(p.top, r.top)
     if (overlapX > 0.5 && overlapY > 0.5)
@@ -242,9 +253,7 @@ function readPill() {
   for (const covered of under) {
     const hit = document.elementFromPoint(...covered.at)
     covered.through =
-      hit !== null &&
-      (covered.el.contains(hit) ||
-        hit.closest('.mp-notice-pill__action') !== null)
+      hit !== null && (covered.el.contains(hit) || hit.closest(action) !== null)
     delete covered.el
   }
 
@@ -278,27 +287,29 @@ function readPill() {
   }
   const pillBg = getComputedStyle(pill).backgroundColor
   const bg = paint(pillBg)
+  // The line has no ground of its own: it stands on the page's, or on art.
   const contrast = []
-  const text = pill.querySelector('.mp-notice-pill__text')
+  const text = line ? null : pill.querySelector('.mp-notice-pill__text')
   if (text !== null)
     contrast.push([
       'text',
       ratio(paint(pillBg, getComputedStyle(text).color), bg),
     ])
-  const names = pill.querySelector('.mp-notice-pill__names')
+  const names = line ? null : pill.querySelector('.mp-notice-pill__names')
   if (names !== null)
     contrast.push([
       'names',
       ratio(paint(pillBg, getComputedStyle(names).color), bg),
     ])
   const actions = []
-  for (const button of pill.querySelectorAll('.mp-notice-pill__action')) {
+  for (const button of pill.querySelectorAll(action)) {
     const style = getComputedStyle(button)
     const under = paint(pillBg, style.backgroundColor)
-    contrast.push([
-      `action "${button.textContent}"`,
-      ratio(paint(pillBg, style.backgroundColor, style.color), under),
-    ])
+    if (!line)
+      contrast.push([
+        `action "${button.textContent}"`,
+        ratio(paint(pillBg, style.backgroundColor, style.color), under),
+      ])
     const r = button.getBoundingClientRect()
     actions.push({
       label: button.textContent,
@@ -309,7 +320,8 @@ function readPill() {
   return {
     pill: box(p),
     width: Math.round(p.width * 10) / 10,
-    safe: safe === undefined ? null : box(safe),
+    line,
+    safe: box(safe),
     viewport: { width: innerWidth, height: innerHeight },
     text: pill.textContent,
     reachable,
@@ -320,11 +332,13 @@ function readPill() {
     userSelect:
       getComputedStyle(pill).webkitUserSelect ||
       getComputedStyle(pill).userSelect,
-    docked: pill.classList.contains('mp-notice-pill--below')
-      ? 'below'
-      : pill.classList.contains('mp-notice-pill--over')
-        ? 'over'
-        : 'top',
+    docked: line
+      ? 'line'
+      : pill.classList.contains('mp-notice-pill--below')
+        ? 'below'
+        : pill.classList.contains('mp-notice-pill--over')
+          ? 'over'
+          : 'top',
   }
 }
 
@@ -463,32 +477,29 @@ function verbs(page, args, frame, kit, results) {
     }, item)
 
   /**
-   * The pill where it rests: after its drop from the status bar, which a
-   * loaded machine can stretch well past its 280 ms, and where it stays.
-   * The pill measures the screen again every 250 ms and moves when what is
-   * under it has changed (a room's bar that a tap could not reach yet when
-   * the pill was placed), so it rests once its box has held for 400 ms.
+   * The notice where it rests: after its way in, which a loaded machine can
+   * stretch well past its 280 ms, and where it stays. A page is still opening
+   * the line's room as it comes, and the pill measures the screen again every
+   * 250 ms, so it rests once its box has held for 400 ms.
    */
   const atRest = async () => {
-    await page.evaluate(() =>
-      Promise.race([
-        Promise.all(
-          (
-            document
-              .querySelector('[data-testid="notice-pill"]')
-              ?.getAnimations() ?? []
-          ).map((a) => a.finished.catch(() => undefined)),
-        ),
-        new Promise((done) => setTimeout(done, 3000)),
-      ]),
+    await page.evaluate(
+      (notice) =>
+        Promise.race([
+          Promise.all(
+            (document.querySelector(notice)?.getAnimations() ?? []).map((a) =>
+              a.finished.catch(() => undefined),
+            ),
+          ),
+          new Promise((done) => setTimeout(done, 3000)),
+        ]),
+      NOTICE,
     )
     await page.evaluate(
-      () =>
+      (notice) =>
         new Promise((done) => {
           const box = () => {
-            const r = document
-              .querySelector('[data-testid="notice-pill"]')
-              ?.getBoundingClientRect()
+            const r = document.querySelector(notice)?.getBoundingClientRect()
             return r === undefined
               ? ''
               : `${r.left},${r.top},${r.width},${r.height}`
@@ -508,6 +519,7 @@ function verbs(page, args, frame, kit, results) {
           }
           tick()
         }),
+      NOTICE,
     )
   }
 
@@ -516,19 +528,20 @@ function verbs(page, args, frame, kit, results) {
    * whether it is an unlock, and its body's box. Null while none rests.
    */
   const resting = () =>
-    page.evaluate((placed) => {
-      const pill = document.querySelector(placed)
-      const r = pill
-        ?.querySelector('[data-testid="notice-pill-body"]')
-        ?.getBoundingClientRect()
-      if (pill === null || r === undefined || r.width === 0 || r.height === 0)
-        return null
-      return {
-        text: pill.textContent ?? '',
-        unlock: pill.getAttribute('data-unlock') === 'on',
-        body: { x: r.left, y: r.top, width: r.width, height: r.height },
-      }
-    }, PLACED)
+    page.evaluate(
+      ([placed, body]) => {
+        const pill = document.querySelector(placed)
+        const r = pill?.querySelector(body)?.getBoundingClientRect()
+        if (pill === null || r === undefined || r.width === 0 || r.height === 0)
+          return null
+        return {
+          text: pill.textContent ?? '',
+          unlock: pill.getAttribute('data-unlock') === 'on',
+          body: { x: r.left, y: r.top, width: r.width, height: r.height },
+        }
+      },
+      [PLACED, BODY],
+    )
 
   /** Whether the pill at rest is the notice this walk raised of `kind`. */
   const raisedHere = (kind, now) =>
@@ -590,7 +603,10 @@ function verbs(page, args, frame, kit, results) {
     await raise(kind)
     // Measured where it rests, and the one raised here.
     await raisedAtRest(kind, where)
-    const read = await page.evaluate(readPill)
+    const read = await page.evaluate(readPill, {
+      notice: NOTICE,
+      action: ACTION,
+    })
     if (read.error !== undefined) {
       results.failures.push(`${where}: ${read.error}`)
       return
@@ -615,7 +631,7 @@ function verbs(page, args, frame, kit, results) {
         `${where}: the pill leaves the safe area (${JSON.stringify(read.pill)} in ${JSON.stringify(safe)})`,
       )
     }
-    if (read.width > MAX_WIDTH + 0.5)
+    if (!read.line && read.width > MAX_WIDTH + 0.5)
       results.failures.push(`${where}: the pill is ${read.width} px wide`)
     for (const [part, value] of read.contrast) {
       if (value < MIN_CONTRAST)
@@ -652,7 +668,7 @@ function verbs(page, args, frame, kit, results) {
     const b = (await resting())?.body ?? null
     if (measured === null || b === null)
       throw new Error(`${where}: the pill's body has no box`)
-    const action = page.locator(`${PLACED} .mp-notice-pill__action`)
+    const action = page.locator(PLACED).locator(ACTION)
     const button =
       over && (await action.count()) > 0
         ? await action.first().boundingBox()
@@ -837,7 +853,10 @@ async function shellSurfaces(browser, args, frame, kit, results) {
           `song picker under a long notice: ${rows.seen} rows, ${rows.blocked.length} blocked${rows.over ? ', the pill lets taps through' : ''}`,
         )
         await go.shot('pill-song-picker-over')
-        await page.waitForSelector(PILL, { state: 'detached', timeout: 15000 })
+        await page.waitForSelector(NOTICE, {
+          state: 'detached',
+          timeout: 15000,
+        })
         await go.screenCheck('song-picker', 'pill-song-picker')
         await page.locator('.fn-modal-close').first().click()
         await go.hidden('.fn-modal-content')
@@ -1066,7 +1085,7 @@ const unlockNotices = (page) =>
   page.evaluate(() => {
     const pills = [
       ...document.querySelectorAll(
-        '[data-testid="notice-pill"][data-unlock="on"]',
+        ':is([data-testid="notice-line"], [data-testid="notice-pill"])[data-unlock="on"]',
       ),
     ].map((p) => p.textContent)
     const toasts = [
@@ -1135,7 +1154,7 @@ async function roomSteps(go, room, results, where, { pills }, at) {
     fallback = (await pill.textContent()) ?? ''
     if ((await pill.getAttribute('data-unlock')) === 'on') break
     skipped.push(fallback)
-    await page.locator('[data-testid="notice-pill-body"]').first().click()
+    await page.locator(BODY).first().click()
     // The next notice can follow within the exit animation: wait for this
     // one to go, not for the screen to be empty.
     await page.waitForFunction(
@@ -1147,7 +1166,7 @@ async function roomSteps(go, room, results, where, { pills }, at) {
     results.failures.push(
       `${where}: after leaving, the pill reads "${fallback}"`,
     )
-  await page.locator('[data-testid="notice-pill-body"]').first().click()
+  await page.locator(BODY).first().click()
   await go.hidden(PILL)
 
   // A take to its result.
@@ -1165,7 +1184,7 @@ async function roomSteps(go, room, results, where, { pills }, at) {
     await page.locator('[data-testid="shell-pushed-back"]').click()
     await go.hidden(`[data-testid="${room.root}"]`)
     // Those unlocks were the room's and are now the pill's: clear them.
-    const left = page.locator('[data-testid="notice-pill-body"]')
+    const left = page.locator(BODY)
     if ((await left.count()) > 0) await left.first().click()
     await go.hidden(PILL).catch(() => undefined)
   }

@@ -819,9 +819,10 @@ describe('the drill room on a phone on its side', () => {
     )
     // The station's, where 64 px went to the bench behind it.
     expect(bench.find((rule) => rule.head === '.sheet')?.body).toMatch(whole)
-    // Its "?" stands clear of the Index's pill, which comes right under it.
+    // Its "?" stands clear of the Index's pill, which comes right under it,
+    // and further up when a message of more than one line hangs from it.
     expect(bench.find((rule) => rule.head === '.topBar')?.body).toMatch(
-      /\smargin-bottom: 8px;/u,
+      /\smargin-bottom: calc\(8px \+ max\(0px, /u,
     )
   })
 

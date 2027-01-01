@@ -13,6 +13,7 @@ import { EXERCISE_LIP_ROLL_BAY } from '@/lib/domain/exercise-contracts'
 import { registerShellApi } from '@/stores/native-shell-store'
 import { announceAppReturn } from './app-leave'
 import controls from './RoomControls.module.css'
+import header from './RoomHeader.module.css'
 import type { RoomShellState, ShellRun } from './RoomShell'
 import { createRoomShell, RoomShell, ShellBarEnd, ShellBubble, ShellDock, ShellHead, ShellSkip, } from './RoomShell'
 import type { RoutineStop, ShellRoutine, StopResult } from './routine-stop'
@@ -150,7 +151,7 @@ describe('RoomShell', () => {
     ))
 
     const root = screen.getByTestId('room-root')
-    expect(root.className).toBe('room surface still')
+    expect(root.className).toBe(`room surface ${header.room} still`)
     expect([root.dataset.phase, root.dataset.demo]).toEqual(['intro', 'idle'])
     const said = screen.getByTestId('room-said')
     expect(said.getAttribute('aria-live')).toBe('polite')
@@ -432,7 +433,10 @@ describe('ShellSkip', () => {
 })
 
 describe('ShellBubble', () => {
-  it("places Merc's line where the room says, in the room's own class at a result", () => {
+  const line = () => screen.getByTestId('room-bubble')
+  const box = () => line().parentElement!
+
+  it("stands under the room's name, and at a result where the room says, in the room's own class", () => {
     const [phase, setPhase] = createSignal('intro')
     const [show, setShow] = createSignal(true)
     render(() => (
@@ -441,18 +445,41 @@ describe('ShellBubble', () => {
         show={show()}
         line="Easy does it"
         bottom={120}
+        left={40}
         atResult="bubbleResult"
       />
     ))
 
-    const line = screen.getByTestId('room-bubble')
-    const box = line.parentElement
-    expect(line.textContent).toBe('Easy does it')
-    expect([box?.className, box?.style.bottom]).toEqual(['bubble', '120px'])
+    expect(line().textContent).toBe('Easy does it')
+    expect(box().className).toBe(`bubble ${header.say}`)
+    expect([box().style.bottom, box().style.left]).toEqual(['', ''])
     setPhase('result')
-    expect(box?.className).toBe('bubble bubbleResult')
+    expect(box().className).toBe('bubble bubbleResult')
+    expect([box().style.bottom, box().style.left]).toEqual(['120px', '40px'])
+    setPhase('intro')
+    expect(box().className).toBe(`bubble ${header.say}`)
+    expect(box().style.bottom).toBe('')
     setShow(false)
     expect(screen.queryByTestId('room-bubble')).toBeNull()
+  })
+
+  it('takes the place a room has for it on a phone on its side, but not at the result', () => {
+    for (const onSide of ['low', 'beside'] as const) {
+      const [phase, setPhase] = createSignal('intro')
+      render(() => (
+        <ShellBubble
+          shell={shellFor(phase, null)}
+          show
+          line="Easy does it"
+          bottom={120}
+          onSide={onSide}
+        />
+      ))
+      expect(box().className).toBe(`bubble ${header.say} ${header[onSide]}`)
+      setPhase('result')
+      expect(box().className).toBe('bubble')
+      cleanup()
+    }
   })
 })
 
