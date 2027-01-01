@@ -11721,3 +11721,14 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Path (65fd170d6): tsc, related, app, validate, i18n, build, appcat 0; lint, suite, lane c running (bgte6egnt).
 - finds2 is now 37af4def09cb1af90185d8061c5b0603c16f314c on main 8fb0e88b1 (with the 'Aria' fix; refs/keep/finds2-tested = before the rebase). Its lanes a and b ran on f687558da's tree: related 13,594 of 13,599 passed, 4 failed (1 mended, 3 by load, repeated: PianoNight's cause is #1936), lint bad=0, suite 4,338 of 4,341. Now: tsc 0, its tests and lane c running (bm24ypp08).
 - #1936: 12 success, 1 in progress.
+
+## 01 Jan 04:11 UTC
+- #1936 MERGED: main = 7edf1062477e417cb9fef62d8c660710948ca83b. Worktree npl removed.
+- #1937 (second batch, 'fix(web): Home fits a 320 px phone, and failures speak plainly') open: head 37af4def09cb1af90185d8061c5b0603c16f314c, all gates green (118 browser tests, 1,490 tests in 84 files on main 8fb0e88b1). Merge with finds-6/merge-message.txt when green.
+
+## 01 Jan 04:21 UTC
+- #1938 (the Path, part 13) open: head 055e601809ad1c73be22535a9ebb020284866793 on d147b327a; gated as 65fd170d6 on 8fb0e88b1 (refs/keep/web-13-gated): related 6,817 in 514 files, suite 4,361 of 4,364, lint 41 files, 65 of 65 browser tests, first paint 0. Merge with web-13/merge-message.txt.
+- Part 9 (exercises' frame) handed back (agent (builder) finished): 96d5c8ac9 (refs/keep/web-9-tested) moved onto the coming main C2 = 73406da7d32f69c32bab75f181b73bc95f65764d (refs/keep/coming-1: d147b327a + Path 65fd170d6 + batch 2 37af4def0) as 396455530a14beafdecd44b6f9eaf662a6124981 in /home/user/wt/web-9. Lanes a and b run in bnuqzws2y (web-gates/frame); then lane c (25 spec files in its HANDBACK section 8: take the names from web-9 logs), then rebase-onto <main> 73406da7d32f69c32bab75f181b73bc95f65764d, push feat/web-i18n-exercise-frame, PR "feat(i18n): The website's Exercises page reads its frame from messages" with web-9/PR-BODY.md, merge-message.txt.
+- Part 14 (microphone check, range tests) STARTED 04:19: agent (builder), /home/user/wt/web-14 on d147b327a48e202778d25465b0791ec8a3e0ba1d, ports 5630-5634, sent-web-14.txt (never overwrite). Writers now: 6, 7, 14.
+- BATCH 3, added from part 9's hand-back: 'Recent Sessions' and the suggestions say ids ('Long-Note', 'Call Response Focus') where the drill's own name belongs; '(1 sessions)'; 'Range: G4-C5' can run downward; the heatmap tip's day as 2026-05-08; 'Try Again' against 'Try again'; 19 exercises hand in changeTargetLabel that nothing draws (delete with parts 10 to 12).
+- Decided: rooms' names stay as the store build's 223rd surface (fallback); note names never follow the language (D2).
