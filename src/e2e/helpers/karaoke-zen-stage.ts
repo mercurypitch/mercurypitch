@@ -42,6 +42,20 @@ const INVENTED_LRC = [
   '[00:42.00]And your voice right next to mine',
 ].join('\n')
 
+/** A wordy song: on a tablet on its side every line takes two rows, as most do
+    in the page's own example, and the last in the largest letters three. Each is
+    sung for 15 s. */
+export const WORDY_LINES = [
+  'The harbor lights are counting every mile we gave',
+  'And the radio is humming something slow tonight',
+  'Put your coat around my shoulders while it rains',
+  'We were never any good at leaving early, we were only ever good at staying late',
+] as const
+
+const WORDY_LRC = WORDY_LINES.map(
+  (words, i) => `[00:${String(i * 15).padStart(2, '0')}.20]${words}`,
+).join('\n')
+
 /** The app puts them there: Karaoke Night's page has no seed of its own. */
 async function keepSongs(page: Page, names: readonly string[]): Promise<void> {
   await page.goto('/')
@@ -69,6 +83,8 @@ export async function openZenStage(
     reducedMotion?: boolean
     /** The song has none: the stage shows the finder. */
     noLyrics?: boolean
+    /** WORDY_LINES in place of the eight short ones. */
+    wordy?: boolean
     /** Songs in the device's library, as somebody added them. */
     library?: readonly string[]
   },
@@ -116,7 +132,7 @@ export async function openZenStage(
       : route.fulfill({
           status: 200,
           contentType: 'text/plain; charset=utf-8',
-          body: INVENTED_LRC,
+          body: options.wordy === true ? WORDY_LRC : INVENTED_LRC,
         }),
   )
 
@@ -140,10 +156,13 @@ export async function openZenStage(
 
   const stage = page.locator(STAGE)
   await expect(stage).toBeVisible({ timeout: 25_000 })
-  await expect(stage).toContainText(
-    options.noLyrics === true ? 'No synced lyrics yet' : 'Last ferry out',
-    { timeout: 20_000 },
-  )
+  const firstWords =
+    options.noLyrics === true
+      ? 'No synced lyrics yet'
+      : options.wordy === true
+        ? 'The harbor lights'
+        : 'Last ferry out'
+  await expect(stage).toContainText(firstWords, { timeout: 20_000 })
   await expect(stage.getByRole('button', { name: 'Play' })).toBeEnabled({
     timeout: 20_000,
   })
@@ -210,6 +229,73 @@ export function wordsAt(page: Page): Promise<number[][]> {
       return [r.left, r.top, r.width, r.height]
     })
   }, STAGE)
+}
+
+/**
+ * How many lines somebody can read from the one being sung on, whole: taken
+ * from a picture of the stage with its words in white, so whatever lies over
+ * them counts, the dark as well as a control. A row of words can be read where
+ * the upper and the lower part of its letters keep half their light.
+ */
+export async function linesToRead(page: Page): Promise<number> {
+  const style = await page.addStyleTag({
+    content: `
+      ${STAGE} { background: #000 !important }
+      ${STAGE} button, ${STAGE} canvas, ${STAGE} [role="slider"],
+      ${STAGE} [class*="_times"] { visibility: hidden !important }
+      ${STAGE} p[class*="_line"], ${STAGE} p[class*="_line"] * {
+        color: #fff !important; -webkit-text-fill-color: #fff !important;
+        background: none !important; transition: none !important }
+      ${STAGE} p[class*="_line"]:not([data-cut]) { opacity: 1 !important }`,
+  })
+  const picture = (await page.screenshot({ scale: 'css' })).toString('base64')
+  const lines = await page.evaluate(
+    async ([sel, png]) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${png}`
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = img.width
+      canvas.height = img.height
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(img, 0, 0)
+      const light = (from: number, to: number, line: DOMRect): number => {
+        const top = Math.max(0, Math.round(from))
+        const high = Math.min(img.height, Math.round(to)) - top
+        if (high < 1) return 0
+        const { data } = ctx.getImageData(line.left, top, line.width, high)
+        let most = 0
+        for (let i = 0; i < data.length; i += 4) most = Math.max(most, data[i]!)
+        return most
+      }
+      const words = [
+        ...document.querySelectorAll<HTMLElement>(`${sel} p[class*="_line"]`),
+      ]
+      const sung = words.findIndex((p) => p.className.includes('_current'))
+      let whole = 0
+      for (const line of words.slice(sung)) {
+        const box = line.getBoundingClientRect()
+        const { fontSize, lineHeight } = getComputedStyle(line)
+        const size = Number.parseFloat(fontSize)
+        const row = Number.parseFloat(lineHeight)
+        const rows = Array.from(
+          { length: Math.round(box.height / row) },
+          (_, i) => box.top + (i + 0.5) * row,
+        )
+        const read = rows.every(
+          (middle) =>
+            light(middle - 0.3 * size, middle, box) > 127 &&
+            light(middle, middle + 0.3 * size, box) > 127,
+        )
+        if (rows.length === 0 || !read) break
+        whole += 1
+      }
+      return whole
+    },
+    [STAGE, picture] as const,
+  )
+  await style.evaluate((el) => (el as HTMLStyleElement).remove())
+  return lines
 }
 
 interface StageFit {

@@ -100,6 +100,16 @@ describe('the line being sung', () => {
     expect(scrollClearOfEdge(over, at(400, 235))).toBe(300 + 400 - 167)
   })
 
+  it('begins where the words have their room, when that is further down than the strip', () => {
+    const lower = at(0, 568, 0, 320)
+    lower.style.scrollPaddingTop = '200px'
+    lower.style.scrollPaddingBottom = '186px'
+    lower.scrollTop = 300
+    const under = { ...over, scroller: lower }
+    expect(scrollClearOfEdge(under, at(400, 235))).toBe(300 + 400 - 200)
+    expect(scrollClearOfEdge(under, at(400, 180))).toBeNull()
+  })
+
   it('reads a padding given as a share of the height', () => {
     const shared = at(0, 400, 0, 320)
     shared.style.scrollPaddingBottom = '20%'

@@ -16,7 +16,7 @@
 // seek near A is still a seek.
 
 import type { Component } from 'solid-js'
-import { createSignal, onCleanup, Show } from 'solid-js'
+import { createSignal, Show } from 'solid-js'
 import type { DragGestureOptions } from '@/components/shared/drag-gesture'
 import { dragGesture } from '@/components/shared/drag-gesture'
 import { SCRUBBER } from './scrubber.messages'
@@ -38,7 +38,8 @@ interface ScrubberProps {
   /** One more place on the bar, in seconds. */
   mark?: number | null
   /** On a stage whose controls hide (stage-controls-hider.ts) the line stays
-      and answers at once, and has a knob that goes with them. */
+      and answers at once, and has a knob that goes with them. Karaoke Night's
+      wide stage gives its whole row away, and there the line waits for it. */
   stay?: boolean
   /** Those controls are away: the line thins, its knob and its marks go. */
   hidden?: boolean
@@ -69,34 +70,11 @@ export const Scrubber: Component<ScrubberProps> = (props) => {
     props.onScrub?.(t)
   }
 
-  // Where the finger came down on a line that stays. The same touch can bring
-  // the controls back, and on a phone on its side the line is shorter then. So
-  // the place is read before they come, and from there the finger's way counts.
-  let press: { x: number; time: number } | null = null
-
   const timeFromPointer = (e: PointerEvent): number => {
     const rect = trackRef!.getBoundingClientRect()
-    if (press !== null) {
-      const way = ((e.clientX - press.x) / rect.width) * props.duration
-      return Math.max(0, Math.min(props.duration, press.time + way))
-    }
     const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left))
     return (x / rect.width) * props.duration
   }
-
-  const onPressAnywhere = (e: PointerEvent): void => {
-    // A second finger changes nothing for the one on the line.
-    if (e.isPrimary === false) return
-    press = null
-    if (props.stay !== true || !(e.target instanceof Node)) return
-    if (trackRef?.contains(e.target) !== true) return
-    press = { x: e.clientX, time: timeFromPointer(e) }
-  }
-  // On the window, which hears a touch before the stage does.
-  window.addEventListener('pointerdown', onPressAnywhere, true)
-  onCleanup(() =>
-    window.removeEventListener('pointerdown', onPressAnywhere, true),
-  )
 
   const scrubberDrag: DragGestureOptions = {
     canStart: (event) => props.canStart?.(event) !== false,

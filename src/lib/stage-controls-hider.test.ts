@@ -263,6 +263,40 @@ describe('bindStage interaction rules', () => {
     expect(onNext).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    ['mouse', 1],
+    ['touch', 0],
+    ['pen', 0],
+  ])(
+    'a control that stays for a mouse gets the click of a %s %i times',
+    (pointerType, times) => {
+      const stage = document.createElement('div')
+      const play = document.createElement('button')
+      play.setAttribute(CONTROLS_STAY_ATTR, 'mouse')
+      const onPlay = vi.fn()
+      play.addEventListener('click', onPlay)
+      stage.appendChild(play)
+      document.body.appendChild(stage)
+
+      const { value: hider, dispose } = inRoot(() => {
+        const h = createStageControlsHider({ playing: () => true })
+        disposers.push(h.bindStage(stage))
+        return h
+      })
+      disposers.push(dispose)
+      vi.advanceTimersByTime(CONTROLS_HIDE_DELAY_MS)
+
+      play.dispatchEvent(pointerEvent('pointerdown', { pointerType }))
+      window.dispatchEvent(pointerEvent('pointerup', { pointerType }))
+      play.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true }),
+      )
+
+      expect(hider.hidden()).toBe(false)
+      expect(onPlay).toHaveBeenCalledTimes(times)
+    },
+  )
+
   it('on a TV, the first arrow or Enter wakes without moving focus, while Space and MediaPlayPause pass through', () => {
     const stage = document.createElement('div')
     const playBtn = document.createElement('button')

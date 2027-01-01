@@ -681,6 +681,12 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
   // shell's, which takes the shell's header away in the same moment.
   const finderShown = (): boolean =>
     lines().length === 0 && !props.lyricsLoading()
+  /** On its side the stage's row goes with the controls, and the words have the
+      room. Upright it stays, and in the app. */
+  const rowGoes = (): boolean =>
+    wide() || (hosting === undefined && isShortTouchLandscape())
+  /** Marks a button that stays, and works at once, while the controls hide. */
+  const stays = (): '' | undefined => (rowGoes() ? undefined : '')
   const hostedColumns = createReactiveMatch(HOSTED_COLUMNS_QUERY)
   const overlaid = (): boolean =>
     !finderShown() && (hosting === undefined || !hostedColumns())
@@ -1551,7 +1557,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                 // This stage's mic by name, for the browser checks; the
                 // desktop mixer's keeps the legacy tour's mixer.mic.
                 data-tour="karaoke.mic"
-                data-controls-stay=""
+                data-controls-stay={stays()}
               >
                 <span class={styles.micVoice} aria-hidden="true" />
                 <MicIcon />
@@ -1602,7 +1608,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
               onClick={handleBack}
               title={KARAOKE_STAGE.toStartTip}
               aria-label={KARAOKE_STAGE.toStart}
-              data-controls-stay=""
+              data-controls-stay={stays()}
             >
               <PrevIcon />
             </button>
@@ -1619,7 +1625,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
               aria-label={
                 props.playing() ? KARAOKE_STAGE.pause : KARAOKE_STAGE.play
               }
-              data-controls-stay=""
+              data-controls-stay={rowGoes() ? 'mouse' : ''}
             >
               <Show when={props.playing()} fallback={<PlayIcon />}>
                 <PauseIcon />
@@ -1631,7 +1637,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
               disabled={!props.hasNextItem()}
               title={KARAOKE_STAGE.nextSong}
               aria-label={KARAOKE_STAGE.nextSong}
-              data-controls-stay=""
+              data-controls-stay={stays()}
             >
               <NextIcon />
             </button>
@@ -1945,6 +1951,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
         : hosting === undefined && isShortTouchLandscape()
           ? styles.oneRow
           : '',
+      rowGoes() ? styles.rowGoes : '',
       showPlaylistCard() ? styles.withCard : '',
       ribbonVisible() ? styles.withRibbon : '',
       controlsHidden() ? styles.controlsHidden : '',

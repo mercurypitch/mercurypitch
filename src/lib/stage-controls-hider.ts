@@ -11,8 +11,10 @@
 //
 // `bindStage` attaches the shared pointer, mouse, keyboard, and TV-remote
 // wake rules to a stage container:
-//   - Visible stay controls (`[data-controls-stay]`) work at once while the
-//     rest is hidden.
+//   - Stay controls (`[data-controls-stay]`) work at once while the rest is
+//     hidden. Where one goes with the rest but is still the first thing a mouse
+//     left lying there should press, it says `mouse`: a finger only brings it
+//     back.
 //   - A touch anywhere else while hidden only brings controls back and eats
 //     the following click, so tapping a lyric line never seeks.
 //   - On a TV, the first arrow or OK while hidden only brings controls back,
@@ -45,7 +47,7 @@ export const ASSISTIVE_POINTER_ECHO_MS = 1000
 /** Clicks within this window after Enter/Space are keyboard echoes, not assistive clicks (ms). */
 export const ASSISTIVE_KEY_ECHO_MS = 150
 
-/** DOM attribute placed on controls that remain visible and immediately actionable while hidden. */
+/** DOM attribute on controls that act at once while the rest is hidden: for any press, or with the value `mouse` for a mouse and the keys alone. */
 export const CONTROLS_STAY_ATTR = 'data-controls-stay'
 
 /** A remote's keys that move or press the focus. */
@@ -170,9 +172,13 @@ export function isAssistivePointer(
   )
 }
 
-function isStayTarget(target: EventTarget | null): boolean {
+function isStayTarget(target: EventTarget | null, pointer = 'mouse'): boolean {
   if (!(target instanceof Element)) return false
-  return target.closest(`[${CONTROLS_STAY_ATTR}]`) !== null
+  const stays = target
+    .closest(`[${CONTROLS_STAY_ATTR}]`)
+    ?.getAttribute(CONTROLS_STAY_ATTR)
+  if (stays === undefined || stays === null) return false
+  return stays !== 'mouse' || pointer === 'mouse'
 }
 
 /** A control under the key, as opposed to the stage itself. */
@@ -302,7 +308,8 @@ export function createStageControlsHider(
       if (event.pointerType === 'mouse' && event.button !== 0) return
 
       // Read before the finger's own hold shows the controls.
-      const eats = untrack(hidden) && !isStayTarget(event.target)
+      const eats =
+        untrack(hidden) && !isStayTarget(event.target, event.pointerType)
       lastPointerAt = event.timeStamp
       activePointers.add(event.pointerId)
       hold('finger', true)

@@ -356,6 +356,41 @@ describe('KaraokeMobileStage auto-hide on the web', () => {
     }
   })
 
+  it('on a wide stage the row goes as well: only Play, under a mouse left on it, works at once', () => {
+    device.tv = true
+    const onPause = vi.fn()
+    const onNextItem = vi.fn()
+    const onSeekToStart = vi.fn()
+    const onToggleMic = vi.fn()
+    render(() =>
+      KaraokeMobileStage(
+        makeProps({ onPause, onNextItem, onSeekToStart, onToggleMic }),
+      ),
+    )
+    expect(stageEl().classList).toContain(styles.rowGoes)
+
+    for (const [label, spy, calls] of [
+      ['Next song', onNextItem, 0],
+      ['Back to the start of the song', onSeekToStart, 0],
+      ['You: Toggle your microphone', onToggleMic, 0],
+      ['Pause', onPause, 1],
+    ] as const) {
+      vi.advanceTimersByTime(CONTROLS_HIDE_TV_DELAY_MS)
+      expect(isHidden()).toBe(true)
+      const btn = screen.getByRole('button', { name: label })
+      btn.dispatchEvent(
+        pointerEvent('pointerdown', { pointerId: 30, pointerType: 'mouse' }),
+      )
+      window.dispatchEvent(
+        pointerEvent('pointerup', { pointerId: 30, pointerType: 'mouse' }),
+      )
+      fireEvent.click(btn)
+      expect(isHidden()).toBe(false)
+      expect(spy).toHaveBeenCalledTimes(calls)
+      vi.advanceTimersByTime(1000)
+    }
+  })
+
   it('on a TV, keeps hidden controls in the tree, preserves focus on first arrow/Enter, and acts on MediaPlayPause at once', () => {
     device.tv = true
     const onPause = vi.fn()
@@ -418,5 +453,16 @@ describe('KaraokeMobileStage overlay and reduced-motion CSS contract', () => {
     expect(css).toContain('480ms')
     expect(css).toContain('240ms')
     expect(css).toContain('120ms')
+  })
+
+  it('leaves the line being sung alone as the controls go: no rule for them touches the words', () => {
+    const rules = [
+      ...css.replace(/\/\*[\s\S]*?\*\//gu, '').matchAll(/([^{}]+)\{/gu),
+    ].map((found) => found[1]!)
+    const hiding = rules.filter((rule) => rule.includes('.controlsHidden'))
+    expect(hiding.length).toBeGreaterThan(10)
+    expect(hiding.filter((rule) => /\.(?:lyrics|line)\b/u.test(rule))).toEqual(
+      [],
+    )
   })
 })
