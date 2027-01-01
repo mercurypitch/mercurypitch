@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { FreshDraw, FreshMemory, PoolPass } from './freshness'
-import { drawFresh, remember, SEEN_LIMIT } from './freshness'
+import { drawFresh, marksOf, remember, SEEN_LIMIT, wordsMark, } from './freshness'
 
 const same = (id: string): string => id
 const letters = (count: number): string[] =>
@@ -146,5 +146,22 @@ describe('room history lists', () => {
     for (let i = 0; i < SEEN_LIMIT; i += 1) remember(list, `n${i}`)
     expect(list).toHaveLength(SEEN_LIMIT)
     expect(list[0]).toBe('n0')
+  })
+})
+
+describe('marksOf', () => {
+  it('works out the mark of a deck item once, and marks equal words alike', () => {
+    let asked = 0
+    const markOf = marksOf((item: { words: string }) => {
+      asked += 1
+      return item.words
+    })
+    const first = { words: 'glavni grad' }
+    const copy = { words: 'glavni grad' }
+    for (let round = 0; round < 10; round += 1) markOf(first)
+    expect(asked).toBe(1)
+    expect(markOf(first)).toBe(wordsMark('glavni grad'))
+    expect(markOf(copy)).toBe(markOf(first))
+    expect(markOf({ words: 'najduža rijeka' })).not.toBe(markOf(first))
   })
 })

@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { loadRoomCustomDebateCollection, setRoomLocale, toggleRoomScoreboard, } from '../../src/room-core'
 import type { PartyRoom } from '../../src/testing/party-room'
-import { debateAct, debateUntil, GUEST, HOST, partyRoom, playDebate, seededRng, startGame, tryDebate, viewFor, } from '../../src/testing/party-room'
+import { debateAct, debateUntil, GUEST, HOST, partyRoom, playDebate, playedIds, seededRng, startGame, tryDebate, viewFor, } from '../../src/testing/party-room'
 import type { DebateMatchState, DebatePhase } from './types'
 
 const SKIP = { kind: 'skip_prompt' } as const
@@ -75,7 +75,7 @@ describe('Skipping a debate prompt', () => {
       expect(keptBySkip(match)).toEqual(kept)
       expect(party.room.players.map((p) => p.points)).toEqual(points)
       expect(party.room.notice?.text).toBe('Nova tema')
-      expect(party.room.seenDebatePromptIds.slice(-2)).toEqual([
+      expect(playedIds(party.room.seenDebatePromptIds).slice(-2)).toEqual([
         before.promptId,
         after.promptId,
       ])

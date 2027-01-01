@@ -6,6 +6,7 @@ import type { DebatePersonaId, ReactionKind } from '../games/debate/types'
 import type { QuizAutoAdvanceSec, QuizFlavorId, QuizPhase, QuizTeamId, QuizWagerTier, } from '../games/quiz/types'
 import type { GamesLocale } from '../src/i18n'
 import type { GamesClientMessage, PublicRoomState } from '../src/protocol'
+import { isSecondSkipTap } from './guest-freshness'
 
 export interface GuestClickCtx {
   room: PublicRoomState | null
@@ -251,6 +252,7 @@ export function handleQuizPlayClick(
           : undefined
       send({ t: 'quiz', action: { kind: 'start_answering', fromPhase } })
     } else if (kind === 'skip_question') {
+      if (isSecondSkipTap()) return true
       const roundKey = quizBtn.getAttribute('data-round-key') ?? undefined
       send({ t: 'quiz', action: { kind, roundKey } })
     } else {
@@ -282,6 +284,7 @@ export function handleDebatePlayClick(
       | 'continue_match'
       | 'finish_game'
     if (kind === 'skip_prompt') {
+      if (isSecondSkipTap()) return true
       const promptId = debateBtn.getAttribute('data-prompt-id') ?? undefined
       send({ t: 'debate', action: { kind, promptId } })
     } else {

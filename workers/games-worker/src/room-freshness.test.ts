@@ -14,7 +14,7 @@ import { endRoom, loadRoomCustomQuizCollection, makePlayerHost, playAgainRoom, p
 import type { StoredRoom } from './room-freshness'
 import { reviveRoom } from './room-freshness'
 import type { PartyRoom } from './testing/party-room'
-import { debateAct, debateUntil, freshInLobby, GUEST, HOST, partyRoom, playDebate, playQuiz, publishedPack, quizAct, seededRng, startGame, startWithPacks, viewFor, } from './testing/party-room'
+import { debateAct, debateUntil, freshInLobby, GUEST, HOST, partyRoom, playDebate, playedIds, playQuiz, publishedPack, quizAct, seededRng, startGame, startWithPacks, viewFor, } from './testing/party-room'
 
 const TV = { kind: 'tv' } as const
 
@@ -180,7 +180,7 @@ describe('Changing the content language', () => {
     debateAct(party, { kind: 'force_word' })
     playAgainRoom(room, HOST)
     expect(room.seenDebateWordIndices).toHaveLength(1)
-    const [prompt] = room.seenDebatePromptIds
+    const [prompt] = playedIds(room.seenDebatePromptIds)
 
     // Another language for the screens alone changes no list.
     setRoomLocale(room, HOST, 'en')
@@ -190,7 +190,7 @@ describe('Changing the content language', () => {
     expect(room.seenDebateWordIndices).toEqual([])
     expect(freshInLobby(party)).toEqual([60, 60])
     setRoomLocale(room, HOST, 'hr', 'hr')
-    expect(room.seenDebatePromptIds).toEqual([prompt])
+    expect(playedIds(room.seenDebatePromptIds)).toEqual([prompt])
     expect(freshInLobby(party)).toEqual([90, 91])
   })
 })

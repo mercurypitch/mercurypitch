@@ -3,7 +3,14 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
+import type { PublicPartyGamePack } from '../../../src/lib/party-game-packs'
+import { builtInPrompts } from '../games/debate/prompt-pool'
+import { wordsMark } from '../games/freshness'
+import { questionKey } from '../games/quiz/question-pool'
+import { customToQuestion } from '../games/quiz/quiz-custom'
+import type { CustomQuizQuestion } from '../games/quiz/types'
 import { playAgainRoom, updateDebateConfig, updateQuizConfig, } from './room-core'
+import { seenBySource } from './room-freshness'
 import type { PlayedQuiz } from './testing/party-room'
 import { debateAct, HOST, partyRoom, playDebate, playQuiz, publishedPack, quizAct, seededRng, startWithPacks, } from './testing/party-room'
 
@@ -111,6 +118,23 @@ describe('Several quizzes with the same packs', () => {
   })
 })
 
+describe('Packs that do not fit into one game', () => {
+  it('leave out what was played as the copy of another pack', async () => {
+    const big = [
+      publishedPack('quiz', 'a', 100),
+      publishedPack('quiz', 'b', 100),
+    ]
+    const party = partyRoom('quiz', 2)
+    party.room.seenQuizQuestionIds = big[0]!.items.map((item) =>
+      wordsMark(questionKey(customToQuestion(item as CustomQuizQuestion))),
+    )
+    await startWithPacks(party, big, seededRng(7))
+    const loaded = party.room.quiz!.liveQuestions!.map((q) => q.topicId)
+    expect(loaded.filter((id) => id === 'live:b')).toHaveLength(100)
+    expect(loaded).toHaveLength(120)
+  })
+})
+
 describe('Several debates with the same packs', () => {
   it('repeat no prompt, also when the host asks for a new topic', async () => {
     const packs = [
@@ -136,4 +160,121 @@ describe('Several debates with the same packs', () => {
     expect(prompts).toHaveLength(28)
     expect(new Set(prompts).size).toBe(28)
   })
+})
+
+/** Twenty items each, ten of them the same words under an id of their own. */
+function overlappingPacks(gameId: 'quiz' | 'debate'): PublicPartyGamePack[] {
+  const first = publishedPack(gameId, 'prvi', 20)
+  const second = publishedPack(gameId, 'drugi', 20)
+  second.items = [
+    ...first.items.slice(10).map((item, n) => ({ ...item, id: `isto${n}` })),
+    ...second.items.slice(10),
+  ]
+  return [first, second]
+}
+
+/** What the played ids say, in the order they were played. */
+function wordsOf(
+  ids: readonly string[],
+  packs: readonly PublicPartyGamePack[],
+): string[] {
+  const words = new Map(
+    packs.flatMap((pack) =>
+      pack.items.map((item) => [
+        `live:${pack.slug}:${item.id}`,
+        'statement' in item ? item.statement : item.prompt,
+      ]),
+    ),
+  )
+  return ids.map((id) => words.get(id) ?? id)
+}
+
+describe('The same item in two places', () => {
+  it.each([1, 2, 3, 4, 5])(
+    'is asked once in a quiz, whichever pack brings it (%i)',
+    async (seed) => {
+      const packs = overlappingPacks('quiz')
+      const party = partyRoom('quiz', 2)
+      updateQuizConfig(party.room, HOST, {
+        customOnly: true,
+        selectedOfficialPackIds: packs.map((pack) => pack.id),
+        questionCount: 10,
+      })
+      const asked: string[] = []
+      for (let game = 0; game < 3; game += 1) {
+        await startWithPacks(party, packs, seededRng(seed * 10 + game))
+        asked.push(...playQuiz(party, seededRng(seed * 10 + game)).questions)
+      }
+      expect(asked).toHaveLength(30)
+      expect(new Set(wordsOf(asked, packs)).size).toBe(30)
+    },
+  )
+
+  it.each([1, 2, 3, 4, 5])(
+    'is debated once, also when its pack gives way to the other one (%i)',
+    async (seed) => {
+      const packs = overlappingPacks('debate')
+      const party = partyRoom('debate', 2)
+      const prompts: string[] = []
+      for (const pack of packs) {
+        updateDebateConfig(party.room, HOST, {
+          customOnly: true,
+          selectedOfficialPackIds: [pack.id],
+          matchesCount: 5,
+          roundsPerMatch: pack === packs[0] ? 3 : 1,
+        })
+        await startWithPacks(party, packs, seededRng(seed))
+        prompts.push(...playDebate(party, seededRng(seed)).prompts)
+        playAgainRoom(party.room, HOST)
+      }
+      expect(prompts).toHaveLength(20)
+      expect(new Set(wordsOf(prompts, packs)).size).toBe(20)
+    },
+  )
+
+  it.each(['the pack first', 'the built-in topic first'])(
+    'counts as played in the built-in deck and in a pack (%s)',
+    async (order) => {
+      const food = builtInPrompts(
+        { customOnly: false, selectedTopicIds: ['hrana'] },
+        'hr',
+      )
+      const pack = publishedPack('debate', 'hrana-paket', 1)
+      pack.items = food.map(({ id, statement, stanceA, stanceB }) => ({
+        id: `p-${id}`,
+        statement,
+        stanceA,
+        stanceB,
+      }))
+      const party = partyRoom('debate', 2)
+      const half = Math.floor(food.length / 2)
+      const sources = [
+        { customOnly: true, selectedOfficialPackIds: [pack.id] },
+        {
+          customOnly: false,
+          selectedOfficialPackIds: [],
+          selectedTopicIds: ['hrana'],
+        },
+      ]
+      if (order !== 'the pack first') sources.reverse()
+      const prompts: string[] = []
+      for (const source of sources) {
+        updateDebateConfig(party.room, HOST, {
+          ...source,
+          matchesCount: half,
+          roundsPerMatch: 1,
+        })
+        await startWithPacks(party, [pack], seededRng(5))
+        prompts.push(...playDebate(party, seededRng(5)).prompts)
+        playAgainRoom(party.room, HOST)
+        // The lobby counts it in the topic, wherever it came from.
+        expect(seenBySource(party.room).hrana).toBe(prompts.length)
+      }
+      const words = wordsOf(prompts, [pack]).map(
+        (text) => food.find((item) => item.id === text)?.statement ?? text,
+      )
+      expect(words.length).toBe(2 * party.room.debateConfig.matchesCount)
+      expect(new Set(words).size).toBe(words.length)
+    },
+  )
 })

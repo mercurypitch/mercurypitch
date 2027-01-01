@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { addRoomCustomQuizQuestion, playAgainRoom, selectGame, updateQuizConfig, } from '../../src/room-core'
 import type { PartyRoom } from '../../src/testing/party-room'
-import { freshInLobby, HOST, partyRoom, playDebate, playQuiz, quizAct, seededRng, startGame, } from '../../src/testing/party-room'
+import { freshInLobby, HOST, partyRoom, playDebate, playedIds, playQuiz, quizAct, seededRng, startGame, } from '../../src/testing/party-room'
 import { quizDeckForPack } from './content-packs'
 import type { QuizConfig } from './types'
 
@@ -60,7 +60,7 @@ describe('Kviz na Eks across games in one room', () => {
 
     expect(asked).toHaveLength(100)
     expect(new Set(asked).size).toBe(100)
-    expect(party.room.seenQuizQuestionIds).toEqual(asked)
+    expect(playedIds(party.room.seenQuizQuestionIds)).toEqual(asked)
   })
 
   it('lets a topic rest for three questions, also from one game to the next', () => {
@@ -150,7 +150,7 @@ describe('Kviz na Eks across games in one room', () => {
     playQuiz(party, rng)
     startGame(party, rng)
     expect(party.room.notice?.text).toBe(
-      'All items in this selection have been played. Starting a fresh pass',
+      'All items in this selection have been played. Starting over',
     )
   })
 

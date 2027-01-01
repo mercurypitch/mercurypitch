@@ -13,8 +13,10 @@ import { shuffled } from '../games/balanced-draw'
 import type { ContentSelection } from '../games/content-sources'
 import { officialPackIdsInPlay, officialTopicId, usesOfficialPacks, } from '../games/content-sources'
 import type { DebatePoolEntry } from '../games/debate/prompt-pool'
-import { hintsOrDefault } from '../games/debate/prompt-pool'
+import { hintsOrDefault, promptKey } from '../games/debate/prompt-pool'
+import { wordsMark } from '../games/freshness'
 import { officialItemId } from '../games/item-id'
+import { questionKey } from '../games/quiz/question-pool'
 import { customToQuestion } from '../games/quiz/quiz-custom'
 import type { CustomQuizQuestion, QuizQuestion } from '../games/quiz/types'
 import type { GamesLocale } from './i18n'
@@ -291,6 +293,7 @@ function samplePackItems<T>(
   packs: readonly PublicPartyGamePack[],
   options: LivePoolOptions,
   build: (pack: PublicPartyGamePack, raw: unknown, id: string) => T,
+  wordsOf: (item: T) => string,
 ): T[] {
   const { packIds = null, rng, seenIds = [] } = options
   const seenAt = new Map(seenIds.map((id, at) => [id, at]))
@@ -303,7 +306,10 @@ function samplePackItems<T>(
           : shuffled<{ id: string }>(pack.items, rng)
       return items.map((raw) => {
         const id = officialItemId(pack.slug, raw.id)
-        return { pack, raw, id, at: seenAt.get(id) ?? -1 }
+        const item = build(pack, raw, id)
+        // Another pack's copy of it may have been played.
+        const at = seenAt.get(id) ?? seenAt.get(wordsMark(wordsOf(item))) ?? -1
+        return { item, id, at }
       })
     })
   const inOrder = [
@@ -314,9 +320,9 @@ function samplePackItems<T>(
       .sort((a, b) => a.at - b.at),
   ]
   const sampled = new Map<string, T>()
-  for (const { pack, raw, id } of inOrder) {
+  for (const { item, id } of inOrder) {
     if (sampled.size >= MAX_LIVE_SESSION_ITEMS) break
-    if (!sampled.has(id)) sampled.set(id, build(pack, raw, id))
+    if (!sampled.has(id)) sampled.set(id, item)
   }
   return [...sampled.values()]
 }
@@ -331,16 +337,22 @@ export function livePacksToQuizPool(
     gameId: 'quiz',
     locale: contentPack,
   })
-  const topicNames: Record<string, string> = {}
-  const questions = samplePackItems(matching, options, (pack, raw, id) => {
-    const topicId = officialTopicId(pack.slug)
-    topicNames[topicId] = pack.title
-    return {
+  const questions = samplePackItems(
+    matching,
+    options,
+    (pack, raw, id): QuizQuestion => ({
       ...customToQuestion(raw as CustomQuizQuestion, locale),
       id,
-      topicId,
-    }
-  })
+      topicId: officialTopicId(pack.slug),
+    }),
+    questionKey,
+  )
+  const inPlay = new Set(questions.map((q) => q.topicId))
+  const topicNames: Record<string, string> = {}
+  for (const pack of matching) {
+    const topicId = officialTopicId(pack.slug)
+    if (inPlay.has(topicId)) topicNames[topicId] = pack.title
+  }
   return { questions, topicNames }
 }
 
@@ -354,7 +366,11 @@ export function livePacksToDebatePool(
     gameId: 'debate',
     locale: contentPack,
   })
-  return samplePackItems(matching, options, (pack, raw, id) => {
+  const build = (
+    pack: PublicPartyGamePack,
+    raw: unknown,
+    id: string,
+  ): DebatePoolEntry => {
     const item = raw as PartyPackDebateItem
     return {
       prompt: {
@@ -368,7 +384,8 @@ export function livePacksToDebatePool(
       },
       topicName: pack.title,
     }
-  })
+  }
+  return samplePackItems(matching, options, build, promptKey)
 }
 
 interface RoomSelection {

@@ -6,8 +6,8 @@
 // which pack or topic has its turn among them.
 
 import { drawBalanced } from '../balanced-draw'
-import { drawFresh, RECENT_TOPICS_LIMIT, remember } from '../freshness'
-import { buildQuestionPool } from './question-pool'
+import { drawFresh, marksOf, RECENT_TOPICS_LIMIT, remember } from '../freshness'
+import { buildQuestionPool, questionKey } from './question-pool'
 import type { QuizRoomHost } from './quiz-core'
 import type { QuizQuestion, QuizSessionState } from './types'
 
@@ -16,6 +16,8 @@ export interface QuestionDraw {
   /** True when everything in the selection was played and it starts over. */
   hasWrapped: boolean
 }
+
+const questionMark = marksOf(questionKey)
 
 /** Every question of the selection, with the official packs of this session. */
 export function poolOf(
@@ -56,6 +58,7 @@ export function drawNextQuestion(
       )
     },
     skippedId,
+    questionMark,
   )
   if (draw === null) return null
   room.quizPass = draw.pass

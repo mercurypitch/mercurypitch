@@ -2,7 +2,7 @@
 // Phone freshness tests — lobby line, skip buttons and what a tap sends
 // ============================================================
 
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
 import { customTopicId } from '../games/content-sources'
 import type { DebatePhase, PublicDebateView } from '../games/debate/types'
 import { DEFAULT_DEBATE_CONFIG } from '../games/debate/types'
@@ -18,6 +18,17 @@ import { renderQuizLobbyPhone, renderQuizPhone } from './guest-quiz'
 beforeAll(() => {
   // The lobby asks for the published packs while it renders.
   vi.stubGlobal('fetch', () => new Promise(() => {}))
+})
+
+// A skip right after another one counts as the same tap, so each test has a
+// moment of its own.
+let now = 0
+beforeEach(() => {
+  now += 60_000
+  vi.useFakeTimers({ now, toFake: ['Date'] })
+})
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 const player = (id: string, isHost: boolean): PublicPlayer => ({
@@ -212,9 +223,9 @@ describe('Freshness line in the lobby', () => {
     'tells the %s host what is left and offers the reset, in both languages',
     (gameId) => {
       const room = lobbyWith(gameId, { [customTopicId('c1')]: 6 })
-      expect(lineOf(room)).toBe('Novo u sobi: 14 / 20 Resetiraj')
+      expect(lineOf(room)).toBe('Još neodigrano: 14 / 20 Resetiraj')
       expect(lineOf({ ...room, locale: 'en' })).toBe(
-        'Fresh in room: 14 / 20 Reset',
+        'Not played yet: 14 / 20 Reset',
       )
       expect(buttonsWith(screenOf(room), 'data-act="reset-seen"')).toHaveLength(
         1,
@@ -300,6 +311,41 @@ describe('New topic button of the debate host', () => {
     expect(screenOf(openPrompt('prep', 'live:ljeto:"7"'))).toContain(
       'data-prompt-id="live:ljeto:&quot;7&quot;"',
     )
+  })
+})
+
+describe('A second tap on a skip button', () => {
+  it.each([
+    [
+      'quiz',
+      'data-quiz="skip_question"',
+      openQuestion('reading', '1.1'),
+      openQuestion('reading', '1.2'),
+    ],
+    [
+      'debate',
+      'data-debate="skip_prompt"',
+      openPrompt('prep', 'more-1'),
+      openPrompt('prep', 'more-2'),
+    ],
+  ])(
+    'swaps nothing more in the %s, though the next one is on the screen by then',
+    (_game, skip, first, next) => {
+      expect(tap(first, skip)).toHaveLength(1)
+      now += 300
+      vi.setSystemTime(now)
+      expect(tap(next, skip)).toEqual([])
+      // Somebody who doesn't like the next one either has read it first.
+      now += 700
+      vi.setSystemTime(now)
+      expect(tap(next, skip)).toHaveLength(1)
+    },
+  )
+
+  it('leaves the other buttons of the screen alone', () => {
+    const room = openPrompt('prep', 'more-1')
+    expect(tap(room, 'data-debate="skip_prompt"')).toHaveLength(1)
+    expect(tap(room, 'data-debate="skip_prep"')).toHaveLength(1)
   })
 })
 

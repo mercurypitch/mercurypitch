@@ -7,7 +7,8 @@
 // draw never clears them. Once a whole selection was played, its own oldest
 // items come back and every other pack keeps its past.
 
-export const SEEN_LIMIT = 500
+/** Entries per list. A question or prompt takes two: its id and its words. */
+export const SEEN_LIMIT = 1000
 export const RECENT_TOPICS_LIMIT = 3
 export const RECENT_PAIRS_LIMIT = 30
 
@@ -58,6 +59,28 @@ export function fingerprint(text: string): string {
     hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193)
   }
   return (hash >>> 0).toString(36)
+}
+
+/**
+ * History entry for what an item says. Several packs, or a pack and the built-in
+ * deck, can hold the same question under ids of their own: whichever copy was
+ * played, the others are played too.
+ */
+export function wordsMark(words: string): string {
+  return `words:${fingerprint(words)}`
+}
+
+/** `wordsMark` for a deck's items, worked out once for each: every draw asks for
+ * the marks of its whole pool. */
+export function marksOf<T extends object>(
+  wordsOf: (item: T) => string,
+): (item: T) => string {
+  const known = new WeakMap<T, string>()
+  return (item) => {
+    const mark = known.get(item) ?? wordsMark(wordsOf(item))
+    known.set(item, mark)
+    return mark
+  }
 }
 
 /** Moves `id` to the newest end of a list and drops the oldest above `limit`. */
@@ -113,7 +136,8 @@ function recycledItems<T>(
  * is any, otherwise one of the items it saw longest ago. `choose` picks among
  * the candidates and hears when the pool starts over. A skipped item counts as
  * seen and is never the answer to its own skip. Returns null when the pool has
- * nothing else to offer.
+ * nothing else to offer. `markOf` also finds an item that was played as another
+ * source's copy.
  */
 export function drawFresh<T, Id extends string | number>(
   pool: readonly T[],
@@ -121,8 +145,11 @@ export function drawFresh<T, Id extends string | number>(
   memory: FreshMemory<Id>,
   choose: (candidates: readonly T[], hasWrapped: boolean) => T | null,
   skippedId?: Id,
+  markOf: (item: T) => Id = idOf,
 ): FreshDraw<T> | null {
   const seenAt = new Map(memory.seen.map((id, at) => [id, at]))
+  const lastSeen = (item: T): number =>
+    Math.max(seenAt.get(idOf(item)) ?? -1, seenAt.get(markOf(item)) ?? -1)
   const played = new Set(memory.played)
   const isPlayed = (item: T): boolean => played.has(idOf(item))
   const isAllowed = (item: T): boolean => idOf(item) !== skippedId
@@ -130,30 +157,31 @@ export function drawFresh<T, Id extends string | number>(
     const item = candidates.length > 0 ? choose(candidates, hasWrapped) : null
     if (item === null) return null
     if (skippedId !== undefined) {
+      const skipped = pool.find((other) => idOf(other) === skippedId)
+      if (skipped !== undefined) remember(memory.seen, markOf(skipped))
       remember(memory.seen, skippedId)
       forget(memory.played, skippedId)
     }
+    remember(memory.seen, markOf(item))
     remember(memory.seen, idOf(item))
     remember(memory.played, idOf(item))
     return item
   }
 
   const unseen = pool.filter(
-    (item) => isAllowed(item) && !isPlayed(item) && !seenAt.has(idOf(item)),
+    (item) => isAllowed(item) && !isPlayed(item) && lastSeen(item) === -1,
   )
   if (unseen.length > 0) {
     const item = draw(unseen, false)
     return item === null ? null : { item, pass: null, hasWrapped: false }
   }
 
-  const key = fingerprint(pool.map(idOf).sort().join('|'))
+  const key = fingerprint(pool.map(markOf).sort().join('|'))
   const current = memory.pass ?? null
   const hasWrapped =
     current === null || current.pool !== key || current.left <= 0
   const left = hasWrapped ? pool.length : current.left
-  const oldestFirst = [...pool].sort(
-    (a, b) => (seenAt.get(idOf(a)) ?? -1) - (seenAt.get(idOf(b)) ?? -1),
-  )
+  const oldestFirst = [...pool].sort((a, b) => lastSeen(a) - lastSeen(b))
   const item = draw(
     recycledItems(oldestFirst, left, isPlayed, isAllowed),
     hasWrapped,

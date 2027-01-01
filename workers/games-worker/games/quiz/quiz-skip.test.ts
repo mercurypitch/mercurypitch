@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { joinPlayer, loadRoomCustomQuizCollection, toggleRoomScoreboard, updateQuizConfig, } from '../../src/room-core'
 import type { PartyRoom } from '../../src/testing/party-room'
-import { GUEST, HOST, partyRoom, playQuiz, quizAct, quizUntil, seededRng, startGame, tryQuiz, viewFor, } from '../../src/testing/party-room'
+import { GUEST, HOST, partyRoom, playedIds, playQuiz, quizAct, quizUntil, seededRng, startGame, tryQuiz, viewFor, } from '../../src/testing/party-room'
 import type { QuizConfig, QuizRoundState } from './types'
 
 const SKIP = { kind: 'skip_question' } as const
@@ -53,7 +53,7 @@ describe('Skipping a quiz question', () => {
       })
       expect(viewFor(party, 'g2').quiz?.roundKey).not.toBe(keyBefore)
       expect(party.room.notice?.text).toBe('Pitanje preskočeno')
-      expect(party.room.seenQuizQuestionIds.slice(-2)).toEqual([
+      expect(playedIds(party.room.seenQuizQuestionIds).slice(-2)).toEqual([
         skipped,
         round.question.id,
       ])

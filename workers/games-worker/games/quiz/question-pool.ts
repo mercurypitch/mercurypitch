@@ -117,7 +117,7 @@ function correctAnswerOf(q: QuizQuestion): string {
  * Two packs may bring the same question with other wrong answers. The right
  * answer has to match too, because "Two lies and a truth" prompts repeat.
  */
-function questionKey(q: QuizQuestion): string {
+export function questionKey(q: QuizQuestion): string {
   return `${normTextKey(q.prompt)}|${normTextKey(correctAnswerOf(q))}`
 }
 

@@ -106,6 +106,11 @@ export function publishedPack(
   }
 }
 
+/** The ids in a room's history, without the entries for what the items say. */
+export function playedIds(history: readonly string[]): string[] {
+  return history.filter((entry) => !entry.startsWith('words:'))
+}
+
 /** Starts a game the way the room does, once it has read the published packs. */
 export async function startWithPacks(
   party: PartyRoom,
@@ -137,7 +142,7 @@ export function viewFor(
   )
 }
 
-/** "Novo u sobi" on the host phone: what is left to play, and the whole selection. */
+/** "Još neodigrano" on the host phone: what is left to play, and the whole selection. */
 export function freshInLobby(
   party: PartyRoom,
   published: readonly PublicPartyGamePack[] = [],
