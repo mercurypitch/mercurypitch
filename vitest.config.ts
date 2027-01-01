@@ -39,6 +39,7 @@ const SHARED_EXCLUDE = [
   '**/dist/**',
   'src/e2e/**',
   'src/e2e-cloud/**',
+  'src/e2e-safari/**',
 ]
 
 // Vitest only defaults NODE_ENV to "test" when the host has not set it.
