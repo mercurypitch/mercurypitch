@@ -255,21 +255,36 @@ test('Karaoke plays one of its three songs', async ({
   await expect(stage).toBeVisible()
   await drawn(page, 'Karaoke')
 
-  // Tapped twice in one place, as a double tap does. The tab bar leaves with
-  // the first and the row slides down, so the song's time bar lies under the
-  // second: it must not jump into the song.
+  // Tapped twice in one place, a fifth of a second apart, as a double tap is.
+  // The tab bar leaves with the first and the row slides down, so the song's
+  // time bar lies under the second: it must not jump into the song. The taps
+  // carry their own time, so a slow machine sends the same two.
   const play = stage.locator('button[aria-label="Play"]')
   await expect(play).toBeEnabled()
   const box = await play.boundingBox()
   if (box === null) throw new Error('Play has no box.')
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
-  await page.touchscreen.tap(x, y)
+  const finger = await page.context().newCDPSession(page)
+  const tapAt = async (timestamp: number): Promise<void> => {
+    const sent = { timestamp, touchPoints: [{ x, y }] }
+    await finger.send('Input.dispatchTouchEvent', {
+      ...sent,
+      type: 'touchStart',
+    })
+    await finger.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+      timestamp: timestamp + 0.05,
+    })
+  }
+  const first = Date.now() / 1000
+  await tapAt(first)
   await page.waitForFunction(
     ([left, top]) =>
       document.elementFromPoint(left, top)?.closest('[role="slider"]') != null,
     [x, y],
   )
-  await page.touchscreen.tap(x, y)
+  await tapAt(first + 0.2)
   await expect(stage.locator('button[aria-label="Pause"]')).toBeVisible()
   // Pause shows as soon as Play is tapped. The clock moves only once the
   // song's own files have loaded and sound.
