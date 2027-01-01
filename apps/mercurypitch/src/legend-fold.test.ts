@@ -79,8 +79,11 @@ describe('the Legend room, in the sources', () => {
   })
 
   it('is refused by pushScreen on a build without the switch', () => {
-    expect(read('./shell/run-shell-store.ts')).toMatch(
-      /screen === 'legend'\) && !NATIVE_LEAGUES\) return/u,
+    expect(read('./shell/run-shell-store.ts')).toContain(
+      'if (!screenInBuild(screen)) return',
+    )
+    expect(read('./shell/screens-in-build.ts')).toMatch(
+      /screen === 'legend'\) && !NATIVE_LEAGUES\)\s+return false/u,
     )
   })
 

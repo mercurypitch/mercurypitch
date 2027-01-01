@@ -59,14 +59,13 @@ import { createEffect, createMemo, createRoot, createSignal, on, untrack, } from
 import type { ActiveTab } from '@/features/tabs/constants'
 import { TAB_EAR_LAB, TAB_GUITAR, TAB_PIANO } from '@/features/tabs/constants'
 import { setScreensPushed } from '@/lib/back-dialogs'
-import { LANGUAGE_CHOICE } from '@/lib/i18n/locale'
-import { NATIVE_COMMUNITY, NATIVE_LEAGUES, NATIVE_PROGRESS, PARTY_HOST, } from '@/lib/native-build'
 import { exerciseHoldsFocus, markRunParked, nativeRunControls, roomArrivalHeld, setTabCoveredByShell, } from '@/stores/native-shell-store'
 import { playbackState } from '@/stores/playback-state-store'
 import type { SettingsSection } from '@/stores/settings-section'
 import { activeTab } from '@/stores/ui-store'
 import { isFullBleed } from './premium-rooms'
 import type { PushedScreen, SettingsChild } from './pushed-screen-ids'
+import { screenInBuild } from './screens-in-build'
 import { SHELL } from './shell.messages'
 
 export type RunState = 'browsing' | 'active' | 'paused' | 'ended'
@@ -423,17 +422,6 @@ export function closeMore(): void {
 }
 
 /**
- * A build that has no developer screen must not be able to push one.
- *
- * The tile that opens it is already behind this constant and so is the screen
- * itself, so nothing in a store build can reach this — but a `pushed` state
- * whose screen renders nothing is a Back press that pops something invisible,
- * which is the same class of bug as the tile that did nothing. Cheaper to
- * refuse here than to trust every future caller.
- */
-const DEVELOPER_AVAILABLE = import.meta.env.VITE_PORTABLE_CONSOLE === 'true'
-
-/**
  * Push a screen over whatever is showing.
  *
  * A screen already in the stack is gone back down to rather than pushed a
@@ -442,16 +430,7 @@ const DEVELOPER_AVAILABLE = import.meta.env.VITE_PORTABLE_CONSOLE === 'true'
  * whose Back leads to itself.
  */
 export function pushScreen(screen: PushedScreen): void {
-  if (screen === 'developer' && !DEVELOPER_AVAILABLE) return
-  // Leagues and the Legend the same way, on a build without them
-  // (NATIVE_LEAGUES), Community's two screens (NATIVE_COMMUNITY), the party
-  // on a TV (PARTY_HOST), Voice Constellation, which only the native Progress page opens
-  // (NATIVE_PROGRESS), and Language, with no language to choose.
-  if ((screen === 'leagues' || screen === 'legend') && !NATIVE_LEAGUES) return
-  if (screen.startsWith('community') && !NATIVE_COMMUNITY) return
-  if (screen === 'party' && !PARTY_HOST) return
-  if (screen === 'voice-constellation' && !NATIVE_PROGRESS) return
-  if (screen === 'language' && !LANGUAGE_CHOICE) return
+  if (!screenInBuild(screen)) return
   closeColumn()
   closeMore()
   setPushedStack((stack) => {

@@ -132,8 +132,11 @@ describe('Community, in the sources', () => {
   })
 
   it('is refused by pushScreen on a build without the switch', () => {
-    expect(read('./shell/run-shell-store.ts')).toMatch(
-      /screen\.startsWith\('community'\) && !NATIVE_COMMUNITY\) return/u,
+    expect(read('./shell/run-shell-store.ts')).toContain(
+      'if (!screenInBuild(screen)) return',
+    )
+    expect(read('./shell/screens-in-build.ts')).toMatch(
+      /screen\.startsWith\('community'\) && !NATIVE_COMMUNITY\) return false/u,
     )
   })
 
