@@ -1804,33 +1804,54 @@ export function useStemMixerLyricsController(
 
   // ── Memos ────────────────────────────────────────────────────────
 
-  /** Where the blocks stand that are sung several times and written once. */
-  const repeatRanges = createMemo<RepeatRange[]>(() => {
-    const bl = blocks()
-    const bi = blockInstances()
-    const ranges: RepeatRange[] = []
-    for (const b of bl) {
-      if (b.repeatCount <= 1) continue
+  const baseCanonicalLrcLines = createMemo<CanonicalLrcEntry[]>(() => {
+    const lrc = lrcLines()
+    if (lrc.length === 0) return []
+    return buildCanonicalEntries(lrc, deps.duration())
+  })
+
+  /** The blocks sung several times and written once, by the rows saved. */
+  const repeatedRows = createMemo(() => {
+    const instances = blockInstances()
+    return blocks().flatMap((b) => {
       // An instance is either the template's full index list ([s, s+1, …]) or a
       // detected [start, end) pair; both start at inst[0] and span lineIndices.
       const len = b.lineIndices.length
-      for (const inst of bi[b.id] ?? []) {
-        ranges.push({
-          startLrc: inst[0],
-          endLrc: inst[0] + len,
-          repeatCount: b.repeatCount,
-        })
+      if (b.repeatCount <= 1 || len === 0) return []
+      return (instances[b.id] ?? []).map(([startRow]) => ({
+        startRow,
+        len,
+        repeatCount: b.repeatCount,
+      }))
+    })
+  })
+
+  /**
+   * The same blocks by file line. A block marked on timed lyrics counts the
+   * rows on the screen, the app's own rests included. One that starts on such
+   * a rest was marked before the lyrics were timed and counts lines.
+   */
+  const repeatRanges = createMemo<RepeatRange[]>(() => {
+    const base = baseCanonicalLrcLines()
+    return repeatedRows().map(({ startRow, len, repeatCount }) => {
+      const first = base[startRow]?.lrcIndex ?? -1
+      if (first < 0) {
+        return { startLrc: startRow, endLrc: startRow + len, repeatCount }
       }
-    }
-    return ranges
+      const lines = base.slice(startRow, startRow + len).map((r) => r.lrcIndex)
+      return {
+        startLrc: first,
+        endLrc: Math.max(...lines) + 1,
+        repeatCount,
+      }
+    })
   })
 
   const canonicalLrcLines = createMemo<CanonicalLrcEntry[]>(() => {
-    const lrc = lrcLines()
-    if (lrc.length === 0) return []
-    const base = buildCanonicalEntries(lrc, deps.duration())
+    const base = baseCanonicalLrcLines()
+    if (base.length === 0) return []
     // Delay rests that follow a repeated block until all passes are sung.
-    return applyRepeatBlocks(base, lrc, repeatRanges())
+    return applyRepeatBlocks(base, lrcLines(), repeatRanges())
   })
 
   const stableParsedLyrics = createMemo(() => {
