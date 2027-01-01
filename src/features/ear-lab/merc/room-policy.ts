@@ -6,9 +6,11 @@
 // tested on its own (room-policy.test.ts).
 // ============================================================
 
+import { EAR_ROOM } from '@/features/ear-lab/ear-room.messages'
 import type { RoomBeat } from '@/features/ear-lab/stage-room'
 import type { FacultyId } from '@/lib/ear/drills'
 import type { MercState } from '@/lib/merc/constants'
+import { MERC_LINES } from './merc-lines.messages'
 import { EAR_PLATE } from './plate.messages'
 
 /** Where a run was opened from, so Done goes back there. */
@@ -70,6 +72,16 @@ export function plateAction(args: {
 /** Done, by where it goes back to. */
 export function doneLabel(origin: RoomOrigin): string {
   return EAR_PLATE.doneBack(origin.kind)
+}
+
+/** What the corner's button does: end the run, close, or go back once done. */
+export function closeLabel(
+  done: boolean,
+  running: boolean,
+  origin: RoomOrigin,
+): string {
+  if (done) return doneLabel(origin)
+  return running ? MERC_LINES.endRun : EAR_ROOM.close
 }
 
 /**

@@ -26,7 +26,6 @@ import { createEffect, createMemo, createSignal, ErrorBoundary, lazy, onCleanup,
 import { Dynamic, Portal } from 'solid-js/web'
 import './shell.css'
 import { SingerSheetHost } from '@/components/moderation/SingerSheetHost'
-import { NoticePill } from '@/components/notice-pill/NoticePill'
 import { TAB_HOME } from '@/features/tabs/constants'
 import { KARAOKE_IMPORT, NATIVE_COMMUNITY, NATIVE_LEAGUES, NATIVE_ONBOARDING, NATIVE_PROGRESS, PARTY_HOST, PREMIUM_EXERCISES, } from '@/lib/native-build'
 import { exposeForE2E } from '@/lib/test-utils'
@@ -49,6 +48,7 @@ import { installLegendCard } from './legend/legend-card-wiring'
 import { installLegendRefresh } from './legend/legend-store'
 import { MoreSheet } from './MoreSheet'
 import { installNoteBNotice } from './note-b-notice'
+import { NoticeHost } from './NoticeHost'
 import { PARTY_WAY } from './party/party-way.messages'
 import { isPartyOn, partySign } from './party-sign'
 import { pickTab } from './pick-tab'
@@ -56,8 +56,8 @@ import { installPortraitLock } from './portrait-lock'
 import { installPremiumExercises } from './premium-exercise-wiring'
 import { installProgressNoticeHold } from './progress-notice-hold'
 import { Rail } from './Rail'
-import { RoomHeader } from './RoomHeader'
-import { chipVisible, closeColumn, closeMore, columnOpen, countInBeat, countingIn, currentTab, elapsedMs, finishRun, keepAlertOpen, locked, moreOpen, parked, pushed, pushScreen, pushSettingsScreen, pushSettingsSection, quietRunForRoom, railVisible, requestEnd, roomHeaderVisible, runLabel, runState, shellAnnouncement, toggleColumn, toggleLock, togglePlayPause, touchColumn, transportVisible, } from './run-shell-store'
+import { RoomTop } from './RoomTop'
+import { chipVisible, closeColumn, closeMore, columnOpen, countInBeat, countingIn, currentTab, elapsedMs, finishRun, keepAlertOpen, locked, moreOpen, parked, pushed, pushScreen, pushSettingsScreen, pushSettingsSection, quietRunForRoom, railVisible, requestEnd, runLabel, runState, shellAnnouncement, toggleColumn, toggleLock, togglePlayPause, touchColumn, transportVisible, } from './run-shell-store'
 import { installServerWords } from './server-words'
 import { SessionPill } from './SessionPill'
 import { resumeAfterDeletion } from './settings/account-deletion'
@@ -348,9 +348,9 @@ export const NativeShell: Component = () => {
   onMount(() => {
     document.documentElement.setAttribute('data-native-shell', '')
 
-    // Notices are the shell's pill here, one at a time under the status
-    // bar, not the web's toasts (NoticePill.tsx). An unlock that reaches
-    // the screen, in the pill or in a room's chip, is a light tap too.
+    // Notices come one at a time here, in a line under the page's name, not
+    // as the web's toasts (NoticeHost.tsx). An unlock that reaches the
+    // screen, in the line or in a room's chip, is a light tap too.
     setNotificationPresenter('pill')
     onCleanup(() => {
       setNotificationPresenter('toast')
@@ -479,7 +479,7 @@ export const NativeShell: Component = () => {
     // a shipped build carries the call and not the global.
     exposeForE2E('mpShellBack', () => performBack(shellBackHost()))
     // Notices, raised the way the app raises them, for the walk that checks
-    // where the pill lands (scripts/probe-notices.mjs). Gated the same way.
+    // where the line lands (scripts/probe-notices.mjs). Gated the same way.
     exposeForE2E('mpNotices', {
       show: showNotification,
       showAction: showActionNotification,
@@ -595,24 +595,7 @@ export const NativeShell: Component = () => {
           {PARTY_HOST ? <Dynamic component={partySign() ?? undefined} /> : null}
 
           <Show when={room()}>
-            {(controls) => (
-              <RoomHeader
-                title={() => controls().roomLabel}
-                chipIcon={controls().chipIcon}
-                chipLabel={controls().chipLabel}
-                visible={roomHeaderVisible}
-                controlsHidden={controlsHidden}
-                onBack={() => {
-                  performBack(shellBackHost())
-                }}
-                onGear={controls().openOptions}
-                gearLabel={controls().optionsLabel}
-                pinned={controls().pinnedToggle}
-                // The chip is a button only where the room answers for one:
-                // the shell owns no picker of its own (R5).
-                onChip={controls().openRoomPicker}
-              />
-            )}
+            {(controls) => <RoomTop controls={controls()} />}
           </Show>
 
           <Dock
@@ -778,8 +761,9 @@ export const NativeShell: Component = () => {
               sheet, so an alert asked over it is drawn over it. */}
           <SettingsAlert />
 
-          {/* After every sheet, so a notice is drawn over each it lands on. */}
-          <NoticePill />
+          {/* The app's messages, in the slot of whatever is on top. After
+              every sheet, for the one drawn over a dialog without one. */}
+          <NoticeHost />
 
           {/* Last of all: a build the API no longer serves shows "Update
               Mercury Pitch" over every sheet, alert and notice, on an

@@ -28,22 +28,17 @@
 // toast host mounts it, lazily (Notifications.tsx), and it sits under the
 // room's bar rather than in its row (`noticePillCeiling`).
 
-import type { Component, JSX } from 'solid-js'
-import { createEffect, createSignal, Match, on, onCleanup, onMount, Show, Switch, } from 'solid-js'
+import type { Component } from 'solid-js'
+import { createEffect, createSignal, on, onCleanup, onMount, Show, } from 'solid-js'
 import './notice-pill.css'
-import { AlertTriangle, CheckCircle, XCircle } from '@/components/icons'
-import { badgeArtSrc } from '@/lib/badge-art'
 import { unlockNames } from '@/lib/unlock-copy'
 import { tabCoveredByShell } from '@/stores/native-shell-store'
 import type { Notification } from '@/stores/notifications-store'
-import { noticePillCeiling, notifications, removeNotification, unlockShown, } from '@/stores/notifications-store'
+import { noticePillCeiling, removeNotification, unlockShown, } from '@/stores/notifications-store'
+import { createNoticeSwipe, createShownNotice, NoticeMark } from './notice-kit'
 import type { Box } from './notice-pill-place'
 import { placeAsDrawn, placePill } from './notice-pill-place'
 
-/** How far up a drag has to travel to throw the pill away. */
-const SWIPE_DISMISS_PX = 24
-/** A drag shorter than this is still a tap. */
-const TAP_SLOP_PX = 6
 /** The exit, matched by `.mp-notice-pill.is-leaving` in shell.css. */
 const EXIT_MS = 180
 /** While a pill is up, the screen under it is measured again this often. */
@@ -103,104 +98,35 @@ function tappableBoxes(pill: HTMLElement): Box[] {
   return boxes
 }
 
-const TypeIcon: Component<{ type: Notification['type'] }> = (props) => (
-  <Switch>
-    <Match when={props.type === 'success'}>
-      <CheckCircle />
-    </Match>
-    <Match when={props.type === 'warning'}>
-      <AlertTriangle />
-    </Match>
-    <Match when={props.type === 'error'}>
-      <XCircle />
-    </Match>
-    <Match when={props.type === 'info'}>
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="12" r="9" />
-        <line x1="12" y1="11" x2="12" y2="16" />
-        <line x1="12" y1="8" x2="12.01" y2="8" />
-      </svg>
-    </Match>
-  </Switch>
-)
-
-/** The pill's leading mark: the first unlock's medallion, or the type's icon. */
-const Mark: Component<{ notice: Notification }> = (props) => {
-  const art = (): string | undefined =>
-    badgeArtSrc(props.notice.unlocks?.[0]?.icon)
-  return (
-    <Show
-      when={art()}
-      fallback={
-        <span class="mp-notice-pill__icon" aria-hidden="true">
-          <TypeIcon type={props.notice.type} />
-        </span>
-      }
-    >
-      {(src) => (
-        <img
-          class="mp-notice-pill__art"
-          src={src()}
-          width="192"
-          height="192"
-          alt=""
-          decoding="async"
-        />
-      )}
-    </Show>
-  )
+export interface NoticePillProps {
+  /** No tap to feel from an unlock: the one who draws the pill gives it. */
+  silent?: boolean
 }
 
-export const NoticePill: Component = () => {
-  /** What the pill shows: the store's one visible notice, kept while it leaves. */
-  const [shown, setShown] = createSignal<Notification | undefined>()
-  const [leaving, setLeaving] = createSignal(false)
+export const NoticePill: Component<NoticePillProps> = (props) => {
+  const { shown, leaving } = createShownNotice({
+    exitMs: EXIT_MS,
+    onFresh: (notice) => {
+      swipe.reset()
+      setPlace(null)
+      if (notice.unlocks !== undefined && props.silent !== true) unlockShown()
+    },
+    onGone: () => setPlace(null),
+  })
   const [place, setPlace] = createSignal<{
     top: number
     left: number
     width: number
     docked: 'top' | 'below' | 'over'
   } | null>(null)
-  const [drag, setDrag] = createSignal(0)
   let pill: HTMLDivElement | undefined
   let safe: HTMLDivElement | undefined
-  let exitTimer: ReturnType<typeof setTimeout> | undefined
 
-  createEffect(
-    on(
-      () => notifications()[0],
-      (next) => {
-        if (exitTimer !== undefined) clearTimeout(exitTimer)
-        exitTimer = undefined
-        if (next !== undefined) {
-          const fresh = next.id !== shown()?.id
-          setShown(next)
-          setLeaving(false)
-          if (fresh) {
-            setDrag(0)
-            setPlace(null)
-            if (next.unlocks !== undefined) unlockShown()
-          }
-          return
-        }
-        if (shown() === undefined) return
-        setLeaving(true)
-        exitTimer = setTimeout(() => {
-          exitTimer = undefined
-          setShown(undefined)
-          setLeaving(false)
-          setPlace(null)
-        }, EXIT_MS)
-      },
-    ),
-  )
+  const dismiss = (): void => {
+    const notice = shown()
+    if (notice !== undefined) removeNotification(notice.id)
+  }
+  const swipe = createNoticeSwipe(dismiss)
 
   /** Measure the screen and put the pill where nothing it covers is a control. */
   function measure(): void {
@@ -261,42 +187,8 @@ export const NoticePill: Component = () => {
     onCleanup(() => {
       clearInterval(timer)
       window.removeEventListener('resize', measure)
-      if (exitTimer !== undefined) clearTimeout(exitTimer)
     })
   })
-
-  function dismiss(): void {
-    const notice = shown()
-    if (notice !== undefined) removeNotification(notice.id)
-  }
-
-  // An upward swipe throws it away; anything shorter than the slop is a tap.
-  let startY: number | null = null
-  let moved = false
-  const onPointerDown: JSX.EventHandler<HTMLElement, PointerEvent> = (
-    event,
-  ) => {
-    startY = event.clientY
-    moved = false
-    event.currentTarget.setPointerCapture?.(event.pointerId)
-  }
-  const onPointerMove: JSX.EventHandler<HTMLElement, PointerEvent> = (
-    event,
-  ) => {
-    if (startY === null) return
-    const dy = event.clientY - startY
-    if (Math.abs(dy) > TAP_SLOP_PX) moved = true
-    setDrag(Math.min(0, dy))
-  }
-  const onPointerEnd = (): void => {
-    if (startY === null) return
-    startY = null
-    if (drag() <= -SWIPE_DISMISS_PX) {
-      dismiss()
-      return
-    }
-    setDrag(0)
-  }
 
   return (
     <>
@@ -316,7 +208,7 @@ export const NoticePill: Component = () => {
                 classList={{
                   'is-placed': place() !== null,
                   'is-leaving': leaving(),
-                  'is-dragging': drag() !== 0,
+                  'is-dragging': swipe.drag() !== 0,
                   'mp-notice-pill--below': place()?.docked === 'below',
                   'mp-notice-pill--over': place()?.docked === 'over',
                 }}
@@ -325,7 +217,7 @@ export const NoticePill: Component = () => {
                   top: place() === null ? undefined : `${place()!.top}px`,
                   left: place() === null ? undefined : `${place()!.left}px`,
                   width: place() === null ? undefined : `${place()!.width}px`,
-                  '--mp-notice-drag': `${drag()}px`,
+                  '--mp-notice-drag': `${swipe.drag()}px`,
                 }}
                 data-testid="notice-pill"
                 data-notice-type={notice().type}
@@ -335,19 +227,9 @@ export const NoticePill: Component = () => {
                   type="button"
                   class="mp-notice-pill__body"
                   data-testid="notice-pill-body"
-                  onPointerDown={onPointerDown}
-                  onPointerMove={onPointerMove}
-                  onPointerUp={onPointerEnd}
-                  onPointerCancel={onPointerEnd}
-                  onClick={() => {
-                    if (moved) {
-                      moved = false
-                      return
-                    }
-                    dismiss()
-                  }}
+                  {...swipe.handlers}
                 >
-                  <Mark notice={notice()} />
+                  <NoticeMark notice={notice()} base="mp-notice-pill" />
                   <span class="mp-notice-pill__words">
                     <span class="mp-notice-pill__text">
                       <Show when={notice().title}>

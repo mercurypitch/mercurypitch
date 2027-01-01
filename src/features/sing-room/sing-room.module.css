@@ -111,7 +111,11 @@
   /* The room header's 52px sits above; the band (rail or transport) below. */
   /* Each side at least the inset there: on its side, a phone has its notch
      or its island at one end of the room. */
-  padding: calc(var(--safe-top, 0px) + 52px + 8px)
+  /* And a message's line under the picture's name, in the native app, which
+     has 6 px here of its own (NoticeSlot.tsx). */
+  padding: calc(
+      var(--safe-top, 0px) + 52px + 8px + max(0px, var(--notice-tab, 0px) - 6px)
+    )
     max(16px, var(--safe-right, 0px)) calc(var(--tabbar-total, 64px) + 12px)
     max(16px, var(--safe-left, 0px));
   /* The column is on the dark stage (SingRoomStage.tsx), and its chips'

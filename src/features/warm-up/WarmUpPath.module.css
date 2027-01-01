@@ -8,6 +8,11 @@
 .path {
   position: absolute;
   inset: 0;
+  /* Nothing here stands in the flow: the padding is for the size observer
+     (WarmUpPath.tsx), which places the path again when a message of the
+     app's moves the chip at its top. */
+  box-sizing: border-box;
+  padding-top: var(--pushed-top, 0px);
   overflow: hidden;
   background: linear-gradient(
     180deg,
@@ -50,6 +55,22 @@
     #000 calc(var(--clear-top, 0px) + 20px),
     #000 calc(100% - var(--fade-bottom) - 66px),
     transparent calc(100% - var(--fade-bottom))
+  );
+}
+
+/* A path taller than its screen (a phone on its side, the shortest phone)
+   runs on under the room's name, and a stop's name ran through the words of a
+   message there. While one is up, the path ends under it. */
+:global(.mp-pushed--bleed:has(.mp-notice-line)) .scroller[data-scrolls='true'] {
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent calc(var(--pushed-top, 0px) + 6px),
+    #000 calc(var(--pushed-top, 0px) + 18px)
+  );
+  mask-image: linear-gradient(
+    180deg,
+    transparent calc(var(--pushed-top, 0px) + 6px),
+    #000 calc(var(--pushed-top, 0px) + 18px)
   );
 }
 

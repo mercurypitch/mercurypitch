@@ -55,6 +55,7 @@
 import type { Component, JSX } from 'solid-js'
 import { createSignal, Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
+import { NoticeSlot } from '@/components/notice-pill/NoticeSlot'
 import { createPortalSkinBridge } from '@/components/portal-skin'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import styles from './Sheet.module.css'
@@ -233,6 +234,7 @@ export const Sheet: Component<SheetProps> = (props) => {
                   <div class={styles.handle} />
                 </div>
               </div>
+              <NoticeSlot level="sheet" class="mp-notice-slot--flow" />
               {props.children}
             </div>
           </div>

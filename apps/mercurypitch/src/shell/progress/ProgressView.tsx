@@ -14,6 +14,7 @@
 import type { JSX } from 'solid-js'
 import { createSignal, For, Match, onCleanup, onMount, Show, Switch, } from 'solid-js'
 import { Sheet } from '@/components/mobile/Sheet'
+import { NoticeSlot } from '@/components/notice-pill/NoticeSlot'
 import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import type { ProgressActionView, ProgressMomentView, ProgressPageSnapshot, ProgressSurfaceStatus, } from '@/features/progress/ProgressPage'
 import { WHAT_COUNTS } from '@/features/progress/what-counts.messages'
@@ -249,6 +250,10 @@ export function ProgressView(props: ProgressViewProps): JSX.Element {
             </button>
           </Show>
         </div>
+        <NoticeSlot
+          level="tab"
+          class="mp-notice-slot--flow mp-notice-slot--prog"
+        />
 
         <Switch>
           <Match when={props.status === 'loading'}>

@@ -99,6 +99,7 @@
 import type { JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, Match, on, onCleanup, Switch, untrack, } from 'solid-js'
 import './beat-swap.css'
+import { NoticeSlot } from '@/components/notice-pill/NoticeSlot'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
 import { SILENT_VOICE } from '@/components/room-kit/room-constants'
 import surface from '@/components/room-kit/RoomSurface.module.css'
@@ -708,6 +709,7 @@ export function NativeOnboarding(): JSX.Element {
         label={ONBOARDING_COPY.skip}
         onSkip={skipStep}
       />
+      <NoticeSlot level="onboarding" class="mp-notice-slot--flow" />
       {/* Merc's lines, read once as they change, whichever beat says them. */}
       <span
         class={styles.said}

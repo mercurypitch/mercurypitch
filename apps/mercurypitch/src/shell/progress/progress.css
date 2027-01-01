@@ -76,10 +76,14 @@
 
   /* The kit's sheets, read where each one is anchored (Sheet.tsx). */
   --sheet-bg: linear-gradient(180deg, rgb(24 30 64 / 97%), rgb(12 17 42 / 98%));
+  /* One color for what stays at its top while the rest scrolls. */
+  --sheet-head-bg: #181e40;
   --sheet-border: rgb(255 255 255 / 14%);
   --sheet-radius: 28px;
   --sheet-backdrop: rgb(2 4 14 / 62%);
-  --sheet-max-h: calc(100dvh - var(--safe-top, 0px) - 8px);
+  /* As tall as the phone but for 38 px under the clock: a message's line
+     takes those, so that a sheet's name stays where it is. */
+  --sheet-max-h: calc(100dvh - var(--safe-top, 0px) - 38px);
   --sheet-handle: rgb(255 255 255 / 28%);
 
   position: relative;
@@ -90,6 +94,13 @@
   font: 400 15px/1.35 var(--font-body, 'Inter', system-ui, sans-serif);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+}
+
+/* On its side a sheet needs all the height there is. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .mp-prog {
+    --sheet-max-h: calc(100dvh - var(--safe-top, 0px) - 8px);
+  }
 }
 
 /* Day: the same page in the light theme, its ink deep and its violet
@@ -154,6 +165,7 @@
   --prog-skeleton-shine: rgb(21 19 42 / 3%);
 
   --sheet-bg: #ffffff;
+  --sheet-head-bg: #ffffff;
   --sheet-border: rgb(21 19 42 / 8%);
   --sheet-backdrop: rgb(21 19 42 / 36%);
   --sheet-handle: rgb(21 19 42 / 22%);
@@ -164,7 +176,9 @@
    foot is the kit's: every tab's scroller keeps the rail and the parked
    run's pill clear (src/styles/mobile-kit.css). */
 :root[data-native-shell] .main-content:has(.mp-prog) {
-  scroll-padding-top: calc(var(--safe-top, 0px) + 52px);
+  scroll-padding-top: calc(
+    var(--safe-top, 0px) + 52px + var(--notice-tab, 0px)
+  );
 }
 
 /* The stage the cards stand on: fixed, so the night stays still while the

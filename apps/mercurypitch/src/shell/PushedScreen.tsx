@@ -23,6 +23,9 @@
 // level pill and its "?" there (RoomBarEnd in the room kit); every other
 // screen leaves it empty.
 //
+// Under the name is the slot a message goes into (NoticeSlot.tsx): a page's
+// body moves down by it, and a room is told what it takes by `--pushed-top`.
+//
 // A screen that asks (`focusTitle`) is handed the focus at its title as it
 // is pushed, so a screen reader starts at the top of what just opened
 // rather than on the page. The screen under it may move the focus on
@@ -34,6 +37,7 @@
 
 import type { Component, JSX } from 'solid-js'
 import { onCleanup, onMount } from 'solid-js'
+import { NoticeSlot } from '@/components/notice-pill/NoticeSlot'
 import { registerPushedBarEnd } from '@/stores/native-shell-store'
 import { installEdgeSwipe } from './edge-swipe'
 import { BackIcon } from './icons'
@@ -83,29 +87,39 @@ export const PushedScreen: Component<PushedScreenProps> = (props) => {
       data-bleed={props.bleed === true ? 'on' : undefined}
     >
       <div
-        class="mp-pushed__bar"
+        class="mp-pushed__head"
         classList={{ 'mp-dark-stage': props.bleed === true }}
       >
-        <button
-          type="button"
-          class="mp-iconbtn"
-          aria-label={SHELL.back}
-          data-testid="shell-pushed-back"
-          onClick={() => props.onBack()}
-        >
-          <BackIcon />
-        </button>
-        <span
-          ref={title}
-          class="mp-pushed__title"
-          tabindex={props.focusTitle === true ? '-1' : undefined}
-        >
-          {props.title}
-        </span>
-        <div
-          class="mp-pushed__end"
-          ref={(el) => onCleanup(registerPushedBarEnd(el))}
-          data-testid="shell-pushed-end"
+        <div class="mp-pushed__bar">
+          <button
+            type="button"
+            class="mp-iconbtn"
+            aria-label={SHELL.back}
+            data-testid="shell-pushed-back"
+            onClick={() => props.onBack()}
+          >
+            <BackIcon />
+          </button>
+          <span
+            ref={title}
+            class="mp-pushed__title"
+            tabindex={props.focusTitle === true ? '-1' : undefined}
+          >
+            {props.title}
+          </span>
+          <div
+            class="mp-pushed__end"
+            ref={(el) => onCleanup(registerPushedBarEnd(el))}
+            data-testid="shell-pushed-end"
+          />
+        </div>
+        <NoticeSlot
+          level="pushed"
+          class={
+            props.bleed === true
+              ? 'mp-notice-slot--art'
+              : 'mp-notice-slot--flow'
+          }
         />
       </div>
       <div ref={body} class="mp-pushed__body">

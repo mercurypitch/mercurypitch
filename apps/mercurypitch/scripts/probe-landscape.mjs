@@ -653,11 +653,11 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
     ) => {
       at = `measuring ${name}`
       // With no signal the app says once that the servers are out of reach
-      // (src/db/api-fetch.ts), for nine seconds. The pill and what it lies
-      // over are the notices walk's (probe-notices.mjs); this one measures
+      // (src/db/api-fetch.ts), for nine seconds. The notice and what it
+      // moves are the notices walk's (probe-notices.mjs); this one measures
       // the surface without it.
       await page
-        .locator('[data-testid="notice-pill"]')
+        .locator('[data-testid="notice-line"], [data-testid="notice-pill"]')
         .waitFor({ state: 'hidden', timeout: 15_000 })
       const first = await page.evaluate(audit, {
         scope,

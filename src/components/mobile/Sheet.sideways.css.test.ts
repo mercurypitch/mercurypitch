@@ -18,7 +18,7 @@ const css = readFileSync('src/components/mobile/Sheet.module.css', 'utf8')
 
 const SIDEWAYS = '@media (orientation: landscape) and (max-height: 500px) {'
 const DEFAULT =
-  'calc(var(--sheet-max-h, 68dvh) - var(--consent-banner-space, 0px))'
+  'calc(var(--sheet-max-h, 68dvh) + var(--sheet-line) - var(--consent-banner-space, 0px))'
 const WHOLE =
   'calc(var(--sheet-max-h, calc(100dvh - var(--safe-top, 0px) - 8px)) - var(--consent-banner-space, 0px))'
 

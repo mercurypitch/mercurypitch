@@ -60,14 +60,19 @@ function tokens(css: string, selector: string): string[] {
 }
 
 describe("the Progress tab's scroll padding", () => {
-  it('keeps the small bar clear at the top, as tall as the bar is', () => {
+  it("keeps the small bar clear at the top, and a message's line under it", () => {
     expect(
       value(
         PAGE,
         ':root[data-native-shell] .main-content:has(.mp-prog)',
         'scroll-padding-top',
       ),
-    ).toBe(value(PAGE, '.mp-prog-bar', 'height'))
+    ).toBe(
+      value(PAGE, '.mp-prog-bar', 'height').replace(
+        /\)$/u,
+        ' + var(--notice-tab, 0px))',
+      ),
+    )
   })
 
   // The kit pads every tab's foot and gives it the twin, with and without

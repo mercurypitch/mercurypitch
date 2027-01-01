@@ -36,6 +36,7 @@ import { hapticTap } from '@irchiinnuss/mobile-runtime/platform'
 import type { Component } from 'solid-js'
 import { batch, createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, untrack, } from 'solid-js'
 import './alley.css'
+import { NoticeSlot } from '@/components/notice-pill/NoticeSlot'
 import { roomName } from '@/features/rooms/room-names'
 import { exposeForE2E } from '@/lib/test-utils'
 import type { PartyWay } from '@/stores/native-shell-store'
@@ -614,6 +615,7 @@ export const RoomsAlley: Component<RoomsAlleyProps> = (props) => {
       data-door={alley().door ?? ''}
       data-first={first() ? 'on' : 'off'}
       data-lit={alleyLit() ?? ''}
+      style={{ '--alley-top-bottom': `${topBottom()}px` }}
       onClick={onRoot}
     >
       <div class="mp-alley__plate" aria-hidden="true">
@@ -680,6 +682,10 @@ export const RoomsAlley: Component<RoomsAlleyProps> = (props) => {
           )}
         </Show>
       </div>
+      <NoticeSlot
+        level="tab"
+        class="mp-notice-slot--alley mp-notice-slot--art mp-dark-stage"
+      />
 
       <div class="mp-alley__stage" aria-hidden="true">
         {/* Over the static specs, not the layout: a resize must move the

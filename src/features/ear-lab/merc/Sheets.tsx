@@ -8,6 +8,7 @@ import type { JSX } from 'solid-js'
 import { createUniqueId, For, onCleanup, onMount, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { NoteBLine } from '@/components/NoteBLine'
+import { NoticeSlot } from '@/components/notice-pill/NoticeSlot'
 import { MercPresence } from '@/components/room-kit/MercPresence'
 import { IconCheck, IconClose } from '@/features/ear-lab/ear-icons'
 import { EAR_ROOM } from '@/features/ear-lab/ear-room.messages'
@@ -117,6 +118,10 @@ export function HelpSheet(props: {
         data-testid="merc-help"
       >
         <div class={styles.grabber} aria-hidden="true" />
+        <NoticeSlot
+          level="sheet"
+          class="mp-notice-slot--flow mp-notice-slot--handle"
+        />
         <div class={styles.sheetHead}>
           <h2 id={titleId} class={styles.sheetTitle}>
             {props.name}
@@ -301,6 +306,10 @@ export function SoundStopped(props: {
         data-testid="merc-sound-stopped"
       >
         <div class={styles.grabber} aria-hidden="true" />
+        <NoticeSlot
+          level="sheet"
+          class="mp-notice-slot--flow mp-notice-slot--handle"
+        />
         <div class={styles.sheetHead}>
           <div>
             <h2 id={titleId} class={styles.sheetTitle}>
@@ -367,6 +376,10 @@ export function CalibrationBefore(props: {
         data-testid="merc-calibration-before"
       >
         <div class={styles.grabber} aria-hidden="true" />
+        <NoticeSlot
+          level="sheet"
+          class="mp-notice-slot--flow mp-notice-slot--handle"
+        />
         <div class={styles.sheetHead}>
           <div style={{ flex: '1 1 auto' }}>
             <h2 id={titleId} class={styles.sheetTitle}>

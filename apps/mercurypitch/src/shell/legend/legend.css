@@ -40,6 +40,7 @@
      rest (portal-skin.ts). */
   --mic-lit: var(--legend-lit);
   --sheet-bg: linear-gradient(180deg, #141c40 0%, #0c1230 60%, #0a0f28 100%);
+  --sheet-head-bg: #141c40;
   --sheet-border: rgb(255 255 255 / 14%);
   --sheet-radius: 28px;
   --sheet-backdrop: rgb(2 4 12 / 62%);

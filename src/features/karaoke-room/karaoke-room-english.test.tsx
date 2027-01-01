@@ -226,8 +226,11 @@ describe("the room's pictures", () => {
   it('tell a screen reader which one was chosen', () => {
     const sheet = openPicker()
     fireEvent.click(screen.getByTestId('a-picture'))
-    expect(within(sheet).getByRole('status').textContent).toBe(
-      'Tokyo Cyber selected.',
-    )
+    expect(
+      within(sheet)
+        .getAllByRole('status')
+        .map((said) => said.textContent)
+        .filter((said) => said !== ''),
+    ).toEqual(['Tokyo Cyber selected.'])
   })
 })

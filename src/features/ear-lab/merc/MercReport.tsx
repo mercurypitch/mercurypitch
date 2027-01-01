@@ -25,6 +25,7 @@
 import type { JSX } from 'solid-js'
 import { createMemo, createSignal, For, onCleanup, onMount, Show, } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
+import { NoticeSlot } from '@/components/notice-pill/NoticeSlot'
 import { MercPresence } from '@/components/room-kit/MercPresence'
 import { readingText } from '@/features/ear-lab/reading-text'
 import type { ConfusionMatrix, TopConfusion } from '@/lib/ear/confusion-report'
@@ -145,6 +146,10 @@ export function MercReport(props: MercReportProps): JSX.Element {
             <p class={styles.subtitle}>{EAR_REPORT.subtitle}</p>
           </div>
         </div>
+        <NoticeSlot
+          level="tab"
+          class="mp-notice-slot--flow mp-notice-slot--report"
+        />
       </div>
 
       <div class={styles.column}>

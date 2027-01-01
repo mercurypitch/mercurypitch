@@ -71,7 +71,7 @@ describe('a premium room, full-bleed (D1)', () => {
     // a light theme's dark title would otherwise sit on the dark art.
     expect(
       room
-        ?.querySelector('.mp-pushed__bar')
+        ?.querySelector('.mp-pushed__head')
         ?.classList.contains('mp-dark-stage'),
     ).toBe(true)
 
@@ -80,7 +80,7 @@ describe('a premium room, full-bleed (D1)', () => {
     expect(screens()[0]?.hasAttribute('data-bleed')).toBe(false)
     expect(
       screens()[0]
-        ?.querySelector('.mp-pushed__bar')
+        ?.querySelector('.mp-pushed__head')
         ?.classList.contains('mp-dark-stage'),
     ).toBe(false)
   })

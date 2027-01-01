@@ -58,12 +58,12 @@ describe('the update screen and the crash screen', () => {
   })
 
   it('draws the update screen last in the shell, outside the app the crash card is drawn in', () => {
-    const pill = NATIVE_SHELL.indexOf('<NoticePill />')
+    const notices = NATIVE_SHELL.indexOf('<NoticeHost />')
     const screen = NATIVE_SHELL.indexOf('<UpdateRequired />')
     const rootEnd = NATIVE_SHELL.indexOf('</ShellRoot>')
 
-    expect(pill).toBeGreaterThan(-1)
-    expect(screen).toBeGreaterThan(pill)
+    expect(notices).toBeGreaterThan(-1)
+    expect(screen).toBeGreaterThan(notices)
     expect(screen).toBeLessThan(rootEnd)
     // Nothing of the shell's is drawn after it.
     expect(

@@ -1,0 +1,515 @@
+/* ============================================================
+   A message: a line of text under the page's name (NoticeHost.tsx)
+   ============================================================
+
+   The line is drawn in the slot of the screen on top (NoticeSlot.tsx), and
+   its height stands on <html> as `--notice-<level>`, for that level's
+   screens to make room by. Two kinds of slot:
+
+     --flow   a page's or a sheet's: in its flow, so what is under the name moves down by
+              the line and nothing else has to know.
+     the rest a room's, or a picture's: under the name, over the art, in
+              the strip the room leaves free there. What does not fit in the
+              strip moves the room, by the room's own sum (`--pushed-top`
+              below; the tab rooms' and the Ear Lab's are in their sheets).
+
+   A room's line is 16 px high and a page's 20, with 10 under it: the 30
+   points a page moves by. Both grow with the text, never clipped. */
+
+.mp-notice-slot {
+  /* Where the name's own first letter stands, from the slot's left edge. */
+  --notice-start: 0px;
+  /* The line's own height, as a share of its text's size. */
+  --notice-leading: 1.15;
+
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  padding-left: var(--notice-start);
+  pointer-events: none;
+}
+
+/* What Solid's Portal puts round the line is no box of its own. */
+.mp-notice-slot > div {
+  display: contents;
+}
+
+.mp-notice-line {
+  --notice-accent: var(--accent, #58a6ff);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  max-width: 560px;
+  transform: translateY(var(--mp-notice-drag, 0px));
+  animation: mp-notice-line-in var(--mp-in, 280ms) var(--mp-ease, ease-out)
+    backwards;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.mp-notice-line--success {
+  --notice-accent: var(--green, #3fb950);
+}
+
+.mp-notice-line--warning {
+  --notice-accent: var(--yellow, #d29922);
+}
+
+.mp-notice-line--error {
+  --notice-accent: var(--red, #f85149);
+}
+
+/* An unlock wears the medallion's gold. */
+.mp-notice-line[data-unlock='on'] {
+  --notice-accent: #d9a53a;
+}
+
+.mp-notice-line.is-dragging {
+  animation: none;
+}
+
+.mp-notice-line.is-leaving {
+  opacity: 0;
+  transition: opacity 180ms var(--mp-ease, ease-in);
+}
+
+.mp-notice-line.is-leaving * {
+  pointer-events: none;
+}
+
+@keyframes mp-notice-line-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The words keep 150 px beside a button, or the button takes the line
+   below, as in the pill. */
+.mp-notice-line__body {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: min(172px, 100%);
+  font: 500 14px / var(--notice-leading) var(--font-body, sans-serif);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mp-notice-line__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: calc(1em * var(--notice-leading));
+  color: var(--notice-accent);
+}
+
+.mp-notice-line__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.mp-notice-line__art {
+  flex: none;
+  align-self: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.mp-notice-line__words {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  align-self: center;
+  min-width: 0;
+}
+
+.mp-notice-line__text {
+  overflow-wrap: anywhere;
+}
+
+.mp-notice-line__title {
+  margin-right: 6px;
+  font-weight: 600;
+}
+
+.mp-notice-line__names {
+  font: 500 13px/1.25 var(--font-body, sans-serif);
+  color: var(--text-secondary, #8b949e);
+}
+
+.mp-notice-line__actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+.mp-notice-line__action {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--notice-accent) 50%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--notice-accent) 14%, transparent);
+  color: inherit;
+  font: 650 14px/1 var(--font-body, sans-serif);
+  cursor: pointer;
+}
+
+.mp-notice-line__action--quiet {
+  padding: 0 10px;
+  border-color: transparent;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+/* Inside the button: a page's slot cuts what stands out of it. */
+.mp-notice-slot .mp-notice-line__action:focus-visible {
+  outline: 2px solid var(--notice-accent);
+  outline-offset: -3px;
+}
+
+/* ---------- a page: in the flow, and the page moves ---------- */
+
+.mp-notice-slot--flow {
+  --notice-leading: 1.43;
+  position: relative;
+  flex: none;
+  height: 0;
+  overflow: hidden;
+  transition: height var(--mp-in, 280ms) var(--mp-ease, ease-out);
+}
+
+/* Empty, it is nothing to the blocks round it: their margins meet through it
+   as if it weren't there, which a box that hides its overflow would stop. */
+.mp-notice-slot--flow:empty {
+  overflow: visible;
+}
+
+.mp-notice-slot--flow .mp-notice-line {
+  padding-bottom: 10px;
+}
+
+.mp-notice-slot--flow[data-notice-slot='tab']:not(:empty) {
+  height: var(--notice-tab, 0px);
+}
+
+.mp-notice-slot--flow[data-notice-slot='pushed']:not(:empty) {
+  height: var(--notice-pushed, 0px);
+}
+
+.mp-notice-slot--flow[data-notice-slot='onboarding']:not(:empty) {
+  height: var(--notice-onboarding, 0px);
+}
+
+/* The onboarding's layer stands 16 px further out than its steps' bars: the
+   line begins where they do. */
+.mp-notice-slot--flow[data-notice-slot='onboarding'] {
+  padding-inline: 16px;
+}
+
+.mp-notice-slot--flow[data-notice-slot='sheet']:not(:empty) {
+  height: var(--notice-sheet, 0px);
+}
+
+/* A sheet hangs from the foot of the screen, and its line stands over its
+   name. The sheet may grow by it (Sheet.module.css), both in one step, so the
+   name and Close stay where they are. */
+.mp-notice-slot--flow[data-notice-slot='sheet'] {
+  transition: none;
+}
+
+/* A sheet scrolled down keeps the line at its top: it may come while nobody
+   sees the name. What runs under it stays hidden, the gutters and the panel's
+   own 8 px over it too. */
+.mp-notice-slot--flow[data-notice-slot='sheet']:not(.mp-notice-slot--headline) {
+  --sheet-ground: var(
+    --sheet-head-bg,
+    var(--sheet-bg, var(--bg-secondary, #161b22))
+  );
+
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+
+.mp-notice-slot--flow[data-notice-slot='sheet']:not(
+    .mp-notice-slot--headline
+  ):not(:empty) {
+  background: var(--sheet-ground);
+  box-shadow:
+    0 -8px 0 var(--sheet-ground),
+    16px 0 0 var(--sheet-ground),
+    -16px 0 0 var(--sheet-ground),
+    16px -8px 0 var(--sheet-ground),
+    -16px -8px 0 var(--sheet-ground);
+}
+
+/* Without a line, a sheet's first block has one margin with the handle over
+   it; the line between them would make it two. */
+.mp-notice-slot--flow[data-notice-slot='sheet']:not(
+    .mp-notice-slot--headline,
+    .mp-notice-slot--handle
+  ):not(:empty)
+  + * {
+  margin-top: 0;
+}
+
+/* The same for a sheet of options (OptionsSheet.module.css), whose first
+   heading has 14 px against the handle's 12. */
+.mp-notice-slot--flow[data-notice-slot='sheet']:not(:empty)
+  + section
+  > h3:first-child {
+  margin-top: 2px;
+}
+
+/* With less motion the page is where it will be at once. */
+.mp-reduced .mp-notice-slot--flow,
+.mp-shell[data-reduced='on'] .mp-notice-slot--flow {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-notice-slot--flow {
+    transition: none;
+  }
+}
+
+/* ---------- a pushed screen's head: its bar, and the line under it ---------- */
+
+.mp-pushed__head {
+  position: relative;
+  flex: none;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+/* Under the title: past Back and the bar's gap. */
+.mp-pushed__head .mp-notice-slot {
+  --notice-start: calc(max(12px, var(--safe-left)) + 44px + 8px);
+  padding-right: max(12px, var(--safe-right));
+}
+
+.mp-pushed--bleed .mp-pushed__head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  border-bottom: 0;
+  background: none;
+  pointer-events: none;
+}
+
+/* A premium room's line stands from the bar's controls down to where the
+   room's first chip may start, 16 px: one line moves no room. What is taller
+   moves it by the rest and 8 px of air. The name has a scrim of 12 px round
+   it, 6 of them pulled back, so its first letter is 6 px further in than a
+   page's. */
+.mp-pushed--bleed {
+  --notice-over: calc(var(--notice-pushed, 0px) - 16px);
+  --pushed-top: calc(
+    var(--safe-top) + 56px +
+      max(0px, min(var(--notice-over) * 9, var(--notice-over) + 8px))
+  );
+}
+
+/* The bar's controls stay on top of it: the line's box begins 2 px up in
+   their row, its letters below them. */
+.mp-pushed--bleed .mp-pushed__bar {
+  position: relative;
+  z-index: 3;
+}
+
+.mp-pushed--bleed .mp-pushed__head .mp-notice-slot {
+  --notice-start: calc(max(12px, var(--safe-left)) + 44px + 14px);
+  top: calc(var(--safe-top) + 46px);
+}
+
+@media (max-width: 374px) {
+  .mp-pushed--bleed .mp-pushed__head .mp-notice-slot {
+    --notice-start: calc(max(12px, var(--safe-left)) + 44px + 5px);
+  }
+}
+
+/* Beside three controls the name stands 6 px closer to Back. */
+.mp-pushed--bleed
+  .mp-pushed__bar:has(> .mp-pushed__end > * > :nth-child(3))
+  + .mp-notice-slot {
+  --notice-start: calc(max(12px, var(--safe-left)) + 44px + 8px);
+}
+
+/* Over art the words get the halo the name has. */
+.mp-notice-slot--art .mp-notice-line {
+  text-shadow: 0 1px 6px color-mix(in srgb, #050816 80%, transparent);
+}
+
+/* A demo's progress runs along the top of the room, 3 px high, just where
+   the line stands: it waits under it (DemoLayer.module.css). */
+.mp-pushed--bleed:has(.mp-notice-line) {
+  --notice-clear: 8px;
+}
+
+/* ---------- a tab's room: centred under the picture's name ---------- */
+
+.mp-notice-slot--room {
+  position: fixed;
+  top: calc(var(--safe-top) + 51px);
+  z-index: var(--z-rail);
+  display: flex;
+  justify-content: center;
+  padding: 0 max(16px, var(--safe-right)) 0 max(16px, var(--safe-left));
+  color: var(--text-primary);
+}
+
+/* As wide as it may be, so a button stands beside its words where it fits. */
+.mp-notice-slot--room .mp-notice-line {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+/* ---------- the alley: under the mark and the title, over the wall ---------- */
+
+/* `--alley-top-bottom` is where that block ends, as the alley measured it for
+   its doors (RoomsAlley.tsx). */
+
+.mp-notice-slot--alley {
+  top: var(--alley-top-bottom, 52px);
+  z-index: 4;
+  padding: 4px max(16px, var(--safe-right, 0px)) 0
+    max(16px, var(--safe-left, 0px));
+  color: var(--alley-ink);
+}
+
+/* ---------- the Ear Lab ---------- */
+
+/* The bench: under the title, over the painting's wall. */
+.mp-notice-slot--bench {
+  top: 100%;
+}
+
+/* Leaves the screen as the line reaches the clock: from then on the line
+   stands in the strip (MercBench.tsx). */
+.mp-notice-edge {
+  position: absolute;
+  top: calc(100% - var(--safe-top, 0px) - 1px);
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+/* On its side the Index stands right under the title: the line closes up to
+   the title's letters, and ends before the "?" beside them. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .mp-notice-slot--bench {
+    top: calc(100% - 7px);
+    padding-right: 52px;
+  }
+}
+
+/* A page scrolled from under its title: a bar of the page's night along the
+   top, which what scrolls passes under. */
+.mp-notice-slot--strip {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  height: 0;
+  padding: 0;
+}
+
+.mp-notice-slot--strip .mp-notice-line {
+  --notice-leading: 1.43;
+  max-width: none;
+  padding: calc(var(--safe-top) + 6px) max(20px, var(--safe-right)) 10px
+    max(20px, var(--safe-left));
+  background: rgb(5 8 22 / 94%);
+}
+
+/* The drill's room: under its name and how it runs, however large the text,
+   and on under the round "?" beside them. */
+.mp-notice-slot--drill {
+  --notice-start: 2px;
+  top: calc(100% + 1px);
+  right: -54px;
+}
+
+/* The Ear Lab's own sheets: under the handle, which has no room round it. */
+.mp-notice-slot--handle .mp-notice-line {
+  padding: 10px 0 0;
+}
+
+.mp-notice-slot--flow.mp-notice-slot--handle[data-notice-slot='sheet']:not(
+    :empty
+  ) {
+  --sheet-ground: #0f1430;
+
+  box-shadow:
+    16px 0 0 var(--sheet-ground),
+    -16px 0 0 var(--sheet-ground);
+}
+
+/* The day's close: under its heading, whose words end closer to it than a
+   bar's. */
+.mp-notice-slot--headline .mp-notice-line {
+  padding: 8px 0 2px;
+}
+
+/* The report: in its sticky bar, under the title. */
+.mp-notice-slot--report {
+  --notice-start: 56px;
+  max-width: 528px;
+  margin-inline: auto;
+}
+
+/* ---------- Progress: under the large title, then under the small one ---------- */
+
+/* Its column keeps 14 px between its parts, and the slot is none of them. As
+   the large title slides away the line stays, held under the small bar: one
+   place for both, so nothing on the page moves when the titles change. */
+.mp-notice-slot--prog {
+  position: sticky;
+  top: calc(var(--safe-top, 0px) + 52px);
+  z-index: 2;
+  margin-top: -14px;
+}
+
+/* The bar's glass goes on behind it, across the screen, and is whole before
+   the first card gets there. */
+.mp-notice-slot--prog:not(:empty)::before {
+  content: '';
+  position: fixed;
+  top: calc(var(--safe-top, 0px) + 52px);
+  left: 0;
+  right: 0;
+  z-index: -1;
+  height: var(--notice-tab, 0px);
+  border-bottom: 1px solid var(--prog-bar-line);
+  /* The bar's own ground twice: what runs under it is too faint to be read
+     through the message. */
+  background:
+    linear-gradient(var(--prog-bar), var(--prog-bar)), var(--prog-bar);
+  -webkit-backdrop-filter: var(--glass-blur, blur(18px));
+  backdrop-filter: var(--glass-blur, blur(18px));
+  opacity: min(1, var(--prog-collapse, 0) * 4);
+}
+
+/* The bar and the line under it are one piece: one edge, at its foot. */
+.mp-prog:has(.mp-notice-slot--prog:not(:empty)) .mp-prog-bar::before {
+  border-bottom-color: transparent;
+  background:
+    linear-gradient(var(--prog-bar), var(--prog-bar)), var(--prog-bar);
+}

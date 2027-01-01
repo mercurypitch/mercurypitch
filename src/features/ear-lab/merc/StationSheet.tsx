@@ -13,6 +13,7 @@
 import type { JSX } from 'solid-js'
 import { createUniqueId, For, onCleanup, onMount, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
+import { NoticeSlot } from '@/components/notice-pill/NoticeSlot'
 import { MercPresence } from '@/components/room-kit/MercPresence'
 import type { AnswerMode } from '@/features/ear-lab/answer-mode'
 import { ANSWER_MODES } from '@/features/ear-lab/answer-mode'
@@ -109,6 +110,10 @@ export function StationSheet(props: {
         data-faculty={props.faculty}
       >
         <div class={styles.grabber} aria-hidden="true" />
+        <NoticeSlot
+          level="sheet"
+          class="mp-notice-slot--flow mp-notice-slot--handle"
+        />
         <div class={styles.sheetHead}>
           <span class={styles.sheetIcon} aria-hidden="true">
             <Dynamic component={Icon()} size={30} />

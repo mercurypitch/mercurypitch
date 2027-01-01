@@ -132,6 +132,26 @@ describe('NoticePill', () => {
     expect(notifications()).toHaveLength(0)
   })
 
+  it('a short drag sends no click to what stood behind the words', () => {
+    mount()
+    showNotification('Saved', 'success')
+    const lift = (): boolean => {
+      const end = new Event('touchend', { bubbles: true, cancelable: true })
+      body().dispatchEvent(end)
+      return end.defaultPrevented
+    }
+
+    body().dispatchEvent(pointer('pointerdown', 100))
+    body().dispatchEvent(pointer('pointermove', 88))
+    expect(lift()).toBe(true)
+    body().dispatchEvent(pointer('pointerup', 88))
+
+    // A tap is still one.
+    body().dispatchEvent(pointer('pointerdown', 100))
+    body().dispatchEvent(pointer('pointermove', 97))
+    expect(lift()).toBe(false)
+  })
+
   it('a swipe does not also count as a tap on the next notice', () => {
     mount()
     showNotification('One', 'info')

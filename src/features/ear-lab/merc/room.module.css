@@ -205,6 +205,10 @@
   align-items: center;
   gap: 10px;
   min-height: 56px;
+  /* A message of the app's stands under the name, on the run's line's first
+     pixels (NoticeSlot.tsx): the room gives it 6 px, and what is taller moves
+     the room by the rest. */
+  margin-bottom: max(0px, var(--notice-over-tab, 0px) - 10px);
   padding: 6px 16px 0;
   box-sizing: border-box;
   /* The app bar's own rules reach every <header> (AppHeader.css): not
@@ -230,6 +234,7 @@
 }
 
 .identity {
+  position: relative;
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
@@ -1674,7 +1679,11 @@
   right: 0;
   bottom: var(--consent-banner-space, 0px);
   z-index: 11;
-  max-height: calc(100% - 48px - var(--consent-banner-space, 0px));
+  /* And by a message's line, as far as the clock (NoticeSlot.tsx). */
+  max-height: calc(
+    100% - 48px - var(--consent-banner-space, 0px) +
+      min(var(--notice-sheet, 0px), max(0px, 40px - var(--safe-top, 0px)))
+  );
   overflow: auto;
   overscroll-behavior: contain;
   padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
@@ -2108,6 +2117,27 @@
       font-size: 12px;
       line-height: 1.2;
     }
+  }
+}
+
+/* The lowest phone there is, 320 px: two or three answers give up what a
+   message's line takes of the room, and stay whole over the row under them. */
+@media (orientation: landscape) and (max-height: 340px) {
+  .pads {
+    --line-takes: max(0px, var(--notice-over-tab, 0px) - 10px);
+  }
+
+  .pads[data-shape='two'] {
+    --pad-h: max(52px, 96px - var(--line-takes));
+  }
+
+  .pads[data-shape='three'] {
+    --pad-h: max(52px, 84px - var(--line-takes));
+  }
+
+  .pads[data-shape='two']:has(> :nth-child(3)),
+  .pads[data-shape='three']:has(> :nth-child(4)) {
+    --pad-h: max(52px, 64px - var(--line-takes));
   }
 }
 
