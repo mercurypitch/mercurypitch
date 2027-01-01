@@ -83,6 +83,9 @@ export async function ensureSessionHydrated(
   return session
 }
 
+/** The newest armed song that was loaded, whichever page did it. */
+let loaded = 0
+
 async function loadPlaylistSong(
   sessionId: string,
   onSongReady: (hydrated: UvrSession) => void,
@@ -124,7 +127,6 @@ export function useKaraokePlaylistRunner(
   onSongReady: (hydrated: UvrSession) => void,
   outsideLibrary?: (sessionId: string) => UvrSession | undefined,
 ): void {
-  let loaded = 0
   createEffect(() => {
     const song = currentSong()
     // Once for each time a song is armed: a new singer's name is no reason to

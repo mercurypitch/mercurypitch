@@ -4,7 +4,9 @@
 
 import type { Accessor, Component } from 'solid-js'
 import { createEffect, createSignal, onCleanup, Show } from 'solid-js'
-import { beginCurrentSong, currentIndex, currentSong, nextSong, phase, prev, queue, stopPlaylist, } from '@/stores/karaoke-playlist-store'
+import { TONIGHT_COPY } from '@/components/tonight/tonight.messages'
+import { askToEndList } from '@/components/tonight/tonight-stage'
+import { activePlaylistId, beginCurrentSong, currentIndex, currentSong, nextSong, phase, prev, queue, stopPlaylist, TONIGHT, } from '@/stores/karaoke-playlist-store'
 import { ChevronLeft, Mic, Play, SkipForward, X } from './icons'
 import styles from './KaraokePlaylistOverlay.module.css'
 
@@ -66,8 +68,12 @@ export const KaraokePlaylistOverlay: Component<KaraokePlaylistOverlayProps> = (
         <div class={styles.card}>
           <button
             class={styles.closeBtn}
-            title="Stop playlist"
-            onClick={() => stopPlaylist()}
+            title={
+              activePlaylistId() === TONIGHT
+                ? TONIGHT_COPY.endList
+                : 'Stop playlist'
+            }
+            onClick={() => askToEndList(stopPlaylist)}
           >
             <X />
           </button>

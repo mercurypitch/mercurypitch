@@ -54,6 +54,7 @@ vi.mock('@/stores/karaoke-playlist-store', () => ({
   setPlaylistShuffleOrder: store.setPlaylistShuffleOrder,
   playlistSongCount: store.songCount,
   startPlaylist: store.startPlaylist,
+  waitingOnlyHere: () => 0,
 }))
 
 vi.mock('@/stores/uvr-store', () => ({

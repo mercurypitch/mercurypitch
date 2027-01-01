@@ -15,24 +15,31 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+/** The stage's song list has its button on a wide screen, the plus on a phone. */
+const screenIs = vi.hoisted(() => ({ narrow: false }))
+const SONG = vi.hoisted(() => ({
+  sessionId: 'nameless',
+  status: 'completed',
+  progress: 100,
+  createdAt: 1,
+  fileHash: 'hash-nameless',
+  originalFile: { name: 'Unknown', size: 1, mimeType: 'audio/mpeg' },
+  outputs: { vocal: 'blob:v', instrumental: 'blob:i' },
+  stemMeta: { vocal: { duration: 201 } },
+}))
+
+vi.mock('@/lib/use-viewport', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  isNarrow: () => screenIs.narrow,
+}))
 vi.mock('@/lib/native-build', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   IS_NATIVE_BUILD: true,
 }))
 vi.mock('@/stores/uvr-store', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  getAllUvrSessionsReactive: () => [
-    {
-      sessionId: 'nameless',
-      status: 'completed',
-      progress: 100,
-      createdAt: 1,
-      fileHash: 'hash-nameless',
-      originalFile: { name: 'Unknown', size: 1, mimeType: 'audio/mpeg' },
-      outputs: { vocal: 'blob:v', instrumental: 'blob:i' },
-      stemMeta: { vocal: { duration: 201 } },
-    },
-  ],
+  getAllUvrSessionsReactive: () => [SONG],
+  getUvrSession: (id: string) => (id === SONG.sessionId ? SONG : undefined),
 }))
 vi.mock('@/stores/sync-store', async (importOriginal) => {
   const { syncStore } =
@@ -46,16 +53,26 @@ vi.mock('@/lib/merc/gpu-gate', async (importOriginal) => ({
 }))
 
 import { searchLyrics } from '@/components/__tests__/add-lyrics.fixture'
-import { hosting, renderStage, stubStageBrowser, } from '@/components/__tests__/karaoke-stage.fixture'
+import { hosting, renderStage, SONG as STAGE_SONG, stubStageBrowser, } from '@/components/__tests__/karaoke-stage.fixture'
 import { SyncDevicesModal } from '@/components/sync/SyncDevicesModal'
+import { Tonight } from '@/components/tonight/Tonight'
 import { StationSheet } from '@/features/ear-lab/merc/StationSheet'
 import { openSongs } from '@/features/karaoke-room/karaoke-room.fixture'
 import { roomLibrary } from '@/features/karaoke-room/karaoke-room-library'
 import { setAppLocale } from '@/lib/i18n/locale'
+import { stopPlaylist } from '@/stores/karaoke-playlist-store'
 import { turned } from './helpers/language-turned'
 import { saidIn } from './helpers/said-in'
 
 const SAVED = 'Unknown'
+
+/** An upright phone's stage, with the sheet of its plus, which is the page's. */
+function openThePlus(): void {
+  screenIs.narrow = true
+  renderStage({ hosted: undefined, onPickSession: vi.fn() })
+  render(() => <Tonight stageUp={() => true} />)
+  fireEvent.click(screen.getByTestId('stage-plus'))
+}
 
 /** Each place, the lines in it that say the name, and what else is a name. */
 const PLACES: Readonly<
@@ -85,6 +102,26 @@ const PLACES: Readonly<
       return screen.getByRole('button', { name: SAVED })
     },
     said: [SAVED],
+  },
+  'the songs the plus adds': {
+    open: () => {
+      openThePlus()
+      return screen.getByRole('button', { name: SAVED })
+    },
+    said: [SAVED],
+  },
+  'the song that comes next': {
+    open: () => {
+      openThePlus()
+      fireEvent.click(screen.getByRole('button', { name: SAVED }))
+      fireEvent.click(screen.getByRole('button', { name: 'Add to the list' }))
+      fireEvent.click(screen.getByRole('button', { name: /^1\s*Unknown/ }))
+      return screen.getByTestId('tonight-sheet')
+    },
+    // The library, what comes next, and its own page. The song on stage has a
+    // name.
+    said: [SAVED, SAVED, `name: ${SAVED}`, SAVED],
+    names: [STAGE_SONG],
   },
   'the lyrics to choose from': {
     open: () => searchLyrics([{ id: 1, artist: SAVED, title: SAVED }]),
@@ -118,7 +155,9 @@ const PLACES: Readonly<
 beforeAll(stubStageBrowser)
 afterEach(() => {
   cleanup()
+  stopPlaylist()
   localStorage.clear()
+  screenIs.narrow = false
 })
 
 describe('a song saved without a name', () => {

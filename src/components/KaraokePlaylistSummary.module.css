@@ -163,7 +163,14 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
+}
+
+/* A line of its own: another song, and the night goes on. */
+.actions .addSong {
+  flex: 1 0 100%;
+  min-height: 44px;
 }
 
 .primaryBtn {

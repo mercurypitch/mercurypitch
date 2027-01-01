@@ -80,6 +80,8 @@ export interface FirstVerseDeps {
   verse: Verse
   /** The best of this verse so far, on this visit or one before. */
   best?: () => number | null
+  /** The song is to play past the verse: others wait for it to end. */
+  playsOn?: () => boolean
   /** The song has stopped, with this to show. */
   onScored?: (verse: SungVerse) => void
   /** The microphone heard the song and not the singer; it plays on. */
@@ -130,7 +132,7 @@ export function createFirstVerse(deps: FirstVerseDeps): FirstVerse {
     on(run.elapsed, (now, was) => {
       if (was === undefined || was >= verse.end || now < verse.end) return
       if (now - was > STEP_SEC || !run.playing() || !run.micOn()) return
-      if (keepsGoing() || !sameSong()) return
+      if (keepsGoing() || deps.playsOn?.() === true || !sameSong()) return
       const verdict = run.score(verse.firstLine, verse.end)
       if (verdict.heard === 'song' && !saidSongHeard) {
         saidSongHeard = true

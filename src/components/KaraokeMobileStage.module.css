@@ -742,7 +742,9 @@
 }
 
 /* Your mic — the same glass circle as the header's buttons, transport-sized.
-   On: filled with the stage's purple accent, as the key button is. */
+   On: filled with the stage's purple accent, as the key button is. The plus,
+   at the other end of an upright phone's row, is its twin. */
+.plusBtn,
 .micBtn {
   position: relative;
   display: inline-flex;
@@ -762,7 +764,8 @@
     box-shadow 0.14s ease;
 }
 
-.micBtn:active {
+.micBtn:active,
+.plusBtn:active {
   transform: scale(0.92);
 }
 
@@ -803,6 +806,10 @@
   --pill-border: rgba(238, 228, 255, 0.22);
   --pill-base-bg: rgba(255, 255, 255, 0.12);
   --pill-base-color: rgba(244, 236, 255, 0.72);
+}
+
+.transportPlusSlot {
+  justify-content: flex-end;
 }
 
 /* The singer's key: the right slot's one control, the same glass circle as
@@ -853,36 +860,7 @@
 }
 
 .keySheetBody {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
   padding: 4px 4px 12px;
-  color: #f4ecff;
-}
-
-.keySheetNote {
-  margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.4;
-  color: rgba(244, 236, 255, 0.7);
-}
-
-/* "Find my key", in the sheet while it is open: the wait, then the fit. */
-.keySheetStatus {
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.4;
-  color: #f4ecff;
-}
-
-.keySheetStatus:empty {
-  display: none;
-}
-
-.keySheetStatus[data-tone='warning'],
-.keySheetStatus[data-tone='error'] {
-  color: #ffb4a8;
 }
 
 /* Below about 560px the mirrored layout stops being possible: two 44px
@@ -912,7 +890,8 @@
   /* The key's slot mirrors the pair as far as the bar allows, so play stays
      near centre (8px off on a 390px phone); on the narrowest phone the slot
      gives way, down to the key itself. */
-  .transportKeySlot {
+  .transportKeySlot,
+  .transportPlusSlot {
     flex: 0 1 98px;
     min-width: 44px;
   }
@@ -1895,7 +1874,8 @@
   justify-content: flex-start;
 }
 
-.overlaid .transportKeySlot {
+.overlaid .transportKeySlot,
+.overlaid .transportPlusSlot {
   justify-content: flex-end;
 }
 
@@ -1909,6 +1889,7 @@
 }
 
 .overlaid .micBtn,
+.overlaid .plusBtn,
 .overlaid .sideBtn,
 .overlaid .keyBtn {
   width: var(--btn);
@@ -2340,6 +2321,7 @@
 /* The discs under the kept icons are drawn apart, so they can be put down
    while the icons stay. */
 .hides .micBtn,
+.hides .plusBtn,
 .hides .playBtn {
   position: relative;
   background: none;
@@ -2349,11 +2331,13 @@
 }
 
 .hides .micBtn > svg,
+.hides .plusBtn > svg,
 .hides .playBtn > svg {
   position: relative;
 }
 
 .hides .micBtn::before,
+.hides .plusBtn::before,
 .hides .playBtn::before {
   content: '';
   position: absolute;
@@ -2399,6 +2383,7 @@
 .hides .micName,
 .hides .micVoice,
 .hides .micBtn::before,
+.hides .plusBtn::before,
 .hides .playBtn::before {
   transition:
     opacity var(--hide-in) var(--hide-back),
@@ -2413,6 +2398,7 @@
 }
 
 .hides .micBtn,
+.hides .plusBtn,
 .hides .sideBtn,
 .hides .playBtn {
   transition: color var(--hide-in) var(--hide-back);
@@ -2430,6 +2416,7 @@
 .hides.controlsHidden .singName,
 .hides.controlsHidden .micName,
 .hides.controlsHidden .micBtn::before,
+.hides.controlsHidden .plusBtn::before,
 .hides.controlsHidden .playBtn::before {
   opacity: 0;
   pointer-events: none;
@@ -2470,6 +2457,7 @@
 }
 
 .hides.controlsHidden .micBtn,
+.hides.controlsHidden .plusBtn,
 .hides.controlsHidden .sideBtn,
 .hides.controlsHidden .playBtn {
   color: rgba(244, 236, 255, 0.86);

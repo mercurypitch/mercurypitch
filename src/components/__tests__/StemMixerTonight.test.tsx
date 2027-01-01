@@ -31,6 +31,7 @@ vi.mock('@/stores/uvr-store', async (importOriginal) => ({
 }))
 
 import { StemMixer } from '@/components/StemMixer'
+import { answerLeaving, leaving } from '@/components/tonight/tonight-stage'
 import { advance, enqueueSong, phase, queue, stopPlaylist, } from '@/stores/karaoke-playlist-store'
 
 const started = vi.fn()
@@ -149,6 +150,16 @@ describe('a song added to tonight’s list', () => {
 
     expect(started).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+  })
+
+  it('is asked about before "Stop playlist" ends the list', async () => {
+    await mounted()
+    enqueueSong('tram', 'Mia', ON_STAGE)
+    fireEvent.click(screen.getByRole('button', { name: /stop playlist/i }))
+    expect([leaving() !== null, queue().length]).toEqual([true, 2])
+
+    answerLeaving(true)
+    await waitFor(() => expect(phase()).toBe('idle'))
   })
 
   it('is still on when the list goes on to the next one', async () => {

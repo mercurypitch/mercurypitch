@@ -44,6 +44,8 @@ export interface FirstVerseCardProps {
   onOpen: (open: boolean) => void
   /** The best of this verse before the one just sung, or null. */
   best?: () => number | null
+  /** The song is to play past the verse. */
+  playsOn?: () => boolean
   /** There is a score to show for it, in percent. */
   onScored?: (percent: number) => void
   /** The microphone heard the speakers, not a singer. */
@@ -110,6 +112,7 @@ export function FirstVerseCard(props: FirstVerseCardProps): JSX.Element {
     // eslint-disable-next-line solid/reactivity
     verse: props.verse,
     best: () => props.best?.() ?? null,
+    playsOn: () => props.playsOn?.() === true,
     onScored: ({ accuracyPct }) => {
       trackKaraokeSessionOnce('karaoke_verse_scored')
       props.onScored?.(accuracyPct)

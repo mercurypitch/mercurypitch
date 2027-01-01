@@ -16,6 +16,7 @@ import { KARAOKE_NIGHT_PLAYLIST_TITLE, startPlaylistTitle, } from './karaoke-pla
 import { KaraokePlaylistEditor } from './KaraokePlaylistEditor'
 import styles from './KaraokePlaylistSidebar.module.css'
 import { PlayAlongSelect } from './PlayAlongSelect'
+import { askToEndList } from './tonight/tonight-stage'
 
 export interface KaraokeLibrarySong {
   sessionId: string
@@ -249,7 +250,9 @@ export const KaraokePlaylistSidebar: Component<KaraokePlaylistSidebarProps> = (
                             class={`${styles.iconBtn} ${styles.playBtn}`}
                             title={startPlaylistTitle()}
                             disabled={pl.items.length === 0}
-                            onClick={() => startPlaylist(pl.id)}
+                            onClick={() =>
+                              askToEndList(() => startPlaylist(pl.id))
+                            }
                           >
                             <Play />
                           </button>

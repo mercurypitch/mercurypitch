@@ -29,6 +29,7 @@ import { CheckSmall, ChevronDown, ChevronUp, Play, X } from './icons'
 import { startPlaylistLabel } from './karaoke-playlist-titles'
 import { KARAOKE_PLAYLISTS } from './karaoke-playlists.messages'
 import styles from './KaraokePlaylistSidebar.module.css'
+import { askToEndList } from './tonight/tonight-stage'
 
 interface KaraokePlaylistEditorProps {
   playlistId: string
@@ -627,7 +628,7 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
           <button
             class={styles.startBtn}
             disabled={playlistSongCount(pl()) === 0}
-            onClick={() => startPlaylist(pl().id)}
+            onClick={() => askToEndList(() => startPlaylist(pl().id))}
           >
             <Play /> {startPlaylistLabel()}
           </button>

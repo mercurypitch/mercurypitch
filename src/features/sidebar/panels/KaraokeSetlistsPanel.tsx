@@ -10,6 +10,7 @@ import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
 import { CollapsibleSection } from '@/components/CollapsibleSection'
 import { Play } from '@/components/icons'
+import { askToEndList } from '@/components/tonight/tonight-stage'
 import { getPlaylistsReactive, startPlaylist, } from '@/stores/karaoke-playlist-store'
 import { KARAOKE_RAIL } from './karaoke-rail.messages'
 import styles from './KaraokeRail.module.css'
@@ -35,7 +36,7 @@ const KaraokeSetlistsPanel: Component = () => (
                 title={KARAOKE_RAIL.startTip({ setlist: pl.name })}
                 aria-label={KARAOKE_RAIL.start({ setlist: pl.name })}
                 disabled={pl.items.length === 0}
-                onClick={() => startPlaylist(pl.id)}
+                onClick={() => askToEndList(() => startPlaylist(pl.id))}
               >
                 <Play />
               </button>

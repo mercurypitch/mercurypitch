@@ -7,7 +7,8 @@
 // in the middle of it: a new mixer there would load the song again and the
 // music would stop.
 
-import { cleanup, render, waitFor } from '@solidjs/testing-library'
+import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
+import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UvrSession } from '@/stores/app-store'
 
@@ -42,34 +43,49 @@ vi.mock('@/stores/uvr-store', async (importOriginal) => ({
   getUvrSession: session,
 }))
 
-const mounted = vi.hoisted(() => ({ songs: [] as string[] }))
+interface MixerProps {
+  sessionId: string
+  onPickSession: (sessionId: string) => void
+  onBack: () => void
+}
+const mounted = vi.hoisted(() => ({
+  songs: [] as string[],
+  mixer: null as unknown as MixerProps,
+}))
 vi.mock('../index', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  StemMixer: (props: { sessionId: string }) => {
+  StemMixer: (props: MixerProps) => {
     // Once per mount, which is what is counted here.
     // eslint-disable-next-line solid/reactivity
     mounted.songs.push(props.sessionId)
+    mounted.mixer = props
     return <div data-testid="stem-mixer">mixer</div>
   },
 }))
 
-import { advance, enqueueSong, removeQueued, startPlaylist, stopPlaylist, } from '@/stores/karaoke-playlist-store'
+import { addItem, advance, beginCurrentSong, createPlaylist, currentIndex, enqueueSong, isPlaylistActive, phase, queue, removeQueued, startPlaylist, stopPlaylist, } from '@/stores/karaoke-playlist-store'
+import type { UvrView } from '../UvrPanel'
 import { UvrPanel } from '../UvrPanel'
 
 const ON_STAGE = { sessionId: 'ferry', songTitle: 'Late Ferry Home' }
 
-beforeEach(async () => {
-  stopPlaylist()
-  mounted.songs = []
+const [view, setView] = createSignal<UvrView>('mixer')
+const openPanel = () =>
   render(() => (
     <UvrPanel
-      initialView="mixer"
+      initialView={view()}
       initialSessionId="ferry"
       onPracticeStart={vi.fn()}
       onExport={vi.fn()}
       onClose={vi.fn()}
     />
   ))
+
+beforeEach(async () => {
+  stopPlaylist()
+  setView('mixer')
+  mounted.songs = []
+  openPanel()
   await waitFor(() => expect(mounted.songs).toEqual(['ferry']))
 })
 
@@ -104,5 +120,79 @@ describe('the mixer under tonight’s list', () => {
     expect(mounted.songs).toEqual(['ferry', 'tram', 'salt'])
     startPlaylist('nowhere')
     expect(mounted.songs).toEqual(['ferry', 'tram', 'salt'])
+  })
+
+  it('is a new one for a song picked in the mixer’s own list, which ends this one', async () => {
+    enqueueSong('tram', 'Mia', ON_STAGE)
+    mounted.mixer.onPickSession('salt')
+    await waitFor(() => expect(mounted.songs).toEqual(['ferry', 'salt']))
+    expect(isPlaylistActive()).toBe(false)
+  })
+
+  it('asks when the browser’s Back takes it away, and comes back for who stays', async () => {
+    enqueueSong('tram', 'Mia', ON_STAGE)
+    setView('upload')
+    expect(screen.queryByTestId('stem-mixer')).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep singing' }))
+    expect([queue().length, currentIndex(), phase()]).toEqual([2, 0, 'ready'])
+
+    runner.songReady?.(session('ferry'))
+    expect(screen.getByTestId('stem-mixer')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['Keep singing', [3, 1, 'ready']],
+    ['End the list', [0, 0, 'idle']],
+  ])(
+    'asks over the page that somebody comes back to: "%s"',
+    async (button, list) => {
+      enqueueSong('tram', 'Mia', ON_STAGE)
+      enqueueSong('salt', 'Jon', ON_STAGE)
+      advance()
+      beginCurrentSong()
+      cleanup()
+      setView('upload')
+      openPanel()
+      const question = await screen.findByRole('alertdialog')
+      expect(question).toHaveTextContent('1 song is still waiting.')
+      expect([currentIndex(), phase()]).toEqual([1, 'playing'])
+      fireEvent.click(screen.getByRole('button', { name: button }))
+      expect([queue().length, currentIndex(), phase()]).toEqual(list)
+    },
+  )
+
+  it('leaves a saved playlist running behind the page somebody comes back to', async () => {
+    const friday = await createPlaylist('Friday')
+    await addItem(friday.id, { kind: 'session', refId: 'tram' })
+    await addItem(friday.id, { kind: 'session', refId: 'salt' })
+    startPlaylist(friday.id)
+    beginCurrentSong()
+    cleanup()
+    setView('upload')
+    openPanel()
+    await Promise.resolve()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect([queue().length, currentIndex(), phase()]).toEqual([2, 0, 'playing'])
+  })
+
+  it('starts afresh for somebody who left at the summary', () => {
+    enqueueSong('tram', 'Mia', ON_STAGE)
+    advance()
+    advance()
+    expect(phase()).toBe('summary')
+    cleanup()
+    openPanel()
+    expect(isPlaylistActive()).toBe(false)
+  })
+
+  it('takes the list with it on the way back, once the singer has said so', async () => {
+    enqueueSong('tram', 'Mia', ON_STAGE)
+    mounted.mixer.onBack()
+    fireEvent.click(await screen.findByRole('button', { name: 'End the list' }))
+    await waitFor(() => expect(screen.queryByTestId('stem-mixer')).toBeNull())
+    expect(isPlaylistActive()).toBe(false)
+    expect(mounted.songs, 'no mixer is loaded on the way out').toEqual([
+      'ferry',
+    ])
   })
 })

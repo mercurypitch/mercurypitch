@@ -14,6 +14,7 @@ vi.mock('@/stores/karaoke-playlist-store', () => ({
   getPlaylistsReactive: () => saved.playlists,
   renamePlaylist: vi.fn(),
   startPlaylist: vi.fn(),
+  waitingOnlyHere: () => 0,
 }))
 
 vi.mock('../KaraokePlaylistEditor', () => ({

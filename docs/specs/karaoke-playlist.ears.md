@@ -74,14 +74,41 @@ and `UvrPanel.tonight.test.tsx` hold the song on stage to TONIGHT-1.
 - **TONIGHT-9** — WHEN the last waiting song is taken off while the song the list was made around is still on, the system shall return to `idle`.
 - **TONIGHT-10** — WHEN a waiting song is moved, the system shall put it in the given waiting place, preserving the others' relative order.
 - **TONIGHT-11** — IF the place named is not behind the current song, THEN the system shall leave the queue unchanged.
-- **TONIGHT-12** — WHEN the singer of a waiting song is changed, the system shall store the trimmed name, and clear it when blank.
+- **TONIGHT-12** — WHEN the singer of a waiting song, or of the current one, is changed, the system shall store the trimmed name, and clear it when blank.
 - **TONIGHT-13** — WHEN the last song ends, the system shall enter `summary`.
 - **TONIGHT-14** — WHILE in `summary`, WHEN a song is added, the system shall enter `ready` with it and keep the scores so far.
 - **TONIGHT-15** — The system shall not count tonight's list as a playlist sung to its end.
 - **TONIGHT-16** — WHEN tonight's list is started over, the system shall put its first song on stage as any other.
 - **TONIGHT-17** — WHEN a saved playlist is added, the system shall queue those of its songs that are on the device, each with its singer, vocal level and key.
-- **TONIGHT-18** — WHEN the key of a song in tonight's list changes, the system shall remember it as the song's own.
+- **TONIGHT-18** — WHEN the key of a song that was added on the stage changes, the system shall remember it as the song's own, in tonight's list and behind a saved playlist.
 - **TONIGHT-19** — WHERE the song the list was made around is one of Karaoke Night's examples with no row in the library, WHEN the list comes back to it, the system shall put it on stage from the page's own list (`KaraokeNightRuntime.test.tsx`).
+- **TONIGHT-20** — IF songs that are in no saved playlist still wait, THEN the system shall ask before the list ends, and say how many wait in all: on Back, on the browser's Back and Forward, on the close button of the card before a song, on "Stop playlist", and where a playlist is started instead. It shall bring the song back with its card, as often as somebody stays (`Tonight.test.tsx`, `KaraokeNightRuntime.test.tsx`, `KaraokeMobileStage.plus.test.tsx`, `StemMixerTonight.test.tsx`, `start-playlist.test.tsx`).
+- **TONIGHT-21** — WHERE the list was made on the stage, or songs added there wait, WHEN the browser's Back or Forward, or a pick on the page, puts another song on stage, the system shall make it the list's current song where the list has it, and end the list where it has not, as TONIGHT-20 says. A saved playlist keeps its place and its scores behind the page (`KaraokeNightRuntime.test.tsx`).
+- **TONIGHT-22** — IF the song on stage has ended with no list behind it, THEN WHEN a song is added the system shall put that one next at once, and keep the score of the first (`StemMixerNextAfterScore.test.tsx`).
+- **TONIGHT-23** — WHILE a list runs, or the sheet of the plus is open, the system shall not stop an example song after its first verse (`KaraokeStageHost.test.tsx`).
+- **TONIGHT-24** — WHEN the app's Karaoke page is opened again with a list from its stage, the system shall ask as TONIGHT-20 says, over the page that was asked for. A saved playlist runs on behind it. WHEN the browser's Back leaves only the mixer there, TONIGHT-20 holds (`UvrPanel.tonight.test.tsx`, `KaraokeNightRuntime.test.tsx`).
+- **TONIGHT-25** — Two limits of the app's Karaoke page. WHILE a list runs, a song's own address that is opened is not followed, and ending the list doesn't bring that song: the library stays, or, where a results page was asked for, the page of the song that was on last. WHILE songs from the stage wait, a song picked in the wide mixer's drawer, which a small tablet shows when it is turned, ends the list without asking.
+
+## The plus on the stage — `PLUS-*`
+
+The button that fills tonight's list, on `KaraokeMobileStage`, and the sheet it
+opens, `src/components/tonight/TonightSheet.tsx`. Tests:
+`KaraokeMobileStage.plus.test.tsx`, `TonightSheet.test.tsx`, and in a browser
+`src/e2e/karaoke-plus.spec.ts`.
+
+- **PLUS-1** — WHERE the stage is on an upright phone and has songs to pick, the system shall end the row with the plus, keep the key in More, and show no button for the song list. A phone on its side, a tablet (from 769 px wide), a computer and a television keep both buttons and have no plus.
+- **PLUS-2** — WHILE the other controls are away, the system shall keep the plus, and open the sheet at its first touch.
+- **PLUS-3** — WHILE the sheet is open, the system shall keep the controls, and shall move neither the words nor the song.
+- **PLUS-4** — The system shall stand the sheet's close button where the plus is.
+- **PLUS-5** — WHEN a song is added, the system shall show what comes next, with that song in view.
+- **PLUS-6** — WHEN a song is to be sung now and a list runs, the system shall put it next and go on to it, and keep what waits.
+- **PLUS-7** — WHILE the phone's keyboard is up, the system shall stand the sheet on it.
+- **PLUS-8** — WHILE the card after the last song is up, the system shall offer to add another.
+- **PLUS-9** — WHEN the plus opens the sheet on Karaoke Night, the system shall put the page's example songs into the library, as the app does when it starts, so that a first visitor has songs to add (`KaraokeStageHost.test.tsx`).
+- **PLUS-10** — WHEN a button of the sheet, or the plus, is tapped twice in quick succession, the system shall take the two for one press, whatever has come up under the finger. For a second after a song is added, that holds for "Next song", which ends the one on stage.
+- **PLUS-11** — WHILE the sheet is open, WHEN the song on stage changes, the system shall keep the sheet, what is typed in it and the phone's keyboard (`Tonight.test.tsx`, `KaraokeMobileStage.plus.test.tsx`, `karaoke-plus.spec.ts`).
+- **PLUS-12** — WHEN the sheet closes, or a song is taken off, the system shall keep the focus: on the plus, on the button that stands for it, or in the sheet.
+- **PLUS-13** — IF a song was deleted since it was listed, THEN the system shall say so instead of adding it, and it shall list no playlist without a song that is here.
 
 ## Mixer song drawer — `DRAWER-*`
 
