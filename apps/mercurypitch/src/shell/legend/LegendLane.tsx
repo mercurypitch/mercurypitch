@@ -17,7 +17,7 @@
 
 import type { JSX } from 'solid-js'
 import { createMemo, createSignal, createUniqueId, Index, onCleanup, onMount, Show, } from 'solid-js'
-import type { LaneView, StageBox, StageNote } from './legend-lane'
+import type { LaneView, StageBox, StageNote, StageRow } from './legend-lane'
 import { LANE } from './legend-lane'
 
 export interface LegendLaneProps {
@@ -77,6 +77,11 @@ export function LegendLane(props: LegendLaneProps): JSX.Element {
     view().notes.filter((note) => note.look === 'now')
   const ahead = (): StageNote[] =>
     view().notes.filter((note) => note.look === 'ahead')
+  /** The name of a long note has come to its row's own, and stands for it. */
+  const nameOn = (row: StageRow): boolean => {
+    const name = view().nowName
+    return name !== null && name.y === row.y && name.x < LANE.nameLeast + 38
+  }
 
   return (
     <div class="mp-legend-lane" ref={host} data-testid="legend-lane">
@@ -224,19 +229,6 @@ export function LegendLane(props: LegendLaneProps): JSX.Element {
                 rx={NOTE_H / 2}
                 fill={`url(#${id}-lit)`}
               />
-              {/* Its name in the part still to sing, clear of the voice's
-                  tip; none once too little is left to hold it. */}
-              <Show when={note().x + note().width - view().nowX >= 40}>
-                <text
-                  class="mp-legend-lane__label"
-                  data-look="now"
-                  x={(view().nowX + 10 + note().x + note().width) / 2}
-                  y={note().y + 4.6}
-                  text-anchor="middle"
-                >
-                  {note().label}
-                </text>
-              </Show>
             </g>
           )}
         </Index>
@@ -304,12 +296,28 @@ export function LegendLane(props: LegendLaneProps): JSX.Element {
         <g class="mp-legend-lane__names">
           <Index each={view().rows}>
             {(row) => (
-              <text x="14" y={row().y + 4.6}>
-                {row().label}
-              </text>
+              <Show when={!nameOn(row())}>
+                <text x="14" y={row().y + 4.6}>
+                  {row().label}
+                </text>
+              </Show>
             )}
           </Index>
         </g>
+
+        <Show when={view().nowName}>
+          {(name) => (
+            <text
+              class="mp-legend-lane__label"
+              data-look="now"
+              x={name().x}
+              y={name().y + 5.6}
+              text-anchor="end"
+            >
+              {name().label}
+            </text>
+          )}
+        </Show>
       </svg>
     </div>
   )

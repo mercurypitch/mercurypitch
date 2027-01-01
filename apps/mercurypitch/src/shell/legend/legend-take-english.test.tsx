@@ -65,6 +65,8 @@ describe('a take under way, word for word', () => {
     expect(said({ phase: 'starting' })).toEqual([
       'Opening the microphone',
       '[Vincero: 0 of 4 lit]',
+      'It starts on C4. Sing each note as the line reaches it.',
+      'Sung as written, for everyone',
       '[End and score]',
       'End and score',
     ])
@@ -79,6 +81,33 @@ describe('a take under way, word for word', () => {
       '[End and score]',
       'End and score',
     ])
+  })
+
+  // The line went as the note was due, which is when it is read.
+  it('says it still while that note is sung, and no longer', () => {
+    const line = 'It starts on C4. Sing each note as the line reaches it.'
+    expect(said({ phase: 'live', clock: 2.9 })).toContain(line)
+    view?.unmount()
+    expect(said({ phase: 'live', clock: 3.1 })).not.toContain(line)
+  })
+
+  // A note of one beat had no room for its name from the moment it was due.
+  it('names the note to sing for as long as it lasts, left of the now line', () => {
+    for (const [clock, name] of [
+      [2.05, 'C4'],
+      [2.95, 'C4'],
+      [3.05, 'E4'],
+    ] as const) {
+      said({ phase: 'live', clock })
+      const now = document.querySelector('text[data-look="now"]')
+      expect(now?.textContent, `${clock} s`).toBe(name)
+      const line = document.querySelector('.mp-legend-lane svg > rect')
+      expect(Number(now?.getAttribute('x'))).toBeLessThan(
+        Number(line?.getAttribute('x')),
+      )
+      expect(now?.getAttribute('text-anchor')).toBe('end')
+      view?.unmount()
+    }
   })
 
   it('counts practice in, with no Legend’s title and no note to name', () => {

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { ResolvedZenTarget, ZenPitchPoint, ZenTargetHighlight, } from '@/features/zen/types'
-import { inCountIn, LANE, laneView, missesOf, posterView, traceView, } from './legend-lane'
+import { inCountIn, LANE, laneView, missesOf, onFirstNote, posterView, traceView, } from './legend-lane'
 
 /** The line the room's fixtures sing: up to a held G4 and home again. */
 const LINE: [number, number, number][] = [
@@ -116,6 +116,49 @@ describe('the lane', () => {
     expect(inCountIn(targets(), 1.2)).toBe(true)
     expect(inCountIn(targets(), 2.1)).toBe(false)
     expect(inCountIn([], 5)).toBe(true)
+  })
+
+  it('stays on the first note until that has been sung', () => {
+    expect(onFirstNote(targets(), 0)).toBe(true)
+    expect(onFirstNote(targets(), 2.1)).toBe(true)
+    expect(onFirstNote(targets(), 2.99)).toBe(true)
+    expect(onFirstNote(targets(), 3)).toBe(false)
+    expect(onFirstNote([], 5)).toBe(true)
+  })
+
+  it('names the note to sing for as long as it lasts, on its row', () => {
+    const at = (clock: number) =>
+      laneView(targets(), [], new Map(), clock, BOX).nowName
+    expect(at(1.99)).toBeNull()
+    expect([2, 2.99, 3, 5, 6.99].map((clock) => at(clock)?.label)).toEqual([
+      'C4',
+      'C4',
+      'D4',
+      'G4',
+      'G4',
+    ])
+    const view = laneView(targets(), [], new Map(), 2.5, BOX)
+    const sung = view.notes.find((note) => note.look === 'now')!
+    expect(view.nowName?.y).toBe(sung.y)
+  })
+
+  // Over the note, the tip of a voice a little sharp went behind the name.
+  it('keeps that name left of its note, clear of the voice and of a check', () => {
+    for (const clock of [2, 2.5, 2.99, 3, 4.4]) {
+      const view = laneView(targets(), [], new Map(), clock, BOX)
+      const sung = view.notes.find((note) => note.look === 'now')!
+      // A tip is 9 px wide each way, a check reaches 17 px left of the note.
+      expect(view.nowName!.x).toBeLessThanOrEqual(sung.x - 17)
+      expect(view.nowName!.x).toBeLessThanOrEqual(view.nowX - 17)
+    }
+  })
+
+  it('leaves it before the first of equal notes, and at the edge in the end', () => {
+    const same = targets().map((target) => ({ ...target, startMidi: 60 }))
+    const at = (clock: number) =>
+      laneView(same, [], new Map(), clock, BOX).nowName!.x
+    expect(at(3.5)).toBeCloseTo(at(2.5) - LANE.pxPerSec, 0)
+    expect(at(9)).toBe(LANE.nameLeast)
   })
 
   it('draws the voice up to now, and lifts the pen over a silence', () => {

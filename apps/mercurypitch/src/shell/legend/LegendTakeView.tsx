@@ -3,7 +3,7 @@
 // ============================================================
 //
 // While a take is sung: the chip counting the notes lit, the lane
-// (LegendLane.tsx), Merc's first note through the count-in, and the room
+// (LegendLane.tsx), Merc's first note until it is sung, and the room
 // kit's mic button to end it. Then its result, as the Ear Lab's plate shows
 // a run's: a state chip, the score, the take whole (LegendTrace.tsx), how
 // many notes were lit and which way a miss went, the standing once posted,
@@ -27,7 +27,7 @@ import type { MercState } from '@/lib/merc/constants'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { SCREEN_TITLES } from '../screen-titles.messages'
 import { openSignIn } from '../settings/sign-in-state'
-import { inCountIn, laneView, missesOf, traceView } from './legend-lane'
+import { inCountIn, laneView, missesOf, onFirstNote, traceView, } from './legend-lane'
 import { askLine, litLine, mercLine, missLine, standingLine, } from './legend-lines'
 import { LEGEND_ROOM } from './legend-room.messages'
 import { legendStill } from './legend-stills'
@@ -80,6 +80,9 @@ export function LegendTakeView(props: TakeViewProps): JSX.Element {
     return count
   }
   const before = (): boolean => inCountIn(targets(), clock())
+  /** Merc says the first note from the moment the take opens until that note
+      has been sung. He used to go as it was due, with its name. */
+  const opening = (): boolean => onFirstNote(targets(), clock())
   const chip = (): string => {
     if (phase() === 'starting') return ROOM_KIT.micOpening
     if (before()) return LEGEND_ROOM.getReady(props.take.kind())
@@ -134,7 +137,7 @@ export function LegendTakeView(props: TakeViewProps): JSX.Element {
             }
             summary={stage}
           />
-          <Show when={phase() === 'live' && before()}>
+          <Show when={opening()}>
             <Merc
               pose="listen"
               say={() => {
@@ -150,7 +153,7 @@ export function LegendTakeView(props: TakeViewProps): JSX.Element {
           </Show>
         </div>
         <p class="mp-legend-take__hint">
-          {phase() === 'live' && !before() ? LEGEND_ROOM.singEach : ''}
+          {opening() ? '' : LEGEND_ROOM.singEach}
         </p>
         <div class="mp-legend-take__dock">
           <MicButton

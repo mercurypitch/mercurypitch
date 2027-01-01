@@ -130,7 +130,7 @@ describe('the door in the pseudo-language', () => {
 describe('a take in the pseudo-language', () => {
   const points = voice({ 1: -1, 2: 1, 3: null })
   const MOMENTS: [string, TakeMoment, number][] = [
-    ['the mic opens', { phase: 'starting' }, 4],
+    ['the mic opens', { phase: 'starting' }, 6],
     ['a ranked take counts in', { phase: 'live', clock: 1 }, 6],
     ['practice counts in', { phase: 'live', kind: 'practice', clock: 1 }, 6],
     [

@@ -785,8 +785,14 @@
   fill: rgb(236 232 251 / 85%);
 }
 
+/* Over the line the voice draws, and a past note beside it. */
 .mp-legend-lane__label[data-look='now'] {
+  font: 700 16px var(--legend-sans);
   fill: #ffffff;
+  stroke: #070b1d;
+  stroke-width: 5;
+  paint-order: stroke;
+  stroke-linejoin: round;
 }
 
 .mp-legend-lane__names text {
@@ -826,7 +832,8 @@
   color: var(--legend-text-3);
 }
 
-/* He counts in on the hint's line, which is empty until he is done. */
+/* He says what the line starts on, on the hint's line, which is empty until
+   that note has been sung. */
 .mp-legend-merc {
   position: absolute;
   right: 16px;
@@ -1001,9 +1008,15 @@
     mask-image: linear-gradient(to left, transparent, #000 32px);
   }
 
-  /* He says it in one row (510px in German): under the mic there is room. */
+  /* Two rows are all there is room for under the lowest note. French takes
+     both for what it starts on, so the rest is left out, as on a small
+     phone. */
   .mp-legend-merc {
     right: -124px;
+  }
+
+  .mp-legend-merc .mp-legend-bubble__aside {
+    display: none;
   }
 
   .mp-legend-merc .mp-legend-bubble {
