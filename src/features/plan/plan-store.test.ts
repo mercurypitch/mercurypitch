@@ -25,7 +25,7 @@ import type { FirstStop } from '@/features/onboarding/first-stop'
 import { pickFirstStop } from '@/features/onboarding/first-stop'
 import { ROOMS } from '@/features/onboarding/rooms'
 import { buildPlan } from './build-plan'
-import { VOICEPRINT_CHIP } from './plan-copy'
+import { PLAN_CARDS } from './plan-cards.messages'
 import { PLAN_RECORD_KEY, PLAN_TEXT_KEY } from './plan-keys'
 import type { PlanRecordV1 } from './plan-record'
 import { isPlanRecordV1, readPlanTexts } from './plan-record'
@@ -448,7 +448,7 @@ describe('what the record keeps of a voiceprint', () => {
       if (store.planRecord()?.voiceprint !== undefined) kept.push(room)
       if (
         buildPlan(singer, { voiceprint: found }).start.chips.includes(
-          VOICEPRINT_CHIP,
+          PLAN_CARDS.voiceprint,
         )
       )
         used.push(room)

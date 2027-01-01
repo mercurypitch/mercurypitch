@@ -5,10 +5,11 @@
 // What Merc asks after First Light: the instrument (Q1), what the person is
 // working toward (Q2), what gets in the way (Q3) and what they have tried
 // (Q4). One question to a screen, and every one can be passed. The words are
-// the approved mockup's (your-plan-in-four-taps.html, 19 Oct); the options
-// and Merc's replies come from questions.ts and are never retyped here.
+// the approved mockup's (your-plan-in-four-taps.html, 19 Oct), and stand in
+// plan-screens.messages.ts; the options and Merc's replies come from
+// questions.ts.
 //
-// Four things are easy to break:
+// Five things are easy to break:
 //
 // - The wait after a single pick (Q1, Q2) is one timer. Each pick restarts
 //   it, and anything that moves the screen (the quiet Skip or Next, Back,
@@ -26,6 +27,9 @@
 //   through onMercState, and the host's one MercPresence draws him above
 //   them. `drop` as they open, `listen` on Q3, `hop` on each pick, `idle`
 //   otherwise.
+// - What Merc says is kept as the answer it belongs to, not as its words: a
+//   screen can stay up while the page's language changes, and his line changes
+//   with it (`Spoken`).
 //
 // What the host sees: a tap on Q1 or Q2 moves on PICK_ADVANCE_MS later, or at
 // once on the quiet control under the answers, which reads Skip while nothing
@@ -46,9 +50,11 @@ import type { Component, JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, createUniqueId, For, Match, onCleanup, onMount, Show, Switch, untrack, } from 'solid-js'
 import { CheckSmall, ChevronLeft, Ear, Guitar, Mic, PianoKeys, } from '@/components/icons'
 import { keepFieldAboveKeyboard } from '@/lib/field-above-keyboard'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { MercState } from '@/lib/merc/constants'
 import type { PlanTexts } from './plan-record'
 import { Q3_OTHER_MAX, Q4_APP_MAX } from './plan-record'
+import { PLAN_SCREENS } from './plan-screens.messages'
 import { PlanExits } from './PlanExits'
 import styles from './PlanQuestions.module.css'
 import type { Instrument, PlanChoices, PlanOption, Q1Answer, Q2Id, Q3Id, Q4Id, QuestionId, } from './questions'
@@ -132,11 +138,13 @@ export interface PlanQuestionsProps {
 
 // ── What Merc says ──────────────────────────────────────────────────────
 
+/** What Merc says now, read when it is drawn: an answer's reply, or a screen's own line. */
+interface Spoken {
+  readonly line: string
+}
+
 /** The option whose line Merc says for a screen: the first Q3 pick, the last Q4 pick. */
-function speakingOption(
-  on: QuestionId,
-  c: PlanChoices,
-): { line: string } | undefined {
+function speakingOption(on: QuestionId, c: PlanChoices): Spoken | undefined {
   switch (on) {
     case 'q1':
       return c.q1 === EVERYTHING.id
@@ -159,11 +167,15 @@ function restingLine(
   on: QuestionId,
   c: PlanChoices,
   returning: boolean,
-): string {
+): Spoken {
   const spoken = speakingOption(on, c)
-  if (spoken !== undefined) return spoken.line
-  if (on === 'q1' && returning) return MERC_INTRO.q1Returning
-  return MERC_INTRO[on]
+  if (spoken !== undefined) return spoken
+  const opening = on === 'q1' && returning ? 'q1Returning' : on
+  return {
+    get line() {
+      return MERC_INTRO[opening]
+    },
+  }
 }
 
 // ── What is handed back ─────────────────────────────────────────────────
@@ -211,21 +223,20 @@ function pillRects(
 // ── Pieces of a screen ──────────────────────────────────────────────────
 
 function Eyebrow(props: { n: number }): JSX.Element {
-  return <p class={styles.eyebrow}>{`Question ${props.n} of 4`}</p>
+  return <p class={styles.eyebrow}>{PLAN_SCREENS.count(props.n)}</p>
 }
 
-/** The question, with the words that matter in the accent. */
+/** The question, with the words that matter (`lit`) in the accent, at `{lit}`. */
 function Heading(props: {
   id: string
-  lead: string
+  question: string
   lit: string
-  tail: string
 }): JSX.Element {
   return (
     <h1 id={props.id} class={styles.question} tabindex="-1">
-      {props.lead}
-      <span class={styles.lit}>{props.lit}</span>
-      {props.tail}
+      {withSlots(props.question, {
+        lit: () => <span class={styles.lit}>{props.lit}</span>,
+      })}
     </h1>
   )
 }
@@ -322,7 +333,7 @@ function TypedLine(props: TypedLineProps): JSX.Element {
         on:keydown={blurOnEnter}
       />
       <small id={countId} class={styles.count}>
-        {`${props.max - props.value.length} left`}
+        {PLAN_SCREENS.left(props.max - props.value.length)}
       </small>
     </div>
   )
@@ -344,7 +355,7 @@ function QuietButton(props: {
       data-testid="plan-quiet"
       onClick={() => props.onPass()}
     >
-      {props.standing ? 'Next' : 'Skip'}
+      {props.standing ? PLAN_SCREENS.next : PLAN_SCREENS.skip}
     </button>
   )
 }
@@ -395,7 +406,7 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
   const [step, setStep] = createSignal<QuestionId>('q1')
   const [choices, setChoices] = createSignal<PlanChoices>(seed.choices)
   const [texts, setTexts] = createSignal<PlanTexts>(seed.texts)
-  const [line, setLine] = createSignal(
+  const [spoken, setSpoken] = createSignal(
     restingLine('q1', seed.choices, seed.returning),
   )
   const [pops, setPops] = createSignal(0)
@@ -443,8 +454,8 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
   })
 
   /** Merc's reply to a pick: his line changes, and it pops. */
-  function reply(said: string): void {
-    setLine(said)
+  function reply(said: Spoken): void {
+    setSpoken(said)
     setPops((n) => n + 1)
   }
 
@@ -456,7 +467,7 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
   function arrive(on: QuestionId, c: PlanChoices): void {
     clearTimeout(advanceTimer)
     setStep(on)
-    setLine(restingLine(on, c, props.returning))
+    setSpoken(restingLine(on, c, props.returning))
     mercPose(REST_POSE[on])
     // The root is one scroll region for all four questions, so the new one
     // opens at the top, not where the last one was scrolled to.
@@ -466,7 +477,7 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
 
   // ── Q1 and Q2: one answer, and the screen moves on ──
 
-  function pickOne(on: 'q1' | 'q2', next: PlanChoices, said: string): void {
+  function pickOne(on: 'q1' | 'q2', next: PlanChoices, said: Spoken): void {
     setChoices(next)
     reply(said)
     mercPose('hop', REST_POSE[on])
@@ -480,16 +491,16 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
   }
 
   function pickFirst(o: PlanOption<Q1Answer>): void {
-    pickOne('q1', pruneChoices({ ...choices(), q1: o.id }), o.line)
+    pickOne('q1', pruneChoices({ ...choices(), q1: o.id }), o)
   }
 
   function pickGoal(o: PlanOption<Q2Id>): void {
-    pickOne('q2', pruneChoices({ ...choices(), q2: o.id }), o.line)
+    pickOne('q2', pruneChoices({ ...choices(), q2: o.id }), o)
   }
 
   // ── Q3 and Q4: several answers ──
 
-  function addedPick(on: 'q3' | 'q4', next: PlanChoices, said: string): void {
+  function addedPick(on: 'q3' | 'q4', next: PlanChoices, said: Spoken): void {
     setChoices(next)
     reply(said)
     mercPose('hop', REST_POSE[on], QUICK_HOP_MS)
@@ -499,7 +510,7 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
   function removedPick(on: 'q3' | 'q4', next: PlanChoices): void {
     const settled = pruneChoices(next)
     setChoices(settled)
-    setLine(restingLine(on, settled, props.returning))
+    setSpoken(restingLine(on, settled, props.returning))
   }
 
   function togglePart(o: PlanOption<Q3Id>): void {
@@ -507,7 +518,7 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
     if (c.q3.includes(o.id)) {
       removedPick('q3', { ...c, q3: c.q3.filter((id) => id !== o.id) })
     } else if (c.q3.length < Q3_MAX) {
-      addedPick('q3', pruneChoices({ ...c, q3: [...c.q3, o.id] }), o.line)
+      addedPick('q3', pruneChoices({ ...c, q3: [...c.q3, o.id] }), o)
       if (o.id === 'other') focusField('q3other')
     }
   }
@@ -517,7 +528,7 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
     if (c.q4.includes(o.id)) {
       removedPick('q4', { ...c, q4: c.q4.filter((id) => id !== o.id) })
     } else {
-      addedPick('q4', pruneChoices({ ...c, q4: [...c.q4, o.id] }), o.line)
+      addedPick('q4', pruneChoices({ ...c, q4: [...c.q4, o.id] }), o)
       if (o.id === 'app') focusField('q4app')
     }
   }
@@ -579,12 +590,11 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
       <Eyebrow n={1} />
       <Heading
         id={headingId}
-        lead="What do you want to work on "
-        lit="most"
-        tail="?"
+        question={PLAN_SCREENS.workOn(slots('lit'))}
+        lit={PLAN_SCREENS.workOnLit}
       />
       <p id={pickId} class={styles.srOnly}>
-        Pick one
+        {PLAN_SCREENS.pickOne}
       </p>
       <div
         class={styles.choices}
@@ -644,12 +654,11 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
       <Eyebrow n={2} />
       <Heading
         id={headingId}
-        lead="What are you "
-        lit="working toward"
-        tail="?"
+        question={PLAN_SCREENS.toward(slots('lit'))}
+        lit={PLAN_SCREENS.towardLit}
       />
       <p id={pickId} class={styles.srOnly}>
-        Pick one
+        {PLAN_SCREENS.pickOne}
       </p>
       <OptionList
         question="q2"
@@ -669,14 +678,11 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
       <Eyebrow n={3} />
       <Heading
         id={headingId}
-        lead="What's the "
-        lit="hardest part"
-        tail=" right now?"
+        question={PLAN_SCREENS.hardest(slots('lit'))}
+        lit={PLAN_SCREENS.hardestLit}
       />
       <p id={hintId} class={styles.sub}>
-        {partsFull()
-          ? "That's two. Tap one again to change it."
-          : 'Pick up to two.'}
+        {partsFull() ? PLAN_SCREENS.twoPicked : PLAN_SCREENS.pickTwo}
       </p>
       <OptionList
         question="q3"
@@ -691,8 +697,8 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
       <Show when={choices().q3.includes('other')}>
         <TypedLine
           field="q3other"
-          label="Something else, in a few words"
-          placeholder="In a few words"
+          label={PLAN_SCREENS.otherName}
+          placeholder={PLAN_SCREENS.otherHint}
           max={Q3_OTHER_MAX}
           value={texts().q3other}
           onType={(value) => typeLine('q3other', value)}
@@ -700,8 +706,8 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
       </Show>
       <NextButton
         picked={choices().q3.length > 0}
-        next="Next"
-        skip="Skip this one"
+        next={PLAN_SCREENS.next}
+        skip={PLAN_SCREENS.skipThis}
         onNext={next}
       />
     </div>
@@ -712,12 +718,11 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
       <Eyebrow n={4} />
       <Heading
         id={headingId}
-        lead="The last time you practiced, "
-        lit="what did you use"
-        tail="?"
+        question={PLAN_SCREENS.used(slots('lit'))}
+        lit={PLAN_SCREENS.usedLit}
       />
       <p id={hintId} class={styles.sub}>
-        Pick any.
+        {PLAN_SCREENS.pickAny}
       </p>
       <OptionList
         question="q4"
@@ -731,8 +736,8 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
       <Show when={choices().q4.includes('app')}>
         <TypedLine
           field="q4app"
-          label="Which app?"
-          placeholder="Which one?"
+          label={PLAN_SCREENS.appName}
+          placeholder={PLAN_SCREENS.appHint}
           max={Q4_APP_MAX}
           value={texts().q4app}
           onType={(value) => typeLine('q4app', value)}
@@ -740,8 +745,8 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
       </Show>
       <NextButton
         picked={choices().q4.length > 0}
-        next="Show my plan"
-        skip="Skip to my plan"
+        next={PLAN_SCREENS.showPlan}
+        skip={PLAN_SCREENS.skipToPlan}
         onNext={next}
       />
     </div>
@@ -756,7 +761,7 @@ export function PlanQuestions(props: PlanQuestionsProps): JSX.Element {
         aria-atomic="true"
         data-pop={pops() === 0 ? undefined : pops() % 2}
       >
-        {line()}
+        {spoken().line}
       </p>
       <Switch>
         <Match when={step() === 'q1'}>{firstScreen()}</Match>

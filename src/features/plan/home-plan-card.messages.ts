@@ -9,8 +9,10 @@
 // to answer them now.
 //
 // The card has a title, an X beside it, and either a row for each stop of the
-// plan or a line from Merc and a button. The words of a row and Merc's line
-// are the plan's own, and have no messages yet.
+// plan or a line from Merc and a button. Those are the plan's own words: a row
+// has the card's from plan-cards.messages.ts, Merc says the line he opens the
+// questions with (`askFirst` in plan-answers.messages.ts), and the way back to
+// the questions is `changeAnswers` in plan-elsewhere.messages.ts.
 
 import { defineCopy } from '@/lib/i18n/copy'
 

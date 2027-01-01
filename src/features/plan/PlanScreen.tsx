@@ -6,9 +6,9 @@
 // stop the plan has (Start here big, then the others), the menu switch
 // when the plan offers one, and the ways on (Start here, Show me around, See
 // every room, Not now). The plan is the host's to build; this screen shows it
-// as it is given, with every word from build-plan.ts, plan-copy.ts and
-// questions.ts and none retyped here, and says what was tapped. It opens
-// nothing itself.
+// as it is given, with every word of it from build-plan.ts, plan-copy.ts and
+// questions.ts, the few of its own from plan-screens.messages.ts, and none
+// retyped here, and says what was tapped. It opens nothing itself.
 //
 // Seven things are easy to break:
 //
@@ -56,7 +56,7 @@
 // onChangeAnswers and onNotNow with nothing.
 
 import type { JSX } from 'solid-js'
-import { createMemo, createUniqueId, For, onCleanup, onMount, Show, } from 'solid-js'
+import { createMemo, createUniqueId, For, Index, onCleanup, onMount, Show, } from 'solid-js'
 import { CreditCoin } from '@/components/billing/CreditCoin'
 import { GiftIcon } from '@/components/billing/GiftIcon'
 import type { CreditsLine } from '@/components/billing/plan-credits'
@@ -72,6 +72,7 @@ import { coverHasWords, exerciseIn, PLAN_DESTS, planStops } from './build-plan'
 import { flyChips } from './fly-chips'
 import { KICKER, PLAN_PLACES } from './plan-copy'
 import { stillFor } from './plan-merc'
+import { PLAN_SCREENS } from './plan-screens.messages'
 import { warmPlanShowcase } from './plan-showcase'
 import { PlanExits } from './PlanExits'
 import styles from './PlanScreen.module.css'
@@ -79,9 +80,6 @@ import { MERC_INTRO } from './questions'
 
 /** Merc cheers as the plan opens; by now the chips have landed and he points. */
 export const CELEBRATE_MS = 1200
-
-/** Under the menu switch: it changes a setting that stays changeable. */
-const SCOPE_NOTE = 'You can change it any time in Settings, App Mode.'
 
 /** A plan opened without the questions before it: every chip rises in. */
 const NO_PILLS: ReadonlyMap<string, DOMRect> = new Map()
@@ -128,13 +126,15 @@ function Chips(props: { chips: readonly string[] }): JSX.Element {
   return (
     <Show when={props.chips.length > 0}>
       <span class={styles.chips} data-part="chips">
-        <For each={props.chips}>
+        {/* Index, not For: the words are new strings in another language, and
+            a chip on its way to its card has to stay the one in flight. */}
+        <Index each={props.chips}>
           {(chip) => (
-            <span class={styles.chip} data-chip={chip}>
-              {chip}
+            <span class={styles.chip} data-chip={chip()}>
+              {chip()}
             </span>
           )}
-        </For>
+        </Index>
       </span>
     </Show>
   )
@@ -267,7 +267,7 @@ function ScopeSwitch(props: ScopeSwitchProps): JSX.Element {
           {props.offer.label}
         </span>
         <span id={noteId} class={styles.scopeNote}>
-          {SCOPE_NOTE}
+          {PLAN_SCREENS.changeAnyTime}
         </span>
       </label>
       <button
@@ -328,6 +328,7 @@ export function PlanScreen(props: PlanScreenProps): JSX.Element {
         <h1 id={headingId} ref={heading} class={styles.headline} tabindex="-1">
           {props.plan.headline.lead}
           <span class={styles.lit}>{props.plan.headline.lit}</span>
+          {props.plan.headline.tail}
         </h1>
         <div
           class={styles.stops}
@@ -399,14 +400,14 @@ export function PlanScreen(props: PlanScreenProps): JSX.Element {
             class={styles.secondary}
             onClick={() => props.onShowMeAround()}
           >
-            Show me around
+            {PLAN_SCREENS.showMe}
           </button>
           <button
             type="button"
             class={styles.skip}
             onClick={() => props.onSeeEveryRoom()}
           >
-            See every room
+            {PLAN_SCREENS.everyRoom}
           </button>
         </div>
       </div>

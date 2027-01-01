@@ -303,13 +303,16 @@ const PLAN_WORDS = [
     'mp.plan.text.v1',
     "the plan's typed lines (src/features/plan/plan-keys.ts)",
   ],
-  ['Change my answers', "the way back to the plan's questions (PlanScreen)"],
+  [
+    'Change my answers',
+    "the way back to the plan's questions (plan-elsewhere.messages.ts)",
+  ],
   ['Four quick questions', "Merc's opening line on the first question"],
   // The questions' own copy, which comes with any value import of
   // plan-record.ts (it reads its ids from them), not only with the screens.
   [
     'start you where you can hear yourself',
-    "Merc's answer to Singing on the first question (questions.ts)",
+    "Merc's answer to Singing on the first question (plan-answers.messages.ts)",
   ],
 ]
 

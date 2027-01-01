@@ -5,15 +5,19 @@
 // What Merc asks after First Light: the instrument (Q1), what the person
 // is working toward (Q2), what gets in the way (Q3) and what they have
 // tried before (Q4). An option is a label, the person's own words, and a
-// line, Merc's reply to the tap. The copy is the approved mockup's, word
-// for word.
+// line, Merc's reply to the tap. The words stand in
+// plan-answers.messages.ts, and are the approved mockup's, word for word;
+// which of them an option has is decided here.
 //
-// Three things are easy to break:
+// Four things are easy to break:
 //
 // - The ids are what gets saved and counted as events, so an id is never
 //   renamed. The labels and lines are the approved copy, and
 //   questions.test.ts pins the ones that change with the instrument, so a
 //   wording change is made on purpose, in both files.
+// - An option reads its words each time they are asked for (`option`). The
+//   lists are made once, here or in a screen's memo, so a label put into one
+//   as a string would stay in the language it was made in.
 // - "A bit of everything" and a skipped Q1 use the Singing column
 //   (planColumn), but Q4 reads Q1 itself: "everything" sang or played
 //   along, singing only sang.
@@ -22,6 +26,8 @@
 //
 // questions.test.ts holds every label and line of every column to the copy
 // rules: no em dash, and "practice", never "practise".
+
+import { PLAN_ANSWERS } from './plan-answers.messages'
 
 /** A column of the plan's rule tables: one per instrument. */
 export type Instrument = 'singing' | 'guitar' | 'piano' | 'ear'
@@ -63,8 +69,8 @@ export type QuestionId = 'q1' | 'q2' | 'q3' | 'q4'
 /** One tappable answer: the person's words, and Merc's reply to the tap. */
 export interface PlanOption<Id extends string> {
   id: Id
-  label: string
-  line: string
+  readonly label: string
+  readonly line: string
 }
 
 /**
@@ -97,32 +103,81 @@ export const EMPTY_CHOICES: PlanChoices = Object.freeze({
 /** How many things a person can say get in the way. */
 export const Q3_MAX = 2
 
+/** An answer, which reads its two texts when they are drawn. */
+function option<Id extends string>(
+  id: Id,
+  label: () => string,
+  line: () => string,
+): PlanOption<Id> {
+  return {
+    id,
+    get label() {
+      return label()
+    },
+    get line() {
+      return line()
+    },
+  }
+}
+
+/**
+ * The answers to a question for each first answer, each answer made once: it
+ * reads its words when it is drawn, so it stays as it was made. The list is a
+ * new one every time, so one caller cannot change another's.
+ */
+function byFirstAnswer<Id extends string>(
+  make: (q1: Q1Answer | null) => readonly PlanOption<Id>[],
+): (q1: Q1Answer | null) => PlanOption<Id>[] {
+  const made = new Map<Q1Answer | null, readonly PlanOption<Id>[]>()
+  return (q1) => {
+    const answers = made.get(q1) ?? make(q1)
+    made.set(q1, answers)
+    return [...answers]
+  }
+}
+
 /** Q1's four cards, in the order they are shown. `art` is the card's painting. */
 export const INSTRUMENTS: readonly (PlanOption<Instrument> & {
   art: string
 })[] = [
   {
     id: 'singing',
-    label: 'Singing',
-    line: "Singing it is. I'll start you where you can hear yourself.",
+    get label() {
+      return PLAN_ANSWERS.singing
+    },
+    get line() {
+      return PLAN_ANSWERS.singingReply
+    },
     art: '/onboarding/plan/q1-singing.webp',
   },
   {
     id: 'guitar',
-    label: 'Guitar',
-    line: "Guitar. I'll show you the play-along.",
+    get label() {
+      return PLAN_ANSWERS.guitar
+    },
+    get line() {
+      return PLAN_ANSWERS.guitarReply
+    },
     art: '/onboarding/plan/q1-guitar.webp',
   },
   {
     id: 'piano',
-    label: 'Piano',
-    line: "Piano. I'll show you the falling notes.",
+    get label() {
+      return PLAN_ANSWERS.piano
+    },
+    get line() {
+      return PLAN_ANSWERS.pianoReply
+    },
     art: '/onboarding/plan/q1-piano.webp',
   },
   {
     id: 'ear',
-    label: 'Ear training',
-    line: 'Ears first. That helps everything else.',
+    get label() {
+      return PLAN_ANSWERS.ear
+    },
+    get line() {
+      return PLAN_ANSWERS.earReply
+    },
     art: '/onboarding/plan/q1-ear.webp',
   },
 ]
@@ -130,8 +185,12 @@ export const INSTRUMENTS: readonly (PlanOption<Instrument> & {
 /** Q1's fifth answer. It has no column of its own: the plan starts with the voice. */
 export const EVERYTHING: PlanOption<'everything'> = {
   id: 'everything',
-  label: 'A bit of everything',
-  line: "A bit of everything. We'll start with your voice.",
+  get label() {
+    return PLAN_ANSWERS.everything
+  },
+  get line() {
+    return PLAN_ANSWERS.everythingReply
+  },
 }
 
 /**
@@ -139,13 +198,25 @@ export const EVERYTHING: PlanOption<'everything'> = {
  * someone who has been here before, to whom the plan is the new thing.
  */
 export const MERC_INTRO = {
-  q1: "Four quick questions, then I'll make you a plan.",
-  q1Returning: "New in Mercury Pitch: four taps and I'll show you what fits.",
-  q2: 'Next one.',
-  q3: 'Tell me what gets in the way.',
-  q4: 'Last one.',
-  plan: "Here's where I'd start.",
-} as const
+  get q1() {
+    return PLAN_ANSWERS.askFirst
+  },
+  get q1Returning() {
+    return PLAN_ANSWERS.askFirstAgain
+  },
+  get q2() {
+    return PLAN_ANSWERS.askSecond
+  },
+  get q3() {
+    return PLAN_ANSWERS.askThird
+  },
+  get q4() {
+    return PLAN_ANSWERS.askFourth
+  },
+  get plan() {
+    return PLAN_ANSWERS.planMade
+  },
+}
 
 /** Guitar and piano are played. The voice and the ear are not. */
 function plays(q1: Q1Answer | null): boolean {
@@ -167,200 +238,185 @@ export function q1Label(q1: Q1Answer): string {
 }
 
 /** Q2 for a first answer. Ear training has goals of its own; the rest share one list. */
-export function q2Options(q1: Q1Answer | null): PlanOption<Q2Id>[] {
+export const q2Options = byFirstAnswer<Q2Id>((q1) => {
   if (q1 === 'ear') {
     return [
-      {
-        id: 'tune',
-        label: 'Singing in tune',
-        line: 'Hearing a note right is half of singing it.',
-      },
-      {
-        id: 'intervals',
-        label: 'Hearing intervals and chords',
-        line: 'Intervals first, then chords.',
-      },
-      {
-        id: 'exam',
-        label: 'A music exam or course',
-        line: 'Then a little every day, so it sticks.',
-      },
-      {
-        id: 'by_ear',
-        label: 'Playing by ear',
-        line: 'That starts with hearing where a note goes.',
-      },
-      {
-        id: 'curious',
-        label: 'Just curious',
-        line: "Good. Let's find out what you can hear.",
-      },
+      option(
+        'tune',
+        () => PLAN_ANSWERS.inTune,
+        () => PLAN_ANSWERS.inTuneReply,
+      ),
+      option(
+        'intervals',
+        () => PLAN_ANSWERS.intervals,
+        () => PLAN_ANSWERS.intervalsReply,
+      ),
+      option(
+        'exam',
+        () => PLAN_ANSWERS.exam,
+        () => PLAN_ANSWERS.examReply,
+      ),
+      option(
+        'by_ear',
+        () => PLAN_ANSWERS.byEar,
+        () => PLAN_ANSWERS.byEarReply,
+      ),
+      option(
+        'curious',
+        () => PLAN_ANSWERS.curious,
+        () => PLAN_ANSWERS.curiousReply,
+      ),
     ]
   }
   return [
-    {
-      id: 'song',
-      label: 'A song I love',
-      line: "Then we'll work toward that song.",
-    },
-    {
-      id: 'together',
-      label: plays(q1)
-        ? 'Playing with other people'
-        : 'Singing with other people',
-      line: "Then we'll get you ready for that.",
-    },
-    {
-      id: 'audition',
-      label: 'A performance or audition',
-      line: "Then we'll rehearse it and keep your takes.",
-    },
-    {
-      id: 'basics',
-      label: 'Strong basics',
-      line: 'Basics first, then songs.',
-    },
-    { id: 'fun', label: 'Just for fun', line: 'Fun it is. Songs first.' },
+    option(
+      'song',
+      () => PLAN_ANSWERS.song,
+      () => PLAN_ANSWERS.songReply,
+    ),
+    option(
+      'together',
+      () => (plays(q1) ? PLAN_ANSWERS.playTogether : PLAN_ANSWERS.singTogether),
+      () => PLAN_ANSWERS.togetherReply,
+    ),
+    option(
+      'audition',
+      () => PLAN_ANSWERS.audition,
+      () => PLAN_ANSWERS.auditionReply,
+    ),
+    option(
+      'basics',
+      () => PLAN_ANSWERS.basics,
+      () => PLAN_ANSWERS.basicsReply,
+    ),
+    option(
+      'fun',
+      () => PLAN_ANSWERS.fun,
+      () => PLAN_ANSWERS.funReply,
+    ),
   ]
-}
+})
 
-/** What "Telling if I'm getting better" is promised, in each column. */
-function progressLine(column: Instrument): string {
-  if (column === 'ear') return 'Then you get one number to watch.'
-  if (column === 'singing') return "Then you'll see every take in Progress."
-  return "Then we'll keep score, song by song."
+/** How Merc talks about a column: the guitar and the piano are both played. */
+function mannerOf(column: Instrument): 'singing' | 'playing' | 'ear' {
+  return column === 'singing' || column === 'ear' ? column : 'playing'
 }
 
 /** The hard part only this column has: pitch, telling sounds apart, the beat. */
 function ownHardPart(column: Instrument): PlanOption<Q3Id> {
   if (column === 'singing') {
-    return {
-      id: 'tune',
-      label: "Hearing if I'm in tune",
-      line: "Then you'll see your pitch while you sing.",
-    }
+    return option(
+      'tune',
+      () => PLAN_ANSWERS.onPitch,
+      () => PLAN_ANSWERS.onPitchReply,
+    )
   }
   if (column === 'ear') {
-    return {
-      id: 'difference',
-      label: 'Hearing the difference',
-      line: "Then we'll train exactly that.",
-    }
+    return option(
+      'difference',
+      () => PLAN_ANSWERS.difference,
+      () => PLAN_ANSWERS.differenceReply,
+    )
   }
-  return {
-    id: 'tempo',
-    label: 'Keeping time with the music',
-    line: "Then you'll play along with the song itself.",
-  }
-}
-
-/** What setting up costs in each column. */
-function setupLine(column: Instrument): string {
-  if (column === 'singing') return "Then it's one tap. Just the mic."
-  if (column === 'ear') return "Then it's one drill, one tap."
-  return "Then it's one song, one tap."
+  return option(
+    'tempo',
+    () => PLAN_ANSWERS.tempo,
+    () => PLAN_ANSWERS.tempoReply,
+  )
 }
 
 /** A singer may feel shy. Everyone else may practice alone. */
 function companyPart(column: Instrument): PlanOption<Q3Id> {
   if (column === 'singing') {
-    return {
-      id: 'shy',
-      label: 'Feeling shy about my voice',
-      line: 'Only you can hear you.',
-    }
+    return option(
+      'shy',
+      () => PLAN_ANSWERS.shy,
+      () => PLAN_ANSWERS.shyReply,
+    )
   }
-  return {
-    id: 'alone',
-    label: 'Practicing alone',
-    line:
-      column === 'ear'
-        ? "Then we'll go one drill at a time."
-        : "Then you'll have a band behind you.",
-  }
+  return option(
+    'alone',
+    () => PLAN_ANSWERS.alone,
+    () => PLAN_ANSWERS.aloneReply(column === 'ear' ? 'ear' : 'playing'),
+  )
 }
 
 /** Q3 for a first answer: seven things that can get in the way. */
-export function q3Options(q1: Q1Answer | null): PlanOption<Q3Id>[] {
+export const q3Options = byFirstAnswer<Q3Id>((q1) => {
   const column = planColumn(q1)
   return [
-    {
-      id: 'time',
-      label: 'Finding the time',
-      line: 'Then short sessions, one a day.',
-    },
-    {
-      id: 'progress',
-      label: "Telling if I'm getting better",
-      line: progressLine(column),
-    },
-    {
-      id: 'what',
-      label: 'Knowing what to practice',
-      line: "Then I'll tell you what's next.",
-    },
+    option(
+      'time',
+      () => PLAN_ANSWERS.time,
+      () => PLAN_ANSWERS.timeReply,
+    ),
+    option(
+      'progress',
+      () => PLAN_ANSWERS.better,
+      () => PLAN_ANSWERS.betterReply(mannerOf(column)),
+    ),
+    option(
+      'what',
+      () => PLAN_ANSWERS.what,
+      () => PLAN_ANSWERS.whatReply,
+    ),
     ownHardPart(column),
-    {
-      id: 'setup',
-      label: 'Setting up before I can start',
-      line: setupLine(column),
-    },
+    option(
+      'setup',
+      () => PLAN_ANSWERS.setup,
+      () => PLAN_ANSWERS.setupReply(mannerOf(column)),
+    ),
     companyPart(column),
-    {
-      id: 'other',
-      label: 'Something else',
-      line: 'Tell me in a few words.',
-    },
+    option(
+      'other',
+      () => PLAN_ANSWERS.other,
+      () => PLAN_ANSWERS.otherReply,
+    ),
   ]
+})
+
+/** What the sing-along answer says the person did: sang, played, or either. */
+function alongAs(q1: Q1Answer | null): 'sang' | 'played' | 'either' {
+  if (plays(q1)) return 'played'
+  return q1 === 'ear' || q1 === 'everything' ? 'either' : 'sang'
 }
 
-/** The sing-along answer, worded for what the person sings or plays. */
-function alongLabel(q1: Q1Answer | null): string {
-  if (plays(q1)) return 'I played along to songs'
-  if (q1 === 'ear' || q1 === 'everything') {
-    return 'I sang or played along to songs'
-  }
-  return 'I sang along to songs'
-}
-
-/** The Night someone who plays along will like: theirs, or Karaoke Night. */
-function nightName(q1: Q1Answer | null): string {
-  if (q1 === 'guitar') return 'Guitar Night'
-  if (q1 === 'piano') return 'Piano Night'
-  return 'Karaoke Night'
+/**
+ * The Night Merc says they will like: theirs, or Karaoke Night. Ear training
+ * has none, and hears something else.
+ */
+function nightFor(q1: Q1Answer | null): 'karaoke' | 'guitar' | 'piano' | 'ear' {
+  return q1 === 'guitar' || q1 === 'piano' || q1 === 'ear' ? q1 : 'karaoke'
 }
 
 /** Q4 for a first answer: what the person has tried before. */
-export function q4Options(q1: Q1Answer | null): PlanOption<Q4Id>[] {
-  return [
-    {
-      id: 'video',
-      label: 'A video lesson',
-      line: "Our lessons are short films, and I'm in them.",
-    },
-    {
-      id: 'teacher',
-      label: 'A teacher',
-      line: 'Good. Keep takes to play your teacher.',
-    },
-    { id: 'app', label: 'Another app', line: 'Which one? It helps us.' },
-    {
-      id: 'along',
-      label: alongLabel(q1),
-      line:
-        q1 === 'ear'
-          ? 'Good. Songs train ears too.'
-          : `Then you'll like ${nightName(q1)}.`,
-    },
-    {
-      id: 'starting',
-      label: "Nothing yet, I'm just starting",
-      line: plays(q1)
-        ? 'Then we start with the twelve notes.'
-        : 'Then we start with what a note is.',
-    },
-  ]
-}
+export const q4Options = byFirstAnswer<Q4Id>((q1) => [
+  option(
+    'video',
+    () => PLAN_ANSWERS.video,
+    () => PLAN_ANSWERS.videoReply,
+  ),
+  option(
+    'teacher',
+    () => PLAN_ANSWERS.teacher,
+    () => PLAN_ANSWERS.teacherReply,
+  ),
+  option(
+    'app',
+    () => PLAN_ANSWERS.app,
+    () => PLAN_ANSWERS.appReply,
+  ),
+  option(
+    'along',
+    () => PLAN_ANSWERS.along(alongAs(q1)),
+    () => PLAN_ANSWERS.alongReply(nightFor(q1)),
+  ),
+  option(
+    'starting',
+    () => PLAN_ANSWERS.starting,
+    () => PLAN_ANSWERS.startingReply(plays(q1) ? 'playing' : 'singing'),
+  ),
+])
 
 /**
  * "Nothing yet" says there is nothing else to say, so it stands alone: the

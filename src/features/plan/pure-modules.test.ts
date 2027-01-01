@@ -18,7 +18,11 @@ import { describe, expect, it } from 'vitest'
 const PURE_MODULES: [file: string, mayImport: 'nothing' | 'no store'][] = [
   ['plan-keys.ts', 'nothing'],
   ['questions.ts', 'no store'],
+  ['plan-answers.messages.ts', 'no store'],
   ['plan-copy.ts', 'no store'],
+  ['plan-cards.messages.ts', 'no store'],
+  ['plan-elsewhere.messages.ts', 'no store'],
+  ['home-plan-card.messages.ts', 'no store'],
   ['build-plan.ts', 'no store'],
   ['plan-record.ts', 'no store'],
   ['plan-events.ts', 'no store'],
@@ -35,6 +39,10 @@ function importedModules(source: string): string[] {
     .preProcessFile(source, true, true)
     .importedFiles.map((file) => file.fileName)
 }
+
+/** A messages module holds words and no state, also where the stores stand. */
+const isStore = (module: string): boolean =>
+  /stores/u.test(module) && !module.endsWith('.messages')
 
 describe('the pure plan modules', () => {
   it('finds a static import, a type import, a re-export and a dynamic import', () => {
@@ -57,7 +65,7 @@ describe('the pure plan modules', () => {
   it('keeps each of them to the imports it is allowed', () => {
     const found = PURE_MODULES.flatMap(([file, mayImport]) =>
       importedModules(readFileSync(`src/features/plan/${file}`, 'utf8'))
-        .filter((module) => mayImport === 'nothing' || /stores/u.test(module))
+        .filter((module) => mayImport === 'nothing' || isStore(module))
         .map((module) => `${file} imports ${module}`),
     )
 

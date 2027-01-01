@@ -24,7 +24,9 @@ const EN = {
     one: '{n} free song separation',
     other: 'Up to {n} free song separations',
   }),
-  // Under it: why that is worth having.
+  // Under it: why that is worth having. A visitor's plan says the same on its
+  // card for Karaoke Night, under the title "Sing along, scored" (`singAlong`
+  // in src/features/plan/plan-cards.messages.ts).
   body: 'Sing your favorite songs at Karaoke Night and see how you score.',
   // Under the button that makes the account.
   arrives: 'Your gift arrives when your email is confirmed.',

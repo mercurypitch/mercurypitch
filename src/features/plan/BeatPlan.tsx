@@ -51,6 +51,7 @@ import { Match, Show, Switch } from 'solid-js'
 import { MercPresence } from '@/components/room-kit/MercPresence'
 import styles from './BeatPlan.module.css'
 import type { PlanStop, VoiceprintStop } from './build-plan'
+import { PLAN_ELSEWHERE } from './plan-elsewhere.messages'
 import { createMercSize, stillFor } from './plan-merc'
 import { runPlanShowcase } from './plan-showcase'
 import { PlanQuestions } from './PlanQuestions'
@@ -66,9 +67,13 @@ import { usePlanFlowController } from './usePlanFlowController'
  * inside the plan.
  */
 export const PLAN_SKIP_ASK = {
-  title: 'Skip your plan?',
-  body: 'Four quick questions, and Merc lays out where to start, what to learn and what to play.',
-} as const
+  get title() {
+    return PLAN_ELSEWHERE.skipTitle
+  },
+  get body() {
+    return PLAN_ELSEWHERE.skipBody
+  },
+}
 
 export interface BeatPlanProps {
   /** What the voiceprint found, as the Map names its first stop. */
