@@ -222,9 +222,10 @@ export const NATIVE_COMMUNITY: boolean =
  * Whether this build can join a karaoke party on a TV and run it
  * (apps/mercurypitch/src/shell/party): the row in the Karaoke room's
  * options and the screen it pushes. Its row of the table, on in the store
- * build since 1 Jan 2027. Folded like `KARAOKE_IMPORT` (assert-bundle.mjs STAGE 2): the screen
- * is a lazy chunk behind this constant (NativeShell.tsx), and the row's words
- * come with it through the shell's API, so the room carries none of them.
+ * build. Folded like `KARAOKE_IMPORT` (assert-bundle.mjs STAGE 2): the
+ * screen is a lazy chunk behind this constant (NativeShell.tsx), and the
+ * row's words come with it through the shell's API, so the room carries none
+ * of them.
  */
 export const PARTY_HOST: boolean =
   IS_NATIVE_BUILD && typeof __PARTY_HOST__ !== 'undefined' && __PARTY_HOST__
