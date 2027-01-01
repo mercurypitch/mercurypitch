@@ -51,7 +51,7 @@ import { warmUpMinutes } from './estimate'
 import { SKY_BOTTOM, SKY_TOP } from './path-art'
 import { takePathLanding } from './path-landing'
 import type { PathMode, ScreenBox } from './path-layout'
-import { openingScroll, pathFrame } from './path-layout'
+import { clearTop, openingScroll, pathFrame } from './path-layout'
 import { createPathMotion } from './path-motion'
 import type { PathSource } from './path-source'
 import { storeSource } from './path-source'
@@ -309,6 +309,9 @@ export function WarmUpPath(props: WarmUpPathProps): JSX.Element {
         ref={scroller}
         class={styles.scroller}
         data-scrolls={frame().scrolls ? 'true' : 'false'}
+        style={{
+          '--clear-top': `${clearTop(frame(), mode(), screen.box().height)}px`,
+        }}
       >
         <PathColumn
           frame={frame()}

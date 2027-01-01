@@ -34,6 +34,23 @@
 .scroller[data-scrolls='true'] {
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* What scrolls fades out before the words over the path and the buttons
+     under it: on a phone on its side a stop's name ran behind Done. */
+  --fade-bottom: calc(var(--pushed-bottom, var(--safe-bottom, 0px)) + 64px);
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent var(--clear-top, 0px),
+    #000 calc(var(--clear-top, 0px) + 20px),
+    #000 calc(100% - var(--fade-bottom) - 66px),
+    transparent calc(100% - var(--fade-bottom))
+  );
+  mask-image: linear-gradient(
+    180deg,
+    transparent var(--clear-top, 0px),
+    #000 calc(var(--clear-top, 0px) + 20px),
+    #000 calc(100% - var(--fade-bottom) - 66px),
+    transparent calc(100% - var(--fade-bottom))
+  );
 }
 
 .column {
@@ -54,25 +71,23 @@
 .sky {
   left: 0;
   width: 100%;
+  /* Its top runs out into the night's own colour: on a tall phone it starts
+     under the bar, and its first row was an edge there. */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 16%);
 }
 
-/* A tablet: the phone's column on the night's colours, its sides fading
-   into them so the plate has no edge (option (a)). */
+/* A tablet: the phone's column on the night's colours, its sides and its top
+   fading into them so the plate has no edge (option (a)). */
 .path[data-wide='true'] .sky {
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent 0,
-    #000 12%,
-    #000 88%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    90deg,
-    transparent 0,
-    #000 12%,
-    #000 88%,
-    transparent 100%
-  );
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%),
+    linear-gradient(180deg, transparent 0, #000 16%);
+  mask-image:
+    linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%),
+    linear-gradient(180deg, transparent 0, #000 16%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
 }
 
 .pool {
@@ -99,8 +114,10 @@
   position: absolute;
   border-radius: 50%;
   background: #9cc8ff;
-  opacity: 0.7;
-  animation: twinkle 4s ease-in-out infinite;
+}
+
+.spark[hidden] {
+  display: none;
 }
 
 .spark[data-tint='violet'] {
@@ -121,17 +138,8 @@
   transform: scale(0);
 }
 
-@keyframes twinkle {
-  0%,
-  100% {
-    opacity: 0.25;
-  }
-  50% {
-    opacity: 0.9;
-  }
-}
-
-/* The path: three strokes a segment, resting violet to cyan, lit white. */
+/* The path: one line, violet to cyan as it waits; lit, a white one in its
+   own light (GLOW_W in PathColumn.tsx). */
 .trail {
   position: absolute;
   top: 0;
@@ -145,14 +153,9 @@
   stroke-linecap: round;
 }
 
-.trailGlow {
-  stroke: url(#warm-trail);
-  opacity: 0.14;
-}
-
 .trailCore {
   stroke: url(#warm-trail);
-  opacity: 0.85;
+  opacity: 0.7;
 }
 
 .litGlow,
@@ -163,8 +166,8 @@
 }
 
 .litGlow {
-  stroke: #7fe9ff;
-  opacity: 0.32;
+  stroke: #4cc4ff;
+  opacity: 0.035;
 }
 
 .litCore {
@@ -229,6 +232,7 @@
   height: 0;
 }
 
+.disc,
 .orb,
 .ring,
 .glyph,
@@ -236,6 +240,14 @@
   position: absolute;
   top: 0;
   left: 0;
+}
+
+/* Under the glass, and opaque: the path ends at the rim, and the icon has a
+   dark ground of its own. */
+.disc {
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #10264b 0%, #071631 72%);
+  pointer-events: none;
 }
 
 /* Two sprite layers a stop (PathColumn.tsx OrbSprites): a new state comes
@@ -250,28 +262,28 @@
   opacity: 0;
 }
 
+.glyph > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .glyph {
-  color: #b3c7f9;
-  opacity: 0.8;
+  color: #b9cbf8;
   pointer-events: none;
-  transition:
-    color var(--orb-fade, 300ms) ease-in-out,
-    opacity var(--orb-fade, 300ms) ease-in-out;
+  transition: color var(--orb-fade, 300ms) ease-in-out;
 }
 
 .stop[data-orb='next'] .glyph {
-  color: #c5e7fb;
-  opacity: 1;
+  color: #fff;
 }
 
 .stop[data-orb='done'] .glyph {
-  color: #caebfb;
-  opacity: 1;
+  color: #d6f6fb;
 }
 
 .stop[data-orb='lit'] .glyph {
   color: #eef8ff;
-  opacity: 1;
 }
 
 .ring {
@@ -318,7 +330,8 @@
 .result {
   margin-top: 2px;
   color: rgba(214, 228, 255, 0.78);
-  font-size: 13px;
+  /* Of the name's size, which grows with the screen. */
+  font-size: max(13px, 0.7em);
   line-height: 1.25;
   text-shadow: 0 1px 6px rgba(2, 6, 20, 0.9);
 }
@@ -472,6 +485,8 @@
   margin: 8px 16px 0;
   color: var(--text-secondary);
   font: 400 15px/1.35 var(--font-body, sans-serif);
+  /* One line in every language: a second one stood on the top stop's name. */
+  font-size: clamp(13px, 4.05vw, 15px);
   text-align: center;
 }
 
@@ -604,7 +619,8 @@
   padding: 0 16px;
   overflow: hidden;
   border-radius: 26px;
-  font: 600 17px/1 var(--font-body, sans-serif);
+  /* A line of 1.3 keeps a g's tail inside the words' clip: 1 cut it. */
+  font: 600 17px/1.3 var(--font-body, sans-serif);
   white-space: nowrap;
 }
 
@@ -619,6 +635,15 @@
   border: 1.5px solid rgba(255, 255, 255, 0.3);
   background: rgba(8, 12, 24, 0.4);
   color: var(--text-primary);
+}
+
+/* The narrowest phones: "Next:" and a stop's name beside Skip in German. */
+@media (max-width: 340px) {
+  .primary,
+  .secondary {
+    padding: 0 10px;
+    font-size: 16px;
+  }
 }
 
 /* A button alone under the path (Start, Next, the Premium ask) keeps its
@@ -686,11 +711,10 @@
   }
 }
 
-/* Reduced motion: no twinkle, no pulse (a short fade), no rise, no
+/* Reduced motion: no pulse (a short fade), no rise, no
    draw-in, no growing points; Merc crossfades, and the song's burst only
    fades; the countdown still drains, it is the deadline (§10). */
 @media (prefers-reduced-motion: reduce) {
-  .spark,
   .card,
   .row,
   .again {
@@ -742,7 +766,6 @@
 }
 
 /* A fixture's frame: nothing moves. */
-.path[data-still='true'] .spark,
 .path[data-still='true'] .card,
 .path[data-still='true'] .row,
 .path[data-still='true'] .again {
