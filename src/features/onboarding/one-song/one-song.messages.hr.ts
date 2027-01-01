@@ -24,6 +24,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.hr', {
     guitar: 'Gitara',
     drums: 'Bubnjevi',
     party: 'Zabava',
+    yours: 'Tvoja',
   }),
 
   // ── A room ──
@@ -34,6 +35,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.hr', {
     guitar: 'Guitar Night',
     drums: 'Drum Night',
     party: 'Karaoke Party',
+    yours: 'Tvoja pjesma',
   }),
   title: select({
     sing: 'Jedna riječ: oh.',
@@ -42,11 +44,11 @@ export const MESSAGES = registerCatalog('i18n:one-song.hr', {
     guitar: 'Povuci žice.',
     drums: 'Zabubnjaj.',
     party: 'Digni ih na noge.',
+    yours: 'Sad tvoja pjesma.',
   }),
   karaokeDone: 'Sad je pozornica tvoja.',
   instruments: 'Što sviraš',
   toInstruments: 'Klavir, gitara ili bubnjevi',
-  toHome: 'Na početnu',
   afterCookies: 'Odgovori na pitanje o kolačićima i pjesma počinje.',
 
   // ── Sing ──
@@ -92,4 +94,40 @@ export const MESSAGES = registerCatalog('i18n:one-song.hr', {
   scan: 'Ovako dolaze drugi',
   guests: 'Gosti za primjer',
   cheer: '{name} navija',
+  parts: 'Dijelovi pjesme',
+  part: select({
+    voice: 'Glas',
+    band: 'Bend',
+    drums: 'Bubnjevi',
+    bass: 'Bas',
+    guitar: 'Gitara',
+    piano: 'Klavir',
+    rest: 'Ostalo',
+  }),
+  free: 'Besplatno',
+  ways: 'Kako se pjesma razdvaja',
+  way: select({
+    here: 'Ovaj uređaj',
+    studio: 'Studijska kvaliteta',
+    parts: 'Cijeli bend',
+  }),
+  wayDoes: select({
+    here: 'Svaka pjesma koju dodaš, razdvojena na glas i bend.',
+    studio: 'Glas i bend, razdvojeni na našim poslužiteljima.',
+    parts: 'Šest dijelova. Utišaj onaj koji sviraš.',
+  }),
+  credits: plural({
+    one: '{n}\u00a0kredit',
+    few: '{n}\u00a0kredita',
+    other: '{n}\u00a0kredita',
+  }),
+  packs: 'Paketi kredita',
+  songs: plural({
+    one: 'Do {n} pjesme. Plaćaš jednom.',
+    few: 'Do {n} pjesme. Plaćaš jednom.',
+    other: 'Do {n} pjesama. Plaćaš jednom.',
+  }),
+  getCredits: '{credits} za {price}',
+  addSong: 'Dodaj pjesmu',
+  ourSong: 'Nemaš datoteku? Pjevaj naš primjer',
 } satisfies Translation<OneSongMessages>)

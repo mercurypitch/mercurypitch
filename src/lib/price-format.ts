@@ -77,10 +77,24 @@ function priceDay(date: string): string {
 export function referencePriceLine(
   plan: DatedPrice & { currency: string },
 ): string | null {
-  if (plan.reference == null) return null
-  const { amount, date } = plan.reference
-  return PRICE_FORMAT.priceOn({
-    day: priceDay(date),
-    price: formatPrice(amount, plan.currency),
-  })
+  return referencePriceLines([plan])[0] ?? null
+}
+
+/**
+ * The same for several prices in a row, in their order, with one line for
+ * each day: "Price on 10 September 2026: €5.00, €10.00".
+ */
+export function referencePriceLines(
+  plans: ReadonlyArray<DatedPrice & { currency: string }>,
+): string[] {
+  const byDay = new Map<string, string[]>()
+  for (const { reference, currency } of plans) {
+    if (reference == null) continue
+    const prices = byDay.get(reference.date) ?? []
+    prices.push(formatPrice(reference.amount, currency))
+    byDay.set(reference.date, prices)
+  }
+  return [...byDay].map(([day, prices]) =>
+    PRICE_FORMAT.priceOn({ day: priceDay(day), price: prices.join(', ') }),
+  )
 }

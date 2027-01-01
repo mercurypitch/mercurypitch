@@ -44,22 +44,31 @@ vi.mock('@/db/services/auth-service', async (importOriginal) => {
     storedTokenProvider: () => (old() === null ? null : 'password'),
   }
 })
+const leaving = vi.hoisted(() => ({ to: [] as string[] }))
+vi.mock('@/lib/page-leave', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  leaveFor: (href: string) => leaving.to.push(href),
+}))
 vi.mock('./beats/BeatOneSong', () => ({
   BeatOneSong: (props: BeatOneSongProps) => (
     <section data-beat="one-song" data-start={props.startRoom}>
       <h1>One song</h1>
       <button onClick={() => props.onLeave('later', 'karaoke')}>Later</button>
       <button onClick={() => props.onLeave('over')}>Go to Home</button>
+      <button onClick={() => props.onOpenPage('/karaoke-night')}>Add</button>
+      <button onClick={() => props.onSplitBand()}>Band</button>
+      <button onClick={() => props.onBuyPack('pack-30')}>Buy</button>
     </section>
   ),
 }))
 
 import { PLAN_RECORD_KEY } from '@/features/plan/plan-keys'
 import { planRecord } from '@/features/plan/plan-store'
+import { takeChosenPack } from '@/lib/launch-offer'
 import { applyPersistedValue } from '@/lib/storage'
 import { armOnboardingResume, currentBeat, flowOpen, isFirstRun, markMicDenied, openBeat, openOneSong, recordVoiceprint, resetOnboarding, startOrResumeOnboarding, } from '@/stores/onboarding-store'
 import { keepOneSong, ONE_SONG_KEY, oneSongRecord, oneSongWaits, } from '@/stores/one-song-store'
-import { authModalMode, closeAuthModal } from '@/stores/ui-store'
+import { activeTab, authModalMode, closeAuthModal, settingsSection, } from '@/stores/ui-store'
 import type { BeatOneSongProps } from './beats/BeatOneSong'
 import { FirstLight } from './FirstLight'
 import { mocks, skipAnyway, VOICEPRINT } from './FirstLight.fixture'
@@ -98,6 +107,7 @@ beforeEach(() => {
   resetOnboarding()
   mocks.isNew = true
   mocks.hasSongs = false
+  leaving.to = []
   account.signIn(null)
   vi.spyOn(console, 'info').mockImplementation(() => undefined)
   vi.stubGlobal('matchMedia', () => ({
@@ -309,6 +319,42 @@ describe('leaving One song', () => {
     expect(oneSongWaits()).toBe(false)
     expect(planRecord()?.status).toBe('shown')
     expect(tracked()).toContain('onboarding_one_song_done')
+  })
+
+  it('to add a song goes to Karaoke Night, with the visit over', async () => {
+    await at('one-song')
+    click('Add')
+    expect(leaving.to).toEqual(['/karaoke-night'])
+    // The page is still there until the next one is: a second press leaves
+    // again, and is counted once.
+    click('Add')
+    for (const event of ['onboarding_one_song_own', 'onboarding_one_song_done'])
+      expect(tracked().filter((one) => one === event)).toHaveLength(1)
+    expect(isFirstRun()).toBe(false)
+    expect(oneSongWaits()).toBe(false)
+    expect(planRecord()?.status).toBe('shown')
+    expect(tracked()).toContain('onboarding_one_song_own')
+  })
+
+  it('to split the whole band goes to the Karaoke tab, with the visit over', async () => {
+    await at('one-song')
+    click('Band')
+    expect(activeTab()).toBe('karaoke')
+    expect(oneSongRecord()?.end).toBe('over')
+    expect(flowOpen()).toBe(false)
+    expect(leaving.to).toEqual([])
+  })
+
+  it('to buy a pack goes to the packs in Settings, with that one chosen', async () => {
+    await at('one-song')
+    click('Buy')
+    expect(flowOpen()).toBe(false)
+    expect(activeTab()).toBe('settings')
+    expect(settingsSection()).toBe('credits')
+    expect(leaving.to).toEqual([])
+    expect(planRecord()?.status).toBe('shown')
+    expect(tracked()).toContain('onboarding_one_song_packs')
+    expect(takeChosenPack()).toBe('pack-30')
   })
 
   it('by the way back on Home opens where it was left, and changes no plan', async () => {

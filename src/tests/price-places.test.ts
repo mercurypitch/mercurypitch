@@ -40,12 +40,13 @@ describe('the places that show a price', () => {
       'components/billing/PurchaseWithdrawals.tsx',
       'components/billing/plan-credits.ts',
       'components/billing/tier-price.ts',
+      'features/onboarding/one-song/OwnSong.tsx',
     ])
   })
 
   it('each say the dated price too', () => {
     const without = callers
-      .filter(({ code }) => !/\breferencePriceLine\(/.test(code))
+      .filter(({ code }) => !/\breferencePriceLines?\(/.test(code))
       .map(({ file }) => file)
     expect(without.sort()).toEqual(Object.keys(NOT_ON_SALE).sort())
   })

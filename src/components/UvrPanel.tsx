@@ -20,6 +20,7 @@ import type { PlayAlongPreset, PlayAlongStemKey, } from '@/features/stem-mixer/p
 import { offerTourOnce } from '@/features/tours/offerTourOnce'
 import { formatFileSize } from '@/lib/audio-accept'
 import { stripAudioExtension } from '@/lib/audio-file-name'
+import { bandSplitChosen, keepBandSplit } from '@/lib/band-split-choice'
 import { IS_DIAGNOSTIC_BUILD } from '@/lib/defaults'
 import { deviceNoun } from '@/lib/device-noun'
 import { isTvDevice } from '@/lib/device-tier'
@@ -1033,23 +1034,10 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
 
   // Upload-time stem choice: plain vocal/instrumental, or the full band
   // (server chains a demucs-6s split of the instrumental after separation).
-  const BAND_SPLIT_KEY = 'pitchperfect_uvr_band_split'
-  const [bandSplitChoice, setBandSplitChoice] = createSignal(
-    (() => {
-      try {
-        return localStorage.getItem(BAND_SPLIT_KEY) === '1'
-      } catch {
-        return false
-      }
-    })(),
-  )
+  const [bandSplitChoice, setBandSplitChoice] = createSignal(bandSplitChosen())
   const chooseBandSplit = (on: boolean) => {
     setBandSplitChoice(on)
-    try {
-      localStorage.setItem(BAND_SPLIT_KEY, on ? '1' : '0')
-    } catch {
-      /* private mode */
-    }
+    keepBandSplit(on)
   }
 
   /** Second stage of a "Full band" upload: split the freshly separated

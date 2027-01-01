@@ -200,6 +200,18 @@ describe('"See the packs", asked once', () => {
     expect(sessionStorage.getItem(PACKS_KEY)).toBeNull()
   })
 
+  it('has the pack somebody chose once, and never on another page', async () => {
+    const { askForPacks, takeChosenPack } = await load()
+    askForPacks('pack-30')
+    expect(takeChosenPack()).toBe('pack-30')
+    expect(takeChosenPack()).toBeNull()
+    askForPacks('pack-30')
+    askForPacks()
+    expect(takeChosenPack()).toBeNull()
+    askForPacks('pack-30')
+    expect((await load()).takeChosenPack()).toBeNull()
+  })
+
   it('carries the ask to the next page in this tab', async () => {
     ;(await load()).askForPacks()
     // Karaoke Night hands over to the app: a new page, a fresh module.

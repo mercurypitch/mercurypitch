@@ -44,6 +44,15 @@ export const PeopleGlyph = () => (
   </Glyph>
 )
 
+/** A record of one's own: the note with a plus. */
+export const OwnSongGlyph = () => (
+  <Glyph>
+    <path d="M9 18V6l8-2v4M9 9l8-2" />
+    <circle cx="6.5" cy="18" r="2.5" />
+    <path d="M17.5 13v6M14.5 16h6" />
+  </Glyph>
+)
+
 /** The app's microphone with a stroke through it. */
 export const MicOffGlyph = () => (
   <Glyph>

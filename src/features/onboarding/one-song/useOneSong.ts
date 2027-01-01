@@ -9,7 +9,7 @@
 // only lights up once the room's one thing was done.
 
 import type { Accessor } from 'solid-js'
-import { createEffect, createMemo, createSignal, on, onCleanup, onMount, } from 'solid-js'
+import { createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack, } from 'solid-js'
 import { isConsentBannerOpen } from '@/lib/consent'
 import { clamp } from './canvas-ink'
 import { DRUM_SOUND, drumSpot, drumUnder, offTheBeat } from './drum-kit'
@@ -21,6 +21,7 @@ import { freshPlay, GUESTS } from './play-state'
 import type { Instrument, RoomId } from './rooms'
 import { ENOUGH, ENOUGH_TIME_MS, INSTRUMENT_STOP, isInstrument, levelsFor, startFrom, stopsWith, } from './rooms'
 import { loudness, NOTES, singBed, wrap } from './song'
+import type { SongPart } from './song-parts'
 import type { SoundState } from './song-sound'
 import { createSongSound } from './song-sound'
 import { createExampleLine, createVoiceLine } from './sung-line'
@@ -88,10 +89,17 @@ export function useOneSong(options: OneSongOptions) {
   /** The browser asks, or the microphone is coming on: seconds, at times. */
   const [isOpening, setOpening] = createSignal(false)
   let openings = 0
+  /** The parts of the song that are off in the last stop. */
+  const [mutedParts, setMutedParts] = createSignal<ReadonlySet<SongPart>>(
+    new Set(),
+  )
   const [did, setDid] = createSignal<Partial<Record<RoomId, number>>>({})
-  const [seen, setSeen] = createSignal<ReadonlySet<RoomId>>(new Set())
-
   const stops = createMemo(() => stopsWith(instrument()))
+  // Those before the room they left it in were seen that time.
+  const [seen, setSeen] = createSignal<ReadonlySet<RoomId>>(
+    new Set(untrack(stops).slice(0, begin.index)),
+  )
+
   const room = createMemo((): RoomId => stops()[index()])
   const singerGone = createMemo(() => singerPercent() < SINGER_GONE)
   const isDone = createMemo(() => (did()[room()] ?? 0) >= ENOUGH[room()])
@@ -120,6 +128,7 @@ export function useOneSong(options: OneSongOptions) {
     const levels = levelsFor(where, {
       exampleSings: exampleSings(),
       singer: play.singer,
+      muted: mutedParts(),
     })
     sound.setLevels(levels, quick ? 0.05 : 0.2)
   }
@@ -366,6 +375,18 @@ export function useOneSong(options: OneSongOptions) {
     return (y - strings.y) / strings.gap
   }
 
+  // ── A song of their own ──────────────────────────────────
+
+  const muteParts = (parts: ReadonlySet<SongPart>): void => {
+    setMutedParts(parts)
+    tune()
+  }
+  const togglePart = (part: SongPart): void => {
+    const next = new Set(mutedParts())
+    if (!next.delete(part)) next.add(part)
+    muteParts(next)
+  }
+
   /** A finger comes down on the playing surface, and moves over it. */
   const press = (x: number, y: number): void => {
     const where = room()
@@ -570,6 +591,9 @@ export function useOneSong(options: OneSongOptions) {
     toggleSound,
     setMicrophone,
     setExample,
+    mutedParts,
+    muteParts,
+    togglePart,
     hearVoice,
     setSinger,
     press,

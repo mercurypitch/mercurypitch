@@ -4,13 +4,16 @@ import { closeConsentSettings, openConsentSettings } from '@/lib/consent'
 import { loadLocale } from '@/lib/i18n/copy'
 import { setAppLocale } from '@/lib/i18n/locale'
 import { layoutFor } from '../one-song/geometry'
-import { begin, clearAway, onLeave, open, settle } from './one-song.fixture'
+import { begin, clearAway, onLeave, onOpenPage, open, settle, } from './one-song.fixture'
 import { heard, mic } from './one-song-stand-ins.fixture'
 
 // What is held here is the way through the rooms, what each room leaves to
 // the visitor, and that every control works by touch, by key and by a click
 // with no pointer.
 
+vi.mock('@/db/services/billing-service', async (original) =>
+  (await import('./one-song-stand-ins.fixture')).billingStandIn(original),
+)
 vi.mock('../one-song/song-sound', async () =>
   (await import('./one-song-stand-ins.fixture')).songSoundStandIn(),
 )
@@ -23,6 +26,9 @@ afterEach(clearAway)
 
 const button = (name: string | RegExp): HTMLElement =>
   screen.getByRole('button', { name })
+/** The way on, which has the same words as the next room's tab. */
+const nextButton = (): HTMLElement =>
+  document.querySelector<HTMLElement>('button[class*="next"]') ?? document.body
 const ON = 'Turn on the microphone'
 const OFF = 'Turn off the microphone'
 /** What stands there instead of a button while the microphone is on. */
@@ -41,20 +47,23 @@ const press = (element: HTMLElement): void => {
 }
 
 describe('the way through the rooms', () => {
-  it('goes from Sing to the party, and then Home', async () => {
+  it('goes from Sing to a song of their own, and on to Karaoke Night', async () => {
     await open()
     const way = [
       ['One word to sing: oh.', 'Karaoke Night'],
       ['Take the singer out.', 'Piano, guitar or drums'],
       ['Tap to play it.', 'Karaoke Party'],
-      ['Make them cheer.', 'Go to Home'],
+      ['Make them cheer.', 'Your song'],
+      ['Now your own song.', 'Add a song'],
     ] as const
     for (const [heading, next] of way) {
       expect(title()).toBe(heading)
-      fireEvent.click(button(next))
-      await settle()
+      expect(nextButton().textContent).toBe(next)
+      fireEvent.click(nextButton())
+      await settle(500)
     }
-    expect(onLeave).toHaveBeenCalledOnce()
+    expect(onOpenPage.mock.calls).toEqual([['/karaoke-night']])
+    expect(onLeave).not.toHaveBeenCalled()
   })
 
   it('speaks of no price in the rooms, and has Not now in every one', async () => {
@@ -66,7 +75,7 @@ describe('the way through the rooms', () => {
       expect(button('Not now')).toBeTruthy()
     }
     fireEvent.click(button('Not now'))
-    expect(onLeave).toHaveBeenCalledOnce()
+    expect(onLeave.mock.calls).toEqual([['later', 'party']])
   })
 
   it('opens on its heading, for a screen reader', async () => {
@@ -79,11 +88,11 @@ describe('the way through the rooms', () => {
     const heading = screen.getByRole('heading')
     fireEvent.keyDown(heading, { key: 'ArrowLeft' })
     expect(title()).toBe('One word to sing: oh.')
-    for (let i = 0; i < 6; i++)
+    for (let i = 0; i < 7; i++)
       fireEvent.keyDown(heading, { key: 'ArrowRight' })
     await settle()
-    expect(title()).toBe('Make them cheer.')
-    expect(onLeave).not.toHaveBeenCalled()
+    expect(title()).toBe('Now your own song.')
+    expect(onOpenPage).not.toHaveBeenCalled()
   })
 
   it('goes on with the arrows from a control that a room took with it', async () => {
@@ -620,7 +629,7 @@ describe('the other rooms', () => {
     expect(heard.shots).toHaveLength(1)
     expect(button('Grace cheers').dataset.lifted).toBeUndefined()
     fireEvent.click(button('Jack cheers'))
-    expect(button('Go to Home').dataset.lit).toBeUndefined()
+    expect(nextButton().dataset.lit).toBeUndefined()
   })
 
   it('the first tap on the sign in the bar brings the song, and mutes nothing', async () => {

@@ -295,6 +295,10 @@ export const ONBOARDING_FUNNEL_EVENTS = [
   'onboarding_one_song',
   'onboarding_one_song_done',
   'onboarding_one_song_back',
+  /** From its last room to Karaoke Night, to add a song or to sing ours. */
+  'onboarding_one_song_own',
+  /** From its last room to the packs of credits. */
+  'onboarding_one_song_packs',
   // Choices and outcomes.
   'onboarding_track_short',
   'onboarding_track_full',

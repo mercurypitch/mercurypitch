@@ -24,6 +24,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.de', {
     guitar: 'Gitarre',
     drums: 'Drums',
     party: 'Party',
+    yours: 'Dein Song',
   }),
 
   // ── A room ──
@@ -34,6 +35,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.de', {
     guitar: 'Guitar Night',
     drums: 'Drum Night',
     party: 'Karaoke Party',
+    yours: 'Dein Song',
   }),
   title: select({
     sing: 'Ein Wort zum Singen: oh.',
@@ -42,11 +44,11 @@ export const MESSAGES = registerCatalog('i18n:one-song.de', {
     guitar: 'In\u00a0die Saiten!',
     drums: 'Trommel mit.',
     party: 'Lass sie jubeln.',
+    yours: 'Und jetzt dein Song.',
   }),
   karaokeDone: 'Jetzt ist es deine Bühne.',
   instruments: 'Was du spielst',
   toInstruments: 'Klavier, Gitarre oder Drums',
-  toHome: 'Zur Startseite',
   afterCookies: 'Beantworte die Frage zu den Cookies, dann beginnt der Song.',
 
   // ── Sing ──
@@ -91,4 +93,35 @@ export const MESSAGES = registerCatalog('i18n:one-song.de', {
   scan: 'So kommen andere dazu',
   guests: 'Beispielgäste',
   cheer: '{name} jubelt',
+  parts: 'Die Teile des Songs',
+  part: select({
+    voice: 'Stimme',
+    band: 'Band',
+    drums: 'Drums',
+    bass: 'Bass',
+    guitar: 'Gitarre',
+    piano: 'Klavier',
+    rest: 'Der Rest',
+  }),
+  free: 'Kostenlos',
+  ways: 'Wie dein Song getrennt wird',
+  way: select({
+    here: 'Dieses Gerät',
+    studio: 'Studioqualität',
+    parts: 'Ganze Band',
+  }),
+  wayDoes: select({
+    here: 'Jeder Song, den du hinzufügst, in Stimme und Band.',
+    studio: 'Stimme und Band, auf unseren Servern getrennt.',
+    parts: 'Sechs Teile. Schalte den stumm, den du spielst.',
+  }),
+  credits: plural({ one: '{n}\u00a0Credit', other: '{n}\u00a0Credits' }),
+  packs: 'Die Credit-Pakete',
+  songs: plural({
+    one: 'Bis zu {n} Song. Einmal bezahlt.',
+    other: 'Bis zu {n} Songs. Einmal bezahlt.',
+  }),
+  getCredits: '{credits} für {price} holen',
+  addSong: 'Song hinzufügen',
+  ourSong: 'Keine Datei? Sing unseren Beispielsong',
 } satisfies Translation<OneSongMessages>)

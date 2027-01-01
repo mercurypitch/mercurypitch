@@ -73,6 +73,9 @@ export function OneSongDoor(props: OneSongDoorProps) {
           heardBefore={props.heardBefore}
           startRoom={props.startRoom}
           onLeave={props.onLeave}
+          onOpenPage={props.onOpenPage}
+          onSplitBand={props.onSplitBand}
+          onBuyPack={props.onBuyPack}
         />
       )}
     </Show>

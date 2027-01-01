@@ -68,6 +68,8 @@ export interface Layout {
   /** Whether there is room for the picture between the title and the control.
    *  Where there is not, the picture gives way, and the control stays. */
   shows: { sing: boolean; karaoke: boolean; party: boolean }
+  /** The same for the parts of a song, which are no picture but buttons. */
+  showsParts: boolean
   insets: Insets
   lane: Lane
   lyrics: Lyrics
@@ -333,6 +335,9 @@ interface Gap {
 /** The least that still says something: a lane, and a TV. */
 const LEAST_LANE = 34
 const LEAST_TV = 52
+/** The ways for a song of one's own need their place first: a phone on its
+ *  side, lower than this, has no room for its parts. */
+const LEAST_FOR_PARTS = 300
 
 /** Lower than these, a phone on its side has no room for the title: over the
  *  instruments and their row of names, and at all. It is still read out. */
@@ -467,6 +472,7 @@ export function layoutFor(
       karaoke: boxes.lyrics.rows > 0,
       party: boxes.tv.h >= LEAST_TV,
     },
+    showsParts: shape !== 'low' || h >= LEAST_FOR_PARTS,
     insets,
     kit: tall
       ? coverScreen(KIT_RATIO.tall, w, h, insets, 0.48, 0.5)

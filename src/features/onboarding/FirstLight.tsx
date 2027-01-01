@@ -168,6 +168,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     passBy: () => afterFirstLight(),
     settlePlan: () => markPlanShown('first-light'),
     leave: () => leave(),
+    leaveForPage: (href) => leaveForPage(href),
   })
   /** What this visitor comes to after the voiceprint and the account. */
   const nextPart = (): NextPart => {
@@ -726,6 +727,9 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
               held={authModalMode() !== null}
               startRoom={oneSong.startRoom()}
               onLeave={oneSong.handleLeave}
+              onOpenPage={oneSong.handleOpenPage}
+              onSplitBand={oneSong.handleSplitBand}
+              onBuyPack={oneSong.handleBuyPack}
             />
           </Match>
           <Match when={currentBeat() === 'questions'}>

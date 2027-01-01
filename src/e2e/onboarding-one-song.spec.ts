@@ -178,11 +178,37 @@ test.describe('One song with a finger', () => {
           })
           .map((control) => control.getAttribute('aria-label') ?? 'a button')
       }, foot)
-    for (const room of ['Sing', 'Karaoke', 'Piano', 'Party']) {
-      await song.getByRole('button', { name: room, exact: true }).tap()
+    const rooms = song.getByRole('group', { name: 'Rooms' })
+    for (const room of ['Sing', 'Karaoke', 'Piano', 'Party', 'Your song']) {
+      // The big button at the party has the name of the last room, too.
+      await rooms.getByRole('button', { name: room, exact: true }).tap()
       // Asked until it holds: the party's guests rise into their places.
       await expect.poll(outOfSight).toEqual([])
     }
+  })
+})
+
+test.describe('One song and a song of their own', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+
+  test('comes apart under a finger, and leads to Karaoke Night @smoke', async ({
+    page,
+  }) => {
+    const song = await enter(page)
+    await song.getByRole('button', { name: 'Your song', exact: true }).tap()
+    const voice = song.getByRole('button', { name: 'Voice' })
+    await expect(voice).toHaveAttribute('aria-pressed', 'true')
+    await voice.tap()
+    await expect(voice).toHaveAttribute('aria-pressed', 'false')
+    await expect
+      .poll(() => clockStates(page), { timeout: 15_000 })
+      .toEqual(['running'])
+    await song.getByRole('button', { name: 'Add a song' }).tap()
+    await expect(page).toHaveURL(/\/karaoke-night/, { timeout: 45_000 })
   })
 })
 

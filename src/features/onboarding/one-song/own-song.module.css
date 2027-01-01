@@ -1,0 +1,375 @@
+/* ============================================================
+   One song: the last stop, a song of their own
+   ============================================================
+
+   Between the title and the way on: the parts of the song, and the ways with
+   their prices. Upright they stand over each other, otherwise side by side,
+   the ways above the button they lead to. The shape of the window is the
+   beat's own `data-shape` (one-song.module.css). */
+
+.own {
+  position: absolute;
+  top: 300px;
+  right: 40px;
+  bottom: 40px;
+  left: 64px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 48px;
+}
+
+.parts {
+  display: grid;
+  grid-auto-rows: minmax(44px, 1fr);
+  gap: 6px;
+  min-height: 0;
+  max-height: 460px;
+}
+
+.parts button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  max-height: 140px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: rgba(10, 12, 22, 0.62);
+  font: 600 16px/1.1 var(--display);
+  text-align: left;
+  transition: opacity 0.2s ease;
+}
+
+.parts button[aria-pressed='false'] {
+  background: rgba(10, 12, 22, 0.34);
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.parts button[aria-pressed='false'] > span {
+  text-decoration: line-through;
+}
+
+/* Beside the name, and never the reason a row is high. */
+.parts svg {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: calc(100% - var(--beside, 136px));
+  height: min(84px, calc(100% - 12px));
+  transform: translateY(-50%);
+}
+
+.parts path {
+  fill: none;
+  stroke: var(--part);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.parts button[aria-pressed='false'] path {
+  opacity: 0.22;
+}
+
+/* At the foot of its place. In a window too low for all of it, it scrolls: a
+   price never goes, nor the day it is from. */
+.ways {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  /* Over the way on, which is 56 pixels high. */
+  margin-bottom: 68px;
+  /* The line around a button that has the focus is drawn outside of it. */
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ways > * {
+  flex: none;
+}
+
+.ways > :first-child {
+  margin-top: auto;
+}
+
+.pick {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 18px;
+  background: rgba(8, 9, 16, 0.72);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22);
+}
+
+.pick button {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px 4px;
+  border-radius: 14px;
+  color: rgba(255, 255, 255, 0.78);
+  font: 500 13px/1.15 var(--display);
+  text-align: center;
+}
+
+.pick b {
+  color: #fff;
+  font: 600 16px/1.1 var(--display);
+  white-space: nowrap;
+}
+
+.pick button[aria-checked='true'] {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1.5px #fff;
+  color: #fff;
+}
+
+/* The packs: no frame of their own, the picked one under a bright line. */
+.packs {
+  display: flex;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.packs button {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 54px;
+  color: #c6ccdc;
+  font: 400 13px/1.15 var(--display);
+}
+
+.packs b {
+  font: 600 17px/1.1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.packs button[aria-checked='true'] {
+  color: #fff;
+}
+
+.packs button[aria-checked='true']::before {
+  position: absolute;
+  top: -1px;
+  right: 10px;
+  left: 10px;
+  height: 3px;
+  border-radius: 2px;
+  background: #fff;
+  content: '';
+}
+
+.does,
+.fine {
+  /* Its line is kept while there is nothing to say yet. */
+  min-height: 1.35em;
+  margin: 0;
+  color: #fff;
+  font: 500 16px/1.35 var(--display);
+}
+
+.fine {
+  color: #d3d8e6;
+  font-size: 14px;
+}
+
+.ways .example {
+  align-self: flex-start;
+  min-height: 44px;
+  font: 500 15px/1.2 var(--display);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── A phone, or a tablet upright ─────────────────────────── */
+
+[data-shape='tall'] .own {
+  top: 232px;
+  right: 12px;
+  bottom: 72px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+[data-shape='tall'] .parts {
+  --beside: 118px;
+
+  flex: 1 0 auto;
+}
+
+[data-shape='tall'] .parts button {
+  font-size: 15px;
+}
+
+/* Six rows would push the prices off a phone: two and two, each with its wave
+   under its name. */
+@media (max-width: 599px) {
+  [data-shape='tall'] .parts[data-many] {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  [data-shape='tall'] .parts[data-many] button {
+    align-items: flex-start;
+    padding: 8px 12px;
+  }
+
+  [data-shape='tall'] .parts[data-many] svg {
+    top: auto;
+    right: 12px;
+    bottom: 5px;
+    width: calc(100% - 24px);
+    height: min(84px, calc(100% - 32px));
+    transform: none;
+  }
+}
+
+[data-shape='tall'] .ways {
+  flex: none;
+  gap: 6px;
+  margin: auto 0 0;
+  padding: 0;
+  overflow: visible;
+}
+
+[data-shape='tall'] .ways .example {
+  align-self: center;
+  text-align: center;
+}
+
+[data-short] .own {
+  top: 222px;
+}
+
+/* A word longer than its share of the narrowest phones. */
+[data-thin] .pick button,
+[data-thin] .packs button {
+  font-size: 12px;
+}
+
+/* Less high still: three and three. */
+[data-short][data-shape='tall'] .parts[data-many] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+[data-short][data-shape='tall'] .parts[data-many] button {
+  padding: 8px;
+  font-size: 13px;
+}
+
+[data-short][data-shape='tall'] .parts[data-many] svg {
+  right: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 30px);
+}
+
+/* ── A computer's window with little height ───────────────── */
+
+@media (max-height: 660px) {
+  [data-shape='wide'] .own {
+    top: 232px;
+  }
+
+  [data-shape='wide'] .ways {
+    gap: 6px;
+  }
+}
+
+/* Six rows are too thin for a finger there. */
+@media (max-height: 580px) {
+  [data-shape='wide'] .parts[data-many] {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ── A phone on its side ──────────────────────────────────── */
+
+[data-shape='low'] .own {
+  top: 104px;
+  right: 20px;
+  bottom: 16px;
+  left: 28px;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+}
+
+[data-shape='low'] .parts[data-many] {
+  grid-template-columns: 1fr 1fr;
+}
+
+[data-shape='low'] .parts {
+  --beside: 90px;
+}
+
+[data-shape='low'] .parts button {
+  padding: 0 10px;
+  font-size: 14px;
+}
+
+[data-shape='low'] .parts svg {
+  right: 10px;
+}
+
+[data-shape='low'] .ways {
+  gap: 4px;
+  margin-bottom: 50px;
+}
+
+[data-shape='low'] .pick button {
+  min-height: 46px;
+  font-size: 12px;
+}
+
+[data-shape='low'] .packs button {
+  min-height: 46px;
+  font-size: 12px;
+}
+
+[data-shape='low'] .does,
+[data-shape='low'] .fine {
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+[data-shape='low'] .ways .example {
+  min-height: 32px;
+  font-size: 13px;
+}
+
+/* ── While the cookie question takes the foot of the window ── */
+
+[data-squeezed] .own {
+  top: 146px;
+  bottom: 58px;
+}
+
+[data-squeezed][data-shape='low'] .own {
+  top: 52px;
+  bottom: 12px;
+}
+
+[data-flat] .own {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parts button {
+    transition: none;
+  }
+}

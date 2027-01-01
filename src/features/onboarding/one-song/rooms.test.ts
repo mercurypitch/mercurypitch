@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Levels, RoomId } from './rooms'
 import { INSTRUMENT_STOP, INSTRUMENTS, levelsFor, stopsWith } from './rooms'
+import type { SongPart } from './song-parts'
 
-const QUIET = { exampleSings: false, singer: 1 }
+const QUIET = {
+  exampleSings: false,
+  singer: 1,
+  muted: new Set<SongPart>(),
+}
 
 /** The part each room leaves to the visitor. */
 const THEIRS: ReadonlyArray<readonly [RoomId, keyof Levels]> = [
@@ -17,7 +22,7 @@ describe('the rooms', () => {
     for (const instrument of INSTRUMENTS) {
       const stops = stopsWith(instrument)
       expect(stops[INSTRUMENT_STOP]).toBe(instrument)
-      expect(stops).toEqual(['sing', 'karaoke', instrument, 'party'])
+      expect(stops).toEqual(['sing', 'karaoke', instrument, 'party', 'yours'])
     }
   })
 
@@ -40,10 +45,11 @@ describe('the rooms', () => {
     expect(levelsFor('party', { ...QUIET, singer: 0 }).voice).toBeGreaterThan(0)
   })
 
-  it('have a crowd at the party alone', () => {
+  it('have a crowd at the party, and in the last stop as the rest of the song', () => {
     const rooms: RoomId[] = ['sing', 'karaoke', 'piano', 'guitar', 'drums']
     for (const room of rooms)
       expect(levelsFor(room, QUIET).crowd).toBeUndefined()
     expect(levelsFor('party', QUIET).crowd).toBe(1)
+    expect(levelsFor('yours', QUIET).crowd).toBeGreaterThan(0)
   })
 })

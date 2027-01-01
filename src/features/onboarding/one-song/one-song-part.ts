@@ -9,8 +9,11 @@
 
 import { createEffect, onCleanup, untrack } from 'solid-js'
 import { oldAccountKnown } from '@/db/services/account-known'
+import { TAB_KARAOKE } from '@/features/tabs/constants'
+import { askForPacks } from '@/lib/launch-offer'
 import { currentBeat, setOneSongDue } from '@/stores/onboarding-store'
 import { keepOneSong, oneSongRecord } from '@/stores/one-song-store'
+import { openSettingsSection, setActiveTab } from '@/stores/ui-store'
 import { trackOnboarding } from '../funnel'
 import { hasNoSongs, knowsThePlace } from './newcomer'
 
@@ -20,8 +23,14 @@ export interface OneSongPart {
   /** The room somebody left it in before. Who has just turned down singing
    *  is not asked to sing again: they begin at the singer's slider. */
   startRoom: () => string | undefined
-  /** Left by "Not now" (`later`), or from the last room (`over`). */
+  /** Left by "Not now" on the way (`later`), or in the last room (`over`). */
   handleLeave: (end: 'later' | 'over', room?: string) => void
+  /** Left from the last room for a page of ours. */
+  handleOpenPage: (href: string) => void
+  /** Left from the last room for the app's Karaoke tab. */
+  handleSplitBand: () => void
+  /** Left from the last room to buy this pack of credits. */
+  handleBuyPack: (id: string) => void
 }
 
 export function createOneSongPart(host: {
@@ -37,6 +46,8 @@ export function createOneSongPart(host: {
   settlePlan: () => void
   /** Close First Light. */
   leave: () => void
+  /** Close it, and go to another page. */
+  leaveForPage: (href: string) => void
 }): OneSongPart {
   // Read as First Light opens: a first note, a voiceprint and an account made
   // on the way do not take One song from them. An account they had before and
@@ -71,14 +82,40 @@ export function createOneSongPart(host: {
       trackOnboarding('onboarding_one_song_back')
   })
 
+  // A second press while the next page is on its way counts nothing again.
+  let isSettled = false
+  const settle = (end: 'later' | 'over', room?: string): void => {
+    if (isSettled) return
+    isSettled = true
+    keepOneSong(end, room)
+    if (end === 'over') trackOnboarding('onboarding_one_song_done')
+    if (!host.replay()) host.settlePlan()
+  }
+
   return {
     due,
     startRoom: () =>
       before?.room ?? (host.turnedSingingDown() ? 'karaoke' : undefined),
     handleLeave(end, room) {
-      keepOneSong(end, room)
-      if (end === 'over') trackOnboarding('onboarding_one_song_done')
-      if (!host.replay()) host.settlePlan()
+      settle(end, room)
+      host.leave()
+    },
+    handleOpenPage(href) {
+      if (!isSettled) trackOnboarding('onboarding_one_song_own')
+      settle('over')
+      host.leaveForPage(href)
+    },
+    handleSplitBand() {
+      settle('over')
+      trackOnboarding('onboarding_one_song_own')
+      setActiveTab(TAB_KARAOKE)
+      host.leave()
+    },
+    handleBuyPack(id) {
+      settle('over')
+      trackOnboarding('onboarding_one_song_packs')
+      askForPacks(id)
+      openSettingsSection('credits')
       host.leave()
     },
   }

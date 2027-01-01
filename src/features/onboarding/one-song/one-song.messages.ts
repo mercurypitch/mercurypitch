@@ -30,6 +30,7 @@ const EN = {
     guitar: 'Guitar',
     drums: 'Drums',
     party: 'Party',
+    yours: 'Your song',
   }),
 
   // ── A room ──
@@ -41,6 +42,7 @@ const EN = {
     guitar: 'Guitar Night',
     drums: 'Drum Night',
     party: 'Karaoke Party',
+    yours: 'Your song',
   }),
   // The one thing to do there. `sing`: the song's only word is "oh".
   // `karaoke`: the singer's volume goes down, and `karaokeDone` is what it
@@ -52,13 +54,12 @@ const EN = {
     guitar: 'Strum it.',
     drums: 'Drum it.',
     party: 'Make them cheer.',
+    yours: 'Now your own song.',
   }),
   karaokeDone: "Now it's your stage.",
   // The three instruments to pick from, and the button that leads to them.
   instruments: 'What you play',
   toInstruments: 'Piano, guitar or drums',
-  // The last button, once the party has been seen.
-  toHome: 'Go to Home',
 
   // Where a room's control will be, while the cookie question is open at the
   // foot of the window: the song waits for its answer.
@@ -123,6 +124,49 @@ const EN = {
   guests: 'Example guests',
   // A guest's button: their phone sends something up to the TV.
   cheer: '{name} cheers',
+
+  // ── Your song ──
+  // A song of the visitor's own. Ours lies there in its parts, each a button
+  // that turns it off. `rest` is what is in none of the others.
+  parts: 'The parts of the song',
+  part: select({
+    voice: 'Voice',
+    band: 'Band',
+    drums: 'Drums',
+    bass: 'Bass',
+    guitar: 'Guitar',
+    piano: 'Piano',
+    rest: 'The rest',
+  }),
+  // The ways for a song, in a row: what it costs (`free` or `credits`), and
+  // under that the way. `wayDoes` says what comes of the one that is picked.
+  free: 'Free',
+  ways: 'How your song is split',
+  way: select({
+    here: 'This device',
+    studio: 'Studio quality',
+    parts: 'Full band',
+  }),
+  wayDoes: select({
+    here: 'Every song you add, in voice and band.',
+    studio: 'Voice and band, split on our servers.',
+    parts: 'Six parts. Mute the one you play.',
+  }),
+  credits: plural({ one: '{n}\u00a0credit', other: '{n}\u00a0credits' }),
+  // The packs in a row, each with its price over its `credits`, and under them
+  // how many songs the picked one is for. A song over 12 minutes costs more.
+  packs: 'The packs of credits',
+  songs: plural({
+    one: 'Up to {n} song. Paid once.',
+    other: 'Up to {n} songs. Paid once.',
+  }),
+  // The big button while a way for credits is picked: {credits} is `credits`,
+  // {price} as "€5.00".
+  getCredits: 'Get {credits} for {price}',
+  // The big button, to Karaoke Night, and the small one beside the ways: it
+  // starts our example song there, for whoever has no file at hand.
+  addSong: 'Add a song',
+  ourSong: 'No song file? Sing our example song',
 } as const
 
 export type OneSongMessages = typeof EN
@@ -133,7 +177,6 @@ const BUDGETS = {
   title: 29,
   karaokeDone: 29,
   toInstruments: 28,
-  toHome: 28,
   turnOn: 30,
   opening: 30,
   listening: 32,
@@ -148,6 +191,13 @@ const BUDGETS = {
   song: 14,
   scan: 26,
   guests: 24,
+  part: 10,
+  free: 10,
+  way: 20,
+  credits: 12,
+  songs: 40,
+  getCredits: 34,
+  addSong: 24,
 } as const
 
 export const ONE_SONG = /* @__PURE__ */ defineCopy(

@@ -19,6 +19,7 @@ import { party } from './scenes/party'
 import { clearTitle, piano } from './scenes/piano'
 import type { Drawing, Moment, Scene } from './scenes/scene'
 import { sing } from './scenes/sing'
+import { yours } from './scenes/yours'
 import { NOTES } from './song'
 
 const SCENES: Readonly<Record<RoomId, Scene>> = {
@@ -28,6 +29,7 @@ const SCENES: Readonly<Record<RoomId, Scene>> = {
   guitar,
   drums,
   party,
+  yours,
 }
 
 /** The picture gives way where a small window has no room for it. The

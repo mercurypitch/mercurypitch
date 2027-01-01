@@ -23,6 +23,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.fr', {
     guitar: 'Guitare',
     drums: 'Batterie',
     party: 'Soirée',
+    yours: 'Ta chanson',
   }),
 
   // ── A room ──
@@ -33,6 +34,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.fr', {
     guitar: 'Guitar Night',
     drums: 'Drum Night',
     party: 'Karaoke Party',
+    yours: 'Ta chanson',
   }),
   title: select({
     sing: 'Un seul mot\u00a0: oh.',
@@ -41,11 +43,11 @@ export const MESSAGES = registerCatalog('i18n:one-song.fr', {
     guitar: 'Gratte-la.',
     drums: 'Tape le rythme.',
     party: 'Fais-toi applaudir.',
+    yours: 'Place à ta chanson.',
   }),
   karaokeDone: 'La scène est à\u00a0toi.',
   instruments: 'Ton instrument',
   toInstruments: 'Piano, guitare ou batterie',
-  toHome: 'Aller à l’accueil',
   afterCookies: 'Réponds à la question sur les cookies et la chanson commence.',
 
   // ── Sing ──
@@ -91,4 +93,35 @@ export const MESSAGES = registerCatalog('i18n:one-song.fr', {
   scan: 'On te rejoint comme ça',
   guests: 'Invités d’exemple',
   cheer: '{name} applaudit',
+  parts: 'Les parties de la chanson',
+  part: select({
+    voice: 'Voix',
+    band: 'Groupe',
+    drums: 'Batterie',
+    bass: 'Basse',
+    guitar: 'Guitare',
+    piano: 'Piano',
+    rest: 'Le reste',
+  }),
+  free: 'Gratuit',
+  ways: 'Comment ta chanson est séparée',
+  way: select({
+    here: 'Cet appareil',
+    studio: 'Qualité studio',
+    parts: 'Groupe complet',
+  }),
+  wayDoes: select({
+    here: 'Chaque chanson que tu ajoutes, en voix et groupe.',
+    studio: 'Voix et groupe, séparés sur nos serveurs.',
+    parts: 'Six parties. Coupe celle que tu joues.',
+  }),
+  credits: plural({ one: '{n}\u00a0crédit', other: '{n}\u00a0crédits' }),
+  packs: 'Les packs de crédits',
+  songs: plural({
+    one: 'Jusqu’à {n} chanson. Payé une fois.',
+    other: 'Jusqu’à {n} chansons. Payé une fois.',
+  }),
+  getCredits: '{credits} pour {price}',
+  addSong: 'Ajouter une chanson',
+  ourSong: 'Pas de fichier\u00a0? Chante notre exemple',
 } satisfies Translation<OneSongMessages>)

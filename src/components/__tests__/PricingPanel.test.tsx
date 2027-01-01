@@ -2,7 +2,7 @@
 // PricingPanel component tests
 // ============================================================
 
-import { fireEvent, render, screen, waitFor } from '@solidjs/testing-library'
+import { cleanup, fireEvent, render, screen, waitFor, within, } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/db/services/billing-service', async (importOriginal) => {
@@ -33,7 +33,7 @@ vi.mock('@/db/services/auth-service', async (importOriginal) => {
 
 import { PricingPanel } from '@/components/billing/PricingPanel'
 import type { Pricing } from '@/db/services/billing-service'
-import { fetchBillingMe, fetchPricing, fetchWithdrawals, } from '@/db/services/billing-service'
+import { fetchBillingMe, fetchPricing, fetchWithdrawals, startCheckout, } from '@/db/services/billing-service'
 import { askForPacks, packsAsked, packsShown } from '@/lib/launch-offer'
 import { setUvrProcessingMode } from '@/stores/app-store'
 import { authModalMode, closeAuthModal, creditCostGuideRequested, setCreditCostGuideRequested, } from '@/stores/ui-store'
@@ -376,6 +376,92 @@ describe('PricingPanel', () => {
         })
         // Answered: opening Credits again starts at the top.
         expect(packsAsked()).toBe(false)
+      })
+
+      it.each([
+        { who: 'an account', signedIn: true, asks: 1, modal: null },
+        { who: 'no account', signedIn: false, asks: 0, modal: 'register' },
+      ])(
+        'with a pack chosen and $who, goes on as its own button does',
+        async ({ signedIn, asks, modal }) => {
+          held = signedIn
+          askForPacks('p-buy')
+          vi.mocked(fetchPricing).mockResolvedValue(PRICING)
+          vi.mocked(fetchBillingMe).mockResolvedValue(null)
+          vi.mocked(startCheckout).mockRejectedValue(new Error('not in a test'))
+          render(() => <PricingPanel />)
+
+          await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1))
+          expect(vi.mocked(startCheckout).mock.calls).toEqual(
+            asks === 1 ? [['p-buy']] : [],
+          )
+          expect(authModalMode()).toBe(modal)
+        },
+      )
+
+      it('with a pack chosen that is not on sale, only shows the packs', async () => {
+        askForPacks('p-soon')
+        vi.mocked(fetchPricing).mockResolvedValue(PRICING)
+        vi.mocked(fetchBillingMe).mockResolvedValue(null)
+        render(() => <PricingPanel />)
+
+        await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1))
+        expect(authModalMode()).toBeNull()
+        expect(startCheckout).not.toHaveBeenCalled()
+      })
+
+      it('a pack chosen on an earlier visit starts no payment later, where the prices did not come then', async () => {
+        askForPacks('p-buy')
+        vi.mocked(fetchPricing).mockRejectedValueOnce(new Error('no answer'))
+        vi.mocked(fetchBillingMe).mockResolvedValue(null)
+        held = true
+        render(() => <PricingPanel />)
+        await screen.findByText(/unavailable right now/)
+        cleanup()
+
+        vi.mocked(fetchPricing).mockResolvedValue(PRICING)
+        render(() => <PricingPanel />)
+        await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1))
+        expect(startCheckout).not.toHaveBeenCalled()
+      })
+
+      it('starts one payment and never two, where another pack is pressed meanwhile', async () => {
+        askForPacks('p-buy')
+        held = true
+        let answer: (me: null) => void = () => undefined
+        vi.mocked(fetchBillingMe).mockReturnValue(
+          new Promise((resolve) => {
+            answer = resolve
+          }),
+        )
+        const buyable = PRICING.packs.find((pack) => pack.id === 'p-buy')
+        if (buyable === undefined) throw new Error('no pack')
+        vi.mocked(fetchPricing).mockResolvedValue({
+          ...PRICING,
+          packs: [buyable, { ...buyable, id: 'p-other' }],
+        })
+        vi.mocked(startCheckout).mockRejectedValue(new Error('not in a test'))
+        render(() => <PricingPanel />)
+        const packs = await screen.findAllByTestId('pricing-pack')
+        // The account hasn't answered: nothing starts by itself.
+        expect(startCheckout).not.toHaveBeenCalled()
+        fireEvent.click(within(packs[1]).getByRole('button'))
+        answer(null)
+        await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1))
+        expect(vi.mocked(startCheckout).mock.calls).toEqual([['p-other']])
+      })
+
+      it('with a pack chosen where payment is switched off, only shows the packs', async () => {
+        askForPacks('p-buy')
+        held = true
+        vi.mocked(fetchPricing).mockResolvedValue(PRICING)
+        vi.mocked(fetchBillingMe).mockResolvedValue({
+          ...meWith({ ...OFFER, state: 'unlocked', used: 5 }),
+          stripeConfigured: false,
+        } as never)
+        render(() => <PricingPanel />)
+        await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1))
+        expect(startCheckout).not.toHaveBeenCalled()
       })
 
       it('opens Credits at the top when nobody asked for the packs', async () => {

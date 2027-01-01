@@ -108,9 +108,15 @@ const [packsAsked, setPacksAsked] = createSignal(storedPacksAsk())
 /** Whether "See the packs" is waiting for Settings › Credits to show them. */
 export { packsAsked }
 
+// A pack somebody already chose, on this page only: a page that loads anew
+// shows the packs and buys nothing.
+let chosenPack: string | null = null
+
 /** "See the packs": Settings › Credits opens at the packs, not at its top,
- *  where the claim card and the processing cards come first. */
-export function askForPacks(): void {
+ *  where the claim card and the processing cards come first. With a pack
+ *  chosen, it goes on as that pack's own button does. */
+export function askForPacks(pack: string | null = null): void {
+  chosenPack = pack
   setPacksAsked(true)
   try {
     sessionStorage.setItem(PACKS_KEY, '1')
@@ -119,7 +125,15 @@ export function askForPacks(): void {
   }
 }
 
-/** The packs are on screen: the ask is answered. */
+/** The pack that was chosen with the ask, for whoever answers it: given out
+ *  once, so that no later visit to the packs finds it here. */
+export function takeChosenPack(): string | null {
+  const chosen = chosenPack
+  chosenPack = null
+  return chosen
+}
+
+/** The packs are on screen: the ask is answered, once. */
 export function packsShown(): void {
   setPacksAsked(false)
   try {

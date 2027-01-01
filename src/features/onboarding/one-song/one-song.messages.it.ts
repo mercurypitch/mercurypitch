@@ -24,6 +24,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.it', {
     guitar: 'Chitarra',
     drums: 'Batteria',
     party: 'Festa',
+    yours: 'Il tuo',
   }),
 
   // ── A room ──
@@ -34,6 +35,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.it', {
     guitar: 'Guitar Night',
     drums: 'Drum Night',
     party: 'Karaoke Party',
+    yours: 'Il tuo brano',
   }),
   title: select({
     sing: 'Una sola parola: oh.',
@@ -42,11 +44,11 @@ export const MESSAGES = registerCatalog('i18n:one-song.it', {
     guitar: 'Suona le corde.',
     drums: 'Batti il ritmo.',
     party: 'Fatti applaudire.',
+    yours: 'E ora il tuo brano.',
   }),
   karaokeDone: 'Il palco è\u00a0tuo.',
   instruments: 'Cosa suoni',
   toInstruments: 'Piano, chitarra o batteria',
-  toHome: 'Vai alla Home',
   afterCookies: 'Rispondi alla domanda sui cookie e la canzone comincia.',
 
   // ── Sing ──
@@ -92,4 +94,35 @@ export const MESSAGES = registerCatalog('i18n:one-song.it', {
   scan: 'Gli altri entrano così',
   guests: 'Ospiti di esempio',
   cheer: '{name} esulta',
+  parts: 'Le parti del brano',
+  part: select({
+    voice: 'Voce',
+    band: 'Band',
+    drums: 'Batteria',
+    bass: 'Basso',
+    guitar: 'Chitarra',
+    piano: 'Piano',
+    rest: 'Il resto',
+  }),
+  free: 'Gratis',
+  ways: 'Come si separa il tuo brano',
+  way: select({
+    here: 'Questo dispositivo',
+    studio: 'Qualità da studio',
+    parts: 'Band completa',
+  }),
+  wayDoes: select({
+    here: 'Ogni brano che aggiungi, in voce e band.',
+    studio: 'Voce e band, separate sui nostri server.',
+    parts: 'Sei parti. Disattiva quella che suoni.',
+  }),
+  credits: plural({ one: '{n}\u00a0credito', other: '{n}\u00a0crediti' }),
+  packs: 'I pacchetti di crediti',
+  songs: plural({
+    one: 'Fino a {n} brano. Paghi una volta.',
+    other: 'Fino a {n} brani. Paghi una volta.',
+  }),
+  getCredits: '{credits} per {price}',
+  addSong: 'Aggiungi un brano',
+  ourSong: 'Nessun file? Canta il nostro esempio',
 } satisfies Translation<OneSongMessages>)

@@ -16,6 +16,9 @@ vi.mock('../one-song/one-song.messages', async (original) =>
     original,
   ),
 )
+vi.mock('@/db/services/billing-service', async (original) =>
+  (await import('./one-song-stand-ins.fixture')).billingStandIn(original),
+)
 vi.mock('../one-song/song-sound', async () =>
   (await import('./one-song-stand-ins.fixture')).songSoundStandIn(),
 )
@@ -139,6 +142,23 @@ const STATES: Readonly<Record<string, () => Promise<HTMLElement>>> = {
     const bar = screen.getAllByRole('button').slice(-2)
     fireEvent.click(screen.getByRole('heading'))
     fireEvent.click(bar[0])
+    return page
+  },
+  'a song of their own, for free': async () => {
+    const page = await open()
+    await tab(4)
+    return page
+  },
+  'a song of their own, for credits': async () => {
+    const page = await open()
+    await tab(4)
+    fireEvent.click(screen.getAllByRole('radio')[1])
+    return page
+  },
+  'a song of their own, in all its parts': async () => {
+    const page = await open()
+    await tab(4)
+    fireEvent.click(screen.getAllByRole('radio')[2])
     return page
   },
 }

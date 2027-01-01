@@ -288,17 +288,29 @@ export function PlayingSurface(props: { song: OneSongControls }) {
   )
 }
 
+/** In a row of choices the arrows go from one to the next, and the page's own
+ *  arrows, from room to room, rest meanwhile: 1, -1, or 0 for another key. */
+export function arrowStep(event: KeyboardEvent): number {
+  const steps: Record<string, number> = {
+    ArrowRight: 1,
+    ArrowDown: 1,
+    ArrowLeft: -1,
+    ArrowUp: -1,
+  }
+  const step = steps[event.key] ?? 0
+  if (step === 0) return 0
+  event.preventDefault()
+  event.stopPropagation()
+  return step
+}
+
 /** Piano, guitar or drums: one stop, and the visitor picks. */
 export function InstrumentPick(props: { song: OneSongControls }) {
   const buttons = new Map<Instrument, HTMLButtonElement>()
 
   const handleKey = (event: KeyboardEvent): void => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[
-      event.key
-    ]
-    if (step === undefined) return
-    event.preventDefault()
-    event.stopPropagation()
+    const step = arrowStep(event)
+    if (step === 0) return
     const at = INSTRUMENTS.indexOf(props.song.instrument())
     const next = INSTRUMENTS.at((at + step) % INSTRUMENTS.length) ?? 'piano'
     props.song.pick(next)

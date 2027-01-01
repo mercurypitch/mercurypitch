@@ -35,6 +35,11 @@ const ART: Readonly<Record<RoomId, { tall: string; wide: string }>> = {
     tall: '/jam/velvet-lounge-portrait.webp',
     wide: '/jam/velvet-lounge-landscape.webp',
   },
+  // The stage again, darker: that is where a song of one's own goes.
+  yours: {
+    tall: '/karaoke-night-stage.webp',
+    wide: '/karaoke-night-stage.webp',
+  },
 }
 
 export const roomPicture = (room: RoomId, tall: boolean): string =>

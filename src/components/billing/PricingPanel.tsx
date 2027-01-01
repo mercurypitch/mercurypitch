@@ -6,7 +6,7 @@
 // faster server-side processing (see docs/plans/premium.md).
 
 import type { Component, JSX } from 'solid-js'
-import { createEffect, createResource, For, onCleanup, onMount, Show, } from 'solid-js'
+import { createEffect, createResource, For, onCleanup, onMount, Show, untrack, } from 'solid-js'
 import { CreditCoin } from '@/components/billing/CreditCoin'
 import { CreditCostGuide } from '@/components/billing/CreditCostGuide'
 import { DonatePanel } from '@/components/billing/DonatePanel'
@@ -22,7 +22,7 @@ import { colorTokenVars } from '@/lib/css-color-token'
 import { deviceNoun } from '@/lib/device-noun'
 import { formatDay } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
-import { packsAsked, packsShown } from '@/lib/launch-offer'
+import { packsAsked, packsShown, takeChosenPack } from '@/lib/launch-offer'
 import { LAUNCH_OFFER } from '@/lib/launch-offer.messages'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { leaveFor } from '@/lib/page-leave'
@@ -130,10 +130,19 @@ export const PricingPanel: Component = () => {
   // "See the packs" sent the singer here: open at the packs, below the claim
   // card and the processing cards, once they are on the page.
   let packsHeading: HTMLHeadingElement | undefined
+  /** A pack chosen on the way here. It ends with this visit, with a press on
+   *  any pack, and where there is none to buy. */
+  let chosenPack: string | null = null
   createEffect(() => {
     if (!packsAsked()) return
-    if ((loadedPricing()?.packs.length ?? 0) === 0) return
+    chosenPack = takeChosenPack() ?? chosenPack
+    if (pricing.loading) return
+    const packs = loadedPricing()?.packs ?? []
+    if (packs.length === 0) chosenPack = null
+    // The account first: what it holds is part of buying.
+    if (packs.length === 0 || me.loading) return
     packsShown()
+    const chosen = chosenPack
     // A frame later, once the packs are laid out.
     requestAnimationFrame(() =>
       packsHeading?.scrollIntoView({
@@ -145,6 +154,9 @@ export const PricingPanel: Component = () => {
             : 'smooth',
       }),
     )
+    const pack = packs.find((one) => one.id === chosen)
+    if (pack?.purchasable === true && !untrack(checkoutUnavailable))
+      untrack(() => packAction(pack))
   })
 
   async function buy(plan: PricingPlan): Promise<void> {
@@ -197,6 +209,7 @@ export const PricingPanel: Component = () => {
   }
 
   const packAction = (pack: PricingPlan): void => {
+    chosenPack = null
     if (!accountHeld()) {
       openAuthModal('register')
       return

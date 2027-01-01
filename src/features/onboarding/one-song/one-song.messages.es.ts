@@ -23,6 +23,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.es', {
     guitar: 'Guitarra',
     drums: 'Batería',
     party: 'Fiesta',
+    yours: 'Tu canción',
   }),
 
   // ── A room ──
@@ -33,6 +34,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.es', {
     guitar: 'Guitar Night',
     drums: 'Drum Night',
     party: 'Karaoke Party',
+    yours: 'Tu canción',
   }),
   title: select({
     sing: 'Una sola palabra: oh.',
@@ -41,11 +43,11 @@ export const MESSAGES = registerCatalog('i18n:one-song.es', {
     guitar: 'Rasguéala.',
     drums: 'Dale a la batería.',
     party: 'Haz que te animen.',
+    yours: 'Ahora, tu canción.',
   }),
   karaokeDone: 'El escenario es tuyo.',
   instruments: 'Qué tocas',
   toInstruments: 'Piano, guitarra o batería',
-  toHome: 'Ir a Inicio',
   afterCookies:
     'Responde a la pregunta sobre las cookies y empieza la canción.',
 
@@ -92,4 +94,35 @@ export const MESSAGES = registerCatalog('i18n:one-song.es', {
   scan: 'Así se unen los demás',
   guests: 'Invitados de ejemplo',
   cheer: '{name} anima',
+  parts: 'Las partes de la canción',
+  part: select({
+    voice: 'Voz',
+    band: 'Banda',
+    drums: 'Batería',
+    bass: 'Bajo',
+    guitar: 'Guitarra',
+    piano: 'Piano',
+    rest: 'El resto',
+  }),
+  free: 'Gratis',
+  ways: 'Cómo se separa tu canción',
+  way: select({
+    here: 'Este dispositivo',
+    studio: 'Calidad de estudio',
+    parts: 'Banda completa',
+  }),
+  wayDoes: select({
+    here: 'Cada canción que añadas, en voz y banda.',
+    studio: 'Voz y banda, separadas en nuestros servidores.',
+    parts: 'Seis partes. Silencia la que tocas.',
+  }),
+  credits: plural({ one: '{n}\u00a0crédito', other: '{n}\u00a0créditos' }),
+  packs: 'Los paquetes de créditos',
+  songs: plural({
+    one: 'Hasta {n} canción. Un solo pago.',
+    other: 'Hasta {n} canciones. Un solo pago.',
+  }),
+  getCredits: '{credits} por {price}',
+  addSong: 'Añadir una canción',
+  ourSong: '¿Sin archivo? Canta nuestra canción de ejemplo',
 } satisfies Translation<OneSongMessages>)
