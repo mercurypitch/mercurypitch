@@ -12002,3 +12002,14 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **Part 12** (b127fc127 on part 11's first head 010115381): lane a 0/0/0, browser 147 of 147 in 19 files (39 + 108), first paint exit 0; lane b runs.
 - **Small pass 7** (9fba5bc64 on its stack): types 0, related 6,305 in 454 files, app check 0; lane c runs.
 - Another session merged nine commits since 26968299a (party, drum pages, the best-not-saved notice, the tour's account text); the three drafts and lang-home had no conflict with b983357d3; part 17 has one in src/components/PlaylistSyncDialog.tsx (its writer works on a copy on main already).
+
+## Fri 1 Jan 2027, 16:21 UTC: #1973 (part 15) and #1972 (tablet) are on main (fe44a57d5)
+
+- **#1973 merged** 15:57 as 25655ec7eef903e9ef03a9989b6424a0fe76774d (tree as expected; refs/keep/web-15-merged). **Part 16 may start now** (its English stands in SettingsPanel.tsx on main).
+- **#1972 merged** 16:21 as fe44a57d5d92ab481242588bcd7c3de153a744fd (tree as expected; refs/keep/tablet-merged). Task #118 done. Worktrees web-11, web-15, tablet and their branches removed.
+- **Hourly look 16:03**: 0 answers on the five pages; no new failure on main.
+- **New from another session**: "One song, played room by room" in First Light (src/features/onboarding/one-song/, beats/BeatOneSong.tsx), with its messages in all five languages from the start (one-song.messages.*, about 150 lines of English). For the package that translates the welcome (part 7's modules): read these against the glossaries then, and take their words where the same thing is said.
+- Next: part 12 (lane b at lint and the app suite), then small pass 7 (the same): rebase each onto the newest main (one row of INDEX.md), push, pull request.
+- **16:23**: code health of web-12 and copy-7: nothing worse (rc 1 is only for the metrics it does not measure). Texts of both pull requests carry my numbers; open in each: the app's suite (`@@SUITE@@` in copy-7/PR-BODY.md; "4,530 of 4,533" in web-12/PR-BODY-post-draft.md).
+- **Part 18 is prepared, not started** (no free place yet): worktree /home/user/wt/web-18 on fe44a57d5, branch feat/web-i18n-room-pictures, scratch web-18, ports 5670 to 5674, start text briefs/prompts/sent-web-18.txt (brought up to date: newer lessons, up to a dozen phone texts may get their five languages in the same change).
+- Part 17's hand-back is read; its eight questions are decided in drafts/next-copy-fix.md, section 23. Waiting for its final message (it repeats its last gates).

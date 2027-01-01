@@ -214,3 +214,14 @@ Each of these is English on main; the translations already say it right.
 
 ## 22. A test that needs a second more on a busy machine (1 January)
 - `src/features/plan/usePlanFlowController.test.ts:491` ("sends the plan to the account at once, answered") waits with `vi.waitFor` (1 s by default) for a module the code loads on demand. Under load the first load takes longer: failed once in 8,188 tests, 65 of 65 alone. Cure as in `docs/agent/TESTING.md` 3.7: import the module in a `beforeAll`.
+
+## 23. From part 17 (sync and exports), decided by me on 1 January, to do after its merge
+
+1. One sentence for each of two refusals, in Settings and in the playlist's window alike: "Google did not return lasting access. Try again and pick your Google account." and "Google Drive access has expired. Reconnect to continue." (`DRIVE_TROUBLE.notLasting` and `.notLastingForPlaylist`, `.expired` and `.expiredForPlaylist`).
+2. Settings says all six refusals that can come back from Google, as the window does (one line of code).
+3. "1 audio stem" and "(1 failed to upload and was skipped.)": a `one` form each.
+4. When our own server does not answer, English gets our sentence too (`failureLine`), no raw line and no empty red box.
+5. "Could not sync this playlist." for both sync lines; "Could not inspect this playlist." becomes "Could not check this playlist.".
+6. The first step of a playlist's export in shorter words that fit a phone ("Gathering songs, stems and lyrics": measure it).
+7. A playlist really named "Karaoke playlist": left.
+8. The Sync page as a chunk of its own (it stands in the app's first file): a change of its own, later; first paint -8 KB and more.
