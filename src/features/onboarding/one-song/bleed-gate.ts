@@ -24,7 +24,7 @@
 // own sound through modeled phones and computers, 20 of each and 20 wilder
 // ones, and simulated singers who stray as people do).
 //
-//     nobody sings, 41 s in each of 60 rooms   a line in 1 of them, for 2.5 s
+//     nobody sings, 41 s in each of 60 rooms   heard in 2, a line in 1 (2.5 s)
 //     a person, 6 to 18 dB over the song       first line after 0.9 s, 92% drawn
 //     the same, from the very first moment     1.0 s, 74%
 //     softly, under headphones                 0.9 s, 76%
