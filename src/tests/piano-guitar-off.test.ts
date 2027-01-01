@@ -2,8 +2,8 @@
 // A phone without the Piano and Guitar rooms
 // ============================================================
 //
-// PIANO_GUITAR is one row of apps/mercurypitch/store-contents.mjs, off in the
-// store build. There the two pages are not in the app, so nothing may offer
+// PIANO_GUITAR is one row of apps/mercurypitch/store-contents.mjs. In a build
+// with it off (docs/plans/mobile-native/rooms-off-fallback.md) the two pages are not in the app, so nothing may offer
 // their tabs, and an address that names one goes Home.
 
 import { beforeAll, describe, expect, it, vi } from 'vitest'

@@ -43,7 +43,8 @@ The web app. The row is the native build's alone. Both rooms' controllers stay i
 3. **The tests.** Two in `apps/mercurypitch/src/store-contents.test.ts` pin the column: "holds back Community and
    the party from the store build" and "ships Cloud, every room, the onboarding, the Ear Lab, Progress, Leagues
    and the portraits". One in `apps/mercurypitch/src/api-target-workflow.test.ts` pins step 2. PR Gate's short
-   walk (`apps/mercurypitch/walk/first-screens.walk.ts`) opens both rooms.
+   walk (`apps/mercurypitch/walk/first-screens.walk.ts`) opens both rooms: take "Piano and Guitar open from Rooms
+   and from More" out, and the two doors out of the list in the test for a new phone.
 4. **The store texts and pictures.** They have to say what the build has: the description, the promotional
    text, the review notes, and the picture of the rooms (`apps/mercurypitch/shots`, which draws the store
    contents).
