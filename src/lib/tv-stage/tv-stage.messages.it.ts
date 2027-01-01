@@ -24,4 +24,6 @@ export const MESSAGES = registerCatalog('i18n:tv-stage.it', {
     tablet: 'Scegli una canzone sul tuo tablet',
   }),
   sing: 'Canta per fare punti',
+  noVocals:
+    'In questa canzone non c’è voce, quindi non ci sono note da seguire.',
 } satisfies Translation<TvStageMessages>)

@@ -120,6 +120,8 @@ export function tvStageSong(song: {
   readonly duration: number
   readonly notes: readonly FeedNote[]
   readonly lyrics: readonly LyricWindowSegment[]
+  /** Nobody sings in it (protocol.ts). Goes only with no notes at all. */
+  readonly noVocals?: boolean
 }): TvStageSong {
   const notes: TvStageNote[] = []
   for (const note of song.notes) {
@@ -133,6 +135,11 @@ export function tvStageSong(song: {
     duration: isNumber(song.duration) ? Math.max(0, song.duration) : 0,
     notes,
     lyrics: lyricsOf(song.lyrics),
+    // Counted before the bad ones are dropped: a song whose notes are all bad
+    // has vocals.
+    ...(song.noVocals === true && song.notes.length === 0
+      ? { noVocals: true }
+      : {}),
   }
 }
 

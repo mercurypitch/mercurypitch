@@ -104,6 +104,7 @@ import type { Cue, CueOptions } from './karaoke-cue'
 import { importsInFlight, markKaraokeSongPlayed } from './karaoke-import-queue'
 import { createMediaButtons } from './karaoke-media-buttons'
 import { createKaraokeNotesOption } from './karaoke-notes-option'
+import { hasNobodySinging } from './karaoke-notes-reader'
 import { pinnedRoomToggle } from './karaoke-pinned-toggle'
 import { KARAOKE_ROOM } from './karaoke-room.messages'
 import styles from './karaoke-room.module.css'
@@ -561,6 +562,10 @@ export const KaraokeRoomStage: Component = () => {
     device,
     mixer,
     title: () => cue()?.song.title ?? null,
+    noVocals: () => {
+      const song = cue()?.song
+      return song !== undefined && hasNobodySinging(song.sessionId)
+    },
   })
   // The run is the system's business while the song is behind another app,
   // and while it is in the window: that is where the window's play and

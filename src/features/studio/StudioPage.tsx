@@ -339,9 +339,15 @@ export function StudioPage() {
       <ConfirmDialog
         open={confirmation() !== null}
         title={
-          confirmation() === 'delete'
-            ? `Delete “${studio.project()?.title ?? 'this project'}”?`
-            : 'Discard changes?'
+          confirmation() === 'delete' ? (
+            <>
+              Delete “
+              <strong>{studio.project()?.title ?? 'this project'}</strong>
+              ”?
+            </>
+          ) : (
+            'Discard changes?'
+          )
         }
         message={
           confirmation() === 'delete'

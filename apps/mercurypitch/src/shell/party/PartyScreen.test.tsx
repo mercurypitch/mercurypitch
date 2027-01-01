@@ -458,3 +458,37 @@ describe('the party in the pseudo-language', () => {
     )
   })
 })
+
+describe('a song without vocals', () => {
+  const WHY = 'No vocals in this song, so there are no notes to follow.'
+  const OTHERS = { guestId: OTHER, guestName: 'Bo' }
+
+  it('says why the TV shows no notes, to a host and to its singer', async () => {
+    const socket = await join(
+      state({ current: item('a', OTHERS), noVocals: true }),
+    )
+    expect(text('party-no-vocals')).toBe(WHY)
+
+    const guests = state().guests.map((guest) => ({ ...guest, isHost: false }))
+    socket.says({
+      t: 'state',
+      s: state({ guests, current: item('a', OTHERS), noVocals: true }),
+    })
+    expect(at('party-no-vocals')).toBeNull()
+    socket.says({
+      t: 'state',
+      s: state({ guests, current: item('a'), noVocals: true }),
+    })
+    expect(text('party-no-vocals')).toBe(WHY)
+  })
+
+  it('says nothing of a song with notes, or while the TV is away', async () => {
+    const socket = await join(state({ current: item('a') }))
+    expect(at('party-no-vocals')).toBeNull()
+    socket.says({
+      t: 'state',
+      s: state({ current: item('a'), noVocals: true, tvOnline: false }),
+    })
+    expect(at('party-no-vocals')).toBeNull()
+  })
+})

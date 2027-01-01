@@ -184,7 +184,7 @@ describe('the row that deletes the account, word for word', () => {
     await askToDelete(draw)
 
     const bold = [
-      ...screen.getByTestId('confirm-overlay').querySelectorAll('strong'),
+      ...screen.getByTestId('confirm-overlay').querySelectorAll('strong, b'),
     ]
     expect(bold.map((it) => it.textContent)).toEqual([
       'It cannot be undone.',

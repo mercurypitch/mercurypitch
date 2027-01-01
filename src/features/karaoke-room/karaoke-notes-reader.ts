@@ -51,6 +51,7 @@ import { canReadNotesUnasked, readSongNotes, } from '@/features/stem-mixer/vocal
 import { takeSongReadLock } from '@/lib/song-read-lock'
 import { karaokeAutoIndexShazam } from '@/stores/karaoke-settings-store'
 import { getUvrSession, isSessionStoreReady } from '@/stores/uvr-store'
+import { isNobodySinging, vocalKeyOf } from './karaoke-notes-outcomes'
 import type { FixedNotesOutcome } from './karaoke-notes-wanted'
 import { findOpenedOnce, forgetNotesWanted, keepNotesOutcome, letGoOfNotesFor, notesOutcome, notesWanted, } from './karaoke-notes-wanted'
 import type { RoomSong } from './karaoke-room-library'
@@ -139,15 +140,9 @@ function setLiveFor(sessionId: string, value: LiveRead | null): void {
   })
 }
 
-/**
- * The vocal a read was on, as a key: its size and length as the session
- * row keeps them. The notes come from the vocal alone, so a vocal replaced
- * (the song split again) is a new read, and the band changing is not.
- */
-function vocalKey(sessionId: string): string {
-  const vocal = getUvrSession(sessionId)?.stemMeta?.vocal
-  return `${vocal?.size ?? '-'}/${vocal?.duration ?? '-'}`
-}
+/** The vocal a read was on, as a key (`vocalKeyOf`). */
+const vocalKey = (sessionId: string): string =>
+  vocalKeyOf(getUvrSession(sessionId)?.stemMeta?.vocal)
 
 /** What this launch has learnt of a song, as a state; null for nothing. */
 function liveState(now: LiveRead, sessionId: string): KaraokeNotesState | null {
@@ -254,6 +249,17 @@ export function karaokeNotesState(sessionId: string): KaraokeNotesState {
   const known = learnt(sessionId)
   if (known !== null) return known
   return listing().waiting().includes(sessionId) ? WAITING : IDLE
+}
+
+/** Nobody sings in the song: it has no vocal, or its vocal was read and has
+ * no notes. Not for one still to be read, or that can't be. Reactive. */
+export function hasNobodySinging(sessionId: string): boolean {
+  const known = learnt(sessionId)
+  return (
+    known?.kind === 'failed' &&
+    known.why !== 'unreadable' &&
+    isNobodySinging(known.why)
+  )
 }
 
 /** Why the room is not reading now; null while it reads or may. Reactive. */

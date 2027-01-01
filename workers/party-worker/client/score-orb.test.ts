@@ -34,6 +34,10 @@ describe('the orb', () => {
       value: 'Not scored',
       unit: 'Too few notes to count',
     })
+    expect(orbDisplay(null, 'no-vocals')).toMatchObject({
+      value: 'Not scored',
+      unit: 'No vocals in this song',
+    })
     expect(orbDisplay(0)).toMatchObject({
       target: 0,
       gold: false,

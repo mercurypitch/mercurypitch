@@ -1,0 +1,280 @@
+// @vitest-environment jsdom
+// A walk through the two real pages with every name far too long: each screen
+// of the TV, and a host's and a guest's phone. Every place that shows such a
+// name has to cut it, so a new place without a cut fails here.
+
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { LONG_NAMES, placesNamed, uncutNames } from '../client/testing/long-names'
+
+const CODE = 'ABCD2345'
+const PAGES = join(import.meta.dirname, '../public/party')
+const read = (name) => readFileSync(join(PAGES, name), 'utf8')
+const markup = (name) => read(name).replace(/<script[\s\S]*?<\/script>/g, '')
+const styles = (...names) => names.map(read).join('\n')
+
+/** A room where everybody and everything has this name. */
+function roomOf(name) {
+  const item = (id, more = {}) => ({
+    id,
+    media: { kind: 'phone', id: `song-${id}` },
+    title: name,
+    by: name,
+    guestId: 'g1',
+    guestName: name,
+    arrival: 'here',
+    ...more,
+  })
+  const played = (id, more = {}) => ({
+    ...item(id),
+    ended: 'sung',
+    score: 82,
+    cheers: { g2: 3 },
+    ...more,
+  })
+  const singer = (guestId, score) => ({
+    guestId,
+    name,
+    songs: 2,
+    cheers: 3,
+    score,
+    itemId: 'p1',
+    title: name,
+  })
+  const state = (more = {}) => ({
+    code: CODE,
+    status: 'open',
+    tvOnline: true,
+    tvReady: true,
+    tvBehind: false,
+    tvReceives: true,
+    tvAfter: true,
+    tvScoreboard: true,
+    guests: [
+      { id: 'g1', name, isHost: true, online: true },
+      { id: 'g2', name, isHost: false, online: true },
+    ],
+    current: null,
+    paused: false,
+    queue: [
+      item('q1'),
+      item('q2', { guestId: 'g2', arrival: 'coming' }),
+      item('q3', { guestId: 'g2', arrival: 'missing', addedBy: name }),
+      item('q4', { unassigned: true }),
+    ],
+    played: 3,
+    history: [played('p1'), played('p2', { guestId: 'g2', score: null })],
+    autoAdvance: true,
+    singers: 2,
+    notice: null,
+    ...more,
+  })
+  return { item, played, singer, state }
+}
+
+let socket = null
+class RoomSocket extends EventTarget {
+  static OPEN = 1
+  readyState = 1
+  sent = []
+  constructor() {
+    super()
+    socket = this
+    setTimeout(() => this.tell('open'))
+  }
+  tell(type, data) {
+    const event = new MessageEvent(type, { data })
+    this[`on${type}`]?.(event)
+    this.dispatchEvent(event)
+  }
+  say(message) {
+    this.tell('message', JSON.stringify(message))
+  }
+  send(text) {
+    if (text !== 'ping') this.sent.push(JSON.parse(text))
+  }
+  close() {}
+}
+
+const at = (id) => document.getElementById(id)
+const heard = []
+function listenIn(target) {
+  const listen = target.addEventListener
+  vi.spyOn(target, 'addEventListener').mockImplementation((...what) => {
+    heard.push([target, what])
+    listen.apply(target, what)
+  })
+}
+
+beforeEach(() => {
+  listenIn(window)
+  listenIn(document)
+  vi.resetModules()
+  vi.useFakeTimers({
+    toFake: [
+      'Date',
+      'setTimeout',
+      'clearTimeout',
+      'setInterval',
+      'clearInterval',
+    ],
+  })
+  socket = null
+  localStorage.clear()
+  vi.stubGlobal('WebSocket', RoomSocket)
+  vi.stubGlobal('screen', { width: 1920, height: 1080 })
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener: () => undefined,
+  }))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      Response.json({ code: CODE, tvToken: 'made-up', hostToken: 'made-up' }),
+    ),
+  )
+  HTMLCanvasElement.prototype.getContext = () => null
+  // jsdom neither scrolls nor plays.
+  Element.prototype.scrollIntoView = () => undefined
+  HTMLMediaElement.prototype.pause = () => undefined
+  HTMLMediaElement.prototype.load = () => undefined
+  HTMLMediaElement.prototype.play = async () => undefined
+})
+afterEach(() => {
+  for (const [target, what] of heard.splice(0))
+    target.removeEventListener(...what)
+  vi.doUnmock('../client/guest-songs')
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+async function open(file, path, entry, welcome) {
+  window.history.replaceState(null, '', path)
+  document.body.innerHTML = markup(file)
+  await entry()
+  await vi.waitFor(() => expect(socket?.sent.length).toBeGreaterThan(0))
+  socket.say({ t: 'welcome', ...welcome })
+}
+
+/** Each state of the room in turn, and what of it runs on. */
+async function walk(css, steps) {
+  const found = {}
+  for (const [step, go] of Object.entries(steps)) {
+    await go()
+    await vi.advanceTimersByTimeAsync(50)
+    expect(placesNamed(), `${step} shows a name`).toBeGreaterThan(0)
+    const uncut = uncutNames(css)
+    if (uncut.length > 0) found[step] = uncut
+  }
+  return found
+}
+
+describe.each(Object.entries(LONG_NAMES))('a %s name', (_, name) => {
+  const { item, played, singer, state } = roomOf(name)
+  const shows = (more) => () => socket.say({ t: 'state', s: state(more) })
+  const after = { itemId: 'p1', kind: 'held' }
+  const notice = { id: 9, text: `${name} was skipped: ${name} left` }
+
+  it('is cut on every screen of the TV', async () => {
+    await open('tv.html', '/tv?awake=0&full=0', () => import('../client/tv.ts'))
+    const css = styles('brand.css', 'tv.css', 'scoreboard.css')
+    expect(
+      await walk(css, {
+        'nobody pressed OK': shows({ tvReady: false }),
+        'between songs': () => {
+          shows()()
+          document.body.dispatchEvent(
+            new KeyboardEvent('keydown', { keyCode: 13, bubbles: true }),
+          )
+        },
+        'a song starts': shows({ current: item('c1') }),
+        'a song waits for its phone': shows({
+          current: item('c2', { arrival: 'missing' }),
+        }),
+        'the song is paused': shows({ current: item('c1'), paused: true }),
+        'a notice': shows({ current: item('c1'), notice }),
+        'the score': shows({ after }),
+        'the score, and nobody is next': shows({ after, queue: [] }),
+        'the scoreboard': shows({
+          after,
+          scoreboard: [singer('g1', 82), singer('g2', null)],
+        }),
+        'the scoreboard of one': shows({ scoreboard: [singer('g1', 82)] }),
+        'the end': shows({ status: 'ended', queue: [] }),
+      }),
+    ).toEqual({})
+  })
+
+  const songs = [
+    { id: 'm1', title: name, duration: 200, hasLyrics: true, inDrive: false },
+  ]
+  const playlist = {
+    id: 'l1',
+    name,
+    source: 'local',
+    updatedAt: '2027-01-01T00:00:00Z',
+    tracks: [
+      { fileHash: 'm1', title: name, singerName: name },
+      { fileHash: 'm1', title: name },
+    ],
+    unassignedCount: 1,
+    singers: [name],
+  }
+
+  it.each([
+    ['a host’s', true],
+    ['a guest’s', false],
+  ])('is cut on %s phone', async (_who, isHost) => {
+    vi.doMock('../client/guest-songs', async (original) => ({
+      ...(await original()),
+      mySongs: () => songs,
+      myPlaylists: () => [playlist],
+      hasLibrarySource: () => true,
+      accountLabel: () => name,
+      isSignedIn: () => true,
+    }))
+    localStorage.setItem('mp-party-name', name)
+    if (isHost) localStorage.setItem(`mp-party-host-${CODE}`, 'made-up')
+    await open('index.html', `/P/${CODE}`, () => import('../client/guest.ts'), {
+      guestId: 'g1',
+      isHost,
+      api: 'https://party.example',
+    })
+    const guests = state().guests.map((guest) =>
+      guest.id === 'g1' ? { ...guest, isHost } : guest,
+    )
+    const has = (more) => shows({ guests, ...more })
+    const click = (selector) => () =>
+      document
+        .querySelector(selector)
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(
+      await walk(styles('brand.css', 'guest.css', 'scoreboard.css'), {
+        'between songs': has(),
+        'my song is on': has({ current: item('c1') }),
+        'somebody else is on': has({
+          current: item('c1', { guestId: 'g2', cheers: { g1: 2 } }),
+        }),
+        'a menu of the queue': click('#queue [data-act="open"]'),
+        'who sings it': click('[data-act="assign-open"]'),
+        'a song already sung': click('[data-act="open-played"]'),
+        'a playlist': click('[data-playlist]'),
+        'its songs are all mine': click('[data-pl-toggle]'),
+        'the score': has({ after }),
+        'the score of a song nobody else follows': has({ after, queue: [] }),
+        'the next one has to come first': has({
+          after,
+          queue: [item('q3', { guestId: 'g2', arrival: 'missing' })],
+        }),
+        'the scoreboard': has({ scoreboard: [singer('g1', 82)] }),
+        'the end': has({
+          status: 'ended',
+          queue: [],
+          history: [played('p1'), played('p2')],
+        }),
+      }),
+    ).toEqual({})
+  })
+})

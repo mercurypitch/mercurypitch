@@ -10,6 +10,8 @@
 
 import type { KaraokePlaylistItem, KaraokePlaylistRecord, OfflinePitchAnalysisRecord, SessionGroupRecord, UvrSessionLyrics, UvrSessionRecord, UvrStemBlob, } from '@/db/entities'
 import { stemDataBlob } from '@/db/stem-blob-data'
+import type { KeptOutcome } from '@/features/karaoke-room/karaoke-notes-outcomes'
+import { isNobodySinging, readOutcomes, vocalKeyOf, } from '@/features/karaoke-room/karaoke-notes-outcomes'
 import type { PitchEditLayer } from '@/features/stem-mixer/pitch-edit-model'
 import { stripAudioExtension } from '@/lib/audio-file-name'
 import { isExampleSession } from '@/lib/example-session'
@@ -22,7 +24,7 @@ import { distinctSingers, MPPLAY_MAX_TRACKS, unassignedTrackCount, } from '@/lib
 import type { LibraryPlaylist, LibraryProblem, LibrarySong, } from '../client/phone-songs-api'
 import { oneByOne } from './one-by-one'
 import type { PartSound, SongFile } from './song-file'
-import { prepared } from './song-file'
+import { heardNothing, prepared } from './song-file'
 import { stageSong } from './stage-song'
 
 /** MERCURY_PITCH_DB_NAME, whose module would bring the database code along. */
@@ -108,10 +110,13 @@ function parsed<T>(json: string | undefined): T | undefined {
 const songId = (session: UvrSessionRecord): string =>
   session.fileHash ?? session.appSessionId
 
-function durationOf(session: UvrSessionRecord): number {
-  const meta = parsed<Record<string, { duration?: number }>>(
+const stemMetaOf = (session: UvrSessionRecord) =>
+  parsed<Record<string, { size?: number; duration?: number }>>(
     session.stemMetaJson,
   )
+
+function durationOf(session: UvrSessionRecord): number {
+  const meta = stemMetaOf(session)
   return meta?.instrumental?.duration ?? meta?.vocal?.duration ?? 0
 }
 
@@ -343,6 +348,29 @@ function pitchOf(row: OfflinePitchAnalysisRecord) {
   }
 }
 
+/** Nobody sings in it: it has no vocal, or its vocal was read and has no
+ * notes. The app keeps such a read beside its database, or as a row without
+ * notes. Before any read, nobody knows. */
+function hasNoVocals(
+  session: UvrSessionRecord,
+  hasVoice: boolean,
+  row: OfflinePitchAnalysisRecord | undefined,
+): boolean {
+  if (row !== undefined)
+    return heardNothing(
+      parsed(row.analysisResultsJson),
+      // A row from before the notes were cleaned up has none of these.
+      row.segmentedNotesJson ? parsed(row.segmentedNotesJson) : [],
+    )
+  if (!hasVoice) return true
+  const kept = readOutcomes()[session.appSessionId] as KeptOutcome | undefined
+  return (
+    kept !== undefined &&
+    kept.vocal === vocalKeyOf(stemMetaOf(session)?.vocal) &&
+    isNobodySinging(kept.outcome)
+  )
+}
+
 /** The original singer as the TV takes it: small, in one channel, unless the
  * phone has it packed already. */
 async function readVoice(
@@ -409,6 +437,7 @@ async function readStoredSong(
       ...prepared(
         lyrics === undefined ? null : lyricsOf(lyrics),
         pitch === undefined ? null : pitchOf(pitch),
+        hasNoVocals(session, hasVoice, pitch),
       ),
     }),
     audio,

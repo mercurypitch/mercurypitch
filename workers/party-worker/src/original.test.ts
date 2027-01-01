@@ -50,6 +50,26 @@ describe('the original singer in a party', () => {
     expect(ana.state().original?.here).toBe(false)
   })
 
+  it('is missing from a song that nobody sings in, which the TV alone says', async () => {
+    const { party, tv, ana, itemId } = await onStage()
+    expect(ana.state().noVocals).toBeUndefined()
+    // A phone can't say so, and the TV only of the song that is on.
+    await party.say(ana, { t: 'noVocals', itemId })
+    await party.say(tv, { t: 'noVocals', itemId: 'another' })
+    expect(ana.state().noVocals).toBeUndefined()
+    await party.say(tv, { t: 'noVocals', itemId })
+    expect(ana.state().noVocals).toBe(true)
+
+    await party.say(ana, {
+      t: 'addExample',
+      songId: 'goodbye-to-spring',
+      req: 2,
+    })
+    await party.say(tv, { t: 'skip', itemId })
+    expect(tv.state().current?.id).not.toBe(itemId)
+    expect(ana.state().noVocals).toBeUndefined()
+  })
+
   it('is up to the TV and the host, and stays for the next song', async () => {
     const { party, tv, ana, ben, itemId } = await onStage()
     await party.say(ana, { t: 'original', on: true })

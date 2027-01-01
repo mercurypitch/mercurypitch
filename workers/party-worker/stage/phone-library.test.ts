@@ -167,6 +167,71 @@ describe('the songs on this phone', () => {
     expect(read.stage.notes).toHaveLength(1)
   })
 
+  it('knows a song that nobody sings in from one it knows too little of', async () => {
+    const meta = JSON.stringify({
+      instrumental: { duration: 201.5 },
+      vocal: { size: 400, duration: 201.5 },
+    })
+    const kept = (notes: string, more = {}) => ({
+      analysisResultsJson: '[]',
+      lrcLinesJson: '[]',
+      segmentedNotesJson: notes,
+      ...more,
+    })
+    const note = JSON.stringify([{ midi: 60, startSec: 2, endSec: 3 }])
+    const analyses: Record<string, Record<string, unknown>> = {
+      'read and empty': kept('[]'),
+      'one note': kept(note),
+      'one raw note': kept('[]', { analysisResultsJson: note }),
+      unreadable: kept('[{"midi":'),
+    }
+    const titles = [
+      'no vocal',
+      'read before, nothing kept',
+      'read another vocal',
+      'never read',
+      'read, and it broke',
+      ...Object.keys(analyses),
+    ]
+    await appKeeps({
+      uvrSessions: titles.map((id) => session(id, { stemMetaJson: meta })),
+      uvrStemBlobs: titles.flatMap((id) => [
+        stem(id),
+        ...(id === 'no vocal' ? [] : [stem(id, 'vocal')]),
+      ]),
+      offlinePitchAnalysis: Object.entries(analyses).map(([id, row]) => ({
+        fileHash: `session:${id}`,
+        ...row,
+      })),
+    })
+    vi.stubGlobal('localStorage', {
+      getItem: () =>
+        JSON.stringify({
+          'read before, nothing kept': {
+            vocal: '400/201.5',
+            outcome: 'no-notes',
+          },
+          'read another vocal': { vocal: '399/201.5', outcome: 'no-notes' },
+          'read, and it broke': { vocal: '400/201.5', outcome: 'too-long' },
+        }),
+    })
+    const silent: string[] = []
+    for (const title of titles) {
+      const read = await readLibrarySong(`fingerprint-of-${title}`, {
+        measure,
+        onProgress,
+        encode: vi.fn(),
+      })
+      if (typeof read === 'string') throw new Error(`${title}: ${read}`)
+      if (read.stage.noVocals === true) silent.push(title)
+    }
+    expect(silent).toEqual([
+      'no vocal',
+      'read before, nothing kept',
+      'read and empty',
+    ])
+  })
+
   it('packs a separated song’s WAV, says how far it is, or that it can’t', async () => {
     await appKeeps({
       uvrSessions: [session('my song', { stemMetaJson: undefined })],

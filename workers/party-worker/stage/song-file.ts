@@ -74,10 +74,18 @@ async function readHeader(
 type Lyrics = Parameters<typeof lyricChoicesOf>[0]
 type Pitch = Parameters<typeof songGuideOf>[0]
 
+/**
+ * A song's vocal was read, and not one note was heard in it. Notes that
+ * can't be read say nothing either way.
+ */
+export const heardNothing = (...kept: readonly unknown[]): boolean =>
+  kept.every((notes) => Array.isArray(notes) && notes.length === 0)
+
 /** What the singer prepared; a song without any of it is sung by ear. */
 export function prepared(
   lyrics: Lyrics | null | undefined,
   pitch: Pitch | null | undefined,
+  noVocals = false,
 ) {
   const guide = pitch ? songGuideOf(pitch) : null
   return {
@@ -85,6 +93,7 @@ export function prepared(
     notes: guide === null ? [] : guide.notes,
     // Notes the singer corrected by hand leave the raw pitches behind.
     fine: pitch && guide?.from === 'saved' ? pitch.mergedNotes : [],
+    noVocals,
   }
 }
 
@@ -117,6 +126,11 @@ export async function readSongFile(
       : decodePrep(await file.read(prepRange.start, prepRange.end))
   const lyrics = prep?.lyrics as LyricsData | null | undefined
   const pitch = prep?.pitchAnalysis as SessionPitchData | null | undefined
+  // Without a read of the vocal, only a song that has none is sure: one the
+  // file names and doesn't hold whole is still one.
+  const noVocals = pitch
+    ? heardNothing(pitch.mergedNotes, pitch.segmentedNotes)
+    : vocal === undefined && (prepRange === undefined || prep !== null)
   const title = stripAudioExtension(song.title)
   return {
     id: song.fileHash,
@@ -126,7 +140,7 @@ export async function readSongFile(
       duration:
         song.durationSec ??
         (await durationOf(new Blob([audio], { type: backing.mime }))),
-      ...prepared(lyrics, pitch),
+      ...prepared(lyrics, pitch, noVocals),
     }),
     audio,
     mime: backing.mime,

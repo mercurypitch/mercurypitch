@@ -89,8 +89,7 @@ export const DeleteAccountRow: Component = () => {
         title={DELETE_ACCOUNT_ROW.title}
         message={
           <>
-            {DELETE_ACCOUNT_ROW.question}{' '}
-            <strong>{DELETE_ACCOUNT_ROW.final}</strong>
+            {DELETE_ACCOUNT_ROW.question} <b>{DELETE_ACCOUNT_ROW.final}</b>
           </>
         }
         confirmLabel={DELETE_ACCOUNT_ROW.confirm}

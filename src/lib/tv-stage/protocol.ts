@@ -22,7 +22,7 @@
 // and the percent sign, in the language the phone speaks (stage-words.ts).
 // They hold until the next of the two. A phone that sends none leaves the
 // stage its own English, and a stage older than the field leaves them aside,
-// so the version stays 1.
+// so the version stays 1. `noVocals` on a song is the same kind of field.
 //
 // Every message carries the protocol's version. A stage drops what it does
 // not understand rather than draw it wrong, so the room checks every number
@@ -54,6 +54,12 @@ export interface TvStageSong {
   readonly duration: number
   readonly notes: readonly TvStageNote[]
   readonly lyrics: readonly LyricWindowSegment[]
+  /**
+   * Nobody sings in this song: it has no vocal, or its vocal was read and not
+   * one note was heard. Only then does the stage put the lane away and say
+   * why. Absent for a song whose notes are still to come, or didn't read.
+   */
+  readonly noVocals?: true
   readonly words?: TvStageWords
 }
 

@@ -17,7 +17,10 @@ import { createPortalSkinBridge } from './portal-skin'
 
 interface ConfirmDialogProps {
   open: boolean
-  title: string
+  /** The question. A name somebody typed goes in a `<strong>`, here and in
+   *  the message: however long it is, the dialog cuts it to fit. Words of
+   *  the app's own that matter go in a `<b>`, which is never cut. */
+  title: JSX.Element
   /** Body copy — plain string or rich JSX (e.g. a bolded name). */
   message: JSX.Element
   /** Confirm button label. Defaults to "Delete", in the app's language. */

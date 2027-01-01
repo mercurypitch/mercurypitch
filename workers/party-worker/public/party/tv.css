@@ -1625,8 +1625,12 @@ p {
   -webkit-line-clamp: 2;
 }
 .intro-by {
+  max-width: 54vw;
+  overflow: hidden;
   margin-top: 0.6vw;
   font-size: 1.6vw;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ink-2);
 }
 .intro-by:empty {
@@ -1769,10 +1773,15 @@ p {
   border-radius: 0;
 }
 .waiting-line {
+  display: -webkit-box;
+  overflow: hidden;
   margin-top: 1.8vw;
   font-size: 2.2vw;
   font-weight: 600;
   line-height: 1.25;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .is-stuck .waiting-line {
   color: var(--error);
@@ -2029,10 +2038,15 @@ p {
   justify-content: center;
 }
 .hint-text {
+  display: -webkit-box;
+  overflow: hidden;
   font-size: 1.7vw;
   font-weight: 700;
   text-align: center;
   color: var(--error);
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .hint-text:empty {
   display: none;

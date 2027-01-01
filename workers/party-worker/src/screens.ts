@@ -12,6 +12,8 @@ export type Attachment =
    * it last said the song stands. */
   | {
       role: 'tv'
+      /** The song on stage that nobody sings in. */
+      noVocalsOf?: string
       ready?: boolean
       behind?: boolean
       receives?: boolean
@@ -35,6 +37,14 @@ export function readAttachment(ws: WebSocket): Attachment {
   return (
     (ws.deserializeAttachment() as Attachment | null) ?? { role: 'pending' }
   )
+}
+
+/** A TV has a song on stage that nobody sings in, or one with a singer (''). */
+export function noteNoVocals(ws: WebSocket, itemId: string): boolean {
+  const tv = readAttachment(ws)
+  if (tv.role !== 'tv' || (tv.noVocalsOf ?? '') === itemId) return false
+  ws.serializeAttachment({ ...tv, noVocalsOf: itemId } satisfies Attachment)
+  return true
 }
 
 /** Whether a page is a phone that has this song. */

@@ -20,6 +20,8 @@ export interface StageSongSource {
   readonly notes: readonly JamSongNote[]
   /** The pitches the notes were drawn from, where the song has them. */
   readonly fine?: readonly JamSongNote[]
+  /** Nobody sings in it, and it isn't that its notes are still to come. */
+  readonly noVocals?: boolean
 }
 
 /** "I'll" as a title on the TV has it: "I’ll". */
@@ -78,7 +80,7 @@ function numbered(lines: readonly LyricsLineTiming[]): {
 const hundredths = (seconds: number): number => Math.round(seconds * 100) / 100
 
 export function stageSong(source: StageSongSource): PartyStageSong {
-  const { title, duration, notes, fine = [] } = source
+  const { title, duration, notes, fine = [], noVocals } = source
   const { lines, timed } = numbered(source.lines)
   const script = lyricWindowScript({
     title,
@@ -87,7 +89,13 @@ export function stageSong(source: StageSongSource): PartyStageSong {
     timed,
     untimedCount: 0,
   })
-  const song = tvStageSong({ title, duration, notes, lyrics: script.segments })
+  const song = tvStageSong({
+    title,
+    duration,
+    notes,
+    lyrics: script.segments,
+    noVocals,
+  })
   if (fine.length === 0) return song
   return {
     ...song,

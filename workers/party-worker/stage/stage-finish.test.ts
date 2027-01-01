@@ -20,7 +20,10 @@ const END = 33
 const noteAt = (t: number): number =>
   NOTES.find((note) => t >= note.t0 && t < note.t1)?.midi ?? 0
 
-async function startStage(notes: TvStageNote[]): Promise<PartyStage> {
+async function startStage(
+  notes: TvStageNote[],
+  noVocals?: true,
+): Promise<PartyStage> {
   vi.resetModules()
   await import('./stage')
   const stage = await window.PartyStage!.start(
@@ -28,7 +31,15 @@ async function startStage(notes: TvStageNote[]): Promise<PartyStage> {
     () => undefined,
   )
   stage.song(
-    { v: 1, kind: 'song', title: 'Test', duration: END, notes, lyrics: [] },
+    {
+      v: 1,
+      kind: 'song',
+      title: 'Test',
+      duration: END,
+      notes,
+      lyrics: [],
+      noVocals,
+    },
     'Ana',
     '#ff6bb0',
   )
@@ -51,6 +62,27 @@ afterEach(() => {
 })
 
 describe('stage finish reason', () => {
+  /** Somebody sings a whole song, and the card's reason comes back. */
+  async function sungThrough(
+    notes: TvStageNote[],
+    noVocals?: true,
+  ): Promise<string | null> {
+    const stage = await startStage(notes, noVocals)
+    const t0 = 1_000_000
+    for (let pos = 0; pos < END; pos += 0.05) {
+      vi.spyOn(Date, 'now').mockReturnValue(t0 + Math.round(pos * 1000))
+      stage.frame(pos, true, false, false)
+      stage.hear(t0 + Math.round(pos * 1000), 60, true)
+    }
+    return stage.finish?.().voice ?? null
+  }
+
+  it('says that a song has no vocals, and only of one that hasn’t', async () => {
+    expect(await sungThrough([], true)).toBe('no-vocals')
+    expect(await sungThrough([])).not.toBe('no-vocals')
+    expect(await sungThrough(NOTES.slice(0, 1))).not.toBe('no-vocals')
+  })
+
   it('says Too few notes when original only played in the intro and mic joined at 75%', async () => {
     const stage = await startStage(NOTES)
     const t0 = 1_000_000

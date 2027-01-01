@@ -79,6 +79,31 @@
   line-height: 1.5;
 }
 
+/* No word is wider than the box, whoever wrote it. */
+.dialog h4,
+.dialog p,
+.details {
+  overflow-wrap: anywhere;
+}
+
+/* A name somebody typed, in the question: a song's, a playlist's. Two lines
+   of it at most, one in the title, and then an ellipsis; a screen reader
+   still reads all of it. Beside it stays room for the quotes and the
+   question mark, which no browser parts from it. */
+.dialog > h4 strong,
+.dialog > p strong {
+  display: -webkit-inline-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: calc(100% - 1.5em);
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.dialog > h4 strong {
+  -webkit-line-clamp: 1;
+}
+
 .actions {
   display: flex;
   gap: 0.5rem;

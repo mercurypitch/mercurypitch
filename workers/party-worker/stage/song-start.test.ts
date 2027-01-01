@@ -113,6 +113,9 @@ const original = {
   describe: () => '',
 } as unknown as TvOriginal
 
+/** What the TV says to the room. */
+const send = vi.fn()
+
 /** The stage draws between two of the player's frames, too. */
 const BETWEEN_MS = 30
 
@@ -139,6 +142,7 @@ async function loaded() {
     {} as never,
     original,
     () => undefined,
+    send,
   )
   player.prepare(item)
   await vi.advanceTimersByTimeAsync(0)
@@ -170,6 +174,30 @@ beforeEach(async () => {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
+})
+
+describe('a song that nobody sings in', () => {
+  it('is told to the room, once more when asked, and only while it is up', async () => {
+    send.mockClear()
+    vi.stubGlobal('fetch', async () => ({
+      ok: true,
+      json: async () => ({ ...SONG, notes: [], noVocals: true }),
+    }))
+    const player = await loaded()
+    const said = { t: 'noVocals', itemId: item.id }
+    expect(send.mock.calls).toEqual([[said]])
+    player.tellAgain()
+    expect(send.mock.calls).toEqual([[said], [said]])
+    player.stop()
+    player.tellAgain()
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
+  it('is nothing the TV says of any other song', async () => {
+    send.mockClear()
+    ;(await loaded()).tellAgain()
+    expect(send).not.toHaveBeenCalled()
+  })
 })
 
 describe('a song that was told to play', () => {

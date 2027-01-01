@@ -12,7 +12,7 @@ import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import { autoAdvanceHtml, endedSong, followAfterClock, isOrbCounting, onAutoAdvanceTap, playedRowHtml, renderAfterCard, stopAfterCountdown, stopOrbWatch, syncAfterCountdown, watchOrbLand, } from './guest-after'
 import { assignPickerHtml, canAssign, ICON_ASSIGN, isSingingIt, nowAssignButtonHtml, queueAssignButtonHtml, } from './guest-assign'
-import { onLayoutTap, stageLayoutHtml } from './guest-layout'
+import { noNotesHint, onLayoutTap, stageLayoutHtml } from './guest-layout'
 import { inkAttr, inkOf, namesHtml } from './guest-light'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
 import { onOriginalTap, originalButton, originalSlider, showLevel, } from './guest-original'
@@ -274,8 +274,9 @@ function nowLabel(state: PublicState, mine: boolean): string {
   return mine ? 'You’re on' : 'Now singing'
 }
 
-/** Why nothing plays, when that is up to the TV. A TV that is away keeps its
- * last label; the pill says it is offline. */
+/** Why nothing plays, when that is up to the TV, or why it has no notes for
+ * this song. A TV that is away keeps its last label; the pill says it is
+ * offline. */
 function nowHint(state: PublicState): string {
   // Then the card above says why, and what to do.
   if (!state.tvOnline || hidesTvPage()) return ''
@@ -284,7 +285,7 @@ function nowHint(state: PublicState): string {
     return 'Waiting for OK on the TV'
   return state.tvBehind
     ? 'The TV is showing something else. Go back to the party there.'
-    : ''
+    : noNotesHint(state, isHost())
 }
 
 function renderPartySetting(state: PublicState): void {
