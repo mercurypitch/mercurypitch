@@ -207,6 +207,32 @@ describe('UvrProcessControl Component', () => {
       expect(defaultProps.onRetry).toHaveBeenCalled()
     })
 
+    it('fetches a paid song and offers no second job beside it', () => {
+      const song = { ...defaultProps, processingMode: 'server' as const }
+      for (const status of ['error', 'interrupted'] as const) {
+        const { unmount } = render(() => (
+          <UvrProcessControl
+            {...song}
+            status={status}
+            canCollect
+            retryCost={1}
+          />
+        ))
+        fireEvent.click(screen.getByText('Fetch my stems (free)'))
+        expect(screen.queryByText(/Separate again/)).not.toBeInTheDocument()
+        unmount()
+      }
+      expect(defaultProps.onRetry).toHaveBeenCalledTimes(2)
+    })
+
+    it('names the price when there is nothing left to fetch', () => {
+      const song = { ...defaultProps, processingMode: 'server' as const }
+      render(() => <UvrProcessControl {...song} status="error" retryCost={1} />)
+      expect(
+        screen.getByText('Separate again (from 1 credit)'),
+      ).toBeInTheDocument()
+    })
+
     it('does not render retry button for other states', () => {
       const completedProps = { ...defaultProps, status: 'completed' as const }
       const idleProps = { ...defaultProps, status: 'idle' as const }

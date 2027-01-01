@@ -7,7 +7,7 @@ import { ApiDeadlineError, deadlineFor, fetchWithDeadline, } from '@/db/api-fetc
 import { hasValidToken, requireAuth } from '@/db/services/auth-service'
 import { getAuthToken } from '@/db/services/user-service'
 import { CAN_TAKE_PAYMENT, IS_NATIVE_BUILD, UVR_ORIGIN, } from '@/lib/native-build'
-import { failureText } from '@/lib/no-answer-copy'
+import { failureLine, failureText, reachedNobody } from '@/lib/no-answer-copy'
 import { splitsHere } from '@/lib/splits-here'
 import type { LyricsLines, WordTimesLine } from '@/lib/word-times-contract'
 import { LYRICS_FIELD, readWordTimes } from '@/lib/word-times-contract'
@@ -1033,7 +1033,12 @@ export async function pollForCompletion(
           )
           return
         }
-        onError(failureText(error, 'Unknown error'))
+        // The browser's own words for it, "Load failed", tell a person nothing.
+        onError(
+          reachedNobody(error)
+            ? failureLine(error)
+            : failureText(error, 'Unknown error'),
+        )
         reject(error)
       }
     }

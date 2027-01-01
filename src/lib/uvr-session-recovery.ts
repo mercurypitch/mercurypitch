@@ -104,6 +104,14 @@ export async function loadRetainedOriginalSong(
   return (await loadOriginal(sessionId)) !== null
 }
 
+// MONEY. What trying a server song again does on the web: fetching a paid one
+// is free, and separating it again costs, longer songs more.
+export const FETCH_STEMS_LABEL = 'Fetch my stems (free)'
+export function separateAgainLabel(cost: number | undefined): string {
+  if (cost === undefined) return 'Separate again'
+  return `Separate again (from ${cost} credit${cost === 1 ? '' : 's'})`
+}
+
 export function canRetryUvrSession(
   status: UvrStatus | undefined,
   hasOriginalMetadata: boolean,

@@ -205,9 +205,9 @@ These are the rules that break things when ignored.
 | [runpod-bridge.ts](../../src/lib/runpod-bridge.ts) | 800 | RunPod bridge — HTTP request/response handling Turns the app's /api/uvr/* requests into RunPod job calls and back into the responses the... |
 | [sw-runtime.ts](../../src/lib/sw-runtime.ts) | 800 | sw-runtime — every caching rule src/sw.ts follows src/sw.ts is the worker: it owns the globals (`self`, `clients`, `skipWaiting`, `__WB_M... |
 | [practice-engine.ts](../../src/lib/practice-engine.ts) | 750 | Practice Engine — Mic, pitch detection, accuracy scoring |
+| [uvr-processing-pipeline.ts](../../src/lib/uvr-processing-pipeline.ts) | 750 | UVR Processing Pipeline — Unified abstraction over: • Server mode → upload → poll /status → download stems • Local mode → VocalSeparator... |
 | [playback-runtime.ts](../../src/lib/playback-runtime.ts) | 700 | PlaybackRuntime - Unified playback orchestrator Manages audio timing and syncs with PianoRollEditor |
 | [useWhisperTranscription.ts](../../src/lib/useWhisperTranscription.ts) | 700 | Shared Whisper transcription controller hook. |
-| [uvr-processing-pipeline.ts](../../src/lib/uvr-processing-pipeline.ts) | 700 | UVR Processing Pipeline — Unified abstraction over: • Server mode → upload → poll /status → download stems • Local mode → VocalSeparator... |
 | [funnel-event-catalog.ts](../../src/lib/funnel-event-catalog.ts) | 650 | funnel-event-catalog — the ONE list of funnel event names Both halves of the funnel read this file: each client surface derives its event... |
 | [runpod.ts](../../src/lib/runpod.ts) | 650 | RunPod bridge — translate the app's /api/uvr/* contract to/from RunPod's serverless job API. |
 | [effect-renderer.ts](../../src/lib/effect-renderer.ts) | 600 | Shared Effect Renderer Pure canvas drawing functions for slide, ease, and vibrato effects. |
@@ -219,6 +219,7 @@ These are the rules that break things when ignored.
 | [hash-router.ts](../../src/lib/hash-router.ts) | 550 | Hash Router — Client-side hash-based routing |
 | [ios-sound.fixture.ts](../../src/lib/ios-sound.fixture.ts) | 550 | An iPhone's sound, for tests: one output under every clock A browser and the iOS simulator both play on where an iPhone goes silent, so t... |
 | [pitch-algorithm-tester.ts](../../src/lib/pitch-algorithm-tester.ts) | 550 | Pitch Algorithm Tester — Compare pitch detection algorithms |
+| [uvr-song-preparation.ts](../../src/lib/uvr-song-preparation.ts) | 550 | UVR song preparation — durable file-to-session orchestration shared by every upload surface UI remains outside this module. |
 | [party-game-packs.ts](../../src/lib/party-game-packs.ts) | 500 | Party Game Packs — shared schema, sanitization & JSON import/export Pure TypeScript with zero DOM, SolidJS, or Workers globals so the Adm... |
 | [portable-console.ts](../../src/lib/portable-console.ts) | 500 | Portable console — the browser console, on the device that has the bug Reaching Safari's inspector means a cable, a Mac, and a page that... |
 | [scale-data.ts](../../src/lib/scale-data.ts) | 500 | Scale Data — Music theory utilities for MercuryPitch |
@@ -234,7 +235,6 @@ These are the rules that break things when ignored.
 | [sound-start.ts](../../src/lib/sound-start.ts) | 450 | Sound start: on an iPhone's browser, a start made so that it is heard An iPhone can play a page's sound into nothing. |
 | [stage-controls-hider.ts](../../src/lib/stage-controls-hider.ts) | 450 | Stage controls hider: one place that decides when controls hide or stay Shared by Karaoke Night's web zen stage and the native app's run... |
 | [transcription-alignment-utils.ts](../../src/lib/transcription-alignment-utils.ts) | 450 | Shared transcription + alignment utilities. |
-| [uvr-song-preparation.ts](../../src/lib/uvr-song-preparation.ts) | 450 | UVR song preparation — durable file-to-session orchestration shared by every upload surface UI remains outside this module. |
 | [vocal-separator.ts](../../src/lib/vocal-separator.ts) | 400 | Vocal Separator — Main-thread API wrapping the Web Worker |
 
 #### Stores (`src/stores/`) — global reactive state

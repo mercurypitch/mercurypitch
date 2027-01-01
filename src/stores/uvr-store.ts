@@ -1699,6 +1699,25 @@ export function setInterruptedUvrSession(sessionId: string): void {
   }
 }
 
+/**
+ * MONEY. The paid job that a song which did not arrive can still be collected
+ * from, or null. Its id is the claim ticket: one that failed for good or has
+ * expired has lost it (clearUvrSessionApiId). Every way to try again asks here
+ * first, before it starts a job that costs another credit.
+ */
+export function collectableJob(
+  // One of the list, or a row of the database, whose status is plain text.
+  session:
+    | { status: string; processingMode?: string; apiSessionId?: string }
+    | undefined,
+): string | null {
+  if (session?.processingMode !== 'server') return null
+  if (session.status !== 'error' && session.status !== 'interrupted')
+    return null
+  const job = session.apiSessionId ?? ''
+  return job === '' ? null : job
+}
+
 /** Set UVR session error */
 export function setErrorUvrSession(sessionId: string, error: string): void {
   const session = getUvrSession(sessionId)
