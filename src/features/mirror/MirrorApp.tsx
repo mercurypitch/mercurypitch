@@ -1827,7 +1827,10 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
       </Show>
       {/* An ad landing page with no route to Settings: the imprint has to
           be reachable from here (E-Commerce Directive Art. 5). */}
-      <LegalLinks class="mirror-legal" />
+      <LegalLinks
+        class="mirror-legal"
+        languages={screen() === 'landing' || screen() === 'shared'}
+      />
     </div>
   )
 }

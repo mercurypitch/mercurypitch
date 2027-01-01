@@ -20,6 +20,7 @@ import { announceVoiceDiagnostics, initVoiceDiagnostics, } from '@/features/voic
 import { inPageLanguage } from '@/lib/i18n/page-language'
 import { leaveMirrorSubdomain } from '@/lib/mirror-subdomain'
 import { takeGoogleLanding } from './account-ask'
+import { doorTitle } from './door-title'
 import { mirrorEntryIntent } from './entry-intent'
 import { MirrorAccountHostSlot } from './MirrorAccountAsk'
 import { MirrorApp } from './MirrorApp'
@@ -82,16 +83,20 @@ function boot(): void {
   const root = document.getElementById('root')
   if (root) {
     const entryIntent = mirrorEntryIntent(window.location.pathname)
-    inPageLanguage('mirror', () => {
-      render(
-        () => (
-          <>
-            <MirrorApp entryIntent={entryIntent} />
-            <MirrorAccountHostSlot />
-          </>
-        ),
-        root,
-      )
-    })
+    inPageLanguage(
+      'mirror',
+      () => {
+        render(
+          () => (
+            <>
+              <MirrorApp entryIntent={entryIntent} />
+              <MirrorAccountHostSlot />
+            </>
+          ),
+          root,
+        )
+      },
+      () => `${doorTitle(entryIntent)} | MercuryPitch`,
+    )
   }
 }

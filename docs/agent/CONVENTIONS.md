@@ -501,8 +501,9 @@ build opens.**
 **A page of the website in another language.**
 
 - The website is translated page by page. `src/lib/i18n/page-languages.ts`
-  names each page's first file and what it offers besides English, which is
-  nothing today. To switch a page on, write the languages into its line,
+  names each page's first file and what it offers besides English: all five
+  languages on the Ear Quiz, Break a glass and Voice Mirror, and nothing yet
+  on the others. To switch a page on, write the languages into its line,
   `languages: ['es', 'de']`: the browser's language, the row "Language" and
   the files of words all follow from that table.
 - A page is whole in a language or does not offer it. It is asked for every
@@ -533,7 +534,9 @@ build opens.**
   new messages module.
 - A choice in the row (`LanguageRow.tsx`, in the foot of a small page and in
   the app's Settings) is kept on the device and loads the page again, since
-  much of what is drawn read its words once.
+  much of what is drawn read its words once. So a small page has the row where
+  a new load loses nothing: `LegalLinks` takes `languages={false}` for a
+  screen where somebody sings, or has a result that is kept nowhere.
 - The browser specs read the site in US English (`locale` in the three
   Playwright configs), whatever the machine speaks. A spec of another language
   says so: `test.use({ locale: 'es-ES' })`, as in `page-language.spec.ts`.
