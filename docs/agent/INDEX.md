@@ -610,6 +610,7 @@ The headless preview lies in specific, repeatable ways:
 | `pnpm test:e2e` | `playwright test` |
 | `pnpm test:e2e:devices` | `playwright test -c playwright.devices.config.ts` |
 | `pnpm test:e2e:cloud` | `playwright test -c playwright.cloud.config.ts` |
+| `pnpm test:safari` | `playwright test -c playwright.safari.config.ts` |
 | `pnpm indexnow` | `node scripts/indexnow.mjs` |
 | `pnpm sitemap:check` | `node scripts/sitemap-lastmod.mjs dist` |
 | `pnpm sitemap:lastmod` | `pnpm run build && node scripts/sitemap-lastmod.mjs --update dist` |
