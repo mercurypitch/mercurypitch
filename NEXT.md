@@ -11823,3 +11823,39 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - #1949 (batch 4, 91f992b55) in GitHub's checks (2 success, 7 skipped, 11 queued at 07:36), no conflict with main f04866d89. Merge: title "fix(web): What the website says does without long dashes (#1949)", message dashes/merge-message.txt.
 - BATCH 5 (US spelling) is ONE commit 717511dbc on 9b3243ef3 (refs/keep/coming-5) in /home/user/wt/spelling, branch feat/web-us-spelling. Done: new guard 13 of 13, glass-game 5 tests, types of the test, code health. Open: the 57 nearest files (spelling/near.log), lint, i18n, related, app suite, three browser specs (add-music-dialog, drum-recorded-kits, guided-voice-check); then rebase after #1949, PR text spelling/PR-BODY.md (fill CHECKS).
 - Usage limit five_hour: allowed, resets 12:00 UTC.
+
+## 01 Jan 08:08 UTC
+- #1949 (BATCH 4, plain punctuation) MERGED as c43ffbcf8e175b79ca635ac4810253b284f0cdda; main's tree equals the one tested (refs/keep/joined-1949, removed).
+- Batch 5 moved onto it: fa93d7a8052958468bed8203a246ba68b1b0601f (refs/keep/coming-6, same patch, index right, both text rules 28 of 28, code health and layers none worse), checked out detached in /home/user/wt/dashes-main. Its gates run on 717511dbc in /home/user/wt/spelling (tasks b5cjyl8aj lint/build/app suite, b8ckcpi9u specs/tsc/related): 22 of 22 browser tests, first paint 0, tsc 0 so far. When done: fill CHECKS in spelling/PR-BODY.md, push fa93d7a80 as feat/web-us-spelling, pull request.
+- /home/user/wt/lang-menus made on fa93d7a80 (branch feat/web-i18n-menus-languages): first translation package, starts with the next free agent place: python3 -I briefs/prompts/make-web-lang.py menus fa93d7a8052958468bed8203a246ba68b1b0601f.
+- Hourly look 08:03: 0 answers on all five pages, no new failure on main, 11 GB free, the three drafts fit main bfa46efb1.
+
+## 01 Jan 08:19 UTC
+- #1950 "test(tours): The tour check reads the source in one pass" OPEN, head eef43245709b67d13fd26e7b12f55e121f0af21f on main c43ffbcf8 (refs/keep/tour-check; papers tour-check/; one file, 4.7 s to 6 ms; the test ran out of time in every part's wide run). Merge with its title and tour-check/merge-message.txt.
+- Batch 5's gates: related 6,466 of 6,468 in 492 files; the two (StemMixer.searchFocus, tour-selectors-exist) pass alone on fa93d7a80; app check 0, tsc 0, 22 of 22 browser tests, first paint 0; lint part 0: 0 errors, 8 warnings (StemMixer.tsx:1233, seven in DrumNightApp.tsx, lines this change does not touch). Open: lint part 1, validate, i18n, build, appcat, the app's suite (task b5cjyl8aj).
+
+## 01 Jan 08:39 UTC
+- PART 7 (First Light) HANDED BACK (agent (builder) finished, never resume). Moved onto fa93d7a80 with main's dash rule kept whole and on-main-drill-name.patch in (crossFeatureImports stays 623): 78adf05bda897cabc02084bbf7b8d95915b0861b (refs/keep/web-7-coming; handed: refs/keep/web-7-handed e87c71d5d). Texts: web-7/COMMIT-2.txt, PR-BODY-2.md. My decisions: voiceprint day follows the page's language; the survey stays out of the phone app; the Map's gift tag keeps its own message; BeatSky and giftCount go with a later clean-up. Gates run as web-gates/first-light (lanes a and c).
+- FIRST TRANSLATION PACKAGE STARTED: agent (builder) ((model), max), /home/user/wt/lang-menus, base fa93d7a80, briefs/prompts/sent-lang-menus.txt.
+- Part 7 found, for the next copy pass: "Your voiceprint is on file, the newest from …" with exactly one; "Start Lesson 1" opens the visitor's current lesson; "Claim them" for a gift of one song; on the Map no space before the gift's last day (a screen reader runs the lines together).
+
+## 01 Jan 08:39 UTC
+- BATCH 5 = #1951 "fix(web): The English on the website is spelled as in the US" OPEN, head fa93d7a8052958468bed8203a246ba68b1b0601f on main c43ffbcf8, subscribed, wait-checks runs. Merge with its title and spelling/merge-message.txt. All gates done (table in spelling/PR-BODY-post.md; the app's suite 4,507 of 4,510, the known three). Worktree spelling removed; dashes-main (detached) free for the next joined-tree looks.
+
+## 01 Jan 08:45 UTC
+- #1950 (tour check in one pass) MERGED as 15859cb243ca3d3f9bb83cfe041364edb29707da. #1951 and part 7 (78adf05bd) fit it. Part 7's types 0 on the final form.
+
+## 01 Jan 08:55 UTC
+- PART 7 READY TO GO UP: 78adf05bd on fa93d7a80 (=#1951). Lanes: types 0, app check 0, related 2,805 of 2,808 in 167 files (the three pass alone, 58 of 58), 63 of 63 browser tests in nine specs, first paint 0, code health none worse. After #1951's merge: bash i18n-next/tools/rebase-onto.sh /home/user/wt/web-7 <main full> fa93d7a8052958468bed8203a246ba68b1b0601f, push feat/web-i18n-first-light, pull request "feat(i18n): The welcome and the survey read their English from messages" with web-7/PR-BODY-post.md, merge with web-7/merge-message-2.txt.
+
+## 01 Jan 09:01 UTC
+- #1951 (BATCH 5, US spelling) MERGED as d9ce0109f804d00c1eed4343482fe41113933a9d.
+- PART 7 = #1952 OPEN, head 0bcd8a890bd21b32c48bc16bb7e1fda5c642c043 on d9ce0109f (refs/keep/web-7-pushed), subscribed, wait-checks runs (task bfluhiqmr). Merge with its title and web-7/merge-message-2.txt.
+- PART 14 HANDED BACK (agent (builder) finished, never resume): 7a8326970 on d147b327a in /home/user/wt/web-14; papers web-14/. It goes AFTER part 7: apply web-14/part-7-walk-after-both.patch; long-dashes-after.patch in a change of its own (with the three lines of the dash rule's list).
+- PART 10 STARTED ((model), max): /home/user/wt/web-10, base d9ce0109f, briefs/prompts/sent-web-10.txt.
+- The morning message goes out now (09:01) with one phone notification.
+- MORNING MESSAGE OF 1 JANUARY SENT at 09:01 UTC with the one phone notification (text: drafts/morning-1-jan.md). No further phone notification today unless the owner writes or something needs them.
+
+## 01 Jan 09:04 UTC
+- PART 14 as ONE commit a3f6ba0c2eba650cab61c05f9d5e85fbdd36f29e on part 7's head 0bcd8a890 (refs/keep/web-14-coming; handed: refs/keep/web-14-handed), with long-dashes-after.patch in it (13 sentences, table in web-14/PR-BODY-2.md; 175 messages now); part-7-walk-after-both.patch NOT needed (part 7's last form allows for it). Texts: web-14/COMMIT-2.txt, PR-BODY-2.md. Both parts' tests together: 1,256 of 1,256 in 78 files. Gates: web-gates/mic-check (lanes a, c: tasks bnftlb97j, b2s5nfhcw), lint blx7xstuw. After #1952's merge: rebase-onto.sh /home/user/wt/web-14 <main full> 0bcd8a890bd21b32c48bc16bb7e1fda5c642c043, push feat/web-i18n-mic-and-range, pull request "feat(i18n): The mic check and voice tests read their English from messages".
+- next-copy-fix.md section 20: what parts 7 and 14 left for the next copy pass, and dead code for one clean-up.

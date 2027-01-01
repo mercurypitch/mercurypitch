@@ -192,3 +192,10 @@ Each of these is English on main; the translations already say it right.
 - "Calming green sanctuary", "Cool blue-gray, calm and focused" (`theme-store.ts:71,111`), "Take a calm breath" (`PitchHoldExercise.tsx:246`), "A calm runway with the next phrase in view." (`camera-presets.ts:18`): the house rules ban the word.
 - The phone's button says "Piano Room" where everything else says "Piano Night" (`PianoMobileStage.tsx:159`).
 - "Take one calm sentence" in the admin editor is our own page: leave it.
+
+## 20. Left out of part 14 (1 January)
+
+- "quieten it" in `src/lib/audio-input/level-health.messages.ts` and "quietened it" in the Karaoke stage line (`karaoke-stage.messages.ts`, drawn by the phone too, five languages stand): US "quiet it down" / "turned it down"; add `quieten` to BRITISH in `src/tests/message-house-words.test.ts` in the same change.
+- From part 14 (web-14/HANDBACK.md section 11): lines that start small when an input has no name; "MercuryPitch is using  until you reload." with a gap; "0 semitones", "1 semitones"; "Find My Voice Type" beside "Find my voice type"; "Try Again" beside "Try again"; parts of the site named by their id ("Ear home drill", "Voice control#1") as users of the microphone.
+- From part 7 (web-7/HANDBACK.md section 11): "Your voiceprint is on file, the newest from ..." with exactly one; "Start Lesson 1" that opens the current lesson; "Claim them" for one song; no space before the last day of the gift on the Map.
+- Dead code that can go in one clean-up: `BeatSky.tsx` with its copy and `SKY_DOORS`, `ProDashboard.tsx`, fifteen texts of `vocal-analyzer.ts`, "Hold it… we are measuring your voice." in `VoiceTypeDetectorModal.tsx`, `giftCount` after Karaoke Night has moved.
