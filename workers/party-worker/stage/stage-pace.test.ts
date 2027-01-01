@@ -72,6 +72,24 @@ describe('what a picture costs', () => {
     })
   })
 
+  it('a picture that begins before the message is read ends the one before', () => {
+    const meter = meterNow()
+    meter.begin()
+    clock += 2
+    meter.drawn('lane')
+    meter.shown(0)
+    const lateMessage = goOn
+    clock += 9
+    meter.begin()
+    lateMessage()
+    clock += 3
+    meter.drawn('lane')
+    expect(meter.read()).toMatchObject({
+      hardest: 11,
+      parts: { lane: 5, browser: 9 },
+    })
+  })
+
   it('starts over with each reading', () => {
     const meter = meterNow()
     picture(meter, 0)
