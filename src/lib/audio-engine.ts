@@ -177,6 +177,8 @@ export class AudioEngine {
    * -40 dB and the extra slack buries it for good.
    */
   private static readonly RELEASE_STOP_SLACK_SECONDS = 0.06
+  /** How long a plucked string rings on past its note. */
+  private static readonly PLUCK_TAIL_SECONDS = 1.2
   /** Exponential ramps cannot reach zero; this is the house floor. */
   private static readonly ENVELOPE_FLOOR = 0.0001
   /**
@@ -1176,7 +1178,7 @@ export class AudioEngine {
     // else still needs the release-tail slack: the envelope only
     // approaches zero, and stopping exactly at note end cuts it audibly.
     const tailSeconds = this._isPluckedInstrument()
-      ? 1.2
+      ? AudioEngine.PLUCK_TAIL_SECONDS
       : AudioEngine.RELEASE_STOP_SLACK_SECONDS
     this._startToneVoice(voice, duration, tailSeconds)
   }
@@ -1391,7 +1393,7 @@ export class AudioEngine {
     const startTime = ctx.currentTime
     const durationSeconds = Math.max(0.001, durationMs / 1000)
     const tailSeconds = this._isPluckedInstrument()
-      ? 1.2
+      ? AudioEngine.PLUCK_TAIL_SECONDS
       : AudioEngine.RELEASE_STOP_SLACK_SECONDS
     const stopTime = startTime + durationSeconds + tailSeconds
 
@@ -1801,11 +1803,11 @@ export class AudioEngine {
   }
 
   /** Whether the current instrument is a plucked-string voice with its own natural decay */
-  private _isPluckedInstrument(): boolean {
+  private _isPluckedInstrument(instrument = this.currentInstrument): boolean {
     return (
-      this.currentInstrument === 'guitar-acoustic' ||
-      this.currentInstrument === 'guitar-electric' ||
-      this.currentInstrument === 'bass'
+      instrument === 'guitar-acoustic' ||
+      instrument === 'guitar-electric' ||
+      instrument === 'bass'
     )
   }
 
@@ -1827,6 +1829,8 @@ export class AudioEngine {
     trillRate?: number,
     staccatoRatio?: number,
     chordIntervals?: number[],
+    /** When the note begins, on `audioContext`'s clock. Now, unless the caller schedules ahead. */
+    startAt?: number,
   ): {
     oscillatorsToStart: (OscillatorNode | AudioBufferSourceNode)[]
     allOscillators: (OscillatorNode | AudioBufferSourceNode)[]
@@ -1836,7 +1840,7 @@ export class AudioEngine {
     hasCustomEnvelope: boolean
   } {
     const ctx = audioContext ?? this.audioCtx!
-    const now = ctx.currentTime
+    const now = startAt ?? ctx.currentTime
     const dur = durationMs / 1000
 
     const mainGain = ctx.createGain()
@@ -1973,7 +1977,7 @@ export class AudioEngine {
       case 'bass': {
         const voice =
           this.currentInstrument === 'bass'
-            ? createBassVoice(ctx, freq, durationMs)
+            ? createBassVoice(ctx, freq, durationMs, now)
             : createGuitarVoice(
                 ctx,
                 freq,
@@ -1981,6 +1985,7 @@ export class AudioEngine {
                 this.currentInstrument === 'guitar-electric'
                   ? 'electric'
                   : 'acoustic',
+                now,
               )
         allOscillators.push(...voice.oscillators)
         // The Karplus-Strong buffer carries its own natural decay — keep
@@ -2307,8 +2312,9 @@ export class AudioEngine {
         const interval = trillInterval ?? 2
         const rate = trillRate ?? 10
         const deviationFactor = Math.pow(2, interval / 12) - 1
-        const lfo = this.audioCtx!.createOscillator()
-        const lfoGain = this.audioCtx!.createGain()
+        const ctx = audioContext ?? this.audioCtx!
+        const lfo = ctx.createOscillator()
+        const lfoGain = ctx.createGain()
         lfo.type = 'square'
         lfo.frequency.value = rate
         lfoGain.gain.value = freq * deviationFactor
@@ -2626,8 +2632,14 @@ export class AudioEngine {
       if (end > totalBeats) totalBeats = end
     }
     // Tail past the last beat: melodic voices need release time, drum voices
-    // ring out on their own (crash decays ~0.9s) and get a full second.
-    const tail = kind === 'drums' ? 1.0 : 0.5
+    // ring out on their own (crash decays ~0.9s) and get a full second, and a
+    // plucked string rings as long as playTone lets it.
+    const tail =
+      kind === 'drums'
+        ? 1.0
+        : this._isPluckedInstrument(instrument)
+          ? AudioEngine.PLUCK_TAIL_SECONDS
+          : 0.5
     const totalDuration = totalBeats * beatDuration + tail
     const totalSamples = Math.ceil(totalDuration * sampleRate)
 
@@ -2657,20 +2669,23 @@ export class AudioEngine {
       return this._bufferToWAV(renderedDrums)
     }
 
-    // Save current instrument and temporarily switch if needed
-    const prevInstrument = this.currentInstrument
-    if (instrument) this.currentInstrument = instrument
-
-    // Filter out items with a missing/non-finite frequency (e.g. from a
-    // malformed MIDI import) instead of only gating on whether *any* item
-    // in the melody has a valid one — a stray invalid item used to still
+    // Filter out rests and items with a missing/non-finite frequency (e.g.
+    // from a malformed MIDI import) instead of only gating on whether *any*
+    // item in the melody has a valid one — a stray invalid item used to still
     // get scheduled with a garbage frequency.
     const validMelody = melody.filter(
-      (item) => item.note != null && Number.isFinite(item.note.freq),
+      (item) =>
+        item.isRest !== true &&
+        item.note != null &&
+        Number.isFinite(item.note.freq),
     )
     if (validMelody.length === 0) {
       return null
     }
+
+    // Save current instrument and temporarily switch if needed
+    const prevInstrument = this.currentInstrument
+    if (instrument) this.currentInstrument = instrument
 
     // Schedule all notes
     for (const item of validMelody) {
@@ -2781,6 +2796,7 @@ export class AudioEngine {
       trillRate,
       staccatoRatio,
       chordIntervals,
+      now,
     )
 
     mainGain.connect(destination)
@@ -2838,10 +2854,16 @@ export class AudioEngine {
     this._writeString(view, 36, 'data')
     view.setUint32(40, dataLength, true)
 
-    // Write PCM samples (clip to [-1, 1])
+    // Notes that sound together add up past full scale, and no limiter stands
+    // here as one does live: turn the whole file down by its loudest sample.
+    let peak = 1
+    for (const sample of interleaved)
+      if (Math.abs(sample) > peak) peak = Math.abs(sample)
+
+    // Write PCM samples
     let offset = 44
     for (let i = 0; i < interleaved.length; i++) {
-      const sample = Math.max(-1, Math.min(1, interleaved[i]))
+      const sample = interleaved[i] / peak
       const int16 = sample < 0 ? sample * 0x8000 : sample * 0x7fff
       view.setInt16(offset, int16, true)
       offset += 2
