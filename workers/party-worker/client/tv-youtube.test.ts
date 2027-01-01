@@ -4,7 +4,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PublicItem } from '../src/protocol'
-import { createYouTubePlayer } from './tv-youtube'
+import { BUILD_MS, createYouTubePlayer, REST_MS } from './tv-youtube'
 
 const VIDEO: PublicItem = {
   id: 'i1',
@@ -14,6 +14,11 @@ const VIDEO: PublicItem = {
   guestId: 'g1',
   guestName: 'Ana',
   arrival: 'here',
+}
+const NEXT: PublicItem = {
+  ...VIDEO,
+  id: 'i2',
+  media: { kind: 'youtube', id: 'vid22222222' },
 }
 
 interface FakeEl {
@@ -59,10 +64,21 @@ function makeFakeDom() {
   let created = 0
   let destroyed = 0
   let readyCb: (() => void) | null = null
+  let stateCb: ((event: { data: number }) => void) | null = null
+  let errorCb: ((event: { data: number }) => void) | null = null
+  let playerState = -1
+  const stopVideo = vi.fn()
+  const loadVideoById = vi.fn()
   const FakeYT = {
     Player: vi.fn(function (
       _el: string,
-      opts: { events?: { onReady?: () => void } },
+      opts: {
+        events?: {
+          onReady?: () => void
+          onStateChange?: (event: { data: number }) => void
+          onError?: (event: { data: number }) => void
+        }
+      },
     ) {
       created += 1
       const iframe: FakeEl = {
@@ -71,22 +87,30 @@ function makeFakeDom() {
         parentNode: null,
       }
       container.replaceChild(iframe, container.child)
-      readyCb = opts.events?.onReady ?? null
-      return {
-        stopVideo: vi.fn(),
+      stateCb = opts.events?.onStateChange ?? null
+      errorCb = opts.events?.onError ?? null
+      // YouTube's own: it takes orders only once it has answered.
+      const made: Record<string, unknown> = {
         destroy: vi.fn(() => {
           destroyed += 1
         }),
-        loadVideoById: vi.fn(),
-        playVideo: vi.fn(),
-        pauseVideo: vi.fn(),
-        getPlayerState: () => -1,
-        getCurrentTime: () => 0,
-        getDuration: () => 0,
-        getVideoLoadedFraction: () => 0,
-        getPlaybackQuality: () => 'default',
-        getVideoData: () => ({ video_id: '' }),
       }
+      readyCb = () => {
+        Object.assign(made, {
+          stopVideo,
+          loadVideoById,
+          playVideo: vi.fn(),
+          pauseVideo: vi.fn(),
+          getPlayerState: () => playerState,
+          getCurrentTime: () => 0,
+          getDuration: () => 0,
+          getVideoLoadedFraction: () => 0,
+          getPlaybackQuality: () => 'default',
+          getVideoData: () => ({ video_id: '' }),
+        })
+        opts.events?.onReady?.()
+      }
+      return made
     }),
   }
   const win = {
@@ -111,7 +135,40 @@ function makeFakeDom() {
     firePlayerReady() {
       readyCb?.()
     },
+    fireState(state: number) {
+      playerState = state
+      stateCb?.({ data: state })
+    },
+    fireError(code: number) {
+      errorCb?.({ data: code })
+    },
+    stopVideo,
+    loadVideoById,
   }
+}
+
+const makeEvents = () => ({
+  onReady: vi.fn(),
+  onPlaying: vi.fn(),
+  onPaused: vi.fn(),
+  onEnded: vi.fn(),
+  onRefused: vi.fn(),
+  onFailed: vi.fn(),
+  onNote: vi.fn(),
+})
+
+/** A video on stage, as the TV's page gets there. */
+function playVideo() {
+  const dom = makeFakeDom()
+  const events = makeEvents()
+  const yt = createYouTubePlayer(events)
+  yt.prepare()
+  dom.fireApiReady()
+  yt.prepare(VIDEO)
+  dom.firePlayerReady()
+  yt.load(VIDEO)
+  dom.fireState(1)
+  return { dom, events, yt }
 }
 
 beforeEach(() => {
@@ -126,15 +183,7 @@ afterEach(() => {
 describe('YouTube player teardown', () => {
   it('reports hasPlayer and destroys a player that was only prepared during intro', () => {
     const dom = makeFakeDom()
-    const yt = createYouTubePlayer({
-      onReady: vi.fn(),
-      onPlaying: vi.fn(),
-      onPaused: vi.fn(),
-      onEnded: vi.fn(),
-      onRefused: vi.fn(),
-      onFailed: vi.fn(),
-      onNote: vi.fn(),
-    })
+    const yt = createYouTubePlayer(makeEvents())
 
     // Initial script fetch without a video does not create an iframe.
     yt.prepare()
@@ -148,8 +197,12 @@ describe('YouTube player teardown', () => {
     expect(dom.container.child.tagName).toBe('IFRAME')
     expect(yt.hasPlayer()).toBe(true)
 
-    // Stopping while still only prepared destroys it and restores the placeholder div.
+    // Stopping while still only prepared destroys it and restores the placeholder
+    // div, but not in the moment it starts.
     yt.stop()
+    expect(yt.hasPlayer()).toBe(false)
+    expect(dom.destroyed()).toBe(0)
+    vi.advanceTimersByTime(REST_MS)
     expect(dom.destroyed()).toBe(1)
     expect(dom.container.child.tagName).toBe('DIV')
     expect(yt.hasPlayer()).toBe(false)
@@ -158,15 +211,7 @@ describe('YouTube player teardown', () => {
 
   it('cancels iframe creation if stopped before the YouTube script finishes loading', () => {
     const dom = makeFakeDom()
-    const yt = createYouTubePlayer({
-      onReady: vi.fn(),
-      onPlaying: vi.fn(),
-      onPaused: vi.fn(),
-      onEnded: vi.fn(),
-      onRefused: vi.fn(),
-      onFailed: vi.fn(),
-      onNote: vi.fn(),
-    })
+    const yt = createYouTubePlayer(makeEvents())
 
     yt.prepare(VIDEO)
     expect(yt.hasPlayer()).toBe(true)
@@ -175,6 +220,95 @@ describe('YouTube player teardown', () => {
 
     dom.fireApiReady()
     expect(dom.created()).toBe(0)
+    expect(dom.container.child.tagName).toBe('DIV')
+  })
+})
+
+describe('a skipped video', () => {
+  it('stops at once, and the next video takes its player over', () => {
+    const { dom, events, yt } = playVideo()
+    yt.stop()
+    expect(dom.stopVideo).toHaveBeenCalledTimes(1)
+    expect(yt.hasPlayer()).toBe(false)
+
+    yt.prepare(NEXT)
+    expect(yt.isReady()).toBe(true)
+    vi.advanceTimersByTime(REST_MS * 2)
+    yt.load(NEXT)
+    dom.fireState(1)
+    expect(dom.loadVideoById).toHaveBeenLastCalledWith('vid22222222')
+    expect(events.onPlaying).toHaveBeenCalledTimes(2)
+    expect(dom.created()).toBe(1)
+    expect(dom.destroyed()).toBe(0)
+  })
+
+  it('leaves no frame behind when no video follows, however often it is stopped', () => {
+    const { dom, yt } = playVideo()
+    yt.stop()
+    vi.advanceTimersByTime(REST_MS - 100)
+    yt.stop()
+    expect(dom.container.child.tagName).toBe('IFRAME')
+    vi.advanceTimersByTime(100)
+    expect(dom.destroyed()).toBe(1)
+    expect(dom.container.child.tagName).toBe('DIV')
+
+    // A video after that gets a new one.
+    yt.prepare(NEXT)
+    expect(dom.created()).toBe(2)
+  })
+
+  it('has no say any more: not its state, its error or its time', () => {
+    const { dom, events, yt } = playVideo()
+    expect(yt.playback()).not.toBeNull()
+    yt.stop()
+    yt.prepare(NEXT)
+    dom.fireState(1)
+    dom.fireError(150)
+    expect(events.onPlaying).toHaveBeenCalledTimes(1)
+    expect(events.onFailed).not.toHaveBeenCalled()
+    expect(yt.playback()).toBeNull()
+  })
+
+  it('stops like the first one when the next video is skipped too', () => {
+    const { dom, yt } = playVideo()
+    // However long it has played: only one that never came is taken out at once.
+    vi.advanceTimersByTime(BUILD_MS + 1000)
+    yt.stop()
+    expect(dom.destroyed()).toBe(0)
+    yt.prepare(NEXT)
+    yt.load(NEXT)
+    dom.fireState(1)
+    yt.stop()
+    expect(dom.stopVideo).toHaveBeenCalledTimes(2)
+    vi.advanceTimersByTime(REST_MS)
+    expect(dom.destroyed()).toBe(1)
+  })
+
+  it('takes a player along whose page never came, and the next video gets a new one', () => {
+    const dom = makeFakeDom()
+    const yt = createYouTubePlayer(makeEvents())
+    yt.prepare()
+    dom.fireApiReady()
+    yt.prepare(VIDEO)
+    // Skipped while it may still come: the next video waits for the same one.
+    vi.advanceTimersByTime(BUILD_MS - 1000)
+    yt.stop()
+    yt.prepare(NEXT)
+    expect(dom.created()).toBe(1)
+    vi.advanceTimersByTime(1001)
+    yt.stop()
+    expect(dom.destroyed()).toBe(1)
+    yt.prepare(VIDEO)
+    expect(dom.created()).toBe(2)
+    dom.firePlayerReady()
+    expect(yt.isReady()).toBe(true)
+  })
+
+  it('takes its frame along at once when it was over by itself', () => {
+    const { dom, yt } = playVideo()
+    dom.fireState(0)
+    yt.stop()
+    expect(dom.destroyed()).toBe(1)
     expect(dom.container.child.tagName).toBe('DIV')
   })
 })
