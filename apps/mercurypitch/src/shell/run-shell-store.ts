@@ -276,7 +276,7 @@ const runOnScreen = createMemo<boolean>(() => {
  * Does the room on screen draw its own transport? The Karaoke room's zen bar
  * is one (S8 D2 A): the shell then draws nothing in the rail's place.
  */
-const roomOwnsTransport = (): boolean =>
+export const roomOwnsTransport = (): boolean =>
   nativeRunControls()?.ownsTransport === true
 
 /**

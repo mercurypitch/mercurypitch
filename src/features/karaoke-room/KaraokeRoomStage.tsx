@@ -291,6 +291,8 @@ export const KaraokeRoomStage: Component = () => {
     on(isPlaying, (playing) => {
       if (!playing) return
       setRunOn(true)
+      // The place a park kept is over once the song plays on.
+      takeParkedKaraokeSong()
       // On AirPlay alone, a test build writes its audio report then.
       noteSongStart()
       // Where the sound goes, read again once WebKit's session is up on its

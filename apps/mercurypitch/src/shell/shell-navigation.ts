@@ -25,7 +25,7 @@ import { KARAOKE_IMPORT } from '@/lib/native-build'
 import { askRoomBack, nativeRunControls } from '@/stores/native-shell-store'
 import { closeSingerSheet, singerSheetOpen } from '@/stores/singer-sheet-store'
 import { canGoBack } from './history-depth'
-import { clearScreens, closeColumn, closeMore, columnOpen, currentTab, dismissKeepAlert, keepAlertOpen, moreOpen, parkRun, popScreen, pushed, runOwner, runState, } from './run-shell-store'
+import { clearScreens, closeColumn, closeMore, columnOpen, currentTab, dismissKeepAlert, keepAlertOpen, moreOpen, parkRun, popScreen, pushed, roomOwnsTransport, runOwner, runState, } from './run-shell-store'
 import { declineOffer, offerOpen } from './settings/account-offer'
 import { closeLatencySheet, latencySheetOpen } from './settings/latency-sheet'
 import { dismissSettingsAlert, settingsAlertOpen, } from './settings/settings-alert'
@@ -200,7 +200,15 @@ export function goToTab(tab: ActiveTab): void {
   clearScreens()
   const state = runState()
   const owner = runOwner()
-  if ((state === 'active' || state === 'paused') && owner === currentTab()) {
+  // A room with a bar of its own has the tabs under a screen opened over it
+  // (railVisible). The tab one is on leads back to the room there, and its
+  // song goes on as it was.
+  const leaves = tab !== currentTab() || !roomOwnsTransport()
+  if (
+    leaves &&
+    (state === 'active' || state === 'paused') &&
+    owner === currentTab()
+  ) {
     parkRun()
   }
   navigateTo({ type: 'tab', tab })

@@ -755,6 +755,29 @@ describe('parking, and coming back', () => {
     expect(controls().isPaused()).toBe(true)
   })
 
+  it('forgets the place once the song plays on in the same room', async () => {
+    // Parked by the Legend, opened over the room, which stays. The song then
+    // runs out, and the singer leaves and comes back. It was paused at 0:31
+    // again, a run that nobody had left.
+    setKaraokePlayNext(false)
+    const unmount = await mountRoom()
+    current().setLoading(false)
+    current().setPlaying(true)
+    current().setElapsed(31)
+    controls().park()
+    current().setPlaying(true)
+    const goOn = current().hosted.onEnded()
+    current().setPlaying(false)
+    goOn?.()
+    expect(controls().isPaused()).toBe(false)
+    unmount()
+
+    await mountRoom()
+
+    expect(current().initialSeekSec ?? 0).toBe(0)
+    expect(controls().isPaused()).toBe(false)
+  })
+
   it('puts the guide vocal back where the singer left it', async () => {
     const unmount = await mountRoom()
     current().setLoading(false)
