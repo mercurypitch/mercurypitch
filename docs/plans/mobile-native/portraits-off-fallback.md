@@ -14,8 +14,8 @@ column: `LEGEND_PORTRAITS`. Each of the 31 singers is then drawn as a constellat
   the bundle to no file of the three folders.
 - **A phone:** run Mercury Pitch Mobile by hand with `off` set to `LEGEND_PORTRAITS`, on the dev worker. A
   production dispatch that names a row fails before it builds.
-- **Every pull request:** PR Gate's "Build the store contents without Cloud or the portraits" and "Assert the
-  store contents without Cloud or the portraits", which turn Cloud off in the same build
+- **Every pull request:** PR Gate's "Build the store contents without Cloud, the portraits, Piano or Guitar" and "Assert the
+  store contents without Cloud, the portraits, Piano or Guitar", which turn Cloud off in the same build
   ([cloud-off-fallback.md](cloud-off-fallback.md)).
 
 ## What the singer gets
@@ -43,10 +43,8 @@ The web app, the website's Voice Legends pages and the picture in the welcome ma
    becomes `store: false`. For no portraits in a test build either, `all` too.
 2. **PR Gate.** Take `LEGEND_PORTRAITS` out of `MERCURYPITCH_OFF` in the two steps above, and out of their
    names and comment, in `.github/workflows/pr-gate.yml`. Left in, the build refuses the row as already off.
-3. **The tests.** Two in `apps/mercurypitch/src/store-contents.test.ts` pin the column: "holds back Community
-   alone from the store build" and "ships Cloud, the rooms, the onboarding, the Ear Lab, Progress, Leagues and
-   the portraits". One in `apps/mercurypitch/src/api-target-workflow.test.ts` pins step 2: "builds the store
-   contents without Cloud or the portraits on the dev worker, asserts them, and syncs Android with its plugins
+3. **The tests.** Two in `apps/mercurypitch/src/store-contents.test.ts` pin the column: "holds back Community and the party from the store build" and "ships Cloud, every room, the onboarding, the Ear Lab, Progress, Leagues and the portraits". One in `apps/mercurypitch/src/api-target-workflow.test.ts` pins step 2: "builds the store
+   contents without Cloud, the portraits, Piano or Guitar on the dev worker, asserts them, and syncs Android with its plugins
    kept".
 4. **The store screenshots** (`apps/mercurypitch/shots`) take the store column, so the next set shows the
    constellations.

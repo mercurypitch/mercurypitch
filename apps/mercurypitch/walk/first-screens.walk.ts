@@ -122,7 +122,7 @@ test('a new phone: the rooms, the first note, Skip to the end, and into the Sing
       ),
     )
     .toBeGreaterThan(1000)
-  for (const door of ['ear', 'karaoke', 'sing']) {
+  for (const door of ['ear', 'karaoke', 'sing', 'piano', 'guitar']) {
     await expect(byId(page, `alley-door-${door}`)).toHaveAttribute(
       'aria-label',
       /\S/u,
@@ -563,6 +563,31 @@ for (const locale of ['en-US', 'fr-FR']) {
     })
   })
 }
+
+test('Piano and Guitar open from Rooms and from More', async ({
+  page,
+  errors: _errors,
+}) => {
+  await open(page, 'back')
+  for (const room of ['piano', 'guitar']) {
+    const door = await byId(page, `alley-door-${room}`).boundingBox()
+    if (door === null) throw new Error(`The ${room} door has no box.`)
+    await page.touchscreen.tap(
+      door.x + door.width / 2,
+      door.y + door.height / 2,
+    )
+    await byId(page, 'alley-enter').tap()
+    await expect(byId(page, `${room}-room`)).toBeVisible()
+    await expect(byId(page, 'room-pick')).toBeVisible()
+    await drawn(page, `the ${room} room`)
+    await tab(page, 'rooms')
+    await expect(byId(page, 'rooms-alley')).toBeVisible()
+  }
+  for (const room of ['piano', 'guitar']) {
+    await more(page, room)
+    await expect(byId(page, `${room}-room`)).toBeVisible()
+  }
+})
 
 test('Progress, More, Settings and About', async ({
   page,

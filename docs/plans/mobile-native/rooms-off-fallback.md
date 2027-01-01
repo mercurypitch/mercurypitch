@@ -1,21 +1,21 @@
 # The store build without the Piano and Guitar rooms
 
-**Status:** taken on 24 Dec 2026. The store build leaves both rooms out until they have a design of their own on
-the phone. A build with `MERCURYPITCH_CONTENTS=all` carries them.
+**Status:** ready, not taken. The store build has left both rooms out once, from 24 Dec 2026 to 1 Jan 2027,
+until they had a design of their own on the phone. Now every build ships them, and every pull request builds
+and checks a build without them.
 
-The two rooms are one row of `apps/mercurypitch/store-contents.mjs`, `PIANO_GUITAR`, off in its store column.
-Until then they were the web app's own pages in the phone's shell.
+The two rooms are one row of `apps/mercurypitch/store-contents.mjs`: `PIANO_GUITAR`.
 
-## A build with both rooms
+## Try it before the flip
 
-- **A local build:** `MERCURYPITCH_CONTENTS=all pnpm build` in `apps/mercurypitch`, then
-  `MERCURYPITCH_CONTENTS=all node scripts/assert-bundle.mjs dist`, which holds the bundle to both pages. The
-  assert and the browser walk (`scripts/probe-bundle.mjs`) read the contents from their own environment, so each
-  needs the variable as the build does. That build carries Community too.
-- **A phone:** every `mp-v` tag's TestFlight build has them. For a branch, run Mercury Pitch Mobile by hand with
-  `contents` set to `all`, on the dev worker.
-- **Every pull request:** PR Gate builds and asserts both columns: "all" with the rooms, the store contents
-  without them.
+- **A local build:** `MERCURYPITCH_OFF=PIANO_GUITAR pnpm build` in `apps/mercurypitch`, then
+  `MERCURYPITCH_OFF=PIANO_GUITAR node scripts/assert-bundle.mjs dist`, which holds the bundle to neither page.
+  The assert and the browser walk (`scripts/probe-bundle.mjs`) read the contents from their own environment, so
+  each needs the variable as the build does.
+- **A phone:** run Mercury Pitch Mobile by hand with `off` set to `PIANO_GUITAR`, on the dev worker. A
+  production dispatch that names a row fails before it builds.
+- **Every pull request:** PR Gate's "Build the store contents without Cloud, the portraits, Piano or Guitar"
+  and the assert after it, which turn Cloud and the portraits off in the same build.
 
 ## What the singer gets without them
 
@@ -26,22 +26,25 @@ Until then they were the web app's own pages in the phone's shell.
   practice.
 - **An address of either room** (a saved tab, a link) goes to Rooms.
 
-Songs a singer brought to the Guitar room stay on the phone, and are there again in a build with the room.
+Songs a singer brought to either room stay on the phone, and are there again in a build with the room.
 
 ## What it does not change
 
 The web app. The row is the native build's alone. Both rooms' controllers stay in the bundle, because
 `src/App.tsx` owns them on every tab; their pages do not.
 
-## Bringing them back
+## The pull request
 
-1. **The cell.** In the `PIANO_GUITAR` row of `apps/mercurypitch/store-contents.mjs`, `store: false` becomes
-   `store: true`. The browser walk (`apps/mercurypitch/scripts/probe-bundle.mjs` and its parts) reads the
-   row: it expects five doors and the welcome's longer line again, and opens both rooms from More.
-2. **The tests.** Two in `apps/mercurypitch/src/store-contents.test.ts` pin the column: "holds back Community
-   and the Piano and Guitar rooms from the store build" and "ships Cloud, the rooms, the onboarding, the Ear
-   Lab, Progress, Leagues and the portraits".
-3. **The store texts and pictures.** They have to say what the build has: the description, the promotional
+1. **The cell.** In the `PIANO_GUITAR` row of `apps/mercurypitch/store-contents.mjs`, `store: true` becomes
+   `store: false`. The long browser walk (`apps/mercurypitch/scripts/probe-bundle.mjs` and its parts) reads the
+   row and expects three doors.
+2. **PR Gate.** Take `PIANO_GUITAR` out of `MERCURYPITCH_OFF` in the two steps above, and out of their names and
+   comment, in `.github/workflows/pr-gate.yml`. Left in, the build refuses the row as already off.
+3. **The tests.** Two in `apps/mercurypitch/src/store-contents.test.ts` pin the column: "holds back Community and
+   the party from the store build" and "ships Cloud, every room, the onboarding, the Ear Lab, Progress, Leagues
+   and the portraits". One in `apps/mercurypitch/src/api-target-workflow.test.ts` pins step 2. PR Gate's short
+   walk (`apps/mercurypitch/walk/first-screens.walk.ts`) opens both rooms.
+4. **The store texts and pictures.** They have to say what the build has: the description, the promotional
    text, the review notes, and the picture of the rooms (`apps/mercurypitch/shots`, which draws the store
    contents).
 
