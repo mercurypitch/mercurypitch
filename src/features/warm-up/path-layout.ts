@@ -31,14 +31,23 @@ export const RIM_W = 0.1005
  */
 export const ORB_BOX_W = 0.4474
 
+/** The next orb's rim, W: wider in its own sprite than the others'. */
+export const NEXT_RIM_W = 0.121
+
+/** The box a stop's icon is drawn in, W: well inside a waiting orb's rim. */
+export const GLYPH_W = 0.125
+
 /** The storyboard's x for slots 1 to 4 (slot 5 repeats slot 1). */
 const SLOT_X = [0.543, 0.455, 0.553, 0.47] as const
 
 /** The storyboard's gaps between slots 1 and 5, W; past them, the last. */
 const REST_GAPS = [0.319, 0.259, 0.266, 0.264] as const
 
-/** The end packs the stops closer (screen 3: 0.21 to 0.24 W apart). */
-const END_GAP = 0.21
+/**
+ * The end packs the stops closer (screen 3: 0.21 to 0.24 W apart; a little
+ * closer since Merc stands on the song's glass, clear of its icon).
+ */
+const END_GAP = 0.202
 
 /** The bottom stop's centre above the floor's line, W (slot 1, screen 1). */
 const FIRST_ABOVE_FLOOR = 0.132
@@ -55,32 +64,36 @@ export const MERC_CANVAS_W = 0.64
 
 /** Beside a stop: the gap from its rim to his body, W (§3). */
 const MERC_BESIDE_GAP = 0.07
-/** Half his body's width, W (screen 1: 0.289 W across). */
-const MERC_HALF_BODY = 0.145
-/** Half his body's height, W: centred on a stop's height beside it. */
-const MERC_HALF_HEIGHT = 0.175
+/** Half his body's width beside a stop, W (screen 1's 0.289, at MERC_SCALE). */
+const MERC_HALF_BODY = 0.118
 /**
- * On the song stop: his feet above its centre, and off it to the side away
- * from its name, W (screen 3, its name on the right: him left of it). On a
- * path whose song has its name on the left, toward the name his hop
- * crossed it as the stops packed (six stops, 3 Nov 2026).
+ * Beside a stop: his feet under its centre, W. The names on his side, of the
+ * stop below and the one above, are 0.525 W apart: he stands between them,
+ * clear of the lower one's two lines on the smallest phone.
  */
-const MERC_ON_SONG = { dx: 0.054, dy: 0.036 } as const
+const MERC_BESIDE_DROP = 0.135
+/**
+ * On the song stop: his feet on its glass, over the icon, and off its middle
+ * to the side away from its name, W (screen 3, its name on the right: him
+ * left of it). On a path whose song has its name on the left, toward the
+ * name his hop crossed it as the stops packed (six stops, 3 Nov 2026).
+ */
+const MERC_ON_SONG = { dx: 0.02, dy: 0.08 } as const
 /** On the floor at the start, left of the bottom stop (screen 1). */
 const MERC_ON_FLOOR = { x: 0.2075, y: 0 } as const
 /**
- * His crown's tip over his feet at full size, W: the renderer drew it
- * 0.42 W over the song stop's centre in the end fixture at 390 x 844
- * (PR 1102), his feet MERC_ON_SONG.dy over it.
+ * His crown's tip over his feet at full size, W, as the renderer drew it in
+ * the end fixture at 390 x 844 (PR 1102).
  */
-const MERC_CROWN_OVER_FEET = 0.42 - MERC_ON_SONG.dy
+const MERC_CROWN_OVER_FEET = 0.384
 /** Screen 3 draws him on the song 0.311 W from his feet to his crown. */
 const MERC_SONG_HEIGHT = 0.311
 /**
- * On the song he is drawn at screen 3's size (owner, 13c review, option
- * B): 0.81 of his size anywhere else, scaled about his feet as he lands.
+ * On the path he is drawn at screen 3's size (owner, 13c review, option B,
+ * for the song): 0.81 of his size on the floor, scaled about his feet as he
+ * lands. Beside a stop too: at his full size he stood on a name.
  */
-export const MERC_SONG_SCALE = MERC_SONG_HEIGHT / MERC_CROWN_OVER_FEET
+export const MERC_SCALE = MERC_SONG_HEIGHT / MERC_CROWN_OVER_FEET
 /** His crown's tip above the song stop's centre at the end, W. */
 const MERC_HEAD_OVER_SONG = MERC_ON_SONG.dy + MERC_SONG_HEIGHT
 
@@ -146,7 +159,7 @@ export function mercFeet(
   const reach = RIM_W + MERC_BESIDE_GAP + MERC_HALF_BODY
   return {
     x: stop.side === 'right' ? stop.x - reach : stop.x + reach,
-    y: stop.y - MERC_HALF_HEIGHT,
+    y: stop.y - MERC_BESIDE_DROP,
   }
 }
 
@@ -252,6 +265,8 @@ export interface PathFrame {
   /** The column's height, px: the screen's, or more when it scrolls. */
   readonly height: number
   readonly scrolls: boolean
+  /** Under the bar and what stands below it: the path's room starts here. */
+  readonly top: number
 }
 
 /** Where the floor sits on the screen, px from its top. */
@@ -299,7 +314,24 @@ export function pathFrame(
     floor,
     height: floor + (box.height - floorOnScreen),
     scrolls: floor > floorOnScreen,
+    top: zoneTop,
   }
+}
+
+/** The screen's height under which the chip goes (WarmUpPath.module.css), px. */
+export const CHIP_MIN_HEIGHT_PX = 560
+
+/**
+ * What a path that scrolls fades out under, px from the screen's top: the
+ * end's titles, or the chip where there is one. The bar's controls are at
+ * its two ends, clear of the path.
+ */
+export function clearTop(
+  frame: PathFrame,
+  mode: PathMode,
+  height: number,
+): number {
+  return mode === 'end' || height > CHIP_MIN_HEIGHT_PX ? frame.top - 12 : 0
 }
 
 /**
@@ -342,8 +374,8 @@ export interface Sparkle {
   /** px */
   readonly size: number
   readonly tint: 'blue' | 'violet' | 'white'
-  /** Its twinkle starts this far into the cycle, s. */
-  readonly delay: number
+  /** How bright it is, 0 to 1: a fixed star, so Merc alone moves up here. */
+  readonly light: number
 }
 
 const TINTS = ['blue', 'violet', 'white'] as const
@@ -373,9 +405,37 @@ export function sparkles(area: number, mode: PathMode): Sparkle[] {
       y: 0.06 + next() * 0.86,
       size: 1.5 + next() * 1.8,
       tint: TINTS[Math.floor(next() * TINTS.length)] ?? 'blue',
-      delay: next() * 4,
+      light: 0.25 + next() * 0.6,
     }
     if (i < count) points.push(point)
   }
   return points
+}
+
+/** From a name's middle to where the night shows again, px: two lines of it. */
+const WORDS_CLEAR_PX = 26
+/** The same round an orb's rim, px. */
+const ORB_CLEAR_PX = 6
+
+/**
+ * Whether a point of the night stands clear of what is read: under the top
+ * zone, off every orb, and off the side each stop's name is on. A point on a
+ * name's letter reads as a speck on the screen.
+ */
+export function pointClear(
+  point: Pick<Sparkle, 'x' | 'y'>,
+  places: readonly StopPlace[],
+  frame: PathFrame,
+): boolean {
+  const x = point.x * frame.column
+  const y = point.y * frame.floor
+  if (y < frame.top) return false
+  return places.every((place) => {
+    const dx = x - columnX(place.x, frame)
+    const dy = y - columnY(place.y, frame)
+    if (Math.hypot(dx, dy) < NEXT_RIM_W * frame.unit + ORB_CLEAR_PX)
+      return false
+    const atName = place.side === 'right' ? dx > 0 : dx < 0
+    return !atName || Math.abs(dy) > WORDS_CLEAR_PX
+  })
 }

@@ -23,7 +23,7 @@
 //                      to its end and its points grow, and Merc hops onto
 //                      the song while the stops pack closer under the titles
 //                      (PACK_MS, §3), landing at screen 3's size (path-layout
-//                      MERC_SONG_SCALE) as they settle, where he cheers
+//                      MERC_SCALE) as they settle, where he cheers
 //                      (CHEER_MS) and the phone gives its success (§5.8, §10)
 //   the day's first    the path draws in from the bottom stop up, each stop
 //   open               fading in as it reaches it (DRAW_IN_MS, §5.2, §10);

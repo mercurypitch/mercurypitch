@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { ScreenBox } from './path-layout'
-import { columnX, columnY, fitScale, layoutTop, MAX_K, MERC_SONG_SCALE, mercFeet, MIN_K, openingScroll, pathFrame, RIM_W, segmentD, sparkleCount, sparkles, SPARKLES_MAX, stopPlaces, TOP_END_PX, TOP_LOCKED_PX, } from './path-layout'
+import { columnX, columnY, fitScale, GLYPH_W, layoutTop, MAX_K, MERC_SCALE, mercFeet, MIN_K, openingScroll, pathFrame, pointClear, RIM_W, segmentD, sparkleCount, sparkles, SPARKLES_MAX, stopPlaces, TOP_END_PX, TOP_LOCKED_PX, TOP_REST_PX, } from './path-layout'
 
 const PHONE: ScreenBox = { width: 390, height: 844, top: 56, bottom: 0 }
 const IPHONE: ScreenBox = { width: 390, height: 844, top: 103, bottom: 34 }
@@ -49,37 +49,35 @@ describe('the stops', () => {
   it('pack closer at the end, under its titles (screen 3)', () => {
     const places = stopPlaces(5, 'end')
     const gaps = places.slice(1).map((p, i) => round(p.y - places[i]!.y))
-    expect(gaps).toEqual([0.21, 0.21, 0.21, 0.21])
+    expect(gaps).toEqual([0.202, 0.202, 0.202, 0.202])
   })
 
   it('reach up to the top stop, or to Merc on it at the end', () => {
     expect(round(layoutTop(stopPlaces(5, 'rest'), 'rest'))).toBe(
       round(1.24 + RIM_W + 0.02),
     )
-    // At the end: Merc's feet 0.036 over the song stop, and screen 3's
+    // At the end: Merc's feet 0.08 over the song stop, and screen 3's
     // 0.311 W from them to his crown (option B).
     expect(round(layoutTop(stopPlaces(5, 'end'), 'end'))).toBe(
-      round(0.972 + 0.036 + 0.311),
+      round(0.94 + 0.08 + 0.311),
     )
     expect(layoutTop([], 'rest')).toBe(0)
   })
 })
 
-describe("Merc's height on the song", () => {
-  it("is screen 3's, drawn smaller there than anywhere else (option B)", () => {
-    // The renderer draws his crown's tip 0.42 W over the song stop's centre
-    // at full size (PR 1102), his feet 0.036 over it; screen 3 draws him
-    // 0.311 W from feet to crown.
-    expect(round((0.42 - 0.036) * MERC_SONG_SCALE)).toBe(0.311)
-    expect(round(MERC_SONG_SCALE, 2)).toBe(0.81)
+describe("Merc's height on the path", () => {
+  it("is screen 3's, drawn smaller there than on the floor (option B)", () => {
+    // The renderer draws his crown's tip 0.384 W over his feet at full size
+    // (PR 1102); screen 3 draws him 0.311 W from feet to crown.
+    expect(round(0.384 * MERC_SCALE)).toBe(0.311)
+    expect(round(MERC_SCALE, 2)).toBe(0.81)
   })
 
   it('the end reaches over his crown as he is drawn there', () => {
     // Measured in the end fixture at 390 x 844 at full size: his crown's
-    // tip 163 px, or 0.416 W, over the song stop's centre. On the song he
-    // is scaled about his feet.
+    // tip 0.38 W over his feet. On the song he is scaled about them.
     const end = stopPlaces(5, 'end')
-    const crown = 0.036 + (0.416 - 0.036) * MERC_SONG_SCALE
+    const crown = 0.08 + 0.38 * MERC_SCALE
     expect(layoutTop(end, 'end') - end[4]!.y).toBeGreaterThanOrEqual(crown)
   })
 })
@@ -91,14 +89,35 @@ describe("Merc's spots", () => {
     expect(mercFeet(places, { at: 'floor' })).toEqual({ x: 0.2075, y: 0 })
   })
 
-  it('beside a stop, away from its name, centred on its height', () => {
+  it('beside a stop, away from its name', () => {
     // Ng slides' name is on the left: Merc stands on its right.
     const ng = mercFeet(places, { at: 'beside', index: 1 })
     expect(ng.x).toBeGreaterThan(places[1]!.x + RIM_W)
-    expect(round(ng.y)).toBe(round(places[1]!.y - 0.175))
+    expect(round(ng.y)).toBe(round(places[1]!.y - 0.135))
     // Long note's is on the right: he stands on its left.
     const longNote = mercFeet(places, { at: 'beside', index: 2 })
     expect(longNote.x).toBeLessThan(places[2]!.x - RIM_W)
+  })
+
+  it('beside a stop, clear of the names over and under him, on the smallest phone', () => {
+    // A name is up to two lines once its stop is done, one before it is.
+    const unit = 320 * MIN_K
+    for (let i = 1; i < places.length - 1; i += 1) {
+      const feet = mercFeet(places, { at: 'beside', index: i }).y
+      const under = places[i - 1]!.y + 20 / unit
+      const over = places[i + 1]!.y - 10 / unit
+      expect(feet, `under ${i}`).toBeGreaterThan(under)
+      expect(feet + 0.384 * MERC_SCALE, `over ${i}`).toBeLessThan(over)
+    }
+  })
+
+  it("on the song stop, his feet over its icon: the song's stays in sight", () => {
+    const end = stopPlaces(6, 'end')
+    const feet = mercFeet(end, { at: 'on', index: 5 })
+    // The icon's own drawing, 17 of its box's 24 units tall.
+    const icon = (GLYPH_W / 2) * (17 / 24)
+    expect(feet.y).toBeGreaterThan(end[5]!.y + icon)
+    expect(feet.y).toBeLessThan(end[5]!.y + RIM_W)
   })
 
   it('on the song stop at the end, away from its name, and on the floor for a stop not there', () => {
@@ -106,13 +125,13 @@ describe("Merc's spots", () => {
     const end = stopPlaces(5, 'end')
     const on = mercFeet(end, { at: 'on', index: 4 })
     expect(end[4]!.side).toBe('right')
-    expect(round(on.x)).toBe(round(end[4]!.x - 0.054))
-    expect(round(on.y)).toBe(round(end[4]!.y + 0.036))
+    expect(round(on.x)).toBe(round(end[4]!.x - 0.02))
+    expect(round(on.y)).toBe(round(end[4]!.y + 0.08))
     // Six: its name on the left, he stands right of it.
     const six = stopPlaces(6, 'end')
     expect(six[5]!.side).toBe('left')
     expect(round(mercFeet(six, { at: 'on', index: 5 }).x)).toBe(
-      round(six[5]!.x + 0.054),
+      round(six[5]!.x + 0.02),
     )
     expect(mercFeet(places, { at: 'beside', index: 9 })).toEqual({
       x: 0.2075,
@@ -149,6 +168,7 @@ describe("the path's frame on a screen", () => {
       floor: 702,
       height: 844,
       scrolls: false,
+      top: 56 + TOP_REST_PX,
     })
   })
 
@@ -156,8 +176,8 @@ describe("the path's frame on a screen", () => {
     const rest = pathFrame(IPHONE, 5, 'rest')
     const end = pathFrame(IPHONE, 5, 'end')
     // 0.886 while Merc stood on the song at full size: screen 3's Merc
-    // gives the path back about 5% (option B).
-    expect(round(rest.k, 3)).toBe(0.935)
+    // gives the path back about 4% (option B), his feet over the icon.
+    expect(round(rest.k, 3)).toBe(0.927)
     expect(end.k).toBe(rest.k)
     expect(rest.floor).toBe(844 - 34 - 142)
     expect([rest.scrolls, end.scrolls]).toEqual([false, false])
@@ -266,5 +286,23 @@ describe("the night's points", () => {
     const rest = sparkles(390 * 844, 'rest')
     expect(sparkles(390 * 844, 'rest')).toEqual(rest)
     expect(sparkles(390 * 844, 'end').slice(0, rest.length)).toEqual(rest)
+  })
+
+  it('has no point behind a word, on an orb or in the top zone', () => {
+    const frame = pathFrame(IPHONE, 6, 'rest')
+    const places = stopPlaces(6, 'rest')
+    const at = (x: number, y: number): boolean =>
+      pointClear({ x: x / frame.column, y: y / frame.floor }, places, frame)
+    for (const place of places) {
+      const x = columnX(place.x, frame)
+      const y = columnY(place.y, frame)
+      const out = place.side === 'right' ? 1 : -1
+      expect(at(x, y)).toBe(false)
+      expect(at(x + out * 100, y + 15)).toBe(false)
+      // The night is still there on the other side, and between two names.
+      expect(at(x - out * 100, y)).toBe(true)
+      expect(at(x + out * 100, y - 40)).toBe(y - 40 > frame.top)
+    }
+    expect(at(20, frame.top - 4)).toBe(false)
   })
 })

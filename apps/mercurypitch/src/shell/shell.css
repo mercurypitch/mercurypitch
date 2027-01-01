@@ -1116,8 +1116,18 @@
   z-index: 1;
   border-bottom: 0;
   background: none;
+  /* Its glass is the stage's in either theme too: mixed at the root
+     (mobile-kit.css), it stayed the light theme's, a grey disc on the night.
+     The Sing room mixes its own the same way. */
+  --glass-bg: color-mix(in srgb, var(--bg-secondary) 72%, transparent);
+  --glass-border: color-mix(in srgb, var(--text-primary) 12%, transparent);
   /* Only its controls take taps: the rest of the bar is the room's art. */
   pointer-events: none;
+}
+
+/* On a slow phone the glass is a plain ground (performance-mode.css). */
+:root[data-perf-tier='low'] .mp-pushed--bleed .mp-pushed__bar {
+  --glass-bg: var(--bg-secondary);
 }
 
 .mp-pushed--bleed .mp-pushed__bar > * {

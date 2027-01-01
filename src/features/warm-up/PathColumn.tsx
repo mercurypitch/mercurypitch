@@ -4,14 +4,16 @@
 //
 // DESIGN-warm-up.md §4's layers, bottom to top: the sky plate (its floor's
 // line on the path's floor), the floor's pools of light, the night's
-// points, the path (one S-curve per pair of stops, resting violet to cyan,
-// lit white-cyan), the stops (an orb sprite per state, its glyph, its name
-// and result beside it) and Merc. Every place comes from path-layout.ts in
+// points (none of them behind a word), the path (one S-curve per pair of
+// stops, resting violet to cyan, lit white-cyan), the stops (a dark disc, an
+// orb sprite per state, its icon, its name and result beside it) and Merc.
+// The orbs are glass: the disc under each one ends the path at its rim, or it
+// would shine through the glass and across the icon. Every place comes from path-layout.ts in
 // W units, at the screen's one scale.
 //
 // The end (§5.8) adds the song's burst as it lights, and the points the
-// end has over the rest grow in with it; on the song Merc is drawn at
-// screen 3's size, scaled about his feet (MERC_SONG_SCALE).
+// end has over the rest grow in with it. On the path Merc is drawn at
+// screen 3's size, scaled about his feet (MERC_SCALE).
 //
 // The stops are an ordered list in the plan's order, bottom stop first, so
 // a screen reader hears the path as it climbs: "Lip roll, done, 86% lit",
@@ -28,7 +30,7 @@ import { holdHopInPlace } from './hop-drift'
 import { ORB_SPRITES, SKY_FALLBACK, SKY_FLOOR, SKY_PLATE, SKY_PX, } from './path-art'
 import type { PathFrame, PathMode, StopPlace } from './path-layout'
 import type { MercSpot } from './path-layout'
-import { columnX, columnY, MERC_CANVAS_W, MERC_SONG_SCALE, mercFeet, NAME_GAP_W, ORB_BOX_W, RIM_W, segmentD, sparkleCount, sparkles, stopPlaces, } from './path-layout'
+import { columnX, columnY, GLYPH_W, MERC_CANVAS_W, MERC_SCALE, mercFeet, NAME_GAP_W, NEXT_RIM_W, ORB_BOX_W, pointClear, RIM_W, segmentD, sparkleCount, sparkles, stopPlaces, } from './path-layout'
 import type { HopPace, PackPhase } from './path-motion'
 import { drawInSchedule, HOP_PACES, ORB_FADE_MS, PACK_EASE, PACK_MS, } from './path-motion'
 import type { OrbState, StopView } from './path-view'
@@ -171,8 +173,10 @@ function Stop(props: {
 }): JSX.Element {
   const unit = (): number => props.column.frame.unit
   const box = (): number => ORB_BOX_W * unit()
-  const glyph = (): number => 0.2 * unit()
+  const glyph = (): number => GLYPH_W * unit()
   const orb = (): StopView['orb'] => props.orb
+  /** The disc's radius: to the middle of the orb's own rim. */
+  const disc = (): number => (orb() === 'next' ? NEXT_RIM_W : RIM_W) * unit()
   const songOpens = (): boolean =>
     props.stop.view.song &&
     props.stop.view.orb === 'lit' &&
@@ -199,6 +203,15 @@ function Stop(props: {
       data-testid={`warm-up-stop-${props.stop.view.index}`}
       aria-label={props.stop.view.said}
     >
+      <span
+        class={styles.disc}
+        style={{
+          width: `${2 * disc()}px`,
+          height: `${2 * disc()}px`,
+          margin: `${-disc()}px 0 0 ${-disc()}px`,
+        }}
+        aria-hidden="true"
+      />
       <OrbSprites orb={orb()} box={box()} />
       <span
         class={styles.ring}
@@ -266,6 +279,14 @@ function Stop(props: {
   )
 }
 
+/**
+ * The light round the lit path, W: faint strokes over one another, each a
+ * little narrower, so it falls off from the line. One wide stroke had an edge
+ * of its own and read as a grey tube beside the line; the path still to come
+ * has none, and is the plain line.
+ */
+const GLOW_W = Array.from({ length: 14 }, (_, i) => 0.118 - 0.0066 * i)
+
 /** A segment at rest: an identity in the same form as a move, so the two interpolate. */
 const SEGMENT_STILL = 'translate(0px, 0px) scale(1, 1)'
 
@@ -324,7 +345,15 @@ function Trail(props: {
       data-testid="warm-up-trail"
     >
       <defs>
-        <linearGradient id="warm-trail" x1="0" y1="1" x2="0" y2="0">
+        {/* One sweep of colour up the whole path, not one a segment. */}
+        <linearGradient
+          id="warm-trail"
+          gradientUnits="userSpaceOnUse"
+          x1="0"
+          y1={props.placed[0]?.y ?? 0}
+          x2="0"
+          y2={props.placed.at(-1)?.y ?? 0}
+        >
           <stop offset="0" stop-color="#b39dfc" />
           <stop offset="1" stop-color="#9cf7fe" />
         </linearGradient>
@@ -343,30 +372,28 @@ function Trail(props: {
           >
             <path
               d={segment().d}
-              class={styles.trailGlow}
-              pathLength="1"
-              stroke-width={0.085 * unit()}
-            />
-            <path
-              d={segment().d}
               class={styles.trailCore}
               pathLength="1"
-              stroke-width={0.02 * unit()}
+              stroke-width={0.014 * unit()}
             />
             <Show when={segment().lit}>
-              <path
-                d={segment().d}
-                class={styles.litGlow}
-                classList={{ [styles.drawing]: segment().drawing }}
-                pathLength="1"
-                stroke-width={0.11 * unit()}
-              />
+              <For each={GLOW_W}>
+                {(width) => (
+                  <path
+                    d={segment().d}
+                    class={styles.litGlow}
+                    classList={{ [styles.drawing]: segment().drawing }}
+                    pathLength="1"
+                    stroke-width={width * unit()}
+                  />
+                )}
+              </For>
               <path
                 d={segment().d}
                 class={styles.litCore}
                 classList={{ [styles.drawing]: segment().drawing }}
                 pathLength="1"
-                stroke-width={0.03 * unit()}
+                stroke-width={0.019 * unit()}
               />
             </Show>
           </g>
@@ -463,9 +490,9 @@ function Merc(props: {
   })
   const up = (): JSX.CSSProperties => {
     const top = columnY(feet().y, props.column.frame) - MERC_FEET * size()
-    // On the song, screen 3's size (option B), about his feet.
+    // On the path, screen 3's size (option B), about his feet.
     const scale =
-      props.column.merc.at === 'on' ? ` scale(${MERC_SONG_SCALE})` : ''
+      props.column.merc.at === 'floor' ? '' : ` scale(${MERC_SCALE})`
     const up = glide('up')
     return {
       width: `${size()}px`,
@@ -539,6 +566,8 @@ export function PathColumn(props: PathColumnProps): JSX.Element {
   const plateHeight = (): number =>
     (props.frame.column * SKY_PX.height) / SKY_PX.width
   const area = (): number => props.frame.column * props.frame.height
+  /** Where the stops stand once nothing moves: the night keeps clear of them. */
+  const settled = createMemo(() => stopPlaces(props.stops.length, props.mode))
   /** The points the rest shows: the end's own come after them. */
   const restPoints = (): number => sparkleCount(area(), 'rest')
   return (
@@ -576,6 +605,7 @@ export function PathColumn(props: PathColumnProps): JSX.Element {
           {(point, i) => (
             <span
               class={styles.spark}
+              hidden={!pointClear(point, settled(), props.frame)}
               data-tint={point.tint}
               data-extra={i() >= restPoints() ? 'true' : undefined}
               style={{
@@ -583,7 +613,7 @@ export function PathColumn(props: PathColumnProps): JSX.Element {
                 top: `${point.y * (props.frame.floor / props.frame.height) * 100}%`,
                 width: `${point.size}px`,
                 height: `${point.size}px`,
-                'animation-delay': `${-point.delay}s`,
+                opacity: point.light,
                 // The end's own points grow in one after another.
                 'transition-delay':
                   i() >= restPoints()

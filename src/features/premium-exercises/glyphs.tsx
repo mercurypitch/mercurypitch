@@ -7,7 +7,7 @@
 
 import type { Component } from 'solid-js'
 
-/** A lantern: its ring, cap, glass and foot, with a flame inside. */
+/** A lantern: its handle, glass and foot, with a flame inside. */
 export const LanternGlyph: Component = () => (
   <svg
     viewBox="0 0 24 24"
@@ -18,11 +18,11 @@ export const LanternGlyph: Component = () => (
     stroke-linejoin="round"
     aria-hidden="true"
   >
-    <path d="M10.2 4.6a1.8 1.8 0 0 1 3.6 0" />
-    <path d="M8 7.4h8l-1.4-2.2H9.4z" />
-    <rect x="7" y="7.4" width="10" height="11.4" rx="2.4" />
-    <path d="M9 21h6" />
-    <path d="M12 10.8c1.3 1.4 1.9 2.5 1.9 3.4a1.9 1.9 0 0 1-3.8 0c0-.9.6-2 1.9-3.4z" />
+    <path d="M8.8 7a3.2 3.8 0 0 1 6.4 0" />
+    <path d="M7 7h10" />
+    <path d="M7.6 7c-1.6 3.4-1.6 7.6 0 11h8.8c1.6-3.4 1.6-7.6 0-11" />
+    <path d="M8.6 21h6.8" />
+    <path d="M12 9.9c1.5 1.6 2.1 2.7 2.1 3.7a2.1 2.1 0 0 1-4.2 0c0-1 .6-2.1 2.1-3.7z" />
   </svg>
 )
 
@@ -37,10 +37,22 @@ export const EchoGlyph: Component = () => (
     stroke-linejoin="round"
     aria-hidden="true"
   >
-    <path d="M5 17.5 11.5 7l7.5 6" />
-    <circle cx="5" cy="17.5" r="2.1" fill="currentColor" stroke="none" />
-    <circle cx="11.5" cy="7" r="2.1" fill="currentColor" stroke="none" />
-    <circle cx="19" cy="13" r="2.1" fill="currentColor" stroke="none" />
+    <path d="M6.4 15.8 10.4 10.4M14 10.8 17.6 15" />
+    <path
+      d="M12 2.4Q12.76 6.24 16.6 7Q12.76 7.76 12 11.6Q11.24 7.76 7.4 7Q11.24 6.24 12 2.4z"
+      fill="currentColor"
+      stroke="none"
+    />
+    <path
+      d="M5 14.4Q5.59 17.41 8.6 18Q5.59 18.59 5 21.6Q4.41 18.59 1.4 18Q4.41 17.41 5 14.4z"
+      fill="currentColor"
+      stroke="none"
+    />
+    <path
+      d="M19 13.4Q19.59 16.41 22.6 17Q19.59 17.59 19 20.6Q18.41 17.59 15.4 17Q18.41 16.41 19 13.4z"
+      fill="currentColor"
+      stroke="none"
+    />
   </svg>
 )
 
@@ -62,7 +74,7 @@ export const BridgeGlyph: Component = () => (
   </svg>
 )
 
-/** A wave: one swell over a line of water, its crest dotted. */
+/** Waves: two lines of them, one over the other, as the bay's water runs. */
 export const WaveGlyph: Component = () => (
   <svg
     viewBox="0 0 24 24"
@@ -73,14 +85,8 @@ export const WaveGlyph: Component = () => (
     stroke-linejoin="round"
     aria-hidden="true"
   >
-    <path d="M3 17.5c2.2 0 3-1.6 4.4-4.6" />
-    <path d="M16.6 12.9c1.4 3 2.2 4.6 4.4 4.6" />
-    <circle cx="8.6" cy="10.4" r="0.95" fill="currentColor" stroke="none" />
-    <circle cx="10.3" cy="8" r="0.95" fill="currentColor" stroke="none" />
-    <circle cx="12" cy="7.2" r="0.95" fill="currentColor" stroke="none" />
-    <circle cx="13.7" cy="8" r="0.95" fill="currentColor" stroke="none" />
-    <circle cx="15.4" cy="10.4" r="0.95" fill="currentColor" stroke="none" />
-    <path d="M3 20.6h18" />
+    <path d="M3 9.6c2.2 0 2.3-3.8 4.5-3.8s2.3 3.8 4.5 3.8 2.3-3.8 4.5-3.8 2.3 3.8 4.5 3.8" />
+    <path d="M3 18.2c2.2 0 2.3-3.8 4.5-3.8s2.3 3.8 4.5 3.8 2.3-3.8 4.5-3.8 2.3 3.8 4.5 3.8" />
   </svg>
 )
 
@@ -128,7 +134,7 @@ export const LighthouseGlyph: Component = () => (
   </svg>
 )
 
-/** A stage microphone on its stand, a spotlight's two edges falling on it. */
+/** One note standing in a spotlight's pool on the stage. */
 export const SpotlightGlyph: Component = () => (
   <svg
     viewBox="0 0 24 24"
@@ -139,9 +145,26 @@ export const SpotlightGlyph: Component = () => (
     stroke-linejoin="round"
     aria-hidden="true"
   >
-    <rect x="10" y="7" width="4" height="6.4" rx="2" />
-    <path d="M12 13.4v6.6M9 20.5h6" />
-    <path d="M10.4 3.5 5.6 9.6M13.6 3.5l4.8 6.1" />
+    <ellipse cx="9.6" cy="14.6" rx="2.6" ry="2.1" fill="currentColor" />
+    <path d="M12.2 14.4V3.8c.5 2.3 3.8 2.8 3.8 6" />
+    <path d="M7.8 17.3c-2.2.3-3.8 1.1-3.8 2.1 0 1.3 3.6 2.3 8 2.3s8-1 8-2.3c0-1-1.9-1.9-4.6-2.2" />
+  </svg>
+)
+
+/** The singer's song: two notes under one beam. */
+export const SongGlyph: Component = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M9 17.6V5.8l10-2.2v11.8" />
+    <circle cx="6.6" cy="17.6" r="2.4" fill="currentColor" />
+    <circle cx="16.6" cy="15.4" r="2.4" fill="currentColor" />
   </svg>
 )
 
