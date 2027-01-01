@@ -3,7 +3,7 @@
 // ============================================================
 
 import type { PublicItem } from '../src/protocol'
-import { isMine } from './guest-state'
+import { isMine, isUploader } from './guest-state'
 
 interface MyTurn {
   /** The line at the top of the page, or '' without a song of mine. */
@@ -15,12 +15,31 @@ interface MyTurn {
   top: PublicItem | null
 }
 
-/** Songs that can play go past the videos that wait for YouTube. */
+/** The room calls the first song that can play, past the videos that wait for
+ * YouTube and the songs on a phone that isn't here. Only whoever sings their
+ * own song from that phone keeps its place, and reads there what is missing. */
+const inLine = (queue: readonly PublicItem[]): PublicItem[] =>
+  queue.filter(
+    (item) =>
+      item.arrival !== 'refused' &&
+      (item.arrival !== 'missing' || (isMine(item) && isUploader(item))),
+  )
+
+/** The song that comes after the one on stage, as things are now. */
+export const nextUp = (queue: readonly PublicItem[]): PublicItem | null =>
+  inLine(queue)[0] ?? null
+
+/** Nobody is before it, not even a phone that is away for a moment. */
+export const isFirst = (
+  queue: readonly PublicItem[],
+  item: PublicItem,
+): boolean => queue.find(({ arrival }) => arrival !== 'refused') === item
+
 export function myTurn(
   current: PublicItem | null,
   queue: readonly PublicItem[],
 ): MyTurn {
-  const line = queue.filter((item) => item.arrival !== 'refused')
+  const line = inLine(queue)
   const place = line.findIndex(isMine)
   const next = place === 0 ? (line[0] ?? null) : null
   const first = queue[0]

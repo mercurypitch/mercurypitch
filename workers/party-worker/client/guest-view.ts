@@ -17,10 +17,11 @@ import { inkAttr, inkOf, namesHtml } from './guest-light'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
 import { onOriginalTap, originalButton, originalSlider, showLevel, } from './guest-original'
 import { boardCardHtml, boardMessage, renderEndRow } from './guest-scoreboard'
+import { followSongTime, hasSongTime, queueIn, showSongTime, SONG_AT, songWayHtml, turnIn, } from './guest-song-time'
 import type { SongNews } from './guest-songs'
 import { hasLibrarySource, hasSong, retry, slidingWindowSummary, transferProgress, tripNews, } from './guest-songs'
 import { hidesTvPage, isHost, isMine, isUploader, phone } from './guest-state'
-import { myTurn } from './guest-turn'
+import { isFirst, myTurn } from './guest-turn'
 import { onVideoLyricsTap, renderHostVideoLyrics } from './guest-video-lyrics'
 import type { ScoreOrb } from './score-orb'
 import { createScoreOrb } from './score-orb'
@@ -369,7 +370,8 @@ function renderNowSinging(
   const mine = isMine(current)
   const singing = isSingingIt(current, state)
   const still = why !== '' || state.paused
-  now.className = `card now${singing ? ' is-mine' : ''}${still ? ' is-paused' : ''}`
+  const isTimed = hasSongTime(state)
+  now.className = `card now${isTimed ? ' is-timed' : ''}${singing ? ' is-mine' : ''}${still ? ' is-paused' : ''}`
   now.style.setProperty('--singer', inkOf(current.guestId))
   const eq = still
     ? ''
@@ -393,9 +395,9 @@ function renderNowSinging(
       : `<span class="now-who-name">${singing ? 'You' : escapeHtml(current.guestName)}</span>`
   setHtml(
     'now-main',
-    `<div class="now-kicker">${eq}${nowLabel(state, singing)}</div>` +
+    `<div class="now-kicker">${eq}${nowLabel(state, singing)}${isTimed ? SONG_AT : ''}</div>` +
       `<div class="now-title">${escapeHtml(displayTitle(current.title))}</div>` +
-      `<div class="${whoCls}">${whoNameHtml}${assignBtn}</div>${assignPanel}${hint}${state.tvOnline ? micHtml(current) : ''}${buttons}${layout}`,
+      `<div class="${whoCls}">${whoNameHtml}${assignBtn}</div>${isTimed ? songWayHtml(state) : ''}${assignPanel}${hint}${state.tvOnline ? micHtml(current) : ''}${buttons}${layout}`,
   )
   renderHostVideoLyrics(state)
   renderPartySetting(state)
@@ -493,14 +495,14 @@ function renderMyTurn(state: PublicState): void {
   } else if (next !== null && line !== '') {
     setHtml(
       'my-turn',
-      `<span class="my-turn-label">${ICON_STAGE_UP}<span>${escapeHtml(line)}</span></span>` +
+      `<span class="my-turn-label">${ICON_STAGE_UP}<span>${escapeHtml(line)}${turnIn(state)}</span></span>` +
         `<span class="my-turn-song">${escapeHtml(displayTitle(next.title))}</span>`,
     )
   } else {
     setText('my-turn', line)
   }
   byId('my-next').className =
-    `my-next${top !== null || news !== null ? ' is-next' : ''}${isTrouble ? ' is-trouble' : ''}`
+    `my-next${next !== null || news !== null ? ' is-next' : ''}${isTrouble ? ' is-trouble' : ''}`
   setHtml('my-trip', isTrouble ? newsHtml(news, '') : newsHtml(news))
   // Not the time to add one more: something else is to be done first, or it
   // couldn't play either.
@@ -509,11 +511,15 @@ function renderMyTurn(state: PublicState): void {
     (news !== null && news.button !== null) ||
       state.queue.some(({ arrival }) => arrival === 'refused'),
   )
-  const isOn = state.current !== null && isMine(state.current)
-  if (next !== null && !isOn && buzzedFor !== next.id) {
-    buzzedFor = next.id
-    if (typeof navigator.vibrate === 'function') navigator.vibrate(200)
-  }
+  if (next !== null) buzzOnce(state, next)
+}
+
+/** When my song really is the next one, and I'm not singing already. */
+function buzzOnce({ current, queue }: PublicState, next: PublicItem): void {
+  const isOn = current !== null && isMine(current)
+  if (isOn || !isFirst(queue, next) || buzzedFor === next.id) return
+  buzzedFor = next.id
+  if (typeof navigator.vibrate === 'function') navigator.vibrate(200)
 }
 
 interface News extends SongNews {
@@ -661,7 +667,7 @@ function queueRow(
   const trip = isOnTop
     ? ''
     : newsHtml(myNews(item) ?? (isFirst ? videosNews(item) : null))
-  const text = `<span class="pos">${index + 1}</span>${songText(item, arrivalNote(item), state)}`
+  const text = `<span class="pos">${index + 1}</span>${songText(item, arrivalNote(item) || queueIn(queue, item), state)}`
   const host = isHost()
   // With one song waiting and no other guests, or a guest's own, there is only Remove.
   const hasMenu = host && (queue.length > 1 || canAssign(state, host))
@@ -782,10 +788,12 @@ export function renderSetList(): void {
 export function renderParty(): void {
   const state = phone.party
   if (state === null) return
+  followSongTime(state)
   renderMyTurn(state)
   renderScored(state)
   renderNow(state)
   renderQueue(state)
   renderPlayed(state)
   renderPeople(state)
+  showSongTime()
 }

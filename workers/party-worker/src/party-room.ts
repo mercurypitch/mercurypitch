@@ -24,6 +24,7 @@ import { applyAfterMessage, clearForLegacyTv, IDLE_EXPIRY_MS, nextAlarmAt, } fro
 import type { Attachment } from './screens'
 import { actorOf, canSend, readAttachment, sameToken } from './screens'
 import { borrowRelay } from './song-relay'
+import { saidTime } from './song-time'
 import { buildVideoLyricsRelay } from './video-lyrics'
 import type { VoiceRoom } from './voice'
 import { lendVoiceRelay, passVoice } from './voice'
@@ -32,6 +33,7 @@ import { parseYouTubeVideoId } from './youtube-id'
 type Hello = Extract<ClientMessage, { t: 'hello' }>
 type TvHello = Extract<Hello, { role: 'tv' }>
 type GuestHello = Extract<Hello, { role: 'guest' }>
+type TvPage = Extract<Attachment, { role: 'tv' }>
 type JoinedAttachment = Exclude<Attachment, { role: 'pending' }>
 type Add = Extract<ClientMessage, { t: 'add' | 'addExample' | 'addPhone' }>
 /** What the TV and a singer's phone say to each other through the room. */
@@ -355,6 +357,9 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       case 'originalHere':
         this.tvIs(ws, { originalOf: text(msg.itemId) })
         return
+      case 'songTime':
+        this.tvIs(ws, { time: saidTime(msg, Date.now()) })
+        return
       case 'want':
       case 'signal':
       case 'retry':
@@ -441,11 +446,9 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     if (frame !== null) this.toTvs(frame)
   }
 
-  /** Someone pressed OK on this TV, its page visibility changed, or it got vocals. */
-  private tvIs(
-    ws: WebSocket,
-    now: { ready: true } | { behind: boolean } | { originalOf: string },
-  ): void {
+  /** What a TV says about itself: OK was pressed, it is behind another page,
+   * it has the vocals, or where its song stands. */
+  private tvIs(ws: WebSocket, now: Partial<TvPage>): void {
     const tv = readAttachment(ws)
     if (tv.role !== 'tv') return
     ws.serializeAttachment({ ...tv, ...now } satisfies Attachment)

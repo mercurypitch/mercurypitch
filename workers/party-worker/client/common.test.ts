@@ -395,6 +395,21 @@ describe('coming back to the page', () => {
     expect(seen).toMatchObject({ online: [false, true], opened: 1 })
   })
 
+  it('starts over the second try too once the phone has slept through its time', async () => {
+    const { seen } = join()
+    await vi.advanceTimersByTimeAsync(4_000)
+    RETURNS.visibilitychange!()
+    const second = FakeSocket.last
+    await vi.advanceTimersByTimeAsync(2_000)
+    // Asleep: a minute goes by on the clock, and no timer runs.
+    vi.setSystemTime(Date.now() + 60_000)
+    RETURNS.visibilitychange!()
+    expect(second.closed).toBe(true)
+    expect(FakeSocket.all).toHaveLength(3)
+    FakeSocket.last.open()
+    expect(seen).toMatchObject({ online: [false, false, true], opened: 1 })
+  })
+
   it('isn’t what the page’s own start is taken for', async () => {
     join()
     await vi.advanceTimersByTimeAsync(4_000)

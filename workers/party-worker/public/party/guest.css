@@ -813,6 +813,130 @@ button.link {
     transform: scaleY(0.7);
   }
 }
+/* How far the song is: a light on its way to whoever sings next. The card
+   stands as high as without it, so its rows move closer together. */
+.now.is-timed {
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
+}
+.is-timed .now-kicker {
+  margin-bottom: 0.1rem;
+  line-height: 1.3;
+}
+.is-timed .now-who {
+  margin-top: 0;
+  line-height: 1.2;
+}
+.is-timed .now-who-row {
+  margin-bottom: 0.3rem;
+}
+.is-timed .actions {
+  margin-top: 0.3rem;
+}
+.song-at {
+  margin-left: auto;
+  padding-left: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.song-way {
+  display: flex;
+  align-items: center;
+  height: 0.625rem;
+}
+/* Nobody's name under it: the line has the room to itself. */
+.song-way:last-child {
+  margin: 0.35rem 0;
+}
+/* Cut off on the left only, where the light comes from. */
+.way {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  -webkit-clip-path: inset(-1rem -1rem -1rem 0);
+  clip-path: inset(-1rem -1rem -1rem 0);
+}
+.way::before,
+.way i::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+.way i {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  transform: translateX(-100%);
+  transition: transform 1s linear;
+}
+.way i::before {
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 3px;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0), #fff) 100% 0 / 1.5rem 100%
+      no-repeat,
+    var(--singer);
+}
+.way i::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -0.6rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin-top: -0.7rem;
+  background: radial-gradient(closest-side, var(--singer), transparent);
+  opacity: 0.6;
+}
+.is-paused .way i::after {
+  opacity: 0;
+}
+.way-end {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 2px solid;
+  border-radius: 50%;
+}
+.way-next {
+  display: flex;
+  justify-content: flex-end;
+  font-size: 0.875rem;
+  line-height: 1.05rem;
+  white-space: nowrap;
+}
+.way-name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.way-in {
+  flex: none;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: pre;
+}
+.queue-in {
+  display: inline-block;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .way i {
+    transition: none;
+  }
+}
 /* This phone as the microphone: one button, with the level in it while on. */
 .mic {
   width: 100%;
@@ -1495,9 +1619,14 @@ button.link {
 }
 /* The hint in the field needs the room there. */
 @media (max-width: 340px) {
+  .add-row input {
+    padding-right: 0.5rem;
+    padding-left: 0.6rem;
+  }
   .add-row button {
     min-width: 4.5rem;
-    padding: 0 0.75rem;
+    margin-left: 0.4rem;
+    padding: 0 0.6rem;
   }
 }
 .my-turn {
