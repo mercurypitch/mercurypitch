@@ -51,7 +51,7 @@ import { warmUpMinutes } from './estimate'
 import { SKY_BOTTOM, SKY_TOP } from './path-art'
 import { takePathLanding } from './path-landing'
 import type { PathMode, ScreenBox } from './path-layout'
-import { clearTop, openingScroll, pathFrame } from './path-layout'
+import { clearTop, onItsSide, openingScroll, pathFrame } from './path-layout'
 import { createPathMotion } from './path-motion'
 import type { PathSource } from './path-source'
 import { storeSource } from './path-source'
@@ -286,8 +286,10 @@ export function WarmUpPath(props: WarmUpPathProps): JSX.Element {
   // What the routine unlocked goes where the path has room for it: on top
   // between stops, where no chip is, and over the buttons otherwise, where
   // the card's room is free. Under a chip or the end's titles it would
-  // stand on the top stop, or on Merc on the song.
-  const unlocksOnTop = (): boolean => view().state === 'between'
+  // stand on the top stop, or on Merc on the song. On a phone on its side
+  // the top zone has its left for them in every state, clear of the path.
+  const unlocksOnTop = (): boolean =>
+    view().state === 'between' || onItsSide(screen.box())
 
   const litTo = (): number => {
     const v = view()

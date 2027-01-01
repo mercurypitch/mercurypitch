@@ -342,20 +342,20 @@ export function pathFrame(
 /** A screen on its side this short has its words beside the path, px. */
 export const SIDE_WORDS_MAX_HEIGHT_PX = 560
 
+/** A phone on its side, as WarmUpPath.module.css asks for it. */
+export function onItsSide(box: Pick<ScreenBox, 'width' | 'height'>): boolean {
+  return box.height <= SIDE_WORDS_MAX_HEIGHT_PX && box.width >= box.height
+}
+
 /**
- * A phone on its side: what stands over the path at rest stands beside it, at
- * the left (WarmUpPath.module.css, the same query), and the path has the
- * screen's whole height.
+ * On a phone on its side, what stands over the path at rest stands beside it,
+ * at the left, and the path has the screen's whole height.
  */
 export function wordsBeside(
   box: Pick<ScreenBox, 'width' | 'height'>,
   mode: PathMode,
 ): boolean {
-  return (
-    mode === 'rest' &&
-    box.height <= SIDE_WORDS_MAX_HEIGHT_PX &&
-    box.width >= box.height
-  )
+  return mode === 'rest' && onItsSide(box)
 }
 
 /**

@@ -724,7 +724,15 @@ describe('leaving the path, and what the routine unlocked', () => {
     expect(zoneOf('warm-up-unlock-chip')).toBe('warm-up-top')
   })
 
-  it('says it over the buttons at the end, under the titles and Merc', () => {
+  // Sideways the path's stops are over the buttons, and the left of the top
+  // is free in every state.
+  it.each([
+    ['over the buttons', new DOMRect(0, 0, 390, 844), 'warm-up-bottom'],
+    ['beside the path, sideways', new DOMRect(0, 0, 844, 390), 'warm-up-top'],
+  ])('says it at the end %s', (_where, screenBox, zone) => {
+    const measured = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue(screenBox)
     for (const i of EVERY_ROOM.slice(0, -1)) sing(i)
     expect(enterStop(COUNT - 1)).toBe(true)
     grant(STEADY)
@@ -735,7 +743,8 @@ describe('leaving the path, and what the routine unlocked', () => {
     })
     mount()
     expect(text('warm-up-title')).toBe('Warmed up')
-    expect(zoneOf('warm-up-unlock-chip')).toBe('warm-up-bottom')
+    expect(zoneOf('warm-up-unlock-chip')).toBe(zone)
+    measured.mockRestore()
   })
 
   it('Back lets go of the card and the unlocks', () => {
