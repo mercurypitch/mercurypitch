@@ -23,11 +23,11 @@ import { exerciseComparabilityKey, exerciseRunRecord, exerciseScoringVersion, is
 import { noteTallyFromMetrics } from '@/features/exercises/exercise-note-tally'
 import { lastRunTrace } from '@/features/exercises/last-run-trace'
 import type { ExerciseType } from '@/features/exercises/types'
-import { exerciseLabel } from '@/features/routines/segment-labels'
 import { autoAdvanceRoutineSegment } from '@/features/routines/use-daily-routine'
 import { trackEvent } from '@/lib/analytics'
 import { runStoppedEarly } from '@/lib/domain/exercise-contracts'
 import type { ExerciseVoiceCaptureOutcome } from '@/lib/domain/exercise-voice-capture'
+import { exerciseRecordName } from '@/lib/exercise-record-name'
 import { EXERCISE_HISTORY_KEPT, EXERCISE_HISTORY_KEY, } from '@/lib/practice-lists'
 import { createPersistedSignal } from '@/lib/storage'
 import { noteTasteRun } from './free-taste-store'
@@ -102,7 +102,7 @@ export function exerciseSessionPayload(
   // A drill sung in more than one form names the run's, and keys it apart:
   // a triad run and a seventh-chord run are two records, not one.
   const record = exerciseRunRecord(entry.type, entry.metrics)
-  const name = `Exercise: ${exerciseLabel(entry.type)}`
+  const name = `Exercise: ${exerciseRecordName(entry.type)}`
   return {
     melodyName: record.words === '' ? name : `${name} · ${record.words}`,
     score: entry.score,

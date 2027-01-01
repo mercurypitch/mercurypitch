@@ -13,26 +13,24 @@ import type { JSX } from 'solid-js/jsx-runtime'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { IconCheck, IconFire, IconTarget, IconTrophy, IconWater, } from '@/components/exercise-icons'
 import { dailyRoutines } from '@/data/routine-templates'
-import { EXERCISE_WARMUP } from '@/features/exercises/types'
 import { manualCompletePrompt, segmentSelfReports, } from '@/features/routines/manual-complete'
-import { exerciseLabel, segmentVariantLabel, } from '@/features/routines/segment-labels'
+import { exerciseInLine, exerciseLabel, segmentVariantLabel, } from '@/features/routines/segment-labels'
 import type { RoutineSegment } from '@/features/routines/types'
+import { SHARED_LINKS } from '@/features/routing/shared-links.messages'
 import { TAB_CHALLENGES } from '@/features/tabs/constants'
+import { EXERCISE_WARMUP } from '@/lib/domain/exercise-contracts'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { copyShareUrl, encodeRoutineForShare } from '@/lib/share-codec'
 import { showNotification } from '@/stores/notifications-store'
 import { setActiveTab, startExercise } from '@/stores/ui-store'
 import { autoContinueEnabled } from './auto-continue'
+import { DAILY_ROUTINE } from './daily-routine.messages'
 import styles from './DailyRoutinePanel.module.css'
+import { MANUAL_COMPLETE } from './manual-complete.messages'
+import { shownRoutineName } from './routine-names'
 import type { SegmentKind } from './types'
 import type { RoutineLength } from './use-daily-routine'
 import { routinePrefs, setRoutinePrefs, useDailyRoutine, } from './use-daily-routine'
-
-const segmentLabels: Record<SegmentKind, string> = {
-  warmup: 'Warmup',
-  exercise: 'Exercise',
-  'challenge-prep': 'Challenge Prep',
-  cooldown: 'Cool-down',
-}
 
 const segmentIcons: Record<SegmentKind, () => JSX.Element> = {
   warmup: () => <IconFire size={14} />,
@@ -48,6 +46,7 @@ export const DailyRoutinePanel: Component = () => {
   const [shareProgress, setShareProgress] = createSignal(0)
   // The segment awaiting a "yes, I sang it elsewhere" confirmation.
   const [confirmSeg, setConfirmSeg] = createSignal<RoutineSegment | null>(null)
+  const totalMinutes = (): number => Math.round(routine.totalDurationSec() / 60)
 
   return (
     <div class={styles.panel}>
@@ -60,7 +59,7 @@ export const DailyRoutinePanel: Component = () => {
           if (e.key === 'Enter' || e.key === ' ') setExpanded((ex) => !ex)
         }}
       >
-        <span class={styles.title}>Daily Practice</span>
+        <span class={styles.title}>{DAILY_ROUTINE.title}</span>
         <Show when={routine.template() && !routine.isComplete()}>
           <span class={styles.badge}>
             {routine.completedSegments().length}/
@@ -68,7 +67,9 @@ export const DailyRoutinePanel: Component = () => {
           </span>
         </Show>
         <Show when={routine.isComplete()}>
-          <span class={`${styles.badge} ${styles.badgeComplete}`}>Done</span>
+          <span class={`${styles.badge} ${styles.badgeComplete}`}>
+            {DAILY_ROUTINE.done}
+          </span>
         </Show>
         <svg
           class={`${styles.chevron}${expanded() ? ` ${styles.chevronOpen}` : ''}`}
@@ -89,10 +90,10 @@ export const DailyRoutinePanel: Component = () => {
             when={routine.template()}
             fallback={
               <div class={styles.empty}>
-                <p>No routine for today yet.</p>
+                <p>{DAILY_ROUTINE.none}</p>
                 <div class={styles.prefs}>
                   <label class={styles.pref}>
-                    <span>Focus</span>
+                    <span>{DAILY_ROUTINE.focus}</span>
                     <select
                       value={routinePrefs().focus}
                       onChange={(e) =>
@@ -102,15 +103,21 @@ export const DailyRoutinePanel: Component = () => {
                         }))
                       }
                     >
-                      <option value="auto">Auto — target my weak spots</option>
-                      <option value="surprise">Surprise me</option>
+                      <option value="auto">
+                        {`${DAILY_ROUTINE.auto} — ${DAILY_ROUTINE.autoMore}`}
+                      </option>
+                      <option value="surprise">{DAILY_ROUTINE.surprise}</option>
                       <For each={dailyRoutines}>
-                        {(t) => <option value={t.id}>{t.name}</option>}
+                        {(t) => (
+                          <option value={t.id}>
+                            {shownRoutineName(t.name)}
+                          </option>
+                        )}
                       </For>
                     </select>
                   </label>
                   <label class={styles.pref}>
-                    <span>Length</span>
+                    <span>{DAILY_ROUTINE.length}</span>
                     <select
                       value={routinePrefs().length}
                       onChange={(e) =>
@@ -120,22 +127,33 @@ export const DailyRoutinePanel: Component = () => {
                         }))
                       }
                     >
-                      <option value="short">Short (~5 min)</option>
-                      <option value="standard">Standard (~8 min)</option>
-                      <option value="long">Long (~12 min)</option>
+                      <option value="short">
+                        {DAILY_ROUTINE.lengthOption('short')}
+                      </option>
+                      <option value="standard">
+                        {DAILY_ROUTINE.lengthOption('standard')}
+                      </option>
+                      <option value="long">
+                        {DAILY_ROUTINE.lengthOption('long')}
+                      </option>
                     </select>
                   </label>
                 </div>
                 <button class={styles.btn} onClick={() => routine.generate()}>
-                  Generate Today's Routine
+                  {DAILY_ROUTINE.generate}
                 </button>
               </div>
             }
           >
             <div class={styles.meta}>
-              <span class={styles.name}>{routine.template()!.name}</span>
+              <span class={styles.name}>
+                {shownRoutineName(routine.template()!.name)}
+              </span>
               <span class={styles.time}>
-                ~{Math.round(routine.totalDurationSec() / 60)} min
+                {withSlots(
+                  DAILY_ROUTINE.aboutMinutes(totalMinutes(), slots('n')),
+                  { n: totalMinutes },
+                )}
               </span>
             </div>
 
@@ -154,6 +172,7 @@ export const DailyRoutinePanel: Component = () => {
                   const current = item.current
                   const segExercise = seg.config.exercise
                   const segNotes = seg.config.notes ?? []
+                  const minutes = (): number => Math.round(seg.durationSec / 60)
                   return (
                     <div
                       class={`${styles.segment}${done ? ` ${styles.segmentDone}` : ''}${current ? ` ${styles.segmentCurrent}` : ''}`}
@@ -166,10 +185,17 @@ export const DailyRoutinePanel: Component = () => {
                         )}
                       </span>
                       <span class={styles.segmentType}>
-                        {segmentLabels[seg.type]}
-                        {segExercise != null
-                          ? `: ${exerciseLabel(segExercise)}`
-                          : ''}
+                        {segExercise == null
+                          ? DAILY_ROUTINE.segment(seg.type)
+                          : withSlots(
+                              DAILY_ROUTINE.segmentDrill({
+                                ...slots('segment'),
+                                exercise: exerciseLabel(segExercise),
+                              }),
+                              {
+                                segment: () => DAILY_ROUTINE.segment(seg.type),
+                              },
+                            )}
                       </span>
                       {/* Which mode: the warm-up alone has six, and two rows
                           both saying "Warmup" read as a duplicate rather
@@ -190,12 +216,17 @@ export const DailyRoutinePanel: Component = () => {
                           data-testid="segment-reps"
                         >
                           {current && !done
-                            ? `${Math.min(item.runs + 1, item.reps)} of ${item.reps}`
-                            : `${item.reps} x`}
+                            ? DAILY_ROUTINE.runOf(item.reps, {
+                                run: Math.min(item.runs + 1, item.reps),
+                              })
+                            : DAILY_ROUTINE.runs(item.reps)}
                         </span>
                       </Show>
                       <span class={styles.segmentDur}>
-                        {Math.round(seg.durationSec / 60)}m
+                        {withSlots(
+                          DAILY_ROUTINE.minutes(minutes(), slots('n')),
+                          { n: minutes },
+                        )}
                       </span>
                       <Show when={current && !done}>
                         <Show
@@ -209,7 +240,7 @@ export const DailyRoutinePanel: Component = () => {
                                     e.stopPropagation()
                                     setActiveTab(TAB_CHALLENGES)
                                   }}
-                                  title="Go to Challenges"
+                                  title={DAILY_ROUTINE.toChallenges}
                                 >
                                   ▶
                                 </button>
@@ -229,8 +260,8 @@ export const DailyRoutinePanel: Component = () => {
                                   }}
                                   title={
                                     seg.type === 'warmup'
-                                      ? 'Start guided warmup'
-                                      : 'Start guided cool-down'
+                                      ? DAILY_ROUTINE.startWarmup
+                                      : DAILY_ROUTINE.startCooldown
                                   }
                                 >
                                   ▶
@@ -246,7 +277,7 @@ export const DailyRoutinePanel: Component = () => {
                                   }
                                   routine.completeSegment()
                                 }}
-                                title="Mark complete"
+                                title={DAILY_ROUTINE.markComplete}
                               >
                                 <IconCheck size={10} />
                               </button>
@@ -259,7 +290,9 @@ export const DailyRoutinePanel: Component = () => {
                               e.stopPropagation()
                               startExercise(segExercise!, { notes: segNotes })
                             }}
-                            title={`Start ${segExercise}`}
+                            title={DAILY_ROUTINE.startDrill({
+                              exercise: exerciseInLine(segExercise!),
+                            })}
                           >
                             ▶
                           </button>
@@ -276,7 +309,7 @@ export const DailyRoutinePanel: Component = () => {
                               }
                               routine.completeSegment()
                             }}
-                            title="Mark complete without singing"
+                            title={DAILY_ROUTINE.markCompleteUnsung}
                           >
                             <IconCheck size={10} />
                           </button>
@@ -289,9 +322,7 @@ export const DailyRoutinePanel: Component = () => {
             </div>
 
             <Show when={routine.isComplete()}>
-              <div class={styles.completeMsg}>
-                Routine complete! Great work today.
-              </div>
+              <div class={styles.completeMsg}>{DAILY_ROUTINE.complete}</div>
             </Show>
 
             {/* Deliberately here and not with the Focus/Length selects: those
@@ -309,7 +340,7 @@ export const DailyRoutinePanel: Component = () => {
                   }))
                 }
               />
-              <span>Continue to the next segment automatically</span>
+              <span>{DAILY_ROUTINE.autoContinue}</span>
             </label>
 
             <div class={styles.actions}>
@@ -317,7 +348,7 @@ export const DailyRoutinePanel: Component = () => {
                 class={`${styles.btn} ${styles.btnSecondary}`}
                 onClick={() => routine.reset()}
               >
-                New Routine
+                {DAILY_ROUTINE.another}
               </button>
               <button
                 class={`${styles.btn} ${styles.btnSecondary}`}
@@ -349,13 +380,13 @@ export const DailyRoutinePanel: Component = () => {
                     setTimeout(() => {
                       setIsSharing(false)
                       setShareProgress(0)
-                      if (!ok) showNotification('Failed to copy link', 'error')
+                      if (!ok) showNotification(SHARED_LINKS.notCopied, 'error')
                     }, 1000)
                   })
                 }}
-                title="Copy shareable routine link"
+                title={DAILY_ROUTINE.shareTip}
               >
-                Share
+                {DAILY_ROUTINE.share}
               </button>
             </div>
 
@@ -402,8 +433,8 @@ export const DailyRoutinePanel: Component = () => {
                 </svg>
                 <span>
                   {shareProgress() === 100
-                    ? 'Copied to clipboard!'
-                    : 'Generating Link...'}
+                    ? DAILY_ROUTINE.linkCopied
+                    : DAILY_ROUTINE.linking}
                 </span>
               </div>
             </Show>
@@ -415,7 +446,7 @@ export const DailyRoutinePanel: Component = () => {
         open={confirmSeg() !== null}
         title={manualCompletePrompt(confirmSeg() ?? undefined).title}
         message={manualCompletePrompt(confirmSeg() ?? undefined).message}
-        confirmLabel="Mark done"
+        confirmLabel={MANUAL_COMPLETE.yes}
         onConfirm={() => {
           routine.completeSegment()
           setConfirmSeg(null)

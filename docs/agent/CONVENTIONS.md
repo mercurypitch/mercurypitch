@@ -1200,7 +1200,10 @@ switch.**
   libraries that have it already keep the old one, untranslated. What draws a
   name and hands it on keeps both: a song of the Karaoke room has a `title`
   for its screens and a `savedTitle` for the mixer, which looks the lyrics up
-  by it (`karaoke-room-library.ts`).
+  by it (`karaoke-room-library.ts`). In the daily routine a row draws
+  `exerciseLabel` and `shownRoutineName` (`src/features/routines/`), while a
+  run is saved under `exerciseRecordName` (`src/lib/exercise-record-name.ts`)
+  and a link carries the routine's stored name.
 - A line that only a folded branch draws has a messages module of its own,
   read in that branch and nowhere else: the refused microphone's
   (`mic-refused.messages.ts`) leaves the bundle with Merc's room when

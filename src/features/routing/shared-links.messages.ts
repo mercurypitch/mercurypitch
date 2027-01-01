@@ -33,6 +33,7 @@ const EN = {
   // ── The button that copies a link to the open melody ──
   nothingToShare: 'No melody to share',
   copied: 'Share link copied!',
+  // The panel of the daily routine says it too, of a link to the routine.
   notCopied: 'Failed to copy link',
 } as const
 

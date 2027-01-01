@@ -15,6 +15,7 @@
 // tick stays and asks first, and only for segments that would otherwise
 // have recorded themselves.
 
+import { MANUAL_COMPLETE } from './manual-complete.messages'
 import { exerciseLabel } from './segment-labels'
 import type { RoutineSegment } from './types'
 
@@ -38,13 +39,10 @@ export function manualCompletePrompt(seg: RoutineSegment | undefined): {
 } {
   const exercise = seg?.config?.exercise
   // Its name as the segment's row draws it, and not its id.
-  const name = exercise === undefined ? 'this drill' : exerciseLabel(exercise)
+  const drill =
+    exercise === undefined ? MANUAL_COMPLETE.thisDrill : exerciseLabel(exercise)
   return {
-    title: 'Mark it done without singing?',
-    message:
-      `${name} records its own score when you finish it, and that score ` +
-      'feeds your streak, your calendar and your badges. Ticking it by ' +
-      'hand marks the segment complete but records no practice. Do that ' +
-      'only if you sang it away from the app, or it failed to save.',
+    title: MANUAL_COMPLETE.title,
+    message: MANUAL_COMPLETE.message({ drill }),
   }
 }

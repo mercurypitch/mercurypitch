@@ -10,15 +10,18 @@
 
 import type { Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, untrack, } from 'solid-js'
-import { ASCENT_WEEKS, DAYS_PER_WEEK, PATH_THEME_LABEL, } from '@/features/path/path-content'
+import { ASCENT_WEEKS, DAYS_PER_WEEK } from '@/features/path/path-content'
+import { PATH_PAGE } from '@/features/path/path-page.messages'
 import type { WeekState } from '@/features/path/path-progress'
 import { devMarkPracticeDay, pathComplete, pathFreeRoam, pathProgress, resetAscent, ringFill, setPathFreeRoam, startAscent, weekState, } from '@/features/path/path-progress'
 import { pathView } from '@/features/path/path-view'
+import { PATH_WEEKS } from '@/features/path/path-weeks.messages'
 import { PathOrb } from '@/features/path/PathOrb'
 import { PathViewToggle } from '@/features/path/PathViewToggle'
 import { PathWeekGuide } from '@/features/path/PathWeekGuide'
 import { PlainPathView } from '@/features/path/PlainPathView'
 import { IS_DEV } from '@/lib/defaults'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { walkthroughActive } from '@/stores/app-store'
 import styles from './PathPage.module.css'
 
@@ -150,12 +153,10 @@ const PathPage: Component = () => {
     })
   })
 
-  const stateLabel = (state: WeekState, order: number): string => {
-    if (state === 'complete') return 'Complete'
-    if (state === 'active') return `Day ${ringFill(order)} of ${DAYS_PER_WEEK}`
-    if (state === 'available') return 'Ready to begin'
-    return 'Locked'
-  }
+  const stateLabel = (state: WeekState, order: number): string =>
+    state === 'active'
+      ? PATH_PAGE.dayOf(DAYS_PER_WEEK, { day: ringFill(order) })
+      : PATH_PAGE.state(state)
 
   const stateClass = (state: WeekState): string =>
     state === 'complete'
@@ -177,18 +178,25 @@ const PathPage: Component = () => {
         {/* Plain <div>, not <header>/<footer>: the app applies global flex
           layout to those elements (the top nav) which squashes the hero. */}
         <div class={styles.hero}>
-          <div class={styles.eyebrow}>MercuryPitch · Guided Path</div>
+          <div class={styles.eyebrow}>{PATH_PAGE.eyebrow}</div>
           <h1 class={styles.title}>
-            The <em>Ascent</em>
+            {withSlots(PATH_PAGE.title(slots('ascent')), {
+              ascent: () => <em>{PATH_PAGE.ascent}</em>,
+            })}
           </h1>
           <p class={styles.tagline}>
-            Seven weeks through the craft of singing — one luminous week at a
-            time. Practice ~5 minutes a day and watch each orb fill.
+            {`${PATH_PAGE.tagline} — ${PATH_PAGE.taglineMore}`}
           </p>
           <Show when={started() && !finished()}>
             <p class={styles.progressLine}>
-              Week {currentOrder()} of {ASCENT_WEEKS.length} · {totalDays()}{' '}
-              practice {totalDays() === 1 ? 'day' : 'days'} so far
+              {withSlots(
+                PATH_PAGE.progress(totalDays(), slots('week', 'weeks', 'n')),
+                {
+                  week: () => currentOrder(),
+                  weeks: () => ASCENT_WEEKS.length,
+                  n: () => totalDays(),
+                },
+              )}
             </p>
           </Show>
         </div>
@@ -212,11 +220,8 @@ const PathPage: Component = () => {
 
         <Show when={finished()}>
           <div class={`${styles.graduation} path-graduation`}>
-            <h2>The Ascent, complete.</h2>
-            <p>
-              Seven weeks, every orb radiant. Your voice has climbed — keep it
-              aloft with the daily session, or replay any week below.
-            </p>
+            <h2>{PATH_PAGE.finished}</h2>
+            <p>{`${PATH_PAGE.finishedText} — ${PATH_PAGE.finishedMore}`}</p>
           </div>
         </Show>
 
@@ -294,7 +299,7 @@ const PathPage: Component = () => {
                       data-orb-center
                       onClick={() => setExpanded(isOpen() ? null : week.order)}
                       aria-expanded={isOpen()}
-                      aria-label={`Week ${week.order}: ${week.title} — ${stateLabel(state(), week.order)}`}
+                      aria-label={`${PATH_PAGE.orb({ week: week.order, title: PATH_WEEKS.title(week.theme) })} — ${stateLabel(state(), week.order)}`}
                     >
                       <PathOrb
                         fill={ringFill(week.order)}
@@ -306,9 +311,13 @@ const PathPage: Component = () => {
                     <div
                       class={`${styles.label} ${labelLeft ? styles.labelLeft : styles.labelRight}`}
                     >
-                      <div class={styles.week}>Week {week.order}</div>
+                      <div class={styles.week}>
+                        {withSlots(PATH_PAGE.week(slots('week')), {
+                          week: () => week.order,
+                        })}
+                      </div>
                       <div class={`${styles.name} ${stateClass(state())}`}>
-                        {PATH_THEME_LABEL[week.theme]}
+                        {PATH_WEEKS.theme(week.theme)}
                       </div>
                       <div class={styles.status}>
                         {stateLabel(state(), week.order)}
@@ -322,7 +331,7 @@ const PathPage: Component = () => {
                       state={state()}
                       currentOrder={currentOrder()}
                       started={started()}
-                      themeLabel={PATH_THEME_LABEL[week.theme]}
+                      themeLabel={PATH_WEEKS.theme(week.theme)}
                     />
                   </Show>
                 </>
@@ -332,8 +341,7 @@ const PathPage: Component = () => {
         </div>
 
         <div class={styles.foot}>
-          Any practice that meets your daily goal lights a segment — freeform
-          singing counts too. Missing a day never empties a ring.
+          {`${PATH_PAGE.foot} — ${PATH_PAGE.footMore}`}
         </div>
       </div>
     </Show>

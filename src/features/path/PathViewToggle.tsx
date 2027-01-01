@@ -1,11 +1,13 @@
 import type { Component } from 'solid-js'
+import { PATH_PAGE } from '@/features/path/path-page.messages'
 import { pathView, setPathView } from '@/features/path/path-view'
+import { TAB_NAMES } from '@/lib/tab-names.messages'
 import styles from './PathViewToggle.module.css'
 
 export const PathViewToggle: Component = () => (
   <div class={styles.wrap}>
-    <span class={styles.label}>View</span>
-    <div class={styles.control} role="group" aria-label="Choose Path view">
+    <span class={styles.label}>{PATH_PAGE.view}</span>
+    <div class={styles.control} role="group" aria-label={PATH_PAGE.chooseView}>
       <button
         type="button"
         class={pathView() === 'ascent' ? styles.selected : ''}
@@ -25,7 +27,7 @@ export const PathViewToggle: Component = () => (
           <circle cx="4" cy="16" r="1.8" />
           <circle cx="16" cy="4" r="1.8" />
         </svg>
-        Ascent
+        {PATH_PAGE.toTrail}
       </button>
       <button
         type="button"
@@ -47,7 +49,7 @@ export const PathViewToggle: Component = () => (
           <circle cx="10" cy="10" r="1.8" fill="currentColor" stroke="none" />
           <circle cx="14" cy="15" r="1.8" fill="currentColor" stroke="none" />
         </svg>
-        Path
+        {TAB_NAMES.path}
       </button>
     </div>
   </div>

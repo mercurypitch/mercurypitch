@@ -108,12 +108,6 @@ const NAMED = [
   'H2',
 ]
 
-/** What a drill is called in a session, and how much of it is sung: the
- *  words of the exercises. */
-const DRILLS = ['Long Note', 'Full']
-
-const GIVEN = [...NAMED, ...DRILLS]
-
 /** A stop of the plan, and the way back to its questions: the plan's words. */
 const STOPS = [
   'Start here',
@@ -128,11 +122,6 @@ const STOPS = [
   'Change my answers',
 ]
 const OF_OTHERS: Partial<Record<Screen, string[]>> = {
-  // The words of the exercises.
-  'the question before a tick by hand': [
-    'Mark it done without singing?',
-    'Long Note records its own score when you finish it, and that score feeds your streak, your calendar and your badges. Ticking it by hand marks the segment complete but records no practice. Do that only if you sang it away from the app, or it failed to save.',
-  ],
   'the plan': STOPS,
   'the plan with a stop done': STOPS,
   'the plan to ask for': ["Four quick questions, then I'll make you a plan."],
@@ -150,7 +139,7 @@ afterEach(async () => {
 
 describe('the website’s Home, in the pseudo-language', () => {
   it.each(EVERY)('turns %s', async (name) => {
-    const [before, after, plain] = turned(await SCREENS[name](), GIVEN)
+    const [before, after, plain] = turned(await SCREENS[name](), NAMED)
     expect(after).toBe(before)
     expect(plain).toEqual(OF_OTHERS[name] ?? [])
   })

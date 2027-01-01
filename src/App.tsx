@@ -3495,7 +3495,7 @@ const AppShell: Component<AppProps> = (props) => {
 
               <Show when={activeTab() === TAB_PATH}>
                 <TabErrorBoundary tabName={tabLabel(TAB_PATH)}>
-                  <PathPage />
+                  {IS_NATIVE_BUILD ? null : <PathPage />}
                 </TabErrorBoundary>
               </Show>
 

@@ -7,23 +7,29 @@
 
 import type { Component } from 'solid-js'
 import { Show } from 'solid-js'
+import { ASCENT_CARD } from '@/features/path/ascent-card.messages'
 import { ASCENT_WEEKS, DAYS_PER_WEEK, getWeek, } from '@/features/path/path-content'
 import { pathComplete, pathProgress, ringFill, weekState, } from '@/features/path/path-progress'
+import { PATH_WEEKS } from '@/features/path/path-weeks.messages'
 import { PathOrb } from '@/features/path/PathOrb'
 import { TAB_PATH } from '@/features/tabs/constants'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { setActiveTab } from '@/stores/ui-store'
 import styles from './AscentCard.module.css'
 
 export const AscentCard: Component = () => {
   const progress = pathProgress
   const currentWeek = () => progress()?.currentWeek ?? 1
-  const week = () => getWeek(currentWeek())
+  const title = (): string => {
+    const week = getWeek(currentWeek())
+    return week === undefined ? '' : PATH_WEEKS.title(week.theme)
+  }
 
   return (
     <button
       class={`${styles.card} home-ascent-card`}
       onClick={() => setActiveTab(TAB_PATH)}
-      aria-label="Open The Ascent guided path"
+      aria-label={ASCENT_CARD.open}
     >
       <div class={styles.orb}>
         <PathOrb
@@ -34,15 +40,17 @@ export const AscentCard: Component = () => {
         />
       </div>
       <div class={styles.body}>
-        <div class={styles.eyebrow}>The Ascent</div>
+        <div class={styles.eyebrow}>{ASCENT_CARD.ascent}</div>
         <Show
           when={progress() !== null}
           fallback={
             <>
-              <div class={styles.title}>Begin your guided path</div>
+              <div class={styles.title}>{ASCENT_CARD.begin}</div>
               <div class={styles.sub}>
-                {ASCENT_WEEKS.length} weeks, one orb at a time — your daily
-                practice lights the way.
+                {withSlots(
+                  `${ASCENT_CARD.weeks(ASCENT_WEEKS.length, slots('n'))} — ${ASCENT_CARD.lights}`,
+                  { n: () => ASCENT_WEEKS.length },
+                )}
               </div>
             </>
           }
@@ -51,18 +59,22 @@ export const AscentCard: Component = () => {
             when={!pathComplete()}
             fallback={
               <>
-                <div class={styles.title}>The Ascent, complete</div>
-                <div class={styles.sub}>
-                  Every orb radiant. Replay any week.
-                </div>
+                <div class={styles.title}>{ASCENT_CARD.finished}</div>
+                <div class={styles.sub}>{ASCENT_CARD.finishedText}</div>
               </>
             }
           >
             <div class={styles.title}>
-              Week {currentWeek()} · {week()?.title}
+              {withSlots(ASCENT_CARD.week(slots('week', 'title')), {
+                week: () => currentWeek(),
+                title,
+              })}
             </div>
             <div class={styles.sub}>
-              {ringFill(currentWeek())} / {DAYS_PER_WEEK} days this week
+              {withSlots(ASCENT_CARD.days(DAYS_PER_WEEK, slots('done', 'n')), {
+                done: () => ringFill(currentWeek()),
+                n: () => DAYS_PER_WEEK,
+              })}
             </div>
           </Show>
         </Show>

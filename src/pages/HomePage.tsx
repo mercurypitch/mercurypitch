@@ -22,7 +22,9 @@ import { PracticeMailAsk } from '@/features/home/PracticeMailAsk'
 import { weekDrillStats } from '@/features/home/week-drill-stats'
 import { dismissNudge, satisfyNudge, shouldShowNudge, } from '@/features/onboarding/account-nudge'
 import { AscentCard } from '@/features/path/AscentCard'
+import { DAILY_ROUTINE } from '@/features/routines/daily-routine.messages'
 import { manualCompletePrompt, segmentSelfReports, } from '@/features/routines/manual-complete'
+import { MANUAL_COMPLETE } from '@/features/routines/manual-complete.messages'
 import { exerciseLabel, segmentVariantLabel, } from '@/features/routines/segment-labels'
 import type { RoutineSegment } from '@/features/routines/types'
 import type { RoutineLength } from '@/features/routines/use-daily-routine'
@@ -505,11 +507,15 @@ const HomePage: Component = () => {
                         }))
                       }
                     >
-                      <option value="short">{HOME_PAGE.length('short')}</option>
-                      <option value="standard">
-                        {HOME_PAGE.length('standard')}
+                      <option value="short">
+                        {DAILY_ROUTINE.lengthOption('short')}
                       </option>
-                      <option value="long">{HOME_PAGE.length('long')}</option>
+                      <option value="standard">
+                        {DAILY_ROUTINE.lengthOption('standard')}
+                      </option>
+                      <option value="long">
+                        {DAILY_ROUTINE.lengthOption('long')}
+                      </option>
                     </select>
                   </div>
                   <button
@@ -752,7 +758,7 @@ const HomePage: Component = () => {
         open={confirmSeg() !== null}
         title={manualCompletePrompt(confirmSeg() ?? undefined).title}
         message={manualCompletePrompt(confirmSeg() ?? undefined).message}
-        confirmLabel={HOME_PAGE.markDone}
+        confirmLabel={MANUAL_COMPLETE.yes}
         onConfirm={() => {
           routine.completeSegment()
           setConfirmSeg(null)

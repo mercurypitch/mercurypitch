@@ -22,7 +22,7 @@ const EXERCISE = 'Exercise: '
 const CHALLENGE = 'Challenge: '
 const LEGEND = 'Legend: '
 
-/** The id whose words an exercise's name is (`exerciseLabel` writes them). */
+/** The id whose words an exercise's name is (`exerciseRecordName` writes them). */
 const idOf = (words: string): string => words.toLowerCase().replaceAll(' ', '-')
 
 /** A run's name as Progress shows it, from the one it was saved under. */

@@ -4,15 +4,20 @@
 //
 // One path = an ordered list of themed weeks (the celestial orbs). Each
 // week binds the in-app exercises its daily sessions should favour, plus
-// authored focus/goal copy and curated external resources. The 7-theme
+// its goals, by id, and curated external resources. The 7-theme
 // cycle follows standard vocal pedagogy (SOVT warm-ups first, tone &
 // vibrato last, a recovery week to close) — see the guided-path plan.
+//
+// What a week says to a singer is in path-weeks.messages.ts, by its theme,
+// and is read where it is drawn: these weeks are made once, as the app
+// starts, and words in them would stay in one language.
 //
 // Resource links are curated by hand (official uploads only) in the
 // content pass; an empty list simply hides the section in the UI.
 
-import type { ExerciseType } from '@/features/exercises/types'
-import { EXERCISE_ARPEGGIO_JUMPER, EXERCISE_CALL_RESPONSE, EXERCISE_DRONE_INTONATION, EXERCISE_DYNAMIC_SWELL, EXERCISE_INTERVAL_TRAINER, EXERCISE_LONG_NOTE, EXERCISE_MIRROR_MELODY, EXERCISE_PITCH_HOLD, EXERCISE_SCALE_RUNNER, EXERCISE_SIGHT_SINGING, EXERCISE_SIREN, EXERCISE_SLIDE, EXERCISE_STACCATO, EXERCISE_VIBRATO, } from '@/features/exercises/types'
+import type { ExerciseType } from '@/lib/domain/exercise-contracts'
+import { EXERCISE_ARPEGGIO_JUMPER, EXERCISE_CALL_RESPONSE, EXERCISE_DRONE_INTONATION, EXERCISE_DYNAMIC_SWELL, EXERCISE_INTERVAL_TRAINER, EXERCISE_LONG_NOTE, EXERCISE_MIRROR_MELODY, EXERCISE_PITCH_HOLD, EXERCISE_SCALE_RUNNER, EXERCISE_SIGHT_SINGING, EXERCISE_SIREN, EXERCISE_SLIDE, EXERCISE_STACCATO, EXERCISE_VIBRATO, } from '@/lib/domain/exercise-contracts'
+import type { PathGoal } from './path-weeks.messages'
 
 export type WeekTheme =
   | 'foundations'
@@ -22,16 +27,6 @@ export type WeekTheme =
   | 'agility'
   | 'tone'
   | 'recovery'
-
-export const PATH_THEME_LABEL: Record<WeekTheme, string> = {
-  foundations: 'Foundations',
-  breath: 'Breath',
-  range: 'Range',
-  ear: 'Ear',
-  agility: 'Agility',
-  tone: 'Tone',
-  recovery: 'Recovery',
-}
 
 export interface ResourceLink {
   title: string
@@ -45,15 +40,12 @@ export interface PathWeek {
   /** 1-based node position on the path. */
   order: number
   theme: WeekTheme
+  /** The week's title and subtitle in English, for the page that edits the
+   *  Ascent and for the songs Jam makes out of a week. */
   title: string
   subtitle: string
-  /** 1–2 sentences shown on the week card: what to focus on. */
-  focus: string
-  /** A short line in the coach's voice — encouragement or the one cue that
-   *  matters most this week. Rendered as a highlighted tip on the card. */
-  coachNote?: string
   /** Concrete outcomes for the week. */
-  goals: string[]
+  goals: PathGoal[]
   /** In-app drills this week's daily sessions favour. */
   exercises: ExerciseType[]
   /**
@@ -83,15 +75,7 @@ export const ASCENT_WEEKS: PathWeek[] = [
     theme: 'foundations',
     title: 'Find Your Instrument',
     subtitle: 'Foundations',
-    focus:
-      'Gentle warm-ups that wake the voice without strain: lip rolls, sirens and steady tones. This week is about meeting your instrument, not pushing it.',
-    coachNote:
-      "If it feels effortless, you're doing it right. We're not chasing big notes yet. We're teaching your voice that singing can feel easy.",
-    goals: [
-      'Warm up daily with lip rolls and sirens',
-      'Hold one steady, comfortable note for 6 seconds',
-      'Learn what "easy" singing feels like',
-    ],
+    goals: ['warm-up-daily', 'steady-note', 'feel-easy'],
     exercises: [EXERCISE_LONG_NOTE, EXERCISE_PITCH_HOLD, EXERCISE_SIREN],
     zenExercises: ['ng-five-tone', 'major-scale-ascending'],
     warmupPattern: 'lip-trill',
@@ -117,15 +101,7 @@ export const ASCENT_WEEKS: PathWeek[] = [
     theme: 'breath',
     title: 'Breath & Power',
     subtitle: 'Dynamics',
-    focus:
-      'The engine under every note. Build breath support, then shape it: swelling a note from soft to strong and back without losing pitch.',
-    coachNote:
-      'Power comes from steady air, never from squeezing the throat. Think of leaning on the breath, not pushing it out.',
-    goals: [
-      'Swell a note soft-loud-soft in one breath',
-      'Keep pitch steady while volume changes',
-      'Longer, calmer exhales day by day',
-    ],
+    goals: ['swell-one-breath', 'steady-pitch', 'longer-exhales'],
     exercises: [EXERCISE_DYNAMIC_SWELL, EXERCISE_LONG_NOTE, EXERCISE_SIREN],
     zenExercises: ['mah-meh-mee-moh-moo'],
     warmupPattern: 'sirens',
@@ -151,15 +127,7 @@ export const ASCENT_WEEKS: PathWeek[] = [
     theme: 'range',
     title: 'Reach New Notes',
     subtitle: 'Range',
-    focus:
-      'Extend your range the safe way: gliding sirens and small leaps that visit high and low notes lightly before you ever hold them.',
-    coachNote:
-      'Visit new notes like a guest: lightly, briefly. Range grows by touching the edges often, not by forcing them.',
-    goals: [
-      'Glide smoothly past your comfortable top note',
-      'Land octave leaps without reaching or strain',
-      'Touch one new note at each end of your range',
-    ],
+    goals: ['glide-past-top', 'octave-leaps', 'one-new-note'],
     exercises: [EXERCISE_SIREN, EXERCISE_ARPEGGIO_JUMPER, EXERCISE_SLIDE],
     zenExercises: ['noo-siren', 'octave-repeat-nay'],
     warmupPattern: 'sirens',
@@ -185,16 +153,7 @@ export const ASCENT_WEEKS: PathWeek[] = [
     theme: 'ear',
     title: 'Tuning & Ear',
     subtitle: 'Ear Training',
-    focus:
-      'Train the ear that steers the voice. Hear an interval, then sing it back true: scale degrees, fifths and echoes, tuned against a drone. The Ear Lab measures the same hearing in cents, so this is the week you can watch the number move.',
-    coachNote:
-      'Your voice can only sing as true as your ear can hear. Listen all the way to the note, then let your voice match what you heard.',
-    goals: [
-      'Sing back intervals on the first try',
-      'Hold your line against a drone',
-      'Echo short phrases accurately',
-      'Take an Ear Lab Calibration at both ends of the week',
-    ],
+    goals: ['sing-back', 'against-drone', 'echo-phrases', 'two-calibrations'],
     exercises: [
       EXERCISE_INTERVAL_TRAINER,
       EXERCISE_CALL_RESPONSE,
@@ -229,15 +188,7 @@ export const ASCENT_WEEKS: PathWeek[] = [
     theme: 'agility',
     title: 'Flexibility & Runs',
     subtitle: 'Agility',
-    focus:
-      'Speed built on accuracy. Crisp staccato, clean scale runs and quick arpeggios: small patterns first, tempo only when every note lands.',
-    coachNote:
-      'Slow and clean beats fast and blurry every time. Earn each step up in tempo, and the speed will feel like it arrived on its own.',
-    goals: [
-      'Run a five-note scale cleanly at speed',
-      'Keep staccato notes short and centered',
-      'String two patterns together without smearing',
-    ],
+    goals: ['five-note-scale', 'short-staccato', 'two-patterns'],
     exercises: [
       EXERCISE_SCALE_RUNNER,
       EXERCISE_STACCATO,
@@ -267,15 +218,7 @@ export const ASCENT_WEEKS: PathWeek[] = [
     theme: 'tone',
     title: 'Tone & Vibrato',
     subtitle: 'Expression',
-    focus:
-      'Color, earned last for a reason: vibrato and dynamics only bloom on top of steady breath. Shape notes you can already hold.',
-    coachNote:
-      'Vibrato is the sign of a relaxed, well-supported note, never something to force. Set the note up, then let it shimmer.',
-    goals: [
-      'Let an even vibrato appear on a held note',
-      'Shade one phrase from bright to warm',
-      'Finish notes with intention, not collapse',
-    ],
+    goals: ['even-vibrato', 'bright-to-warm', 'finish-notes'],
     exercises: [EXERCISE_VIBRATO, EXERCISE_DYNAMIC_SWELL, EXERCISE_LONG_NOTE],
     zenExercises: ['mam-arpeggio', 'descending-nya'],
     warmupPattern: 'lip-trill',
@@ -301,15 +244,7 @@ export const ASCENT_WEEKS: PathWeek[] = [
     theme: 'recovery',
     title: 'Recovery',
     subtitle: 'The Gentle Week',
-    focus:
-      'Rest is training too. Light, easy warm-ups, soft echoes, and time to listen back at how far your voice has climbed.',
-    coachNote:
-      'Rest is where the gains settle in. Sing for joy this week, look back at how far you have come, and arrive at the summit fresh.',
-    goals: [
-      'Keep every session light and easy',
-      'Sing one favorite phrase from earlier weeks',
-      "Arrive at week's end rested, not spent",
-    ],
+    goals: ['light-sessions', 'favorite-phrase', 'arrive-rested'],
     exercises: [
       EXERCISE_LONG_NOTE,
       EXERCISE_MIRROR_MELODY,
