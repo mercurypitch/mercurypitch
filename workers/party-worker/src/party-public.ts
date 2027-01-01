@@ -19,6 +19,11 @@ import { publicTime } from './song-time'
 import { readStageLayout, STAGE_LAYOUT_AT_FIRST } from './stage-layout'
 import { sanitizeVideoLyrics } from './video-lyrics'
 
+/** What the server's log calls a party. Whoever reads its code there could join
+ * it, so this is the start of the room's own id: the same in all its lines. */
+export const logNameOf = ({ id }: DurableObjectState): string =>
+  id.toString().slice(0, 6)
+
 export interface Presence {
   tvOnline: boolean
   /** A TV has had its OK press, so songs really play. */

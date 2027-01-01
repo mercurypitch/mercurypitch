@@ -612,6 +612,7 @@ describe('a party whose storage refuses a write', () => {
     expect(ana.state().queue).toHaveLength(1)
     expect(party.saved().queue).toHaveLength(0)
     expect(log).toHaveBeenCalledTimes(1)
+    expect(log.mock.calls[0][0]).toMatch(/^party 5f0c1d not saved: /)
 
     party.refuseWrites(false)
     await party.say(ana, { t: 'pause' })
