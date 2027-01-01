@@ -80,7 +80,10 @@ function sourceFiles(dir: string): string[] {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name)
     if (statSync(path).isDirectory()) {
-      if (['e2e', 'e2e-cloud', 'tests', '__tests__'].includes(name)) continue
+      if (
+        ['e2e', 'e2e-cloud', 'e2e-safari', 'tests', '__tests__'].includes(name)
+      )
+        continue
       out.push(...sourceFiles(path))
     } else if (/\.(ts|tsx)$/.test(name) && !/\.(test|spec)\.tsx?$/.test(name)) {
       out.push(path)
