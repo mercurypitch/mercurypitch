@@ -77,7 +77,7 @@ async function openRoom(page: Page): Promise<void> {
   await storeBothVersions(page)
   await page.getByRole('button', { name: 'Create Room' }).click()
   await expect(
-    page.getByText('Preview room — these peers are not real'),
+    page.getByText('Preview room: these peers are not real'),
   ).toBeVisible()
 }
 

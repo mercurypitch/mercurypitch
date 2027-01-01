@@ -56,7 +56,7 @@ const day = (
 const NOTHING_YET =
   'No voiceprint yet. Take the guided voice map from the home screen and your range, steadiness and twin will show up here.'
 const IN_ACCOUNT =
-  'Kept on your account — every one, on every device you sing on.'
+  'Kept on your account: every one, on every device you sing on.'
 const ON_DEVICE =
   'These are saved on this device. Create an account above to make as many as you like, keep them all, and have them follow you to any device you sing on.'
 
@@ -143,22 +143,22 @@ const SAYS: Record<keyof typeof VOICE, string[]> = {
 const PORTRAIT_SAYS: Record<keyof typeof PORTRAIT, string[]> = {
   'the portrait': [
     'name: Freddie Mercury portrait',
-    'picture: Freddie Mercury — your voice twin',
-    'Freddie Mercury — click card to flip',
+    'picture: Freddie Mercury, your voice twin',
+    'Freddie Mercury · click card to flip',
     'tip: Share your twin portrait card',
     'Share',
   ],
   'its card being drawn': [
     'name: Freddie Mercury portrait',
-    'picture: Freddie Mercury — your voice twin',
-    'Freddie Mercury — preparing card…',
+    'picture: Freddie Mercury, your voice twin',
+    'Freddie Mercury · preparing card…',
     'tip: Share your twin portrait card',
     'Share',
   ],
   'its card': [
     'name: Freddie Mercury portrait',
-    'picture: Freddie Mercury — your voiceprint card',
-    'Freddie Mercury — click card to flip',
+    'picture: Freddie Mercury, your voiceprint card',
+    'Freddie Mercury · click card to flip',
     'tip: Share this card (twin + your numbers)',
     'Share',
   ],
@@ -168,7 +168,7 @@ const PORTRAIT_SAYS: Record<keyof typeof PORTRAIT, string[]> = {
     'C3–C5',
     '24 semitones · 91 steadiness · 88 accuracy',
     day('2026-08-05', {}),
-    'Freddie Mercury — click card to flip',
+    'Freddie Mercury · click card to flip',
     'tip: Share this card (twin + your numbers)',
     'Share',
   ],
@@ -215,7 +215,7 @@ describe('the voice in Settings, word for word', () => {
     ],
     [
       'a card saved, its link not copied',
-      'Card saved. The link did not copy here — use Copy link for that.',
+      'Card saved. The link did not copy here. Use Copy link for that.',
     ],
     [
       'the link copied',

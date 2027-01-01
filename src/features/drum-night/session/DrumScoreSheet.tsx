@@ -666,9 +666,10 @@ export function DrumScoreSheet(props: DrumScoreSheetProps): JSX.Element {
                           {currentWindow.events.length} indexed authored
                           percussion hits. Note size reflects source velocity.
                           Only authored accent marks are shown: &gt; means
-                          normal, ^ means heavy, and — means tenuto. A literal
-                          choke marks an audible cymbal strike that stops early.
-                          The cyan line follows the shared session playhead.
+                          normal, ^ means heavy, and {'—'} means tenuto. A
+                          literal choke marks an audible cymbal strike that
+                          stops early. The cyan line follows the shared session
+                          playhead.
                           <Show when={projectedLoopContext() !== null}>
                             {' '}
                             A and B project the read-only practice loop from the

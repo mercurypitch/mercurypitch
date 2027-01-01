@@ -142,7 +142,7 @@ describe('DrumProjectLibrary', () => {
         current: {
           id: null,
           name: '',
-          suggestedName: 'First Pocket — Classic',
+          suggestedName: 'First Pocket: Classic',
           dirty: true,
           persisted: false,
         },
@@ -152,7 +152,7 @@ describe('DrumProjectLibrary', () => {
     )
 
     const input = screen.getByRole('textbox', { name: 'Project name' })
-    expect(input).toHaveValue('First Pocket — Classic')
+    expect(input).toHaveValue('First Pocket: Classic')
     fireEvent.input(input, { target: { value: '  My pocket  ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save on this device' }))
     expect(onSaveCurrent).toHaveBeenCalledWith('My pocket')

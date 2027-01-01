@@ -78,7 +78,7 @@ export const StreakCalendar: Component<StreakCalendarProps> = (props) => {
                 {(day) => (
                   <div
                     class={cellClass(day.count)}
-                    title={`${formatDate(day.date)} — ${describeDay(activity().get(day.date))}`}
+                    title={`${formatDate(day.date)}: ${describeDay(activity().get(day.date))}`}
                   />
                 )}
               </For>

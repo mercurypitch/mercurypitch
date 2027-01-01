@@ -179,7 +179,7 @@ export const JamSourcePicker: Component = () => {
               <p class={styles.hint}>
                 {hasCapture()
                   ? "Meters this device's inputs so you can see the signal before anyone is listening."
-                  : 'Unmute first — there is nothing to meter until the microphone is captured.'}
+                  : 'Unmute first: there is nothing to meter until the microphone is captured.'}
               </p>
             }
           >
@@ -228,7 +228,7 @@ export const JamSourcePicker: Component = () => {
             <Show when={jamInputAudible()}>
               <p class={styles.warning} role="status">
                 You are hearing your own input. On speakers this is a feedback
-                loop — use headphones.
+                loop, so use headphones.
               </p>
             </Show>
 

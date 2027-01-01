@@ -484,7 +484,7 @@ try {
     await name.waitFor({ state: 'visible' })
     await name.fill('Merc')
     await page.getByRole('button', { name: 'Create Room' }).click()
-    await page.getByText('Preview room — these peers are not real').waitFor()
+    await page.getByText('Preview room: these peers are not real').waitFor()
     const collapseSidebar = page.getByRole('button', {
       name: 'Collapse sidebar',
     })

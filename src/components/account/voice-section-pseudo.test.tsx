@@ -55,13 +55,11 @@ const dayOf = (date: string): string =>
     day: 'numeric',
   })
 
-/** The famous singers and the days, and a sentence that stays in English until
- *  it is worded without a dash (lib/i18n/catalog-rules.ts). */
+/** The famous singers and the days. */
 const GIVEN = [
   TWIN,
   UNDRAWN,
   ...['2026-08-01', '2026-08-03', '2026-08-05'].map(dayOf),
-  'Kept on your account — every one, on every device you sing on.',
 ]
 
 describe('the voice in Settings, turned', () => {
@@ -88,11 +86,7 @@ describe('the voice in Settings, turned', () => {
     ['several kept', () => VOICE_SECTION.kept(2)],
     ['a card there is none of', () => VOICE_SECTION.noCard],
     ['a card saved, and its link copied', () => VOICE_SECTION.cardSaved],
-    // Its dash keeps this one out of the messages, so it stays in English.
-    [
-      'a card saved, its link not copied',
-      () => 'Card saved. The link did not copy here — use Copy link for that.',
-    ],
+    ['a card saved, its link not copied', () => VOICE_SECTION.linkNotCopied],
     ['the link copied', () => VOICEPRINT.linkCopied],
     ['the link not copied', () => VOICEPRINT.linkNotCopied],
   ])('the word after it: %s', async (what, message) => {

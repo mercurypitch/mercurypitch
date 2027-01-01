@@ -63,7 +63,7 @@ export const DRUM_PATTERNS: readonly DrumPattern[] = Object.freeze([
     name: 'Driving Eighths',
     style: 'rock',
     description:
-      'Kick on every quarter under a hard backbeat — the punk and hard-rock engine room.',
+      'Kick on every quarter under a hard backbeat: the punk and hard-rock engine room.',
     bars: 2,
     tempoBpm: 152,
     tempoRange: [128, 192],
@@ -218,7 +218,7 @@ export const DRUM_PATTERNS: readonly DrumPattern[] = Object.freeze([
     name: 'Comping Snare',
     style: 'jazz',
     description:
-      'The same ride with an answering left hand — snare accents placed off the ride to break the loop up.',
+      'The same ride with an answering left hand: snare accents placed off the ride to break the loop up.',
     bars: 2,
     tempoBpm: 152,
     tempoRange: [110, 200],
@@ -235,7 +235,7 @@ export const DRUM_PATTERNS: readonly DrumPattern[] = Object.freeze([
     name: 'Up-Tempo Ride',
     style: 'jazz',
     description:
-      'Fast enough that the swing ratio flattens out on its own — sparse comping, pedal on two and four.',
+      'Fast enough that the swing ratio flattens out on its own. Sparse comping, pedal on two and four.',
     bars: 2,
     tempoBpm: 232,
     tempoRange: [190, 300],
@@ -305,7 +305,7 @@ export const DRUM_PATTERNS: readonly DrumPattern[] = Object.freeze([
     name: 'Four on the Floor',
     style: 'electronic',
     description:
-      'Kick on every quarter, clap on the backbeat, hats on the offbeats — the house default.',
+      'Kick on every quarter, clap on the backbeat, hats on the offbeats: the house default.',
     bars: 2,
     tempoBpm: 124,
     tempoRange: [112, 134],

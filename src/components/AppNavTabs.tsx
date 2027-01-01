@@ -742,7 +742,7 @@ export const AppNavTabs: Component<AppNavTabsProps> = (props) => {
       href={DRUM_NIGHT_PATH}
       class={`app-tab ${styles.roomLink}`}
       data-testid="nav-drum-night"
-      aria-label={`${APP_NAV.drums} — ${APP_NAV.openDrumRoom}`}
+      aria-label={APP_NAV.openDrumRoom}
       busyLabel={APP_NAV.opening('drum')}
       title={iconOnly() ? APP_NAV.drumRoom : undefined}
     >

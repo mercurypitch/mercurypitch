@@ -34,7 +34,7 @@ export function GuitarNightLoopControls(props: GuitarNightLoopControlsProps) {
           type="button"
           classList={{ [styles.loopMarkSet]: props.hasStart }}
           aria-pressed={props.hasStart}
-          aria-label="A — start the loop at the playhead"
+          aria-label="A: start the loop at the playhead"
           disabled={props.disabled}
           title={
             props.disabled === true
@@ -49,7 +49,7 @@ export function GuitarNightLoopControls(props: GuitarNightLoopControlsProps) {
           type="button"
           classList={{ [styles.loopMarkSet]: props.hasEnd }}
           aria-pressed={props.hasEnd}
-          aria-label="B — end the loop at the playhead"
+          aria-label="B: end the loop at the playhead"
           disabled={props.disabled}
           title={
             props.disabled === true

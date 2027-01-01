@@ -30,7 +30,7 @@ export const EXERCISE_HELP: Record<ExerciseType, ExerciseHelp> = {
       'Hold a steady pitch as long as you can. Builds breath support and pitch stability.',
     body: [
       'A "long note" simply means singing one pitch and holding it without wavering. Pick a comfortable note, take a relaxed breath, and sustain it.',
-      'Try to keep the sound even — same loudness, same pitch — like a held organ note. It is normal for the pitch to drift at first.',
+      'Try to keep the sound even, with the same loudness and the same pitch, like a held organ note. It is normal for the pitch to drift at first.',
       'You are scored on how steady you stay (less wobble is better), how little you drift away from the note, and how long you hold it.',
     ],
   },
@@ -110,8 +110,8 @@ export const EXERCISE_HELP: Record<ExerciseType, ExerciseHelp> = {
     summary:
       'Sustain a note with a gentle, even vibrato. Trains controlled pitch oscillation.',
     body: [
-      'Vibrato is a small, regular "wave" in your pitch — the note rises and falls a little, many times per second, centered on the target note shown as a line.',
-      'New to it? Start with the "Slow & Wide" style and turn on "Show the wave" — trace the moving guide above and below the note. As it feels natural, speed up: teachers build vibrato by oscillating about a semitone slowly, then quickening until the swing narrows on its own.',
+      'Vibrato is a small, regular "wave" in your pitch: the note rises and falls a little, many times per second, centered on the target note shown as a line.',
+      'New to it? Start with the "Slow & Wide" style and turn on "Show the wave". Trace the moving guide above and below the note. As it feels natural, speed up: teachers build vibrato by oscillating about a semitone slowly, then quickening until the swing narrows on its own.',
       'A healthy natural vibrato is about 5-7 pulses per second with a swing of roughly half a semitone. You are scored on rate, depth and how even it stays, judged against the style you pick.',
     ],
   },
@@ -119,7 +119,7 @@ export const EXERCISE_HELP: Record<ExerciseType, ExerciseHelp> = {
     summary:
       'Slide smoothly from one note to another. No scooping, no overshoot.',
     body: [
-      'A "slide" (or glide) means moving your voice smoothly between two pitches — like a siren going up or down — without jumping or stepping.',
+      'A "slide" (or glide) means moving your voice smoothly between two pitches, like a siren going up or down, without jumping or stepping.',
       'Start on the first note, then glide evenly to the second and land cleanly. Avoid scooping up from below or shooting past and falling back.',
       'Follow the moving guide dot: it travels up or down to show the path your pitch should trace. You are scored on smoothness, where you start and land, and your speed.',
     ],
@@ -135,7 +135,7 @@ export const EXERCISE_HELP: Record<ExerciseType, ExerciseHelp> = {
   [EXERCISE_PITCH_PURSUIT]: {
     summary: 'Follow a moving target with your voice in real time.',
     body: [
-      'A target moves up and down over time, and your job is to chase it with your pitch — matching it as closely as you can.',
+      'A target moves up and down over time, and your job is to chase it with your pitch, matching it as closely as you can.',
       'Glide rather than jump, and watch ahead so you can anticipate where the target is going.',
       'You are scored on how closely your pitch tracks the moving target.',
     ],
@@ -144,7 +144,7 @@ export const EXERCISE_HELP: Record<ExerciseType, ExerciseHelp> = {
     summary: 'Listen to a short melody, then sing it back from memory.',
     body: [
       'You will hear a short sequence of notes. After it finishes, sing the same notes back in order.',
-      'Listen for the shape — which notes go up, which go down — not just the individual pitches.',
+      'Listen for the shape (which notes go up, which go down), not just the individual pitches.',
       'You are scored on how accurately your sung melody matches the one you heard.',
     ],
   },
@@ -152,7 +152,7 @@ export const EXERCISE_HELP: Record<ExerciseType, ExerciseHelp> = {
     summary: 'Hear two notes, then sing them back in order.',
     body: [
       'An "interval" is the distance between two notes (for example, a fifth). Each round plays the two notes of one interval; both stay marked on the tracker.',
-      'Sing them back in order — first note first. Each note has its own singing window, shown by the draining bar, and is scored on its own.',
+      'Sing them back in order, first note first. Each note has its own singing window, shown by the draining bar, and is scored on its own.',
       'Anchor on the first note before you leap: the second note is always the named distance above it.',
     ],
   },
@@ -169,7 +169,7 @@ export const EXERCISE_HELP: Record<ExerciseType, ExerciseHelp> = {
     body: [
       'An "arpeggio" is a chord sung one note at a time, usually with bigger jumps than a scale (for example 1-3-5-8).',
       'Aim for each target directly instead of sliding up to it. Hearing the note in your head before you sing helps you land it.',
-      'Two ways to play: "Note by note" plays one note at a time for you to copy, while "Echo the phrase" plays the whole arpeggio first and you sing it back from memory — a harder mode that trains your inner ear, one steady note per beat.',
+      'Two ways to play: "Note by note" plays one note at a time for you to copy, while "Echo the phrase" plays the whole arpeggio first and you sing it back from memory, one steady note per beat. That is the harder mode, and it trains your inner ear.',
       'Each note is scored on how close it is to its target, and your grade is the average of the note scores.',
       'If you sing the whole arpeggio an octave higher or lower than the guide tone, it is scored in that octave and the result says so. The jump to the top note still has to be sung.',
     ],
@@ -188,7 +188,7 @@ export const EXERCISE_HELP: Record<ExerciseType, ExerciseHelp> = {
     summary:
       'Glide up and down like a smooth siren, within an easy part of your range.',
     body: [
-      'A "siren" is a long, smooth glide — low to high and back — keeping the sound connected the whole way.',
+      'A "siren" is a long, smooth glide, low to high and back, keeping the sound connected the whole way.',
       'Stay relaxed and let the pitch flow. If your voice flips between your low and high voice, let it: every voice changes gear.',
       'Most of your score is how close you come to the second note.',
     ],
@@ -196,7 +196,7 @@ export const EXERCISE_HELP: Record<ExerciseType, ExerciseHelp> = {
   [EXERCISE_CALL_RESPONSE]: {
     summary: 'Hear a short phrase, then echo it back accurately.',
     body: [
-      'You will hear a short musical "call". After it plays, sing your "response" — the same phrase back.',
+      'You will hear a short musical "call". After it plays, sing your "response": the same phrase back.',
       'Listen carefully to the whole phrase before responding, and match both the notes and their timing.',
       'The exercise runs in rounds and scores how closely your responses match each call.',
     ],
@@ -205,7 +205,7 @@ export const EXERCISE_HELP: Record<ExerciseType, ExerciseHelp> = {
     summary:
       'Grow and shrink your volume on a held note while keeping pitch steady.',
     body: [
-      'A "swell" (messa di voce) means starting soft, growing louder, then fading back — all on one steady pitch.',
+      'A "swell" (messa di voce) means starting soft, growing louder, then fading back, all on one steady pitch.',
       'The hard part is keeping the note in tune while the volume changes.',
       'It runs in short rounds, scored on staying in tune and how wide the swell is.',
     ],
@@ -223,7 +223,7 @@ export const EXERCISE_HELP: Record<ExerciseType, ExerciseHelp> = {
   [EXERCISE_STACCATO]: {
     summary: 'Sing short, crisp, detached notes precisely on pitch.',
     body: [
-      '"Staccato" means short, separated notes — quick and clean, with a tiny silence between each.',
+      '"Staccato" means short, separated notes, quick and clean, with a tiny silence between each.',
       'Use light, controlled bursts of breath so each note starts exactly on pitch and stops cleanly.',
       'It runs in rounds and scores how in tune each note is, how close to pitch it starts, and your best round.',
     ],

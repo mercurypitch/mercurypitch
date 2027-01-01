@@ -843,7 +843,7 @@ export function applyReceivedStem(
   // itself the moment the file landed, on a device nobody had pressed play
   // on. reportSongHave() below asks the host for the truth, which arrives
   // in a round trip and is the only thing that starts playback.
-  setJamExercisePlaying(false, 'the audio arrived — waiting for the host')
+  setJamExercisePlaying(false, 'the audio arrived, waiting for the host')
   setJamExercisePaused(false)
   setJamError(null)
   setJamSong({

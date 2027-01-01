@@ -59,7 +59,7 @@ const card = ({
   ...list,
   ...proof,
   ...buttons,
-  'Sign in with your fingerprint, face or device PIN — no password and no code. A passkey never leaves your device, so it cannot be phished or read from a breach.',
+  'Sign in with your fingerprint, face or device PIN. No password and no code. A passkey never leaves your device, so it cannot be phished or read from a breach.',
 ]
 
 const PASSWORD = ['name: Your password', 'hint: Your password']

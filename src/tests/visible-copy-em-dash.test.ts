@@ -1,28 +1,16 @@
 // ============================================================
-// No em dash in the copy of the Ear Lab, the Ear Quiz, Home, Voice Mirror, Break
-// a glass, the karaoke playlist overlay, the plan and the feedback survey
+// No em dash in what the website says
 // ============================================================
 //
 // The owner's product voice keeps the em dash out of visible English: a full
-// stop, a colon, parentheses or a shorter sentence does the job instead. The
-// 0.9.20 store frames still showed "grid — except one", "Today counts —" and
-// "±19 cents —", so these features were swept: The Grid first, then every
-// Ear Lab drill so their feedback lines share one shape ("Right. The …"),
-// and the profile's voice twin with the rest of Voice Mirror. This guard keeps
-// a dash from coming back to them. The plan (src/features/plan) joined as it
-// was written; its folder is read in full, so a screen added to it later is
-// swept without a change here. The Ear Lab's own library (src/lib/ear) is
-// read in full too, since its words began to move into messages modules
-// there, so each one is swept as it lands. The Ear Quiz was written without a
-// dash, and its folder is read in full. The feedback survey's modal
-// joined when it was cut down to one question: its Skip button's tooltip kept
-// its words and gave up the dash. The glass room had given up its dashes
-// before (GlassApp.copy.test.tsx) and joined as its words moved into messages
-// modules, which say what only a singer who got that far would read. What
-// Voice Mirror says from outside its own folder, the weekly Check-up's words
-// with it, joined in the same way, and so did the cards of Home. The Legend's
-// card still joins two of its messages with a dash, in four places of
-// WeeklyLegendHero.tsx, so of that card only the messages are read.
+// stop, a colon, parentheses or a shorter sentence does the job instead. No
+// message may hold one either (src/lib/i18n/catalog-rules.ts), so a sentence
+// with a dash could not be translated.
+//
+// The features gave it up one by one, from The Grid of the 0.9.20 store frames
+// on ("grid — except one", "±19 cents —"). Since the last of them did, this
+// reads the code of every screen in full: one written tomorrow is swept
+// without a change here. NOT_READ names what may hold a dash, with the reason.
 //
 // It reads the source rather than a rendered screen, because most of these
 // lines appear only after a sung take or a finished session. The TypeScript
@@ -32,46 +20,67 @@
 // stat that has no number yet) and arguments to `console.*`, which no singer
 // reads.
 
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
-const EM_DASH = '—'
+/** The dash itself, and the two ways to write it in code. */
+const EM_DASH = /—|\\u2014|&mdash;/u
+const DASH_ALONE = /^(?:—|\\u2014|&mdash;)$/u
 
-/** The source of each swept feature: a file, or a directory read in full. */
-const SWEPT: readonly (readonly [string, string])[] = [
-  ['the Ear Lab', 'src/features/ear-lab'],
-  ['the Ear Lab', 'src/lib/ear'],
-  ['the Ear Quiz', 'src/features/ear-quiz'],
-  ['Home', 'src/pages/HomePage.tsx'],
-  ['Home', 'src/pages/home-page.messages.ts'],
-  ['Home', 'src/features/home'],
-  ['Home', 'src/features/check-up'],
-  ['Home', 'src/features/challenges/legend-hero.messages.ts'],
-  ['Home', 'src/features/onboarding/museum/home-museum-card.messages.ts'],
-  ['Home', 'src/features/onboarding/museum/museum-rooms.messages.ts'],
-  ['Home', 'src/lib/current-lesson.messages.ts'],
-  ['Voice Mirror', 'src/features/mirror'],
-  ['Voice Mirror', 'src/lib/mirror'],
-  ['Voice Mirror', 'src/lib/check-up'],
-  ['Voice Mirror', 'src/lib/voiceprint.messages.ts'],
-  ['Voice Mirror and Break a glass', 'src/lib/mic-panel.messages.ts'],
-  ['Voice Mirror', 'src/features/community/ProfileView.tsx'],
-  ['Voice Mirror', 'src/features/community/profile-view.messages.ts'],
-  ['Break a glass', 'src/features/glass'],
-  ['Break a glass', 'src/lib/glass'],
-  ['Break a glass', 'src/lib/voice-fx.messages.ts'],
-  ['the karaoke playlist overlay', 'src/components/KaraokePlaylistOverlay.tsx'],
-  ['the plan', 'src/features/plan'],
-  ['the feedback survey', 'src/components/UserSurveyModal.tsx'],
-]
+/** Read in full, with every folder in them. */
+const SWEPT = [
+  'src/components',
+  'src/features',
+  'src/lib',
+  'src/pages',
+  'src/stores',
+] as const
+
+/** What may hold one, and why. A folder is left out with all that is in it. */
+const NOT_READ: Readonly<Record<string, string>> = {
+  'src/features/admin': 'our own pages, which no singer opens',
+  'src/features/challenges/AdminWeeklyPage.tsx':
+    'our own page, which no singer opens',
+  'src/features/lab': 'our own bench',
+  'src/components/PitchTestingTab.tsx': 'our own bench',
+  'src/stores/jam-diagnostics-store.ts': 'a report for us, copied as text',
+  'src/components/VoiceRangeTestModal.tsx': 'not swept yet',
+  'src/components/VoiceTypeDetectorModal.tsx': 'not swept yet',
+  'src/lib/audio-input/level-health.ts': 'not swept yet',
+  'src/features/karaoke-night/examples-library.ts':
+    'the name its songs were saved under once',
+  'src/features/voice-history/guided-voice-take.ts':
+    'the title its takes are saved under',
+  'src/features/piano/instrument/piano-sample-manifest.ts':
+    'what its maker calls the piano',
+  'src/lib/mark-table.ts': 'what it reads in the older lines of the server',
+}
 
 function sourceFiles(path: string): string[] {
+  if (path in NOT_READ) return []
   if (!statSync(path).isDirectory()) return [path]
   return readdirSync(path)
     .flatMap((name) => sourceFiles(join(path, name)))
     .filter((file) => /\.tsx?$/u.test(file) && !/\.test\.tsx?$/u.test(file))
+}
+
+/**
+ * Whether a dash stands on a line of code. Half of all files have one in a
+ * comment, and the parser would need most of a minute for them.
+ */
+function dashInCode(code: string): boolean {
+  let inComment = false
+  return code.split('\n').some((line) => {
+    if (inComment || /^\s*\{?\/\*/u.test(line)) {
+      inComment = !line.includes('*/')
+      return false
+    }
+    const dash = line.search(EM_DASH)
+    const comment = line.search(/(?:^|\s)\/\//u)
+    return dash >= 0 && (comment < 0 || dash < comment)
+  })
 }
 
 const TEXT_KINDS = new Set<ts.SyntaxKind>([
@@ -105,7 +114,7 @@ function emDashLines(file: string, code: string): string[] {
       const raw = node.getText(source)
       const text =
         node.kind === ts.SyntaxKind.JsxText ? raw.trim() : raw.slice(1, -1)
-      if (text.includes(EM_DASH) && text !== EM_DASH) {
+      if (EM_DASH.test(text) && !DASH_ALONE.test(text)) {
         const { line } = source.getLineAndCharacterOfPosition(
           node.getStart(source),
         )
@@ -126,6 +135,8 @@ describe('the em dash scan', () => {
       '// four — five',
       "const c = () => <p>six — seven {a ?? '—'}</p>",
       "console.warn('eight — nine')",
+      "const d = 'ten \\u2014 eleven'",
+      'const e = <p>twelve &mdash; thirteen</p>',
     ].join('\n')
 
     const found = emDashLines('sample.tsx', code)
@@ -134,15 +145,41 @@ describe('the em dash scan', () => {
       'sample.tsx:1: one — two',
       'sample.tsx:2: three — $',
       'sample.tsx:4: six — seven',
+      'sample.tsx:6: ten \\u2014 eleven',
+      'sample.tsx:7: twelve &mdash; thirteen',
     ])
+  })
+
+  it.each([
+    ['a string', "const a = 'one — two'", true],
+    [
+      'a string before a comment',
+      "const a = 'one — two' // three — four",
+      true,
+    ],
+    ['a line of text', '  one — two', true],
+    ['a comment at the end of a line', 'const a = 1 // one — two', false],
+    ['a line of comment', '  // one — two', false],
+    ['a block', '/**\n * one — two\n */\nconst a = 1', false],
+    ['a block in JSX', '{/* one\n    two — three */}\n<p>four</p>', false],
+    ['a line after a block', '/* one */\nconst a = `two — three`', true],
+  ])('knows whether the dash stands in code: %s', (_, code, expected) => {
+    expect(dashInCode(code)).toBe(expected)
+  })
+
+  it('leaves out nothing that is not there', () => {
+    expect(Object.keys(NOT_READ).filter((path) => !existsSync(path))).toEqual(
+      [],
+    )
   })
 })
 
 describe('visible copy without an em dash', () => {
-  it.each(SWEPT)('%s keeps it out of %s', (_, path) => {
-    const found = sourceFiles(path).flatMap((file) =>
-      emDashLines(file, readFileSync(file, 'utf8')),
-    )
+  it.each(SWEPT)('%s', (folder) => {
+    const found = sourceFiles(folder).flatMap((file) => {
+      const code = readFileSync(file, 'utf8')
+      return dashInCode(code) ? emDashLines(file, code) : []
+    })
 
     expect(found).toEqual([])
   })

@@ -188,7 +188,7 @@ const DynamicSwellExercise: Component<DynamicSwellExerciseProps> = (props) => {
               </>
             ) : (
               <>
-                <IconMic size={16} /> Hold {midiToNoteName(currentMidi())} —
+                <IconMic size={16} /> Hold {midiToNoteName(currentMidi())} and
                 swell!
               </>
             )}

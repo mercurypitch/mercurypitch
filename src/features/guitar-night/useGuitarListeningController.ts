@@ -68,7 +68,7 @@ const COARSE_RESTRIKE_DEBOUNCE_SECONDS = 0.08
 /** What to say about a run that produced no number. */
 const CALIBRATION_FAILURES: Record<LatencyFailure, string> = {
   'not-heard':
-    'The clicks never came back — calibration needs speakers, not headphones.',
+    'The clicks never came back. Calibration needs speakers, not headphones.',
   'too-few-hits':
     'Too few clicks came back to trust the result. Try again somewhere quieter.',
   'out-of-range':
@@ -164,7 +164,7 @@ export function summarizeGuitarListeningEvidence(
     observations.push({
       label: 'Notes without a pick',
       value: String(legato),
-      detail: 'Hammer-ons, pull-offs or slides — heard as pitch changes.',
+      detail: 'Hammer-ons, pull-offs or slides, heard as pitch changes.',
     })
   }
 
@@ -1666,7 +1666,7 @@ export function useGuitarListeningController(
     }
     if (status() !== 'listening') {
       setNotice(
-        'Turn Listening on first — calibration times the live microphone.',
+        'Turn Listening on first. Calibration times the live microphone.',
       )
       return false
     }

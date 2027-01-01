@@ -2179,7 +2179,7 @@ describe('DrumNightApp', () => {
     expect(timeline).toHaveAttribute('data-loop-state', 'full')
     expect(
       screen.getByRole('button', {
-        name: /First Pocket — Half-time Built-in groove/,
+        name: /First Pocket: Half-time Built-in groove/,
       }),
     ).toBeVisible()
     await waitFor(() =>

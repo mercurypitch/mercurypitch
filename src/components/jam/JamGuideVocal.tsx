@@ -67,7 +67,7 @@ export const JamGuideVocal: Component<JamGuideVocalProps> = (props) => {
       onLevel={(v) => props.onVolume(v)}
       title={
         muted()
-          ? 'Guide vocal is off. Tap to bring the original singer in — only you hear this.'
+          ? 'Guide vocal is off. Tap to bring the original singer in. Only you hear this.'
           : 'Guide vocal is on, and only you hear it. Tap to mute, drag up or down to set the level.'
       }
       ariaLabel="Guide vocal (tap to toggle, drag to set the level)"

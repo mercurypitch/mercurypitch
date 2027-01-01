@@ -1544,7 +1544,7 @@ export function GuitarNightApp(props: GuitarNightAppProps) {
         <section class={styles.drawerPanel} aria-label="Rooms">
           <h2 class={styles.drawerHeading}>Pick the light you play in.</h2>
           <p class={styles.drawerCopy}>
-            Room art is visual only — it never touches your tone, tuning or
+            Room art is visual only. It never touches your tone, tuning or
             timing. Your choice stays on this device.
           </p>
           <PremiumBackgroundPicker
@@ -2186,7 +2186,7 @@ export function GuitarNightApp(props: GuitarNightAppProps) {
                                         class={styles.referenceTrackHelpAnchor}
                                       >
                                         <InfoPopover
-                                          label={`${track.name} — backing only. Why can't I score this part?`}
+                                          label={`${track.name}: backing only. Why can't I score this part?`}
                                           triggerLabel={`${track.name} · Backing only`}
                                           class={
                                             styles.referenceTrackUnavailable
@@ -2260,7 +2260,7 @@ export function GuitarNightApp(props: GuitarNightAppProps) {
                   <Match when={true}>
                     <p class={styles.songMessage}>
                       No scores on this device yet. Use Choose a file above to
-                      open Guitar Pro or MIDI — without one the stage stays in
+                      open Guitar Pro or MIDI. Without one the stage stays in
                       honest free play.
                     </p>
                   </Match>

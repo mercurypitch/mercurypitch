@@ -189,7 +189,7 @@ export const SingingStatusBar: Component<SingingStatusBarProps> = (props) => {
                 data-testid="session-player-item"
               >
                 {currentItem()?.type === 'rest'
-                  ? `Rest — ${currentItem()?.label ?? 'pause'}`
+                  ? `Rest: ${currentItem()?.label ?? 'pause'}`
                   : (currentItem()?.label ?? 'Loading...')}
               </span>
             </Show>

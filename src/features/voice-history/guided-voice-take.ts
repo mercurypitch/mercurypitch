@@ -28,13 +28,12 @@ const SHOWN_GUIDED_NAME = 'Pitch Center'
 
 /**
  * A take or thread title as the page shows it: the two stored guided titles
- * with the name in American spelling, and every other title as saved.
+ * in our words of today, and every other title as saved.
  */
 export function shownTakeTitle(title: string): string {
-  return title === GUIDED_VOICE_TAKE_TITLE ||
-    title === GUIDED_UNANALYSED_THREAD_TITLE
-    ? `${SHOWN_GUIDED_NAME}${title.slice(GUIDED_VOICE_TAKE_TITLE.length)}`
-    : title
+  if (title === GUIDED_UNANALYSED_THREAD_TITLE)
+    return `${SHOWN_GUIDED_NAME}, not analyzed`
+  return title === GUIDED_VOICE_TAKE_TITLE ? SHOWN_GUIDED_NAME : title
 }
 
 const GUIDED_VOICE_TAKE_KIND = 'guided-focus-take'

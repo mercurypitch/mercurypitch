@@ -513,7 +513,7 @@ export const CommunityShare: Component = () => {
       )
     ) {
       showNotification(
-        `You have already shared this melody — it is on your Melodies shelf.`,
+        `You have already shared this melody. It is on your Melodies shelf.`,
         'info',
       )
       setPickerType(null)
@@ -779,7 +779,7 @@ export const CommunityShare: Component = () => {
       )
     ) {
       showNotification(
-        'You have already shared this run — it is on your Sessions shelf.',
+        'You have already shared this run. It is on your Sessions shelf.',
         'info',
       )
       setPickerType(null)
@@ -1116,7 +1116,7 @@ export const CommunityShare: Component = () => {
                         {sharedMelodies().length === 1
                           ? 'y is'
                           : 'ies are'}{' '}
-                        here — try a different word, or clear the search.
+                        here. Try a different word, or clear the search.
                       </p>
                       <button
                         class="primary-btn"
@@ -1266,8 +1266,8 @@ export const CommunityShare: Component = () => {
                       <h3>No sessions match "{searchQuery()}"</h3>
                       <p>
                         {sharedSessions().length} shared session
-                        {sharedSessions().length === 1 ? ' is' : 's are'} here —
-                        try a different word, or clear the search.
+                        {sharedSessions().length === 1 ? ' is' : 's are'} here.
+                        Try a different word, or clear the search.
                       </p>
                       <button
                         class="primary-btn"
@@ -1425,7 +1425,7 @@ export const CommunityShare: Component = () => {
                   }
                 >
                   <p class="share-picker-empty">
-                    No melodies yet — create one in the Compose tab first.
+                    No melodies yet. Create one in the Compose tab first.
                   </p>
                 </Show>
               </Show>
@@ -1469,7 +1469,7 @@ export const CommunityShare: Component = () => {
                 </For>
                 <Show when={shareableRuns().length === 0}>
                   <p class="share-picker-empty">
-                    Nothing to share yet — finish a session, exercise or
+                    Nothing to share yet. Finish a session, exercise or
                     challenge and it will appear here.
                   </p>
                 </Show>

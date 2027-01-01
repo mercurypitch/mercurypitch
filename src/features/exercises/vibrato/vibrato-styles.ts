@@ -32,7 +32,7 @@ export const VIBRATO_STYLES: Record<VibratoStyleId, VibratoStyle> = {
   slow: {
     id: 'slow',
     label: 'Slow & Wide',
-    hint: 'Deliberate, wide swing — learn the motion first.',
+    hint: 'Deliberate, wide swing. Learn the motion first.',
     rateMin: 3,
     rateMax: 5,
     depthMin: 80,
@@ -54,7 +54,7 @@ export const VIBRATO_STYLES: Record<VibratoStyleId, VibratoStyle> = {
   fast: {
     id: 'fast',
     label: 'Fine & Fast',
-    hint: 'Quick, subtle shimmer — the polished sound.',
+    hint: 'Quick, subtle shimmer: the polished sound.',
     rateMin: 4,
     rateMax: 7,
     depthMin: 10,

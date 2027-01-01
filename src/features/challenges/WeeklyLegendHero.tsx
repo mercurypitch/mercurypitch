@@ -208,10 +208,7 @@ const WebWeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
     if (!stored) {
       // Never start a ranked take on a consent that was not saved — the
       // score would publish a name the record cannot show was agreed to.
-      showNotification(
-        `${LEGEND_HERO.consentFailed} — ${LEGEND_HERO.consentRetry}`,
-        'error',
-      )
+      showNotification(LEGEND_HERO.consentFailed, 'error')
       return
     }
     setConsentOpen(false)
@@ -439,10 +436,9 @@ const WebWeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
                   when={board()!.you!.ranked}
                   fallback={
                     <span class={styles.unranked} data-testid="you-unranked">
-                      {withSlots(
-                        `${LEGEND_HERO.notRanked(slots('best'))} — ${LEGEND_HERO.toBeRanked}`,
-                        { best: () => board()!.you!.best },
-                      )}
+                      {withSlots(LEGEND_HERO.notRanked(slots('best')), {
+                        best: () => board()!.you!.best,
+                      })}
                     </span>
                   }
                 >
@@ -465,7 +461,7 @@ const WebWeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
                     }
                   >
                     <span class={styles.beatFounder}>
-                      {`${CHALLENGE_RESULT.headline('beat-founder')} — `}
+                      {`${CHALLENGE_RESULT.headline('beat-founder')} · `}
                       {board()!.you!.best}
                       {percentSign()}
                     </span>
@@ -494,7 +490,7 @@ const WebWeeklyLegendHero: Component<WeeklyLegendHeroProps> = (props) => {
         onSecondary={declineConsent}
         message={
           <>
-            {`${LEGEND_HERO.consentBody} — ${LEGEND_HERO.consentPast}`}
+            {LEGEND_HERO.consentBody}
             <br />
             <br />
             {LEGEND_HERO.consentPractice}

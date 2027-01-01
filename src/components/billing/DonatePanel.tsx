@@ -264,10 +264,7 @@ export const DonatePanel: Component = () => {
           </a>
         </Show>
       </div>
-      <p class={styles.altNote}>
-        Supporter perks are applied automatically only for donations made here —
-        the other channels cannot tell the app who you are.
-      </p>
+      <p class={styles.altNote}>{DONATE_PANEL.onlyHere}</p>
     </div>
   )
 }

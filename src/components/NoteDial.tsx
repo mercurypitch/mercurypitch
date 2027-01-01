@@ -401,7 +401,7 @@ export const NoteDial: Component<NoteDialProps> = (props) => {
             {(e) => (
               <>
                 {' '}
-                — {Math.round(position() * 100)}% up your {voiceType()} range (
+                is {Math.round(position() * 100)}% up your {voiceType()} range (
                 {e().low}&ndash;{e().high}).
               </>
             )}

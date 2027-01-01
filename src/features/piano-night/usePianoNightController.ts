@@ -661,7 +661,7 @@ export function usePianoNightController() {
       setPlayheadBeat(range.endBeat)
       preparePerformanceTake(finished.state, loop)
       setStatusMessage(
-        `Practice complete — ${loop.repeatCount} passes. Final pass ${finished.state.accuracyPercent}%.`,
+        `Practice complete: ${loop.repeatCount} passes. Final pass ${finished.state.accuracyPercent}%.`,
       )
       return true
     } finally {

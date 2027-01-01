@@ -57,7 +57,7 @@ const PitchAccuracyHeatmap: Component<Props> = (props) => {
                   }
                   title={
                     acc() != null
-                      ? `${note.name}${note.octave}: ${acc()}% — ${accuracyLabel(acc()!)}`
+                      ? `${note.name}${note.octave}: ${acc()}% (${accuracyLabel(acc()!)})`
                       : `${note.name}${note.octave}: no data`
                   }
                   type="button"

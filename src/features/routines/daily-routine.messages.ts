@@ -31,11 +31,10 @@ const EN = {
   // and how long it takes.
   focus: 'Focus',
   length: 'Length',
-  // The first two of the focus menu, before the routines by name. The first is
-  // `auto` and `autoMore` with a dash between them: the website picks what the
-  // singer misses most. The second leaves it to chance.
-  auto: 'Auto',
-  autoMore: 'target my weak spots',
+  // The first two of the focus menu, before the routines by name. With the
+  // first the website picks what the singer misses most, the second leaves it
+  // to chance.
+  auto: 'Auto: target my weak spots',
   surprise: 'Surprise me',
   lengthOption: select({
     short: 'Short (~5 min)',
@@ -103,10 +102,9 @@ export type DailyRoutineMessages = typeof EN
  *   title, done   one line between them, 168 px, Inter 600 at 13 px (6.5 px
  *                 a character) and at 11 (5.6)
  *   focus, length 44 px before a menu, Inter 400 at 11.52 px (6.2)
- *   auto, autoMore, surprise, lengthOption
+ *   auto, surprise, lengthOption
  *                 a line of a menu, 153 px, Inter 500 at 11.52 px (6.1). The
- *                 first two are one line, with three characters between
- *                 them, and the English fills it
+ *                 English of the first fills it
  *   generate      one line of a button, 187 px, Inter 600 at 12 px (6.2)
  *   segment       in the row of a warm-up in hand it shares 105 px with its
  *                 frame (`pattern` in segment-labels.messages.ts) and the
@@ -126,8 +124,7 @@ const BUDGETS = {
   done: 7,
   focus: 7,
   length: 7,
-  auto: 4,
-  autoMore: 20,
+  auto: 26,
   surprise: 24,
   lengthOption: 24,
   generate: 30,

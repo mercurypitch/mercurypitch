@@ -514,7 +514,7 @@ export const SingingMobileStage: Component<SingingMobileStageProps> = (
           </OptionRow>
         </OptionSection>
 
-        <DesktopHint message="A-B loops, session modes, custom scales & more — on desktop." />
+        <DesktopHint message="On desktop: A-B loops, session modes, custom scales & more." />
 
         {/* The session cluster above is the web's; under the shell it is gone,
             and Skip and End went with it — while the play-mode button can

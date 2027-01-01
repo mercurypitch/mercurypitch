@@ -30,8 +30,9 @@ const EN = {
   // ── The door to Drum Night in that row ──
   // It stands after Guitar and has the room of a tab's name.
   drums: 'Drums',
-  // To a screen reader, after "Drums" and a dash.
-  openDrumRoom: 'open Drum Night room',
+  // The same row to a screen reader. It begins with the word one sees, which
+  // is what a singer says who works the page by voice.
+  openDrumRoom: 'Drums: open Drum Night room',
   // The tip, where the row shows pictures alone.
   drumRoom: 'Drum Night room',
 
@@ -51,8 +52,8 @@ const EN = {
   }),
   // In small letters under the room's name.
   openRoom: 'Open the standalone room',
-  // To a screen reader, after the room's name and a dash.
-  openRoomName: 'open standalone room',
+  // To a screen reader. `{room}` is one of the three.
+  openRoomName: '{room}: open standalone room',
   // To a screen reader, from the press on a door until its page is there. To
   // the eye a small wheel turns meanwhile.
   opening: select({

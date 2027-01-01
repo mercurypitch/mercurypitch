@@ -28,8 +28,8 @@ const EN = {
   untitled: 'Untitled',
 
   // ── The pill at the far right ──
-  // The version's tip: this follows its number and a dash.
-  whatsNew: "what's new",
+  // The version's tip: its number, and the build in letters and figures.
+  whatsNew: "MercuryPitch v{version} ({build}): what's new",
   // The version, to a screen reader. A changelog lists what each version
   // changed.
   changelog: 'Show the changelog',

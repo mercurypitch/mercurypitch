@@ -36,6 +36,11 @@ const EN = {
     code: 'Code copied',
     link: 'Invite link copied',
   }),
+  // The same where the browser does not let a page copy.
+  notCopied: select({
+    code: "Couldn't copy. Select the code.",
+    link: "Couldn't copy. Select the invite link.",
+  }),
 
   // ── A friend's code ──
   // The label over the box, the box's name to a screen reader, and the button

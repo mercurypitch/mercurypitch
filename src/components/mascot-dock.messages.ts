@@ -9,8 +9,8 @@
 import { defineCopy } from '@/lib/i18n/copy'
 
 const EN = {
-  // What a screen reader says of it, after the name and a dash.
-  move: 'drag to reposition, or press Enter to move to the next corner',
+  // What a screen reader says of it.
+  move: 'Merc: drag to reposition, or press Enter to move to the next corner',
   // Its tip.
   drag: 'Drag Merc anywhere',
 } as const

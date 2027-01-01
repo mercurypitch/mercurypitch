@@ -42,6 +42,10 @@ const EN = {
   managed: 'Managed account',
   // The payment page did not open, and nobody said why.
   notStarted: 'Could not start the donation',
+  // At the foot. "The other channels" are GitHub Sponsors and the like, which
+  // stand over this line as links.
+  onlyHere:
+    'Supporter perks are applied automatically only for donations made here. The other channels cannot tell the app who you are.',
 } as const
 
 export type DonatePanelMessages = typeof EN

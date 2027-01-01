@@ -416,8 +416,8 @@ export const JamInputControl: Component = () => {
             <Show when={risky()}>
               <p class={styles.warn} role="status">
                 You are sending the default input with no echo cancellation.
-                That is usually a built-in microphone — on speakers it will feed
-                back.
+                That is usually a built-in microphone, and on speakers it will
+                feed back.
               </p>
             </Show>
             <For each={PROFILES}>

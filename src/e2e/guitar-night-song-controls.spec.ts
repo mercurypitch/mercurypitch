@@ -54,13 +54,13 @@ test('keeps song A/B reachable without opening Session @smoke', async ({
   const deck = page.getByTestId('guitar-night-deck')
   await expectInsideViewport(
     deck.getByRole('button', {
-      name: 'A — start the loop at the playhead',
+      name: 'A: start the loop at the playhead',
       exact: true,
     }),
   )
   await expectInsideViewport(
     deck.getByRole('button', {
-      name: 'B — end the loop at the playhead',
+      name: 'B: end the loop at the playhead',
       exact: true,
     }),
   )
@@ -164,7 +164,7 @@ test('edits song loop boundaries with real pointer and keyboard @smoke', async (
   })
   await deck
     .getByRole('button', {
-      name: 'A — start the loop at the playhead',
+      name: 'A: start the loop at the playhead',
       exact: true,
     })
     .click()
@@ -172,7 +172,7 @@ test('edits song loop boundaries with real pointer and keyboard @smoke', async (
   await page.keyboard.press('End')
   await deck
     .getByRole('button', {
-      name: 'B — end the loop at the playhead',
+      name: 'B: end the loop at the playhead',
       exact: true,
     })
     .click()

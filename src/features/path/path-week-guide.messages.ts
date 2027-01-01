@@ -53,10 +53,8 @@ const EN = {
   // when it is done. `{n}` is about how many minutes that takes.
   practiceToday: plural({ other: 'Practice today · ~{n} min' }),
   practiceAgain: plural({ other: 'Practice again · ~{n} min' }),
-  // A notice, when it starts a session that is done already: these two, with
-  // a dash between them.
-  routineDone: "Today's routine is done",
-  runningAgain: 'running it again.',
+  // A notice, when it starts a session that is done already.
+  routineDone: "Today's routine is done. Running it again.",
 
   // ── In place of the button ──
   // On a week that is open but not in hand, and on one that is done. A

@@ -258,7 +258,7 @@ export const PricingPanel: Component = () => {
         {(p) => (
           <>
             <Show when={p().tiers.length > 0}>
-              <h4 class={styles.heading}>Processing — pick your default</h4>
+              <h4 class={styles.heading}>{PRICING_PANEL.processing}</h4>
               <div class={styles.grid}>
                 <For each={p().tiers}>
                   {(tier, i) => (

@@ -49,14 +49,14 @@ async function markLoop(page: Page): Promise<void> {
   await seekSong(page, 1)
   await page
     .getByRole('button', {
-      name: 'A — start the loop at the playhead',
+      name: 'A: start the loop at the playhead',
       exact: true,
     })
     .click()
   await seekSong(page, 1.5)
   await page
     .getByRole('button', {
-      name: 'B — end the loop at the playhead',
+      name: 'B: end the loop at the playhead',
       exact: true,
     })
     .click()

@@ -146,11 +146,11 @@ const RoutineRunnerExercise: Component<RoutineRunnerExerciseProps> = (
           <span classList={{ listen: phase() === 1, sing: phase() === 2 }}>
             {phase() === 1 ? (
               <>
-                <IconMusic size={16} /> {currentPhaseName()} — Listen...
+                <IconMusic size={16} /> {currentPhaseName()}: Listen...
               </>
             ) : (
               <>
-                <IconMic size={16} /> {currentPhaseName()} — Sing{' '}
+                <IconMic size={16} /> {currentPhaseName()}: Sing{' '}
                 {midiToNoteName(currentMidi())}
               </>
             )}

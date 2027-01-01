@@ -104,9 +104,7 @@ export const DailyRoutinePanel: Component = () => {
                         }))
                       }
                     >
-                      <option value="auto">
-                        {`${DAILY_ROUTINE.auto} — ${DAILY_ROUTINE.autoMore}`}
-                      </option>
+                      <option value="auto">{DAILY_ROUTINE.auto}</option>
                       <option value="surprise">{DAILY_ROUTINE.surprise}</option>
                       <For each={dailyRoutines}>
                         {(t) => (

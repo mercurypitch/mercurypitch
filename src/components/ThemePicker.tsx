@@ -115,7 +115,7 @@ export const ThemePicker: Component = () => {
 
       <Show when={isAuto()}>
         <small class={styles.autoHint}>
-          Auto is on — the highlighted preset is the one in use right now.
+          Auto is on. The highlighted preset is the one in use right now.
           Picking any theme switches back to Manual.
         </small>
       </Show>

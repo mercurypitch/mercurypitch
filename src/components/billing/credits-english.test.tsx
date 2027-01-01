@@ -95,7 +95,7 @@ describe('the prices, word for word', () => {
   const WAIVER =
     "Credits are prepaid and spent per server-side separation. They're added the moment you pay, and at checkout you confirm that you then lose your 14-day right to cancel. Donations are voluntary and not refundable. See our Terms."
   const TIERS = [
-    'Processing \u2014 pick your default',
+    'Processing: pick your default',
     'tip: Use DEVICE for vocal separation',
     'DEVICE',
     'Selected',
@@ -470,7 +470,7 @@ describe('the donations, word for word', () => {
   ]
   const FOOT = [
     'Ko-fi',
-    'Supporter perks are applied automatically only for donations made here \u2014 the other channels cannot tell the app who you are.',
+    'Supporter perks are applied automatically only for donations made here. The other channels cannot tell the app who you are.',
   ]
   const SOON = 'Supporter tiers are coming soon.'
   /** Each tier, with its button by whether it is on sale. */

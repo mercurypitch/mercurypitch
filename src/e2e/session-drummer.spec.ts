@@ -59,7 +59,7 @@ test('score playback owns drummer tempo and pause without opening Listening @smo
     .getByRole('button', { name: 'Session drummer · ready', exact: true })
     .click()
   await expect(
-    page.getByText('Ready — joins when the score plays', { exact: true }),
+    page.getByText('Ready: joins when the score plays', { exact: true }),
   ).toBeVisible()
   await page.getByRole('button', { name: 'Close drummer', exact: true }).click()
   await play.click()

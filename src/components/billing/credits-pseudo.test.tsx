@@ -114,9 +114,6 @@ const GIVEN = [
   '9 Oct',
   '24 Dec 2025',
   '23 Jul 2027',
-  // In English until they are worded without a dash (catalog-rules.ts).
-  'Processing \u2014 pick your default',
-  'Supporter perks are applied automatically only for donations made here \u2014 the other channels cannot tell the app who you are.',
   // The lawyer's (workers/db-worker/src/withdrawal-wording.ts), and the link
   // at the end of it.
   ...Object.values(PACK_FOOTNOTE),

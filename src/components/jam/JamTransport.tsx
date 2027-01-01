@@ -200,13 +200,13 @@ export const JamTransport: Component<JamTransportProps> = (props) => {
               aria-pressed={props.loopEnabled === true}
               title={
                 props.loopEnabled === true
-                  ? 'Loop on — click to disable'
-                  : 'Loop off — click to enable'
+                  ? 'Loop on, click to disable'
+                  : 'Loop off, click to enable'
               }
               aria-label={
                 props.loopEnabled === true
-                  ? 'Loop on — click to disable'
-                  : 'Loop off — click to enable'
+                  ? 'Loop on, click to disable'
+                  : 'Loop off, click to enable'
               }
             >
               <svg

@@ -664,7 +664,7 @@ export const JamSongLyrics: Component<JamSongLyricsProps> = (props) => {
             <JamLyricsFinder />
             <Show when={!canAttachLyrics(jamSong())}>
               <p class={styles.empty}>
-                No lyrics for this song — sing along by ear.
+                No lyrics for this song. Sing along by ear.
               </p>
             </Show>
           </>

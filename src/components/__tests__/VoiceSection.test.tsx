@@ -184,20 +184,20 @@ describe('VoiceSection portrait flip', () => {
         name: 'See David Bowie full size',
       }),
     )
-    const portrait = screen.getByAltText('David Bowie — your voice twin')
+    const portrait = screen.getByAltText('David Bowie, your voice twin')
     fireEvent.click(portrait)
 
     await waitFor(() => {
       expect(mocks.renderVoiceprintCard).toHaveBeenCalledWith(bowie, 'stats')
     })
-    expect(screen.getByAltText('David Bowie — your voice twin')).toBeTruthy()
+    expect(screen.getByAltText('David Bowie, your voice twin')).toBeTruthy()
     expect(
-      screen.queryByAltText('David Bowie — your voiceprint card'),
+      screen.queryByAltText('David Bowie, your voiceprint card'),
     ).toBeNull()
 
     bowieCard.resolve(statsCanvas('data:image/png;base64,bowie'))
     const stats = await screen.findByAltText(
-      'David Bowie — your voiceprint card',
+      'David Bowie, your voiceprint card',
     )
     expect(stats).toHaveAttribute('src', 'data:image/png;base64,bowie')
   })
@@ -216,10 +216,10 @@ describe('VoiceSection portrait flip', () => {
         name: 'See Freddie Mercury full size',
       }),
     )
-    fireEvent.click(screen.getByAltText('Freddie Mercury — your voice twin'))
+    fireEvent.click(screen.getByAltText('Freddie Mercury, your voice twin'))
     freddieCard.resolve(statsCanvas('data:image/png;base64,freddie'))
     expect(
-      await screen.findByAltText('Freddie Mercury — your voiceprint card'),
+      await screen.findByAltText('Freddie Mercury, your voiceprint card'),
     ).toHaveAttribute('src', 'data:image/png;base64,freddie')
 
     fireEvent.click(screen.getByRole('dialog'))
@@ -230,7 +230,7 @@ describe('VoiceSection portrait flip', () => {
         name: 'See David Bowie full size',
       }),
     )
-    fireEvent.click(screen.getByAltText('David Bowie — your voice twin'))
+    fireEvent.click(screen.getByAltText('David Bowie, your voice twin'))
 
     await waitFor(() => {
       expect(mocks.renderVoiceprintCard).toHaveBeenCalledWith(bowie, 'stats')
@@ -238,11 +238,11 @@ describe('VoiceSection portrait flip', () => {
     expect(
       document.querySelector('img[src="data:image/png;base64,freddie"]'),
     ).toBeNull()
-    expect(screen.getByAltText('David Bowie — your voice twin')).toBeTruthy()
+    expect(screen.getByAltText('David Bowie, your voice twin')).toBeTruthy()
 
     bowieCard.resolve(statsCanvas('data:image/png;base64,bowie'))
     expect(
-      await screen.findByAltText('David Bowie — your voiceprint card'),
+      await screen.findByAltText('David Bowie, your voiceprint card'),
     ).toHaveAttribute('src', 'data:image/png;base64,bowie')
   })
 

@@ -643,7 +643,7 @@ export const JamPanel: Component = () => {
                 {/* Room glass — how much of the rehearsal room shows through */}
                 <label
                   class={panelStyles.glassControl}
-                  title="Room transparency — how much of the backdrop shows through"
+                  title="Room transparency: how much of the backdrop shows through"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -957,7 +957,7 @@ export const JamPanel: Component = () => {
                   joined their preview would be worse than not previewing. */}
                 <Show when={jamSignalingIsMocked()}>
                   <div class={panelStyles.previewChip} role="note">
-                    Preview room — these peers are not real
+                    Preview room: these peers are not real
                   </div>
                 </Show>
 
@@ -984,7 +984,7 @@ export const JamPanel: Component = () => {
                   {(run) => (
                     <div
                       class={panelStyles.takeChip}
-                      title={`Your last take, scored across all ${run().notes.length} notes. Coverage ${Math.round(run().coverage * 100)}% — notes you did not sing count as zero.`}
+                      title={`Your last take, scored across all ${run().notes.length} notes. Coverage ${Math.round(run().coverage * 100)}%. Notes you did not sing count as zero.`}
                     >
                       <span class={panelStyles.takeLabel}>Your take</span>
                       <span class={panelStyles.takeScore}>{run().score}</span>

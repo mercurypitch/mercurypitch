@@ -88,8 +88,10 @@ const EN = {
   notLoaded: 'Could not load passkeys',
   notRemoved: 'Could not remove it',
 
-  // At the foot. To phish is to get somebody's password out of them with a
-  // site made to look like ours; a breach is a theft of what a site keeps.
+  // At the foot, one after the other. To phish is to get somebody's password
+  // out of them with a site made to look like ours; a breach is a theft of
+  // what a site keeps.
+  how: 'Sign in with your fingerprint, face or device PIN. No password and no code.',
   safe: 'A passkey never leaves your device, so it cannot be phished or read from a breach.',
 } as const
 

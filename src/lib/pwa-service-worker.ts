@@ -242,7 +242,7 @@ export async function reloadToLatest(
     options.container ??
     ('serviceWorker' in navigator ? navigator.serviceWorker : undefined)
   if (container === undefined) {
-    doReload('no service worker support — plain reload')
+    doReload('no service worker support, plain reload')
     return
   }
 
@@ -253,7 +253,7 @@ export async function reloadToLatest(
     registration = undefined
   }
   if (registration === undefined) {
-    doReload('no worker registered — plain reload')
+    doReload('no worker registered, plain reload')
     return
   }
   const finalRegistration = registration

@@ -107,7 +107,7 @@ export const JamNetworkPanel: Component = () => {
       .then(() => announce(what))
       // A phone without clipboard permission still needs the numbers out,
       // and a silent failure here wastes a whole test run.
-      .catch(() => announce('clipboard refused — see console'))
+      .catch(() => announce('clipboard refused, see console'))
     console.info(`[jam:diagnostics]\n${text}`)
   }
 
@@ -145,7 +145,7 @@ export const JamNetworkPanel: Component = () => {
           when={running()}
           fallback={
             <p class={styles.hint}>
-              Off by default — reading the stats on every peer every second is
+              Off by default: reading the stats on every peer every second is
               not free. Start it when you are measuring, stop it when you are
               playing.
             </p>
@@ -292,7 +292,9 @@ const PeerCard: Component<{ peer: JamPeerDiagnostics }> = (props) => {
         </strong>
         <span class={styles.verdictCopy}>
           {VERDICT_COPY[budget().verdict]}
-          {budget().partial ? ' (some terms unmeasured — this is a floor)' : ''}
+          {budget().partial
+            ? ' (some terms unmeasured, so this is a floor)'
+            : ''}
         </span>
       </div>
 
@@ -336,9 +338,9 @@ const PeerCard: Component<{ peer: JamPeerDiagnostics }> = (props) => {
 
       <Show when={notSending()}>
         <p class={styles.notSending} role="status">
-          Not sending — audio is arriving from this peer but none is leaving
-          your device, so they hear nothing. Check that you are unmuted and that
-          Your sound reports a capture.
+          Not sending: audio is arriving from this peer but none is leaving your
+          device, so they hear nothing. Check that you are unmuted and that Your
+          sound reports a capture.
         </p>
       </Show>
 

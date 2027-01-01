@@ -64,7 +64,7 @@ export const TakeTrace: Component<TakeTraceProps> = (props) => {
       when={model()}
       fallback={
         <p class={styles.unavailable}>
-          Nothing to plot yet — sing, or pick a take that's been analysed.
+          Nothing to plot yet. Sing, or pick a take that's been analyzed.
         </p>
       }
     >

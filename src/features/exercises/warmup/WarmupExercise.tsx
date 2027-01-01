@@ -377,7 +377,7 @@ const WarmupExercise: Component<WarmupExerciseProps> = (props) => {
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
           <p>
-            A coached warmup — breathing, hums, lip trills, sirens, a light
+            A coached warmup: breathing, hums, lip trills, sirens, a light
             scale. No grades, just get the voice moving.
           </p>
           {/* Only where the settings are behind the sheet button
@@ -446,7 +446,7 @@ const WarmupExercise: Component<WarmupExerciseProps> = (props) => {
             <Show when={nextStepName() !== null || inLeadIn()}>
               <span class="warmup-phase-line">
                 {nextStepName() !== null
-                  ? `Nice — next: ${nextStepName()}`
+                  ? `Nice. Next: ${nextStepName()}`
                   : 'Get ready\u2026'}
               </span>
             </Show>

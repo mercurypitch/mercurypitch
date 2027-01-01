@@ -285,10 +285,7 @@ export const PasskeySettings: Component = () => {
         </Show>
 
         <p class={styles.hint}>
-          {/* In English: no message may hold a dash
-              (lib/i18n/catalog-rules.ts). */}
-          Sign in with your fingerprint, face or device PIN — no password and no
-          code. {PASSKEYS.safe}
+          {PASSKEYS.how} {PASSKEYS.safe}
         </p>
       </div>
     </Show>

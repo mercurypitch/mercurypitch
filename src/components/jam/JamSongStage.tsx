@@ -50,7 +50,7 @@ const RESYNC_THRESHOLD_SEC = 0.35
 const GUIDE_DRIFT_SEC = 0.12
 
 /** Its own constant so the notice can be taken back without guessing. */
-const BUFFERING = 'Buffering — the backing track is not arriving smoothly.'
+const BUFFERING = 'Buffering: the backing track is not arriving smoothly.'
 
 /**
  * Below this the stage is one column with the lanes underneath.
@@ -356,13 +356,13 @@ export const JamSongStage: Component = () => {
   const explainPlayFailure = (err: unknown): string => {
     if (!songIsPlayableHere(jamSong())) {
       return jamIsHost()
-        ? 'This device does not have the backing track — reload the song and try again.'
-        : 'You do not have this song yet — ask the host to send it, then press Play again.'
+        ? 'This device does not have the backing track. Reload the song and try again.'
+        : 'You do not have this song yet. Ask the host to send it, then press Play again.'
     }
     if (err instanceof Error && err.name === 'NotAllowedError') {
-      return 'Your browser blocked playback until you interact with the page — press Play again.'
+      return 'Your browser blocked playback until you interact with the page. Press Play again.'
     }
-    return 'The song could not start on this device — ask the host to send it again, or reload the page.'
+    return 'The song could not start on this device. Ask the host to send it again, or reload the page.'
   }
 
   onMount(() => {
@@ -553,7 +553,7 @@ export const JamSongStage: Component = () => {
     if (epoch !== guideEpoch) return
     if (!ok) {
       setJamError(
-        'The guide vocal could not be loaded on this device — the backing track keeps playing without it.',
+        'The guide vocal could not be loaded on this device. The backing track keeps playing without it.',
       )
       return
     }

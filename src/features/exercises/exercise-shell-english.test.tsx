@@ -34,7 +34,7 @@ const HEAD = [
   'name: What is this exercise?',
   'tip: The drill',
   'The drill',
-  'tip: Adaptive difficulty level (1-10) — adjusts to your recent scores',
+  'tip: Adaptive difficulty level (1-10). It adjusts to your recent scores.',
 ]
 
 const SAID: Record<Screen, string[]> = {
@@ -57,7 +57,7 @@ const SAID: Record<Screen, string[]> = {
   'a drill with a start of its own': ['The brief'],
   'a timed drill': [
     'name: Auto-score timer',
-    'tip: No timer — you press Stop',
+    'tip: No timer. You press Stop.',
     'Manual',
     '5s',
     '10s',
@@ -68,7 +68,7 @@ const SAID: Record<Screen, string[]> = {
   ],
   'a timed drill, at a length of its own': [
     'name: Auto-score timer',
-    'tip: No timer — you press Stop',
+    'tip: No timer. You press Stop.',
     'Manual',
     '5s',
     '10s',
@@ -81,7 +81,7 @@ const SAID: Record<Screen, string[]> = {
   ],
   'a timed drill, past a minute': [
     'name: Auto-score timer',
-    'tip: No timer — you press Stop',
+    'tip: No timer. You press Stop.',
     'Manual',
     '5s',
     '10s',

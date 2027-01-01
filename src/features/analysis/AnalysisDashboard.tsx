@@ -205,7 +205,7 @@ export const AnalysisDashboard: Component = () => {
             class={styles.labPill}
             href="#/lab"
             data-testid="analysis-lab-pill"
-            title="MercuryPitch Lab — experimental audio tools"
+            title="MercuryPitch Lab: experimental audio tools"
           >
             <Flask size={14} />
             Lab
@@ -329,7 +329,7 @@ export const AnalysisDashboard: Component = () => {
           <h3 class={styles.cardTitle}>Not analysed yet</h3>
           <p class={styles.unavailable}>
             This song hasn't been through a pitch pass, so there are no notes to
-            plot. Open it in Karaoke and run the pitch analysis — the results
+            plot. Open it in Karaoke and run the pitch analysis. The results
             show up here afterwards. The spectrum above works either way.
           </p>
         </section>

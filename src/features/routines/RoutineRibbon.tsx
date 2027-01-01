@@ -454,9 +454,7 @@ const WebRoutineRibbon: Component<RoutineRibbonProps> = (props) => {
         </Show>
 
         <Show when={myIndex() === -1 && nextSegment() === null}>
-          <p class={styles.finished}>
-            {`${ROUTINE_RIBBON.last} — ${ROUTINE_RIBBON.lastMore}`}
-          </p>
+          <p class={styles.finished}>{ROUTINE_RIBBON.last}</p>
         </Show>
       </div>
     </Show>

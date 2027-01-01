@@ -369,7 +369,7 @@ export function createFirstPocketGroove(
     title:
       variantId === FIRST_POCKET_DEFAULT_VARIANT
         ? 'First Pocket'
-        : `First Pocket — ${variant.label}`,
+        : `First Pocket: ${variant.label}`,
     fileName: 'first-pocket.prepared',
     sourceFormat: 'prepared',
   })

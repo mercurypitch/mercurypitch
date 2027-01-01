@@ -445,12 +445,12 @@ describe('GuitarNightRoom', () => {
     ))
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'A — start the loop at the playhead',
+        name: 'A: start the loop at the playhead',
       }),
     )
     setPosition(3)
     fireEvent.click(
-      screen.getByRole('button', { name: 'B — end the loop at the playhead' }),
+      screen.getByRole('button', { name: 'B: end the loop at the playhead' }),
     )
     expect(untrack(range)).toEqual({ start: 1, end: 3 })
     setPosition(3.2)
@@ -488,12 +488,12 @@ describe('GuitarNightRoom', () => {
     ))
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'A — start the loop at the playhead',
+        name: 'A: start the loop at the playhead',
       }),
     )
     setPosition(12)
     fireEvent.click(
-      screen.getByRole('button', { name: 'B — end the loop at the playhead' }),
+      screen.getByRole('button', { name: 'B: end the loop at the playhead' }),
     )
     expect(untrack(range)).toEqual({ start: 8, end: 12 })
     vi.mocked(transport.setLoopRange).mockClear()
@@ -527,12 +527,12 @@ describe('GuitarNightRoom', () => {
     ))
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'A — start the loop at the playhead',
+        name: 'A: start the loop at the playhead',
       }),
     )
     setPosition(1.1)
     fireEvent.click(
-      screen.getByRole('button', { name: 'B — end the loop at the playhead' }),
+      screen.getByRole('button', { name: 'B: end the loop at the playhead' }),
     )
     expect(
       screen.getByText('Set A and B at least 0.25 s apart'),

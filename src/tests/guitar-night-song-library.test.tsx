@@ -610,7 +610,7 @@ describe('GuitarNightApp prepared songs', () => {
     ).toBeNull()
     expect(
       screen.getByText(
-        'No scores on this device yet. Use Choose a file above to open Guitar Pro or MIDI — without one the stage stays in honest free play.',
+        'No scores on this device yet. Use Choose a file above to open Guitar Pro or MIDI. Without one the stage stays in honest free play.',
       ),
     ).toBeInTheDocument()
   })

@@ -282,17 +282,17 @@ export const GuidedVoiceCheck: Component<GuidedVoiceCheckProps> = (props) => {
     if (stage() === 'capture') {
       if (capturePhase() === 'listen') return 'Listen'
       if (capturePhase() === 'prepare') {
-        return `Breathe — your turn in ${formatCountdown(phaseRemainingMs())}`
+        return `Breathe. Your turn in ${formatCountdown(phaseRemainingMs())}`
       }
-      if (capturePhase() === 'sing') return 'Your turn — land and hold'
+      if (capturePhase() === 'sing') return 'Your turn: land and hold'
       if (capturePhase() === 'rest') {
-        return `Rest — next note in ${formatCountdown(phaseRemainingMs())}`
+        return `Rest. Next note in ${formatCountdown(phaseRemainingMs())}`
       }
       return 'Checking this recording on your device'
     }
     if (stage() === 'rehearsal') {
       return capturePhase() === 'prepare'
-        ? `Breathe — your turn in ${formatCountdown(phaseRemainingMs())}`
+        ? `Breathe. Your turn in ${formatCountdown(phaseRemainingMs())}`
         : 'Unscored rehearsal'
     }
     if (stage() === 'effort') return 'Recording complete'
@@ -1031,7 +1031,7 @@ export const GuidedVoiceCheck: Component<GuidedVoiceCheckProps> = (props) => {
           <summary>What this check measured</summary>
           <p>
             You sang three short notes. For each one, we looked for a clear
-            pitch that stayed within 35 cents—about one-third of a semitone—of
+            pitch that stayed within 35 cents (about one-third of a semitone) of
             the target for 0.3 seconds. A result saying you repeatedly found the
             center requires all three to settle, with their typical pitch within
             25 cents of the target. This describes this one task; it is not a
@@ -1425,7 +1425,7 @@ export const GuidedVoiceCheck: Component<GuidedVoiceCheckProps> = (props) => {
                     {capturePhase() === 'sing'
                       ? 'Recording now'
                       : capturePhase() === 'listen'
-                        ? 'Reference only — not recording'
+                        ? 'Reference only, not recording'
                         : capturePhase() === 'prepare'
                           ? `Take a breath · ${Math.max(1, Math.ceil(phaseRemainingMs() / 1000))}s`
                           : capturePhase() === 'checking'

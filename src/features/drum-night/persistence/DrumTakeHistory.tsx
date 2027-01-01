@@ -61,7 +61,7 @@ export function DrumTakeHistory(props: DrumTakeHistoryProps): JSX.Element {
           <div>
             <span class={styles.kicker}>FINISHED ON THIS DEVICE</span>
             <h2 id={headingId}>Recent takes</h2>
-            <p>Six compact snapshots of timing and dynamics—nothing more.</p>
+            <p>Six compact snapshots of timing and dynamics, nothing more.</p>
           </div>
           <span class={styles.takeCount}>
             {formatPersistenceCount(readyHistory()?.takes.length ?? 0, 'take')}

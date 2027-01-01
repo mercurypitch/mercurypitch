@@ -43,7 +43,10 @@ export const SupportBadge: Component = () => {
           <button
             type="button"
             class={styles.version}
-            title={`MercuryPitch v${APP_VERSION} (${COMMIT_SHA}) — ${APP_HEADER.whatsNew}`}
+            title={APP_HEADER.whatsNew({
+              version: APP_VERSION,
+              build: COMMIT_SHA,
+            })}
             aria-label={APP_HEADER.changelog}
             onClick={() => setShowChangelog(true)}
           >

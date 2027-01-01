@@ -558,7 +558,7 @@ describe('the title a guided take shows', () => {
 
     expect(shownTakeTitle(GUIDED_VOICE_TAKE_TITLE)).toBe('Pitch Center')
     expect(shownTakeTitle(GUIDED_UNANALYSED_THREAD_TITLE)).toBe(
-      'Pitch Center — unanalysed',
+      'Pitch Center, not analyzed',
     )
   })
 

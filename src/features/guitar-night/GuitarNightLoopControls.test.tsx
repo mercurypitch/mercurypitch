@@ -99,11 +99,11 @@ describe('GuitarNightLoopControls', () => {
   it('reports each mark as pressed or not', () => {
     renderControls({ hasStart: true })
 
-    expect(screen.getByRole('button', { name: /^A —/ })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /^A:/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
-    expect(screen.getByRole('button', { name: /^B —/ })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /^B:/ })).toHaveAttribute(
       'aria-pressed',
       'false',
     )
@@ -115,7 +115,7 @@ describe('GuitarNightLoopControls', () => {
       blockedReason: 'Input calibration is in progress',
     })
 
-    expect(screen.getByRole('button', { name: /^A —/ })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /^A:/ })).toHaveAttribute(
       'title',
       'Input calibration is in progress',
     )

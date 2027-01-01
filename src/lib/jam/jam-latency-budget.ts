@@ -69,9 +69,9 @@ export function verdictFor(totalMs: number): JamPlayabilityVerdict {
 
 export const VERDICT_COPY: Record<JamPlayabilityVerdict, string> = {
   transparent: 'Same-room feel',
-  comfortable: 'Comfortable — most players stop noticing here',
+  comfortable: 'Comfortable: most players stop noticing here',
   playable: 'Playable, tempo will drag a little',
-  hard: 'Hard work — rhythm parts suffer first',
+  hard: 'Hard work: rhythm parts suffer first',
   'not-together': 'Not playing together, whatever else the room says',
 }
 

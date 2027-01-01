@@ -52,9 +52,8 @@ const EN = {
   }),
   // For a singer who stayed twice: nothing opens by itself any more.
   stopCounting: 'Stop counting down',
-  // After the last segment are these two, with a dash between them.
-  last: 'That was the last one',
-  lastMore: 'today’s session is complete.',
+  // After the last segment.
+  last: 'That was the last one. Today’s session is complete.',
 } as const
 
 export type RoutineRibbonMessages = typeof EN

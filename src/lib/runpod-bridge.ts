@@ -498,7 +498,7 @@ async function startRunpodJob(
     if (!(await canAccessRunpodSession(reuseSession, 'reuse', sessionAuth))) {
       return json(
         {
-          error: 'The stored stem has expired on the server — re-uploading it.',
+          error: 'The stored stem has expired on the server. Re-uploading it.',
           code: 'stem-expired',
         },
         410,
@@ -520,7 +520,7 @@ async function startRunpodJob(
       // transient failure.
       return json(
         {
-          error: 'The stored stem has expired on the server — re-uploading it.',
+          error: 'The stored stem has expired on the server. Re-uploading it.',
           code: 'stem-expired',
         },
         410,

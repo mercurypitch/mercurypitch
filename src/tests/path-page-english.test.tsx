@@ -263,14 +263,14 @@ const DONE =
 const HERO = [
   'MercuryPitch · Guided Path',
   'The Ascent',
-  'Seven weeks through the craft of singing — one luminous week at a time. Practice ~5 minutes a day and watch each orb fill.',
+  'Seven weeks through the craft of singing, one luminous week at a time. Practice ~5 minutes a day and watch each orb fill.',
 ]
 const FOOT =
-  'Any practice that meets your daily goal lights a segment — freeform singing counts too. Missing a day never empties a ring.'
+  'Any practice that meets your daily goal lights a segment. Freeform singing counts too. Missing a day never empties a ring.'
 
 /** An orb of the trail, with `days` of its seven lit. */
 const orb = (order: number, status: string, days: number): string[] => [
-  `name: Week ${order}: ${WEEKS[order]!.title} — ${status}`,
+  `name: Week ${order}: ${WEEKS[order]!.title}. ${status}`,
   `name: Week ${days} of 7 days`,
   `${days}/7`,
   `Week ${order}`,
@@ -278,7 +278,7 @@ const orb = (order: number, status: string, days: number): string[] => [
   status,
 ]
 const orbDone = (order: number): string[] => [
-  `name: Week ${order}: ${WEEKS[order]!.title} — Complete`,
+  `name: Week ${order}: ${WEEKS[order]!.title}. Complete`,
   'name: Week complete',
   `Week ${order}`,
   WEEKS[order]!.theme,
@@ -383,7 +383,7 @@ const SAID: Record<Screen, string[]> = {
     ...SWITCH,
     ...HERO,
     'The Ascent, complete.',
-    'Seven weeks, every orb radiant. Your voice has climbed — keep it aloft with the daily session, or replay any week below.',
+    'Seven weeks, every orb radiant. Your voice has climbed. Keep it aloft with the daily session, or replay any week below.',
     ...orbDone(7),
     ...card(7, [DONE]),
     ...[6, 5, 4, 3, 2, 1].flatMap(orbDone),
@@ -484,7 +484,7 @@ const SAID: Record<Screen, string[]> = {
     'name: Week 0 of 7 days',
     'The Ascent',
     'Begin your guided path',
-    '7 weeks, one orb at a time — your daily practice lights the way.',
+    '7 weeks, one orb at a time. Your daily practice lights the way.',
   ],
   'the card on Home in the second week': [
     HOME,
@@ -504,7 +504,7 @@ const SAID: Record<Screen, string[]> = {
 
 const RAISED: Record<keyof typeof NOTICES, string> = {
   'today’s session is run once more':
-    "Today's routine is done — running it again.",
+    "Today's routine is done. Running it again.",
 }
 
 describe('the Path page, in English', () => {

@@ -190,13 +190,13 @@ const SirenExercise: Component<SirenExerciseProps> = (props) => {
                 {midiToNoteName(endMidi())}
               </Match>
               <Match when={phase() === SIREN_PHASE_READY}>
-                <IconMic size={16} /> Breathe — start on{' '}
+                <IconMic size={16} /> Breathe. Start on{' '}
                 {midiToNoteName(startMidi())} in{' '}
                 <span class="mirror-melody-count">{readyIn()}</span>
               </Match>
               <Match when={phase() === SIREN_PHASE_GLIDE}>
                 <IconMic size={16} /> Glide {midiToNoteName(startMidi())} →{' '}
-                {midiToNoteName(endMidi())} — follow the dot!
+                {midiToNoteName(endMidi())}. Follow the dot!
               </Match>
             </Switch>
           </span>

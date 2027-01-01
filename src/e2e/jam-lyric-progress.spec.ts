@@ -19,7 +19,7 @@ test('keeps lyric position stable through click-seek and stop @smoke', async ({
 
   await page.getByRole('button', { name: 'Create Room' }).click()
   await expect(
-    page.getByText('Preview room — these peers are not real'),
+    page.getByText('Preview room: these peers are not real'),
   ).toBeVisible()
 
   await page.getByRole('button', { name: 'Choose a drill or a song' }).click()
