@@ -38,7 +38,8 @@ export interface TvMeasure {
   end(): void
   /** The room is back. */
   onWelcome(): void
-  /** The room said something, so it has all that was sent before. */
+  /** The room said something, so it has all that was sent before. The page
+   * draws itself after that. */
   onState(): void
   /** What the foot of the page says, or ''. */
   thanks(): string
@@ -118,6 +119,7 @@ const browserOf = (agent: string): string =>
 export function createTvMeasure(page: {
   /** False while there is no connection. */
   send(message: ClientMessage): boolean
+  /** The thanks are over. */
   onChange(): void
 }): TvMeasure {
   let stage: PartyStage | null = null
@@ -246,7 +248,6 @@ export function createTvMeasure(page: {
       isAsked = false
       report = []
       thank(true)
-      page.onChange()
     },
     thanks: () => (thanksTimer === 0 ? '' : 'Thank you, the numbers are here.'),
   }

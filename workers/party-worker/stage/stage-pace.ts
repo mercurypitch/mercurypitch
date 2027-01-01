@@ -55,17 +55,21 @@ export function createPaceMeter(
     markedAt = at
   }
 
-  // A message posted from a picture is read right after the browser's part.
-  const turn = new MessageChannel()
-  turn.port1.onmessage = () => {
+  function isBack(): void {
+    if (!isOut) return
     isOut = false
     drawn('browser')
     hardest = Math.max(hardest, work)
     work = 0
   }
+  // A message posted from a picture is read right after the browser's part, or
+  // on a TV that is behind, after the next picture has begun.
+  const turn = new MessageChannel()
+  turn.port1.onmessage = isBack
 
   return {
     begin() {
+      isBack()
       markedAt = now()
     },
     drawn,

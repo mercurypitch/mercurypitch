@@ -178,10 +178,10 @@ describe('after the song', () => {
     expect(measure.thanks()).toBe('')
     measure.onState()
     expect(measure.thanks()).toBe(THANKS)
-    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).not.toHaveBeenCalled()
     vi.advanceTimersByTime(20_000)
     expect(measure.thanks()).toBe('')
-    expect(onChange).toHaveBeenCalledTimes(2)
+    expect(onChange).toHaveBeenCalledTimes(1)
   })
 
   it('a TV without a connection sends them when the room is back', () => {
