@@ -51,8 +51,7 @@ export type UvrProcessingMode = 'server' | 'local'
 // Credits) is saved, synced between devices by Settings sync, and always
 // wins. Without one, the mode follows the account: Cloud while a signed-in
 // account holds credits, the sign-up gift included, and Local for everyone
-// else. Before this, Local was preselected for everyone and labelled free,
-// and only 12 of 296 gift holders had spent a credit (user audit, 3 Dec 2026).
+// else. Before this, Local was preselected for everyone.
 const PROCESSING_MODE_KEY = 'pitchperfect_uvr-processing-mode'
 
 /** The mode the singer saved, read from storage; null when they never chose. */
