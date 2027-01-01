@@ -58,9 +58,15 @@ const letGo = (made: ReadyReveal | null): void => {
   made?.prepared.reveal.dispose()
 }
 
-/** The surface has its own view, so its page is not loaded again for this. */
+/**
+ * The reveal's code, asked for once per page. The built site asks for a
+ * stylesheet once as well, whether it came or not, so a second import would
+ * bring the code without it: a card somewhere below the screen, and no way on.
+ * The surface has its own view, so its page is not loaded again for this.
+ */
+let asked: Promise<typeof RevealModule> | undefined
 const code = async (): Promise<typeof RevealModule> =>
-  loadOptional(async () => import('./TwinReveal'))
+  (asked ??= loadOptional(async () => import('./TwinReveal')))
 
 /**
  * Made in a component; what nobody took goes with it. `artOf` draws a singer:

@@ -272,6 +272,13 @@
   .stage[data-wide='on'] .acts {
     margin-top: 18px;
   }
+
+  /* No room under the buttons here, least of all over a cookie banner. */
+  .stage[data-wide='on'] .note {
+    top: auto;
+    bottom: 100%;
+    margin: 0 0 8px -16px;
+  }
 }
 
 /* Motion switched off: the end picture comes out of the dark, unmoved. */

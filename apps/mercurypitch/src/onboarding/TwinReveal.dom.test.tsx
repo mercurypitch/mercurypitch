@@ -201,9 +201,22 @@ describe('the turning card', () => {
     expect(sheet).toHaveBeenCalledWith(
       revealPayload(E2_G4, singerForRange(E2_G4)),
     )
-    await vi.waitFor(() =>
-      expect(q('twin-reveal-note')?.textContent).not.toBe(''),
+    const note = (): string | null | undefined =>
+      q('twin-reveal-note')?.textContent
+    await vi.waitFor(() => expect(note()).not.toBe(''))
+
+    // The same words again are read out only if they went in between.
+    let shared = (_: boolean): void => undefined
+    copy.mockReturnValueOnce(
+      new Promise((resolve) => {
+        shared = resolve
+      }),
     )
+    q('twin-reveal-share')?.click()
+    await settle()
+    expect(note()).toBe('')
+    shared(true)
+    await vi.waitFor(() => expect(note()).not.toBe(''))
   })
 
   it('says "sing with Merc" where nothing is kept', async () => {

@@ -14,7 +14,7 @@
 
 import type { Component } from 'solid-js'
 import { createMemo, createSignal, Show } from 'solid-js'
-import { IconCheck } from '@/features/mirror/icons'
+import { IconCheck } from '@/components/exercise-icons'
 import { LegendCaricature } from '@/features/mirror/LegendCaricature'
 import type { ShareStatus } from '@/lib/card-share'
 import { slots, withSlots } from '@/lib/i18n/rich-text'

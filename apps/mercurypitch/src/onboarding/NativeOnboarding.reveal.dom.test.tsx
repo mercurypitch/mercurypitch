@@ -12,6 +12,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vit
 import type * as Speech from '@/components/room-kit/merc-speech'
 import type * as Capture from '@/components/room-kit/useExerciseCapture'
 import type { ExerciseCapture } from '@/components/room-kit/useExerciseCapture'
+import type * as Loader from '@/components/twin-reveal/reveal-loader'
 import type * as Funnel from '@/features/onboarding/funnel'
 import type * as MicSentinel from '@/lib/mic-sentinel'
 import { fakeWorld, pretendCanvas, resetReveals, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
@@ -43,6 +44,25 @@ vi.mock('@/lib/haptics', () => ({
     warning: () => undefined,
   },
 }))
+
+/** How often the card's code was asked for before there was a range. */
+const loader = vi.hoisted(() => ({ fetches: 0 }))
+vi.mock('@/components/twin-reveal/reveal-loader', async (importOriginal) => {
+  const real = await importOriginal<typeof Loader>()
+  return {
+    ...real,
+    createRevealAhead: (
+      ...args: Parameters<typeof real.createRevealAhead>
+    ): ReturnType<typeof real.createRevealAhead> => {
+      const ahead = real.createRevealAhead(...args)
+      const fetch = (): void => {
+        loader.fetches += 1
+        ahead.fetch()
+      }
+      return { ...ahead, fetch }
+    },
+  }
+})
 
 /** Whether Merc's stage was last told to stop drawing. */
 const merc = vi.hoisted(() => ({ paused: false }))
@@ -102,7 +122,7 @@ const rowAway = (): boolean =>
   ) === true
 
 /** One note and both slides, E2 to G4: the range has locked. */
-async function singRange(): Promise<void> {
+async function singRange(onRange?: () => void): Promise<void> {
   const s = stand()
   bench.capture = s.capture
   createRoot((dispose) => {
@@ -124,6 +144,7 @@ async function singRange(): Promise<void> {
   vi.advanceTimersByTime(MOMENT_MS)
   await settle()
   expect(beat()).toBe('range')
+  onRange?.()
   s.frames = slideWindow(52, 40)
   flushFrame()
   s.frames = slideWindow(45, 67)
@@ -149,6 +170,7 @@ beforeEach(() => {
   pretendCanvas()
   resetReveals()
   merc.paused = false
+  loader.fetches = 0
   stubFrames()
   localStorage.clear()
   window.location.hash = ''
@@ -177,8 +199,11 @@ afterEach(() => {
 })
 
 describe('the card that turns, in the first run', () => {
-  it('is printed as the range locks, and is the one that comes up', async () => {
-    await singRange()
+  it('has its code with the range, is printed as that locks, and is the one that comes up', async () => {
+    await singRange(() => {
+      expect(loader.fetches).toBe(1)
+      expect(reveals).toHaveLength(0)
+    })
     await vi.waitFor(() => expect(reveals).toHaveLength(1))
     expect(reveals[0].stage).toBeNull()
 
