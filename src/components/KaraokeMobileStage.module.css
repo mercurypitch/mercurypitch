@@ -1656,3 +1656,867 @@
   right: calc(max(12px, var(--safe-right, 0px)) + 50px);
   bottom: calc(30px + var(--safe-bottom));
 }
+
+/* ── Controls over the words ───────────────────────────────
+   A song with lyrics, on the web: the lyrics take the whole stage and the
+   controls lie over them, so they can go while it plays and no line moves
+   (src/lib/stage-controls-hider.ts says when). What goes fades and stays in
+   the tree: a television would lose its focus with it.
+
+   One structure in three shapes, placed by the lengths each sets: a phone
+   upright (these), a phone on its side (.oneRow), a computer or a television
+   (.wide). A song without lyrics keeps the columns above, with the finder
+   between the controls, and hides nothing.
+
+   `.stage.overlaid` outweighs the kit's `.shell`, as .sideways does. */
+.stage.overlaid {
+  --foot: max(18px, var(--safe-bottom, 0px));
+  --btn: 44px;
+  --play: 62px;
+  --icon: 20px;
+  --edge-left: 18px;
+  --edge-right: 18px;
+  /* From the stage's foot: the row's lower edge, the middle of the song's
+     line, and the lower edge of the two levels over it. */
+  --row: calc(var(--foot) + 14px);
+  --line: calc(var(--foot) + 112px);
+  --levels: calc(var(--foot) + 134px);
+  --strip: calc(var(--safe-top, 0px) + 58px);
+  --strip-height: 56px;
+  --head-ground: calc(112px + var(--safe-top, 0px));
+  --foot-ground: calc(258px + var(--foot));
+  --kept-ground: calc(196px + var(--foot));
+  /* How much of it is solid. The words end above the song's line, and on the
+     two flat shapes between two of them, not in the middle of one. */
+  --kept-solid: 71%;
+
+  display: block;
+  padding-top: 0;
+}
+
+.overlaid .lyrics {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  mask-image: linear-gradient(
+    180deg,
+    transparent 0,
+    #000 11%,
+    #000 84%,
+    transparent 99%
+  );
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent 0,
+    #000 11%,
+    #000 84%,
+    transparent 99%
+  );
+}
+
+/* Your pitch stays on screen: the words begin under its strip. */
+.overlaid.withRibbon .lyrics {
+  mask-image: linear-gradient(
+    180deg,
+    transparent calc(var(--strip) + var(--strip-height) + 9px),
+    #000 calc(var(--strip) + var(--strip-height) + 17px),
+    #000 84%,
+    transparent 99%
+  );
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent calc(var(--strip) + var(--strip-height) + 9px),
+    #000 calc(var(--strip) + var(--strip-height) + 17px),
+    #000 84%,
+    transparent 99%
+  );
+}
+
+/* A line the head or the strip would cut goes as a whole (cut-lines.ts). */
+.overlaid .line[data-cut] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The first line, and the dots that count it in, start clear of the strip: on
+   a short phone a quarter of the screen ends above it. */
+.overlaid.withRibbon .lyrics::before {
+  height: max(min(24vh, 40%), calc(var(--strip) + var(--strip-height) + 52px));
+}
+
+/* The last line can come to the middle, clear of the controls. */
+.overlaid .lyrics::after {
+  height: 45%;
+}
+
+/* A low window, upright: the middle of the stage lies behind the controls, so
+   the line being sung stands midway between the head and them instead, and
+   stays there when they go. */
+@media (max-height: 700px) {
+  .overlaid:not(.oneRow):not(.wide) .lyrics {
+    scroll-padding: var(--strip) 0 calc(var(--levels) + var(--btn));
+  }
+
+  .overlaid.withRibbon:not(.oneRow):not(.wide) .lyrics {
+    scroll-padding-top: calc(var(--strip) + var(--strip-height) + 9px);
+  }
+
+  .overlaid:not(.oneRow):not(.wide) .lyrics::after {
+    height: 68%;
+  }
+}
+
+/* Ground for the controls: the head's and the foot's go with them, the kept
+   row's stays, and ends the words above the song's line. */
+.headGround,
+.footGround,
+.keptGround {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.headGround {
+  top: 0;
+  height: var(--head-ground);
+  background: linear-gradient(
+    180deg,
+    #0f071a 0,
+    rgba(15, 7, 26, 0.96) 58%,
+    rgba(15, 7, 26, 0) 100%
+  );
+}
+
+.footGround {
+  bottom: 0;
+  height: var(--foot-ground);
+  background: linear-gradient(
+    0deg,
+    #0c0515 0,
+    rgba(12, 5, 21, 0.97) 74%,
+    rgba(12, 5, 21, 0) 100%
+  );
+}
+
+.keptGround {
+  bottom: 0;
+  height: var(--kept-ground);
+  background: linear-gradient(
+    0deg,
+    #0c0515 0,
+    #0c0515 var(--kept-solid),
+    rgba(12, 5, 21, 0) 100%
+  );
+}
+
+.overlaid .header {
+  position: absolute;
+  top: var(--safe-top, 0px);
+  right: 0;
+  left: 0;
+  z-index: 4;
+}
+
+.overlaid .ribbonWrap,
+.overlaid .notesHint {
+  position: absolute;
+  top: var(--strip);
+  right: 0;
+  left: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* As tall as what stands in it: the notices stand on it. It takes the touches
+   between its controls, so that a near miss beside Play is not one on a line
+   of the words in the dark behind it. */
+.overlaid .bottomBar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  display: block;
+  height: calc(var(--levels) + var(--btn));
+  padding: 0;
+  background: none;
+}
+
+/* The bar itself, not the boxes its controls stand in: hidden, the song's line
+   runs under the music level's. */
+.overlaid .bottomBar > * {
+  pointer-events: none;
+}
+
+.overlaid .bottomBar button,
+.overlaid .bottomBar > .seek {
+  pointer-events: auto;
+}
+
+/* 44 px to touch, its middle on the song's line. */
+.overlaid .seek {
+  position: absolute;
+  right: var(--edge-right);
+  bottom: calc(var(--line) - 22px);
+  left: var(--edge-left);
+  margin: 0;
+}
+
+.overlaid .times {
+  position: absolute;
+  right: var(--edge-right);
+  bottom: calc(var(--line) - 32px);
+  left: var(--edge-left);
+  font-size: 0.8125rem;
+  line-height: 1;
+  color: rgba(244, 236, 255, 0.7);
+}
+
+/* Your mic at one end, the key at the other, Play in the middle. */
+.overlaid .transport {
+  position: absolute;
+  right: var(--edge-right);
+  bottom: var(--row);
+  left: var(--edge-left);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0;
+  height: var(--play);
+  padding: 0;
+}
+
+.overlaid .transportSide {
+  justify-content: flex-start;
+}
+
+.overlaid .transportKeySlot {
+  justify-content: flex-end;
+}
+
+.overlaid .transportMain {
+  gap: 20px;
+}
+
+.overlaid .playBtn {
+  width: var(--play);
+  height: var(--play);
+}
+
+.overlaid .micBtn,
+.overlaid .sideBtn,
+.overlaid .keyBtn {
+  width: var(--btn);
+  height: var(--btn);
+}
+
+/* The two levels over the song's line: the music's on the left, the singer's
+   on the right, each with its name beside it. */
+.overlaid .levelAnchor {
+  position: absolute;
+  bottom: calc(var(--levels) - var(--row));
+  left: calc(14px - var(--edge-left));
+  width: var(--btn);
+  height: var(--btn);
+}
+
+.overlaid .levelPill,
+.overlaid .singPill {
+  --pill-width: var(--btn);
+  --pill-size: var(--btn);
+  --pill-base-size: calc(var(--btn) - 2px);
+  --pill-radius: calc(var(--btn) / 2);
+  --pill-bg: #221933;
+  --pill-base-bg: transparent;
+  --pill-border: rgba(238, 228, 255, 0.24);
+}
+
+/* Above the bar, which takes the touches over its whole width. */
+.overlaid .singPill {
+  bottom: var(--levels);
+  z-index: 5;
+}
+
+.musicName,
+.overlaid .singName {
+  position: absolute;
+  padding: 0;
+  background: none;
+  color: rgba(244, 236, 255, 0.84);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.musicName {
+  bottom: calc((var(--btn) - 0.8125rem) / 2);
+  left: calc(100% + 9px);
+}
+
+.overlaid .singName {
+  right: 67px;
+  bottom: calc(var(--levels) + (var(--btn) - 0.8125rem) / 2);
+  z-index: 4;
+}
+
+.overlaid .micName {
+  top: calc(100% + 4px);
+  color: rgba(244, 236, 255, 0.84);
+  font-size: 0.75rem;
+}
+
+/* On a wide screen held upright the stage is a column in the middle. */
+@media (min-width: 769px) {
+  .overlaid .singName {
+    right: max(67px, calc((100vw - 760px) / 2 + 67px));
+  }
+}
+
+.overlaid .stateOverlay {
+  z-index: 6;
+}
+
+/* ── On its side: one row under the words ── */
+.overlaid.oneRow {
+  --foot: max(8px, var(--safe-bottom, 0px));
+  --play: 52px;
+  --edge-left: max(20px, var(--safe-left, 0px));
+  --edge-right: max(20px, var(--safe-right, 0px));
+  --line: calc(var(--row) + 26px);
+  --levels: calc(var(--row) + 4px);
+  --head-ground: calc(84px + var(--safe-top, 0px));
+  --foot-ground: calc(110px + var(--foot));
+  --kept-ground: calc(96px + var(--foot));
+  --kept-solid: 84%;
+  /* What stands left of the song's line (mic, transport, the time) and right
+     of it (the time, the levels, the key). */
+  --seek-left: 284px;
+  --seek-right: 232px;
+}
+
+.overlaid.oneRow .header,
+.overlaid.oneRow .bottomBar {
+  width: auto;
+  margin: 0;
+}
+
+/* As high as the dark behind its row. */
+.overlaid.oneRow .bottomBar {
+  height: calc(var(--row) + var(--play) + 18px);
+}
+
+.overlaid.oneRow .header {
+  padding: 6px var(--edge-right) 0 var(--edge-left);
+}
+
+.overlaid.oneRow .titleWrap,
+.overlaid.wide .titleWrap {
+  flex: 1 1 auto;
+  max-width: none;
+}
+
+.overlaid.oneRow .lyrics {
+  width: auto;
+  margin: 0;
+  padding: 0 calc(var(--edge-right) + 68px) 0 calc(var(--edge-left) + 68px);
+}
+
+/* A little above the middle, so that two lines to come fit under the one
+   being sung. With the strip over them the words keep to the middle. */
+.overlaid.oneRow:not(.withRibbon) .lyrics {
+  scroll-padding-bottom: 22%;
+}
+
+.overlaid.oneRow .lyrics::before {
+  height: 40%;
+}
+
+.overlaid.oneRow .lyrics::after {
+  height: 62%;
+}
+
+.overlaid.oneRow.withRibbon .lyrics::before {
+  height: max(40%, calc(var(--strip) + var(--strip-height) + 52px));
+}
+
+.overlaid.oneRow .line {
+  margin-bottom: 0.72em;
+  font-size: calc(1.8rem * var(--lyrics-scale, 1));
+}
+
+.overlaid.oneRow .transport {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 14px;
+}
+
+.overlaid.oneRow .transportMain {
+  gap: 8px;
+}
+
+.overlaid.oneRow .seek,
+.overlaid.oneRow .times {
+  right: calc(var(--edge-right) + var(--seek-right));
+  left: calc(var(--edge-left) + var(--seek-left));
+}
+
+.overlaid.oneRow .levelAnchor {
+  right: 124px;
+  left: auto;
+}
+
+.overlaid.oneRow .singPill {
+  right: calc(var(--edge-right) + 68px);
+}
+
+/* ── A computer or a television: read from the sofa ──
+   Drawn for 1920 by 1080 and scaled to the window by --u, a pixel of that
+   drawing; what is touched and read keeps a floor. */
+.overlaid.wide {
+  --u: min(calc(100vw / 1920), calc(100vh / 1080));
+  --btn: max(44px, calc(80 * var(--u)));
+  --play: max(58px, calc(104 * var(--u)));
+  --icon: max(20px, calc(36 * var(--u)));
+  --edge-left: calc(96 * var(--u));
+  --edge-right: calc(96 * var(--u));
+  --between: calc(36 * var(--u));
+  --name: max(12px, calc(24 * var(--u)));
+  --row: max(34px, calc(70 * var(--u)));
+  --line: max(calc(var(--row) + var(--play) + 24px), calc(222 * var(--u)));
+  --levels: calc(var(--row) + (var(--play) - var(--btn)) / 2);
+  --strip: calc(54 * var(--u) + var(--btn));
+  --strip-height: max(56px, calc(84 * var(--u)));
+  --head-ground: calc(210 * var(--u));
+  --foot-ground: calc(var(--line) + 178 * var(--u));
+  /* It begins under the second line to come, and is solid where a third one
+     would begin: the line being sung stands at 44% of the height. */
+  --kept-solid: clamp(
+    calc(var(--line) + 8px),
+    calc(56vh - 398 * var(--u)),
+    calc(var(--line) * 1.3)
+  );
+  --kept-ground: max(
+    calc(var(--kept-solid) + 12px),
+    min(calc(56vh - 342 * var(--u)), calc(var(--line) * 1.62))
+  );
+  --scrubber-height: max(4px, calc(6 * var(--u)));
+}
+
+.overlaid.wide .header,
+.overlaid.wide .bottomBar {
+  width: auto;
+  margin: 0;
+}
+
+/* The song's line stands over the row here, and is the bar's top. */
+.overlaid.wide .bottomBar {
+  height: calc(var(--line) + 22px);
+}
+
+.overlaid.wide .header {
+  gap: calc(28 * var(--u));
+  padding: calc(54 * var(--u)) var(--edge-right) 0 var(--edge-left);
+}
+
+.overlaid.wide .headerActions {
+  gap: calc(20 * var(--u));
+}
+
+.overlaid.wide .title {
+  font-size: max(1rem, calc(36 * var(--u)));
+}
+
+.overlaid.wide .subtitle {
+  font-size: max(0.8125rem, calc(28 * var(--u)));
+}
+
+.overlaid.wide .backBtn,
+.overlaid.wide .autoplayBtn,
+.overlaid.wide .listBtn,
+.overlaid.wide .headerPicker > button {
+  width: var(--btn);
+  height: var(--btn);
+  min-height: var(--btn);
+}
+
+.overlaid.wide .mixerBtn {
+  min-height: var(--btn);
+  padding: 0 calc(var(--btn) * 0.42);
+  font-size: max(0.95rem, calc(28 * var(--u)));
+}
+
+.overlaid.wide .header button > svg,
+.overlaid.wide .micBtn > svg,
+.overlaid.wide .sideBtn > svg,
+.overlaid.wide .levelPill svg {
+  width: var(--icon);
+  height: var(--icon);
+}
+
+.overlaid.wide .singPill img {
+  width: max(30px, calc(var(--btn) * 0.66));
+  height: auto;
+}
+
+.overlaid.wide .playBtn > svg {
+  width: calc(var(--icon) * 1.33);
+  height: calc(var(--icon) * 1.33);
+}
+
+.overlaid.wide .ribbonWrap > * {
+  height: var(--strip-height);
+  max-width: max(720px, calc(1080 * var(--u)));
+}
+
+.overlaid.wide .lyrics {
+  width: auto;
+  margin: 0;
+  padding: 0 calc(210 * var(--u));
+  scroll-padding-bottom: 12%;
+}
+
+.overlaid.wide .lyrics::after {
+  height: 58%;
+}
+
+.overlaid.wide .line {
+  margin-bottom: 0.72em;
+  font-size: calc(max(1.75rem, 76 * var(--u)) * var(--lyrics-scale, 1));
+  line-height: 1.22;
+}
+
+.overlaid.wide .lyricsNoted .line {
+  line-height: 2.15;
+}
+
+.overlaid.wide .transportMain {
+  gap: calc(44 * var(--u));
+}
+
+.overlaid.wide .seek,
+.overlaid.wide .times {
+  right: calc(var(--edge-right) + max(56px, 104 * var(--u)));
+  left: calc(var(--edge-left) + max(56px, 104 * var(--u)));
+}
+
+.overlaid.wide .times {
+  font-size: max(0.8125rem, calc(28 * var(--u)));
+}
+
+.overlaid.wide .levelAnchor {
+  right: calc(2 * (var(--btn) + var(--between)));
+  left: auto;
+}
+
+.overlaid.wide .levelPill,
+.overlaid.wide .singPill {
+  --pill-expanded: max(150px, calc(260 * var(--u)));
+}
+
+.overlaid.wide .singPill {
+  right: calc(var(--edge-right) + var(--btn) + var(--between));
+}
+
+.overlaid.wide .keyBtnCaption {
+  font-size: max(0.75rem, calc(19 * var(--u)));
+}
+
+.overlaid.wide .keyBtnValue {
+  font-size: max(0.85rem, calc(24 * var(--u)));
+}
+
+.overlaid.wide .micName {
+  top: calc(100% + max(4px, 10 * var(--u)));
+  font-size: var(--name);
+}
+
+/* Beside a playlist's card the words end before it. */
+@media (min-width: 1280px) {
+  .overlaid.wide.withCard .lyrics {
+    padding-right: calc(var(--edge-right) + 250px);
+  }
+
+  .overlaid.wide .playlistCard {
+    right: var(--edge-right);
+    left: auto;
+  }
+}
+
+/* In one row the levels' names stand under them, and the song's two times at
+   the ends of its line. */
+.overlaid.oneRow .musicName,
+.overlaid.wide .musicName {
+  top: calc(100% + 4px);
+  bottom: auto;
+  left: 50%;
+  font-size: var(--name, 12px);
+  transform: translateX(-50%);
+}
+
+.overlaid.oneRow .singName,
+.overlaid.wide .singName {
+  bottom: calc(var(--levels) - 4px - var(--name, 12px));
+  font-size: var(--name, 12px);
+  transform: translateX(50%);
+}
+
+.overlaid.oneRow .singName {
+  right: calc(var(--edge-right) + 68px + var(--btn) / 2);
+}
+
+.overlaid.wide .musicName {
+  top: calc(100% + max(4px, 10 * var(--u)));
+}
+
+.overlaid.wide .singName {
+  right: calc(var(--edge-right) + var(--btn) * 1.5 + var(--between));
+  bottom: calc(var(--levels) - max(4px, 10 * var(--u)) - var(--name));
+}
+
+.overlaid.oneRow .times,
+.overlaid.wide .times {
+  bottom: calc(var(--line) - 0.5em);
+  height: 1em;
+}
+
+.overlaid.oneRow .times > :first-child,
+.overlaid.wide .times > :first-child {
+  position: absolute;
+  right: calc(100% + 12px);
+}
+
+.overlaid.oneRow .times > :last-child,
+.overlaid.wide .times > :last-child {
+  position: absolute;
+  left: calc(100% + 12px);
+}
+
+.overlaid.oneRow .markName,
+.overlaid.wide .markName {
+  bottom: calc(100% + 8px);
+}
+
+/* No room for the times at the ends of the line: under it, as upright. */
+@media (max-width: 739px) {
+  .overlaid.oneRow {
+    --seek-left: 232px;
+    --seek-right: 184px;
+  }
+
+  .overlaid.oneRow .times {
+    bottom: calc(var(--line) - 24px);
+  }
+
+  .overlaid.oneRow .times > :first-child,
+  .overlaid.oneRow .times > :last-child {
+    position: static;
+  }
+
+  .overlaid.oneRow .markName {
+    bottom: 100%;
+  }
+}
+
+/* ── Going and coming back ─────────────────────────────────
+   Apart from the layout: a stage may hide its controls in another one. */
+.stage.hides {
+  --hide-out: 480ms;
+  --hide-in: 240ms;
+  --hide-leave: cubic-bezier(0.4, 0, 0.2, 1);
+  --hide-back: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --hide-lift: 16px;
+}
+
+.stage.hides.wide {
+  --hide-lift: calc(28 * var(--u));
+}
+
+/* The discs under the kept icons are drawn apart, so they can be put down
+   while the icons stay. */
+.hides .micBtn,
+.hides .playBtn {
+  position: relative;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.hides .micBtn > svg,
+.hides .playBtn > svg {
+  position: relative;
+}
+
+.hides .micBtn::before,
+.hides .playBtn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.hides .micBtnOn::before {
+  background: #c9a2ff;
+}
+
+/* Your voice round your microphone, once its disc is down. */
+.micVoice {
+  display: none;
+}
+
+.hides .micVoice {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: block;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px #c9a2ff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hides .headGround,
+.hides .footGround,
+.hides .header,
+.hides .playlistCard,
+.hides .notesHint,
+.hides .times,
+.hides .levelAnchor,
+.hides .transportKeySlot,
+.hides .singName,
+.hides .micName,
+.hides .micVoice,
+.hides .micBtn::before,
+.hides .playBtn::before {
+  transition:
+    opacity var(--hide-in) var(--hide-back),
+    transform var(--hide-in) var(--hide-back);
+}
+
+.hides .singPill {
+  transition:
+    opacity var(--hide-in) var(--hide-back),
+    transform var(--hide-in) var(--hide-back),
+    height 0.2s ease;
+}
+
+.hides .micBtn,
+.hides .sideBtn,
+.hides .playBtn {
+  transition: color var(--hide-in) var(--hide-back);
+}
+
+.hides.controlsHidden .headGround,
+.hides.controlsHidden .footGround,
+.hides.controlsHidden .header,
+.hides.controlsHidden .playlistCard,
+.hides.controlsHidden .notesHint,
+.hides.controlsHidden .times,
+.hides.controlsHidden .levelAnchor,
+.hides.controlsHidden .transportKeySlot,
+.hides.controlsHidden .singPill,
+.hides.controlsHidden .singName,
+.hides.controlsHidden .micName,
+.hides.controlsHidden .micBtn::before,
+.hides.controlsHidden .playBtn::before {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--hide-out) var(--hide-leave),
+    transform var(--hide-out) var(--hide-leave);
+}
+
+/* Between the controls the song's line is short: alone, it has the row's end. */
+.overlaid.oneRow .seek {
+  transition: right var(--hide-in) var(--hide-back);
+}
+
+.overlaid.oneRow.controlsHidden .seek {
+  right: var(--edge-right);
+  transition: right var(--hide-out) var(--hide-leave);
+}
+
+/* Its pulse would hold it on screen: an animation outranks the fade. */
+.hides.controlsHidden .notesHint {
+  animation: none;
+}
+
+.hides.controlsHidden .header {
+  transform: translateY(calc(var(--hide-lift) * -1));
+}
+
+.hides.controlsHidden .times,
+.hides.controlsHidden .levelAnchor,
+.hides.controlsHidden .transportKeySlot,
+.hides.controlsHidden .singPill {
+  transform: translateY(var(--hide-lift));
+}
+
+.hides.controlsHidden .header button,
+.hides.controlsHidden .bottomBar button:not([data-controls-stay]) {
+  pointer-events: none;
+}
+
+.hides.controlsHidden .micBtn,
+.hides.controlsHidden .sideBtn,
+.hides.controlsHidden .playBtn {
+  color: rgba(244, 236, 255, 0.86);
+  transition: color var(--hide-out) var(--hide-leave);
+}
+
+.hides.controlsHidden .micBtnOn {
+  color: #dcc4ff;
+}
+
+.hides.controlsHidden .micBtnOn .micVoice {
+  opacity: calc(0.25 + var(--mic-voice, 0) * 0.75);
+  transform: scale(calc(0.72 + var(--mic-voice, 0) * 0.28));
+  transition:
+    opacity 120ms linear,
+    transform 120ms linear;
+}
+
+/* A remote's focus stays where it was; its ring comes back with the rest. */
+.overlaid.wide.controlsHidden :focus-visible {
+  outline-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage.hides {
+    --hide-out: 120ms;
+    --hide-in: 120ms;
+    --hide-leave: linear;
+    --hide-back: linear;
+  }
+
+  .stage.hides,
+  .stage.hides.wide {
+    --hide-lift: 0px;
+  }
+
+  .hides.controlsHidden .micBtnOn .micVoice {
+    opacity: 0.6;
+    transform: none;
+  }
+
+  .hides .singPill {
+    transition: opacity var(--hide-in) var(--hide-back);
+  }
+
+  .overlaid.oneRow .seek,
+  .overlaid.oneRow.controlsHidden .seek {
+    transition: none;
+  }
+}

@@ -88,10 +88,10 @@ export const MESSAGES = registerCatalog(
     // ── Notices ──
     micQuietens: select({
       phone:
-        'Die Geräuschunterdrückung deines Handys macht die Musik leiser, solange das Mikrofon an ist. Mit dem Musikknopf neben dem Mikrofon machst du sie wieder lauter.',
-      iPad: 'Die Geräuschunterdrückung deines iPads macht die Musik leiser, solange das Mikrofon an ist. Mit dem Musikknopf neben dem Mikrofon machst du sie wieder lauter.',
+        'Die Geräuschunterdrückung deines Handys macht die Musik leiser, solange das Mikrofon an ist. Mit dem Musikknopf machst du sie wieder lauter.',
+      iPad: 'Die Geräuschunterdrückung deines iPads macht die Musik leiser, solange das Mikrofon an ist. Mit dem Musikknopf machst du sie wieder lauter.',
       tablet:
-        'Die Geräuschunterdrückung deines Tablets macht die Musik leiser, solange das Mikrofon an ist. Mit dem Musikknopf neben dem Mikrofon machst du sie wieder lauter.',
+        'Die Geräuschunterdrückung deines Tablets macht die Musik leiser, solange das Mikrofon an ist. Mit dem Musikknopf machst du sie wieder lauter.',
     }),
     micUnavailable: 'Mikrofon nicht verfügbar',
     micLost: 'Das Mikrofon ist nicht mehr verbunden.',
