@@ -365,7 +365,7 @@ function transportPrimaryCopy(
 }
 
 interface PocketStageProps {
-  readonly activePad: () => PadId | null
+  readonly activePads: () => ReadonlySet<PadId>
   readonly imported: boolean
   readonly inactive: boolean
   readonly meter: () => PocketMeterReading
@@ -442,7 +442,10 @@ function PocketStage(props: PocketStageProps): JSX.Element {
           <For each={ESSENTIAL_DRUM_PADS}>
             {(pad) => (
               <button
-                class={cx('pocketHit', props.activePad() === pad.id && 'isHit')}
+                class={cx(
+                  'pocketHit',
+                  props.activePads().has(pad.id) && 'isHit',
+                )}
                 data-pad={pad.id}
                 type="button"
                 aria-label={`${pad.label}, key ${pad.keyboardLabel}`}
@@ -512,7 +515,6 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
   const [workspace, setWorkspace] = createSignal<Workspace>('groove')
   const [drawerOpen, setDrawerOpen] = createSignal(false)
   const [inputOpen, setInputOpen] = createSignal(false)
-  const [activeHit, setActiveHit] = createSignal<PadId | null>(null)
   const [lastHit, setLastHit] = createSignal('No strikes yet')
   const [liveMessage, setLiveMessage] = createSignal(
     'Ready. Audio, samples, and MIDI stay off until your first action.',
@@ -577,6 +579,15 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
   const [seatLiveHits, setSeatLiveHits] = createSignal<
     readonly DrumSeatLiveHit[]
   >([])
+  /** The pads lit by those hits; two struck together are both among them. */
+  const activeHits = createMemo<ReadonlySet<PadId>>(() => {
+    const struck = new Set(seatLiveHits().map((hit) => hit.gmKey))
+    return new Set(
+      ESSENTIAL_DRUM_PADS.filter((pad) => struck.has(pad.gmKey)).map(
+        (pad) => pad.id,
+      ),
+    )
+  })
   const [selectedKitId, setSelectedKitId] = createPersistedSignal<DrumKitId>(
     KIT_STORAGE_KEY,
     'mercury-synth',
@@ -865,7 +876,7 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
   let inputRef: HTMLDivElement | undefined
   let inputButtonRef: HTMLButtonElement | undefined
   let toastTimer: number | undefined
-  let hitTimer: number | undefined
+  const liveHitTimers = new Set<number>()
   let seatHitSequence = 0
   let calibrationTimer: number | undefined
   let calibrationPresentationFrame: number | undefined
@@ -3452,26 +3463,19 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
     const pad = ESSENTIAL_DRUM_PADS.find(
       (candidate) => candidate.gmKey === hit.gmKey,
     )
-    if (hitTimer !== undefined) window.clearTimeout(hitTimer)
-    setActiveHit(pad?.id ?? null)
     setLastHit(
       `${pad?.label ?? `GM ${hit.gmKey}`} · ${hit.velocity} · ${hit.source}`,
     )
     seatHitSequence += 1
+    const id = `live-${seatHitSequence}`
     setSeatLiveHits((current) =>
-      [
-        ...current,
-        {
-          id: `live-${seatHitSequence}`,
-          gmKey: hit.gmKey,
-          velocity: hit.velocity,
-        },
-      ].slice(-6),
+      [...current, { id, gmKey: hit.gmKey, velocity: hit.velocity }].slice(-6),
     )
-    hitTimer = window.setTimeout(() => {
-      setActiveHit(null)
-      setSeatLiveHits([])
+    const timer = window.setTimeout(() => {
+      liveHitTimers.delete(timer)
+      setSeatLiveHits((current) => current.filter((live) => live.id !== id))
     }, 150)
+    liveHitTimers.add(timer)
   })
 
   createEffect(() => {
@@ -3698,7 +3702,7 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
     takeHistoryController()?.dispose()
     cancelCalibration()
     if (toastTimer !== undefined) window.clearTimeout(toastTimer)
-    if (hitTimer !== undefined) window.clearTimeout(hitTimer)
+    for (const timer of liveHitTimers) window.clearTimeout(timer)
     void audioSession.dispose()
   })
 
@@ -3966,7 +3970,7 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
               <>
                 <Show when={view() === 'pocket'}>
                   <PocketStage
-                    activePad={activeHit}
+                    activePads={activeHits}
                     transport={transport}
                     pocket={activePocket}
                     meter={activePocketMeter}
@@ -4162,7 +4166,7 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
                   durationSeconds={stemPlayAlongSnapshot().durationSeconds}
                   isPlaying={isPlaying()}
                   isLoading={stemAudioLoading()}
-                  recentPadId={activeHit()}
+                  activePads={activeHits()}
                   reducedFidelity={stemPlayAlongSnapshot().reducedFidelity}
                   windowedPlayback={
                     stemPlayAlongSnapshot().playbackMode === 'windowed'
@@ -4790,7 +4794,7 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
                 <button
                   class={cx(
                     pad.id === 'kick' && 'kickPad',
-                    activeHit() === pad.id && 'isHit',
+                    activeHits().has(pad.id) && 'isHit',
                   )}
                   type="button"
                   onPointerDown={(event) => {
