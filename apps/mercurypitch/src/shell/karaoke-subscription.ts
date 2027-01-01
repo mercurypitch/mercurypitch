@@ -41,6 +41,12 @@
 // server made on its own would be undone by the next renewal, which RevenueCat
 // would still file under the phone's id.
 //
+// The note is written BEFORE the store's sheet opens, and taken back when the
+// store says nothing was bought. An app that closes under the sheet never
+// hears the yes, and a purchase nobody noted stayed with the phone. A note of
+// a purchase that never happened costs one question to the store at the next
+// sign-in, which clears it.
+//
 // NEVER ANOTHER ACCOUNT'S (owner rule D2: a phone can be shared). Only this
 // phone's own anonymous identity's purchase moves by itself: the note says
 // the phone bought it signed out, and RevenueCat says that identity holds it
@@ -282,6 +288,16 @@ export function createKaraokeSubscription(
     if (anonymousHere(id)) note?.write(id)
   }
 
+  /** Note a purchase about to be asked for; the returned call takes back
+   *  what this noted, and leaves a note of an earlier one. */
+  function noteAhead(id: string): () => void {
+    const noted = note?.read() === id
+    noteSignedOut(id)
+    return () => {
+      if (!noted && anonymousHere(id)) note?.clear()
+    }
+  }
+
   /**
    * The phone's own anonymous identity, when it bought the subscription
    * signed out and `account` is a different account signed in now. Forgets
@@ -340,22 +356,22 @@ export function createKaraokeSubscription(
     )
   }
 
-  /** What a purchase ended in, for the buyer `id`. */
+  /** What a purchase ended in; `notBought` takes its note back. */
   function bought(
     outcome: PurchaseOutcome,
-    id: string,
+    notBought: () => void,
   ): KaraokeSubscribeOutcome {
     switch (outcome.kind) {
       case 'purchased':
+        if (holds(outcome.customer)) return 'purchased'
         // The store sold nothing new: its account already pays for the
         // subscription, and RevenueCat keeps it filed under another one.
-        if (!holds(outcome.customer)) return 'held-elsewhere'
-        noteSignedOut(id)
-        return 'purchased'
+        notBought()
+        return 'held-elsewhere'
       case 'pending':
-        noteSignedOut(id)
         return 'pending'
       case 'cancelled':
+        notBought()
         return 'cancelled'
     }
   }
@@ -364,6 +380,7 @@ export function createKaraokeSubscription(
     if (!purchases.available) return 'unavailable'
     return oneAtATime(async () =>
       timed('subscribe', async (run) => {
+        let notBought = (): void => undefined
         try {
           const id = await whoIsHere(run)
           if (id === null) return nobodyHere()
@@ -376,13 +393,21 @@ export function createKaraokeSubscription(
           }
           const monthly = await run.step('getOfferings', monthlyPlan)
           if (monthly === undefined) return 'unavailable'
+          notBought = noteAhead(id)
           const outcome = await run.step('purchase', async () =>
             purchases.purchase(monthly),
           )
-          return bought(outcome, id)
+          return bought(outcome, notBought)
         } catch (error) {
-          if (ownedElsewhere(error)) return 'held-elsewhere'
-          return notThereYet(error) ? 'unavailable' : 'failed'
+          // A failure that names neither of the two may have come after the
+          // store's yes: its note stays, and the next sign-in asks the store.
+          const why = ownedElsewhere(error)
+            ? 'held-elsewhere'
+            : notThereYet(error)
+              ? 'unavailable'
+              : 'failed'
+          if (why !== 'failed') notBought()
+          return why
         }
       }),
     )
