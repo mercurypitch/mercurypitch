@@ -11701,3 +11701,9 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - #1929 (Home) MERGED 02:53 (7e22462e74c5b0c0e18d6d2ed0e3239a45025a69), #1926 (database waits) MERGED: main = 6579bbc478876f0aec9adf6177b56a83ed7315ef. Worktrees web-3 and dbw removed; refs/keep/{web-3-merged,db-waits-merged}.
 - finds2 (9f5c06f97): related had 4 failures: side-panels-pseudo.test.tsx line 160 needs ['Aria'] in place of ['aria'] (to do once its lanes end); EarQuizApp (1) and PianoNightApp (2) ran out of time at the load, repeated alone in brc3n6hgo. Lane b: build 0; c follows by itself (bijwb84ef). Then: amend, rebase-onto main (old base f687558da765e96dee98811f7265aa3b22360581), PR.
 - Part 7's worktree /home/user/wt/web-7 stands on 7e22462e7 with packages; sent-web-7.txt written; start it when one of the three writers' places is free.
+
+## 01 Jan 03:03 UTC (hourly check done)
+- Main = 6579bbc478876f0aec9adf6177b56a83ed7315ef (#1926). PR Gate on main: 10935f03a in progress, 6579bbc47 pending, those between cancelled by newer pushes (normal).
+- Five pages: 0 answers. Drafts unchanged (GitHub says 'unknown' just after main moved). Disk 12 GB.
+- PianoNightApp.test.tsx fails now and then at a load of 16 to 18 on main without batch 2 as well (piano-web-7-1.log): findBy waits 1 s for the Music panel's first lazy load. Idea: load the panel before the tests (small tests-only PR, with GuitarNightScoreReplacement and EarQuizApp if they have the same cause).
+- finds2's lanes still run (lint, app suite, then c).
