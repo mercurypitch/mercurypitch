@@ -225,3 +225,5 @@ Each of these is English on main; the translations already say it right.
 6. The first step of a playlist's export in shorter words that fit a phone ("Gathering songs, stems and lyrics": measure it).
 7. A playlist really named "Karaoke playlist": left.
 8. The Sync page as a chunk of its own (it stands in the app's first file): a change of its own, later; first paint -8 KB and more.
+9. `src/tests/settings-after-reset.test.ts`: its first test loads the crash screen inside itself (2 to 3 s, and 5 s run out on a full machine): load it in a `beforeAll(…, 30_000)`, as TESTING.md 3.7 asks.
+10. The glossaries need four rows before the Sync page and the exports are translated: track (a song there), stem (one voice or instrument of a recording), session (a song in the studio with its stems), set (the songs of one evening). For the translation package of Settings.
