@@ -1,7 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiDeadlineError, ApiUnreachableError } from '@/db/api-fetch'
-import { initGlobalErrorHandlers, isNetworkError, isStaleBuildError, } from './global-error-handler'
+import { initGlobalErrorHandlers, isNetworkError } from './global-error-handler'
 import { requestUpdateCheck } from './pwa-service-worker'
+import { isStaleBuildError } from './stale-build-error'
 
 // The service worker is not the subject here — only whether this module reaches
 // for it — so the whole registration path is replaced by one spy.

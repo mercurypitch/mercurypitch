@@ -79,6 +79,12 @@ const preparation = vi.hoisted(() => ({
   songIsHere: async () => Promise.resolve(false),
 }))
 vi.mock('@/lib/uvr-song-preparation', () => preparation)
+// What a missing file of the page is called (page-age.test.ts).
+const pageAge = vi.hoisted(() => ({
+  missingPartMessage:
+    vi.fn<(error: unknown, otherwise: string) => Promise<string>>(),
+}))
+vi.mock('@/lib/page-age', () => pageAge)
 const price = vi.hoisted(() => ({
   read: async () => Promise.resolve({ credits: 1, from: false }),
 }))
@@ -538,6 +544,11 @@ describe('a song the singer brings in', () => {
   const file = new File(['audio'], 'Tonight.mp3', { type: 'audio/mpeg' })
 
   beforeEach(() => {
+    pageAge.missingPartMessage
+      .mockReset()
+      .mockImplementation(async (_error, otherwise) =>
+        Promise.resolve(otherwise),
+      )
     preparation.prepareUvrSong.mockReset()
   })
 
@@ -686,6 +697,42 @@ describe('a song the singer brings in', () => {
         'info',
       ),
     )
+  })
+
+  // The file with the workflow is gone once the site has a newer version.
+  it('says what to do when a part of the page is gone', async () => {
+    const gone = new TypeError('Importing a module script failed.')
+    preparation.prepareUvrSong.mockRejectedValue(gone)
+    pageAge.missingPartMessage.mockResolvedValueOnce('Reload this page.')
+    const { container } = render(() => <KaraokeRailPanels {...railProps} />)
+    pick(container, file)
+    await waitFor(() =>
+      expect(container.querySelector('.kn-error')).toHaveTextContent(
+        'Reload this page.',
+      ),
+    )
+    expect(pageAge.missingPartMessage.mock.calls[0]?.[0]).toBe(gone)
+  })
+
+  it('reports nothing of a song that was cancelled meanwhile', async () => {
+    let say!: (words: string) => void
+    pageAge.missingPartMessage.mockReturnValueOnce(
+      new Promise((answer) => {
+        say = answer
+      }),
+    )
+    preparation.prepareUvrSong.mockRejectedValue(
+      new TypeError('Importing a module script failed.'),
+    )
+    const { container } = render(() => <KaraokeRailPanels {...railProps} />)
+    pick(container, file)
+    await waitFor(() => expect(pageAge.missingPartMessage).toHaveBeenCalled())
+    fireEvent.click(container.querySelector('.kn-cancel')!)
+    say('Reload this page.')
+    await waitFor(() =>
+      expect(container.querySelector('.kn-cancel')).toBeNull(),
+    )
+    expect(container.querySelector('.kn-error')).toBeNull()
   })
 
   it('is busy from the pick, and Cancel stops the workflow', async () => {

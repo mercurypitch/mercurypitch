@@ -3,8 +3,8 @@
 // ============================================================
 
 import type { WorkerCancelMessage, WorkerDestroyMessage, WorkerInitMessage, WorkerOutMessage, WorkerSeparateMessage, } from '../workers/vocal-separator.worker'
-import { pageIsOutdated } from './page-age'
-import { PAGE_OUTDATED_MESSAGE, SPLITTER_NOT_LOADED_MESSAGE, SPLITTER_NOT_STARTED_MESSAGE, } from './splitter-engine'
+import { PAGE_OUTDATED_MESSAGE, pageIsOutdated } from './page-age'
+import { SPLITTER_NOT_LOADED_MESSAGE, SPLITTER_NOT_STARTED_MESSAGE, } from './splitter-engine'
 
 export interface SeparateOptions {
   /** If true, returns instrumental instead of vocals as primary output. */
@@ -67,6 +67,8 @@ export class VocalSeparator {
   private _provider: string | null = null
   private readyResolve: (() => void) | null = null
   private readyReject: ((reason?: unknown) => void) | null = null
+  /** Ends whoever still waits while a missing worker is looked into. */
+  private endCrashed: ((error: Error) => void) | null = null
   private readyPromise: Promise<void> | null = null
   private pendingRequest: {
     resolve: (result: SeparationResult) => void
@@ -271,12 +273,15 @@ export class VocalSeparator {
     this.readyResolve = null
     this.readyReject = null
     this.pendingRequest = null
-    const end = (message: string): void =>
-      waiting.forEach((reject) => reject?.(new Error(message)))
+    const end = (error: Error): void =>
+      waiting.forEach((reject) => reject?.(error))
     // Without a reason, the worker's own file never came.
-    if (reason === undefined || reason === '')
-      void pageIsOutdated().then((outdated) => end(notArrived(outdated)))
-    else end(WORKER_CRASH_MESSAGE)
+    if (reason === undefined || reason === '') {
+      this.endCrashed = end
+      void pageIsOutdated().then((outdated) =>
+        end(new Error(notArrived(outdated))),
+      )
+    } else end(new Error(WORKER_CRASH_MESSAGE))
   }
 
   /** Give up on the graphics card for the rest of the page. */
@@ -388,6 +393,8 @@ export class VocalSeparator {
     this._clearGpuTimer()
     this.readyReject?.(abortError)
     this.pendingRequest?.reject(abortError)
+    this.endCrashed?.(abortError)
+    this.endCrashed = null
 
     if (this.worker) {
       const worker = this.worker
