@@ -33,7 +33,7 @@ import { composeGenResult, restoreGenLineTimes, restoreGenMap, } from './lrc-gen
 import type { GenCursor, LrcGenPass, PreviewWordHighlight, SyllableSuggestState, } from './lrc-gen-passes'
 import { activeLineAt, countWordPassLines, isMappableLine, lineEndTime, nextCursorAfterLine, nextWordPassLine, preRollTarget, PREVIEW_TAIL_SEC, previewWordAt, seedWordPassTimings, wordPassCursorFrom, wordPassLinesBefore, wordSpan, } from './lrc-gen-passes'
 import type { SavedGenProgress } from './lrc-gen-progress'
-import { createGenProgressStore, genProgressKey, parseSavedGenProgress, } from './lrc-gen-progress'
+import { createGenProgressStore, genProgressKey, lyricsIdentity, parseSavedGenProgress, } from './lrc-gen-progress'
 import { shiftTimings } from './lrc-offset'
 import type { WordMarker } from './overview-mapping'
 import { wordMarkersFrom } from './overview-mapping'
@@ -80,6 +80,8 @@ export interface LrcGenControllerDeps {
   blockInstances: Accessor<BlockInstancesMap>
   getBlockById: (blockId: string) => LyricsBlock | undefined
   getBlockForLine: (lineIdx: number) => BlockInfo | null
+  /** Times the lines anew: blocks count screen rows, and rests come and go. */
+  keepBlocksOnLines: (timeLines: () => void) => void
 
   genViewData: Accessor<GenViewLine[]>
   loadPersistedLyrics: () =>
@@ -348,19 +350,18 @@ export function useLrcGenController(
     const text =
       deps.rawLyricsText() ||
       (deps.lrcLines().length > 0 ? '' : deps.lyricsLines().join('\n'))
-    let hash = 2166136261
-    for (let index = 0; index < text.length; index++) {
-      hash ^= text.charCodeAt(index)
-      hash = Math.imul(hash, 16777619)
-    }
-    return `${text.length}:${hash >>> 0}`
+    return lyricsIdentity(text)
   }
 
   const isTemplateMappedInGen = (blockId: string): boolean => {
     const block = deps.getBlockById(blockId)
     if (!block) return false
     const lineTimes = lrcGenLineTimes()
-    return block.lineIndices.every((i) => lineTimes[i] !== undefined)
+    const lines = getGenLines()
+    // Nobody times a rest inside the block.
+    return block.lineIndices.every(
+      (i) => lineTimes[i] !== undefined || lines[i] === '~Rest~',
+    )
   }
 
   const autoFillBlockInstance = (
@@ -1193,9 +1194,10 @@ export function useLrcGenController(
         wordSweepTimings: mergedWordSweeps,
       },
     )
-    const parsed = parseLrcFile(lrcText)
-    deps.setLrcLines(parsed)
-    deps.setLyricsLines([])
+    deps.keepBlocksOnLines(() => {
+      deps.setLrcLines(parseLrcFile(lrcText))
+      deps.setLyricsLines([])
+    })
     deps.setWordTimings(mergedWordTimes)
     deps.setWordEndTimings(mergedWordEnds)
     deps.setWordSweepTimings(mergedWordSweeps)
@@ -1236,7 +1238,11 @@ export function useLrcGenController(
     })
     if (synced === 0) return { linesSynced: 0 }
 
-    const lrcText = buildLrcTextFromCanonical(canonical, undefined, auto)
+    const lrcText = buildLrcTextFromCanonical(
+      canonical,
+      canonical.map((entry) => entry.writtenTime),
+      auto,
+    )
     if (!lrcText.trim()) return { linesSynced: 0 }
     const persisted = deps.loadPersistedLyrics()
     deps.setWordEndTimings({})
@@ -1249,8 +1255,10 @@ export function useLrcGenController(
       persisted?.originalText ?? deps.rawLyricsText(),
       'auto-sync',
     )
-    deps.setLrcLines(parseLrcFile(lrcText))
-    deps.setLyricsLines([])
+    deps.keepBlocksOnLines(() => {
+      deps.setLrcLines(parseLrcFile(lrcText))
+      deps.setLyricsLines([])
+    })
     deps.setWordTimings(auto)
     return { linesSynced: synced }
   }

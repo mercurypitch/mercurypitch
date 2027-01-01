@@ -20,7 +20,7 @@ import { stripAudioExtension } from '@/lib/audio-file-name'
 import type { RepeatRange } from '@/lib/canonical-lrc'
 import { applyRepeatBlocks, buildCanonicalEntries } from '@/lib/canonical-lrc'
 import { buildEnhancedLrc, buildLrcTextFromCanonical, buildWordLevelLrc, enhancedLrcEntriesFromPlainLines, formatTimeLrc, } from '@/lib/lrc-generator'
-import { withRowsWrittenOut, writeOutRows } from '@/lib/lrc-saved-rows'
+import { moveBlockRows, rowsWrittenOut, withRowsWrittenOut, writeOutRows, } from '@/lib/lrc-saved-rows'
 import { parseLrcTimingMetadata, withLrcTimingMetadata, } from '@/lib/lrc-timing-metadata'
 import { fetchLyricsByIdOutcome, lyricsFromMatch, lyricsPickFailureMessage, } from '@/lib/lrclib-record'
 import { lyricLineAt } from '@/lib/lyric-line-at'
@@ -38,6 +38,7 @@ import { buildEditedLrc, segmentsToLrc } from '@/lib/whisper-lyrics'
 import type { WhisperSegment } from '@/lib/whisper-service'
 import { showNotification } from '@/stores/notifications-store'
 import type { LrcGenPass, PreviewWordHighlight, SyllableSuggestState, } from './lrc-gen-passes'
+import { moveSavedGenProgress } from './lrc-gen-progress'
 import type { WordMarker } from './overview-mapping'
 import type { BlockInstancesMap, BlockStartsInfo, CanonicalLrcEntry, DisplayLine, EditPopover, GenViewLine, LrcGenInputMode, LyricsBlock, LyricsSource, LyricsTimingExtension, LyricsUploadResult, WordSweepPoint, WordSweepTimingsMap, WordTimingsMap, } from './types'
 import { useLrcGenController } from './useLrcGenController'
@@ -972,7 +973,17 @@ export function useStemMixerLyricsController(
         // to the rows they mean now, and it is saved so, once.
         const moved = withRowsWrittenOut(dbData)
         _setLyricsCache(moved as CachedLyricsPayload)
-        if (moved !== dbData) void saveLyricsToDb(deps.sessionId, moved)
+        if (moved !== dbData) {
+          const { text } = dbData
+          if (moved.text !== text)
+            moveSavedGenProgress(
+              deps.sessionId,
+              text,
+              moved.text,
+              rowsWrittenOut(text),
+            )
+          void saveLyricsToDb(deps.sessionId, moved)
+        }
       }
     }
 
@@ -1326,7 +1337,9 @@ export function useStemMixerLyricsController(
 
     let text: string
     if (hasCanonical) {
-      const lineTimes = canonical.map((e) => merged[e.lrcIndex]?.[0])
+      const lineTimes = canonical.map(
+        (e) => merged[e.lrcIndex]?.[0] ?? e.writtenTime,
+      )
       text = buildLrcTextFromCanonical(canonical, lineTimes, merged)
     } else {
       text = lyricsLines()
@@ -1372,13 +1385,15 @@ export function useStemMixerLyricsController(
       undefined,
       'edited',
     )
-    setLrcLines(
-      parsedEntries.map(({ time, text: lineText }) => ({
-        time,
-        text: lineText,
-      })),
-    )
-    setLyricsLines([])
+    keepBlocksOnLines(() => {
+      setLrcLines(
+        parsedEntries.map(({ time, text: lineText }) => ({
+          time,
+          text: lineText,
+        })),
+      )
+      setLyricsLines([])
+    })
     setEditMode(false)
     setEditBuffer({})
   }
@@ -1513,6 +1528,7 @@ export function useStemMixerLyricsController(
     blockInstances,
     getBlockById,
     getBlockForLine,
+    keepBlocksOnLines: (timeLines) => keepBlocksOnLines(timeLines),
     genViewData: () => genViewData(),
     loadPersistedLyrics,
     persistLyrics,
@@ -1810,6 +1826,62 @@ export function useStemMixerLyricsController(
     return buildCanonicalEntries(lrc, deps.duration())
   })
 
+  /**
+   * The file lines of one pass of a block. A block marked on timed lyrics
+   * counts the rows on the screen, the app's own rests included. One that
+   * starts on such a rest was marked before the lyrics were timed and counts
+   * lines, as do all of them until then.
+   */
+  const linesOfPass = (
+    base: readonly CanonicalLrcEntry[],
+    startRow: number,
+    len: number,
+  ): number[] =>
+    (base[startRow]?.lrcIndex ?? -1) < 0
+      ? Array.from({ length: len }, (_, i) => startRow + i)
+      : base
+          .slice(startRow, startRow + len)
+          .map((row) => row.lrcIndex)
+          .filter((line) => line >= 0)
+
+  /** The file lines somebody sings. */
+  const sungLines = (): number[] => {
+    const lrc = lrcLines()
+    const texts = lrc.length > 0 ? lrc.map((line) => line.text) : lyricsLines()
+    return texts.flatMap((text, i) =>
+      text.trim() === '' || text === '~Rest~' ? [] : [i],
+    )
+  }
+
+  /**
+   * Time the lines anew and keep every block on the ones it was marked on:
+   * with other times, other rests stand between them.
+   */
+  const keepBlocksOnLines = (timeLines: () => void): void => {
+    const marked = blocks()
+    const before = { base: baseCanonicalLrcLines(), sung: sungLines() }
+    timeLines()
+    if (marked.length === 0) return
+    const sung = sungLines()
+    if (sung.length !== before.sung.length) return
+    const base = baseCanonicalLrcLines()
+    const rowOf = (line: number): number =>
+      base.length === 0 ? line : base.findIndex((row) => row.lrcIndex === line)
+
+    const moved = moveBlockRows(marked, blockInstances(), (first, last) => {
+      const lines = linesOfPass(before.base, first, last - first + 1)
+      const inPass = before.sung.flatMap((line, i) =>
+        lines.includes(line) ? [sung[i]] : [],
+      )
+      return inPass.length === 0
+        ? null
+        : [rowOf(inPass[0]), rowOf(inPass[inPass.length - 1]) + 1]
+    })
+    setBlocks(moved.blocks)
+    setBlockInstances(moved.blockInstances)
+    persistBlocks(moved.blocks, moved.blockInstances)
+  }
+
   /** The blocks sung several times and written once, by the rows saved. */
   const repeatedRows = createMemo(() => {
     const instances = blockInstances()
@@ -1826,21 +1898,13 @@ export function useStemMixerLyricsController(
     })
   })
 
-  /**
-   * The same blocks by file line. A block marked on timed lyrics counts the
-   * rows on the screen, the app's own rests included. One that starts on such
-   * a rest was marked before the lyrics were timed and counts lines.
-   */
+  /** The same blocks by file line. */
   const repeatRanges = createMemo<RepeatRange[]>(() => {
     const base = baseCanonicalLrcLines()
     return repeatedRows().map(({ startRow, len, repeatCount }) => {
-      const first = base[startRow]?.lrcIndex ?? -1
-      if (first < 0) {
-        return { startLrc: startRow, endLrc: startRow + len, repeatCount }
-      }
-      const lines = base.slice(startRow, startRow + len).map((r) => r.lrcIndex)
+      const lines = linesOfPass(base, startRow, len)
       return {
-        startLrc: first,
+        startLrc: lines[0],
         endLrc: Math.max(...lines) + 1,
         repeatCount,
       }

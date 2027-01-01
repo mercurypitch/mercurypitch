@@ -334,6 +334,7 @@ export function applyRepeatBlocks(
     return {
       ...entry,
       time: newGapStart,
+      writtenTime: entry.time,
       gapStart: newGapStart,
       dotCount: getRestDotCount(newGapStart, gapEnd),
     }

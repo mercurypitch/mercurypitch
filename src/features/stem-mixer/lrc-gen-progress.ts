@@ -44,6 +44,11 @@ export interface LrcGenProgressPayload {
   timestamp: number
 }
 
+export interface RowMoves {
+  rowAfter: (row: number) => number | undefined
+  count: number
+}
+
 /** What an interrupted session left behind, once validated. */
 export interface SavedGenProgress {
   lineTimes: (number | undefined)[]
@@ -61,6 +66,67 @@ export interface SavedGenProgress {
 /** Per-session, so two songs open in two tabs cannot overwrite each other. */
 export function genProgressKey(sessionId: string): string {
   return `lyrics_gen_v1_${sessionId}`
+}
+
+/** What ties a blob to the lyrics it was mapped on. */
+export function lyricsIdentity(text: string): string {
+  let hash = 2166136261
+  for (let index = 0; index < text.length; index++) {
+    hash ^= text.charCodeAt(index)
+    hash = Math.imul(hash, 16777619)
+  }
+  return `${text.length}:${hash >>> 0}`
+}
+
+/**
+ * Carry a half-finished mapping over to the same lyrics with other rows:
+ * `rowAfter` says where a row stands now, and `count` how many there are.
+ */
+export function moveSavedGenProgress(
+  sessionId: string,
+  from: string,
+  to: string,
+  { rowAfter, count }: RowMoves,
+): void {
+  const key = genProgressKey(sessionId)
+  const moveKeys = (value: unknown): Record<number, unknown> => {
+    const moved: Record<number, unknown> = {}
+    for (const [row, kept] of Object.entries(value ?? {})) {
+      const now = rowAfter(Number(row))
+      if (now !== undefined) moved[now] = kept
+    }
+    return moved
+  }
+  try {
+    const raw = localStorage.getItem(key)
+    if (raw === null) return
+    const data = JSON.parse(raw) as Partial<LrcGenProgressPayload>
+    if (
+      data.lyricsIdentity !== undefined &&
+      data.lyricsIdentity !== lyricsIdentity(from)
+    )
+      return
+    const lineTimes = new Array<unknown>(count).fill(null)
+    for (const [row, time] of Object.entries(moveKeys(data.lineTimes)))
+      lineTimes[Number(row)] = time
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        ...data,
+        lineTimes,
+        wordTimings: moveKeys(data.wordTimings),
+        wordEndTimings: moveKeys(data.wordEndTimings),
+        wordSweepTimings: moveKeys(data.wordSweepTimings),
+        touchedLines: data.touchedLines
+          ?.map(rowAfter)
+          .filter((row) => row !== undefined),
+        lineIdx: rowAfter(data.lineIdx ?? 0) ?? count,
+        lyricsIdentity: lyricsIdentity(to),
+      }),
+    )
+  } catch {
+    /* unreadable or storage full: the mapping starts afresh, as it did */
+  }
 }
 
 /**
