@@ -12,6 +12,7 @@ import { UvrPanel } from '@/components/UvrPanel'
 import type * as UvrService from '@/db/services/uvr-service'
 import { NO_ANSWER_TEXT } from '@/lib/no-answer-copy'
 import type { OutputFile } from '@/lib/uvr-api'
+import { isServerPollActive } from '@/lib/uvr-processing-pipeline'
 import { prepareUvrSong } from '@/lib/uvr-song-preparation'
 import * as store from '@/stores/uvr-store'
 import { InMemoryAdapter } from '@/tests/utils/in-memory-db'
@@ -24,8 +25,12 @@ const server = vi.hoisted(() => ({
   diskFull: false,
   /** Nobody answers. */
   away: false,
-  /** It answers that it is still at work, until the page gives up. */
+  /** Its answer takes until the page gives up. */
   busy: false,
+  /** It answers that the song still waits there. */
+  atWork: false,
+  /** The jobs it was told to call off. */
+  calledOff: [] as string[],
   whileAsked: (): void => undefined,
   whileFetched: (): void => undefined,
 }))
@@ -61,18 +66,25 @@ vi.mock('@/lib/uvr-api', async (importOriginal) => ({
       session_id: `rp_gpu_job${server.jobs}`,
     })
   },
-  deleteSession: async () => Promise.resolve({ status: 'success' }),
+  deleteSession: async (job: string) => {
+    server.calledOff.push(job)
+    return Promise.resolve({ status: 'success' })
+  },
   pollForCompletion: async (
-    _id: string,
-    _onProgress: unknown,
+    job: string,
+    onProgress: (done: number, unknown: boolean, phase: 'queued') => void,
     onComplete: (files: OutputFile[]) => Promise<void>,
     onError: (message: string) => void,
     _every?: number,
     signal?: AbortSignal,
   ) => {
+    if (server.atWork) onProgress(0, true, 'queued')
     server.whileAsked()
-    if (server.busy)
-      await new Promise((_, stop) => signal?.addEventListener('abort', stop))
+    while (server.busy || server.atWork) {
+      if (signal?.aborted === true) throw signal.reason
+      await new Promise((resolve) => setTimeout(resolve, 5))
+    }
+    if (server.calledOff.includes(job)) throw new Error('called off')
     if (server.away) {
       onError(NO_ANSWER_TEXT)
       throw new TypeError('Load failed')
@@ -128,13 +140,18 @@ beforeEach(async () => {
     diskFull: false,
     away: false,
     busy: false,
+    atWork: false,
+    calledOff: [],
   })
   Object.assign(server, { whileAsked: nothing, whileFetched: nothing })
   store.saveAllUvrSessions([])
   await store.initSessionStore()
 })
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+  // No try of this test is asked about in the next one.
+  Object.assign(server, { busy: false, atWork: false })
+  await vi.waitFor(() => expect(isServerPollActive('rp_gpu_job1')).toBe(false))
   vi.unstubAllGlobals()
 })
 
@@ -211,6 +228,36 @@ describe('a try to collect it that is cancelled', () => {
   })
 })
 
+// Its credit comes back while the song still waits there.
+describe('a song the server is still at, cancelled', () => {
+  beforeEach(async () => {
+    server.away = true
+    await send()
+    store.setInterruptedUvrSession(only().sessionId)
+    Object.assign(server, { away: false, atWork: true })
+  })
+  const calledOff = async (): Promise<void> => {
+    await vi.waitFor(() => expect(server.calledOff).toEqual(['rp_gpu_job1']))
+    expect(only()?.status).not.toBe('interrupted')
+    expect(await store.resumableServerSessions()).toEqual([])
+  }
+
+  it('is called off when the same file is cancelled', async () => {
+    const cancel = new AbortController()
+    server.whileAsked = () => cancel.abort()
+    await expect(send(cancel.signal)).resolves.toMatchObject({
+      status: 'cancelled',
+    })
+    await calledOff()
+  })
+
+  it('is called off from the Studio as well', async () => {
+    openStudio('processing')
+    fireEvent.click(await screen.findByText('Cancel'))
+    await calledOff()
+  })
+})
+
 it('keeps a song that is cancelled when the server was done with it', async () => {
   const cancel = new AbortController()
   server.whileFetched = () => cancel.abort()
@@ -225,6 +272,7 @@ it('keeps a song that is cancelled when the server was done with it', async () =
   server.whileFetched = () => undefined
   await expect(send()).resolves.toMatchObject({ status: 'completed' })
   expect(server.jobs).toBe(1)
+  expect(server.calledOff).toEqual([])
 })
 
 describe('a server out of reach', () => {

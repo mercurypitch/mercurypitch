@@ -6,7 +6,7 @@
 // for about a day. So whatever ends a try to collect it, a cancel or a server
 // out of reach, leaves the song as it was, with the job it is collected from.
 
-import { cancelUvrPipeline, STEMS_NOT_DOWNLOADED_MESSAGE, } from '@/lib/uvr-processing-pipeline'
+import { cancelUvrPipeline, isServerJobUnfinished, STEMS_NOT_DOWNLOADED_MESSAGE, } from '@/lib/uvr-processing-pipeline'
 import type { UvrProcessingMode, UvrSession } from '@/stores/uvr-store'
 import { cancelUvrSession, collectableJob, getUvrSession, setErrorUvrSession, setInterruptedUvrSession, } from '@/stores/uvr-store'
 
@@ -48,9 +48,12 @@ export function cancelSong(
 ): void {
   const collection = collections.get(sessionId)
   const song = getUvrSession(sessionId)
-  if (collection !== undefined) {
-    collections.delete(sessionId)
-    collection.stop.abort()
+  const job = song?.apiSessionId
+  // One that still waits there gets its credit back when it is called off.
+  const atWork = job !== undefined && isServerJobUnfinished(job)
+  collections.delete(sessionId)
+  collection?.stop.abort()
+  if (collection !== undefined && !atWork) {
     if (collection.song.status === 'interrupted')
       setInterruptedUvrSession(sessionId)
     else
@@ -62,7 +65,7 @@ export function cancelSong(
     // The server is done, and only the download was on its way.
     setErrorUvrSession(sessionId, STEMS_NOT_DOWNLOADED_MESSAGE)
   } else {
-    cancelUvrPipeline(mode, song?.apiSessionId)
+    cancelUvrPipeline(mode, job)
     cancelUvrSession(sessionId, focus)
   }
 }
