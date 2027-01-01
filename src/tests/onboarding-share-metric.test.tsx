@@ -59,6 +59,7 @@ vi.mock('@/features/onboarding/funnel', async (importOriginal) => {
 })
 
 import { FirstLight } from '@/features/onboarding/FirstLight'
+import { shareFreshVoiceprint } from '@/features/onboarding/share-fresh-voiceprint'
 import { openBeat, recordVoiceprint, resetOnboarding, } from '@/stores/onboarding-store'
 
 /** A baritone-ish span, enough for the twin beat to name a legend. */
@@ -129,6 +130,20 @@ describe('First Light share metric', () => {
         expect(mocks.shareVoiceprintRecord).toHaveBeenCalled()
       })
       expect(mocks.trackOnboarding).not.toHaveBeenCalledWith('onboarding_share')
+    },
+  )
+
+  it.each([
+    ['shared', null],
+    ['downloaded', null],
+    ['dismissed', null],
+    ['downloaded-link-copied', expect.objectContaining({ tone: 'ok' })],
+  ] as const)(
+    'puts into words only what nothing else shows: %s',
+    async (outcome, said) => {
+      mocks.shareVoiceprintRecord.mockResolvedValue(outcome)
+
+      expect(await shareFreshVoiceprint(RESULT, null)).toEqual(said)
     },
   )
 
