@@ -26,6 +26,7 @@ export const MESSAGES = registerCatalog('i18n:free-songs.es', {
     many: 'Te esperan {n} de canciones gratis',
     other: 'Te esperan {n}\u00a0canciones gratis',
   }),
+  ownSongs: 'Canta tus canciones',
   addSong: 'Añadir una canción',
   noThanks: 'No, gracias',
 } satisfies Translation<FreeSongsMessages>)

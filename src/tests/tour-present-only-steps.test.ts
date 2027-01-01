@@ -103,6 +103,8 @@ describe('Home’s plan card, drawn only in the week after the plan', () => {
   })
 
   it('leaves Home’s tour as it was without the card', () => {
+    document.body.innerHTML = '<section class="home-streak-card"></section>'
+
     startTour(home, 'home')
 
     const titles = tourSteps().map((step) => step.title)
@@ -129,5 +131,18 @@ describe('Home’s weekly Check-up card, drawn only while one is due', () => {
     startTour(home, 'home')
 
     expect(tourSteps()[0]?.title).toBe('Your weekly Check-up')
+  })
+})
+
+describe('Home’s streak card, which waits for the first practice', () => {
+  it('leaves the tour while it stands back, and today’s session with it', () => {
+    document.body.innerHTML =
+      '<section class="home-streak-card" hidden><div class="home-session-card"></div></section>'
+
+    startTour(PAGE_TOURS[TAB_HOME] ?? [], 'home')
+
+    const titles = tourSteps().map((step) => step.title)
+    expect(titles[0]).toBe('Legend Attempt')
+    expect(titles).not.toContain('Today’s session')
   })
 })

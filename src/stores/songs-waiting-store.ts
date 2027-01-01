@@ -34,6 +34,11 @@ export function declineFirstSong(): void {
   }
 }
 
+/** Whether this account has said No thanks. */
+export function firstSongDeclined(): boolean {
+  return declinedBy() === getUserId()
+}
+
 /** How many free songs wait for them; 0 when there is nothing to say. */
 export function createSongsWaiting(first: FirstSong): () => number {
   return createMemo(() => {
@@ -42,6 +47,6 @@ export function createSongsWaiting(first: FirstSong): () => number {
     // A gift credit that is gone has paid for a song; credits beyond the gift
     // were bought, and are not free.
     if ((offer()?.used ?? 0) > 0 || balance !== giftCredits()) return 0
-    return declinedBy() === getUserId() ? 0 : balance
+    return firstSongDeclined() ? 0 : balance
   })
 }

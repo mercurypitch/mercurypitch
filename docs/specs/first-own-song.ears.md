@@ -7,7 +7,8 @@ Karaoke Night's panel, the Studio's upload page and Home.
 `src/stores/songs-waiting-store.ts` (what waits for them),
 `src/features/karaoke-night/FirstSongCard.tsx`, `FirstVisitCard.tsx`, `own-song-upload.ts`,
 `own-song-clock.ts`, `own-song-mark.ts`, `OwnSongMark.tsx`,
-`src/features/home/SongsWaiting.tsx`, `src/lib/broken-off-song.ts`,
+`src/features/home/SongsWaiting.tsx`, `src/features/home/new-here.ts`,
+`src/lib/broken-off-song.ts`,
 `src/lib/split-pace.ts`, `src/lib/model-download.ts`,
 `src/components/useCancelQuestion.tsx`, `src/lib/song-in-work.ts`
 **Tests:** `src/features/karaoke-night/KaraokeRailPanels.first-song.test.tsx`
@@ -15,6 +16,7 @@ Karaoke Night's panel, the Studio's upload page and Home.
 (`REQ-FOS-006`, `REQ-FOS-008`), `OwnSongMark.test.tsx` (`REQ-FOS-008`),
 `KaraokeNightRuntime.own-song.test.tsx` (`REQ-FOS-009`, `REQ-FOS-012`),
 `src/features/home/SongsWaiting.test.tsx` (`REQ-FOS-001..003`),
+`src/features/home/new-here.test.tsx` (`REQ-FOS-003`, `REQ-FOS-020`),
 `src/components/__tests__/useCancelQuestion.test.tsx` (`REQ-FOS-010`),
 `src/e2e/karaoke-first-song.spec.ts` (`REQ-FOS-005`, `REQ-FOS-007..009`,
 `REQ-FOS-011`, `REQ-FOS-015`), `src/lib/model-download.test.ts` and
@@ -44,6 +46,14 @@ in either place, the line shall not appear again for that account.
 
 **IF** the songs of this device or the account's list cannot be read, **THEN**
 the page shall stay as it is for somebody who has songs.
+
+### REQ-FOS-020 -- Home before the first practice
+
+**WHILE** a visitor has no practice and no song of their own, Home's first card
+shall ask for a song of theirs, and the streak card with today's session shall
+stay away. **WHEN** they practice for the first time, or begin a session, the
+streak card shall take its place for good. No gift shall be named that the
+balance doesn't hold.
 
 ## Bringing the song -- `REQ-FOS-004..005`
 

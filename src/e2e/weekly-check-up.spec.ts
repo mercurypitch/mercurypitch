@@ -139,7 +139,7 @@ test('Home shows no Check-up card the day a take was sung', async ({
   await returningWith(page, [voiceprint(0)])
   await page.goto('/#/home')
 
-  await expect(page.locator('.home-streak-card')).toBeVisible({
+  await expect(page.locator('.home-ascent-card')).toBeVisible({
     timeout: 15_000,
   })
   // The card's chunk and its read have both landed by the time the network

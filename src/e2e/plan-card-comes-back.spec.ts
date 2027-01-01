@@ -204,7 +204,7 @@ for (const vp of VIEWPORTS) {
       await openHome(page)
       await hide(page).click()
       await page.reload()
-      await expect(page.locator('.home-session-card')).toBeVisible()
+      await expect(page.locator('.home-ascent-card')).toBeVisible()
       await expect(card(page)).toBeHidden()
       await toSettings(page)
       const showOnHome = settingsPlan(page).getByRole('button', {

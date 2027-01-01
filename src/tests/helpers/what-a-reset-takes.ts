@@ -400,6 +400,7 @@ export const WHAT_KEYS_HOLD = {
     'pitchperfect_dev_features',
     'pitchperfect_drive_folder:*',
     'pitchperfect_first_song_declined',
+    'pitchperfect_home_new_here',
     'pitchperfect_guide_sections',
     // A room a singer made closes by itself within the day.
     'pitchperfect_jam_hosted_rooms',

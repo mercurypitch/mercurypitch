@@ -1,0 +1,13 @@
+/* The first card of Home's grid, over its whole width. */
+.first {
+  grid-column: 1 / -1;
+}
+
+.first:empty {
+  display: none;
+}
+
+/* The grid keeps the distance, and the card's own would come on top. */
+.first > section {
+  margin: 0;
+}

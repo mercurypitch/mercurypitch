@@ -17,6 +17,8 @@ import type { UvrSession } from '@/stores/uvr-store'
 import { cancelUvrSession, getAllUvrSessionsReactive, isSessionStoreReady, uvrProcessingModeChoice, } from '@/stores/uvr-store'
 
 export interface FirstSong {
+  /** False while the songs, here or on the account, are still being read. */
+  isSure: () => boolean
   /** True once it is certain that they have no song of their own. */
   isFirst: () => boolean
   /** True when it is not asked where and how to split it: a first song, and
@@ -56,6 +58,7 @@ export function createFirstSong(): FirstSong {
   )
 
   return {
+    isSure: () => isSessionStoreReady() && !elsewhere.loading,
     isFirst,
     unasked: () => isFirst() && uvrProcessingModeChoice() === null,
     brokenOff: () => (runs.latest === false ? found() : null),

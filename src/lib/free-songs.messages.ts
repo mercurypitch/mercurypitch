@@ -24,6 +24,8 @@ const EN = {
   waitingMany: plural({
     other: '{n} free songs are waiting',
   }),
+  // On Home, for somebody who has no song yet and no free ones waiting.
+  ownSongs: 'Sing your own songs',
   // On Home: it leads to Karaoke Night.
   addSong: 'Add a song',
   // Puts the heading away for good.

@@ -26,6 +26,7 @@ export const MESSAGES = registerCatalog('i18n:free-songs.hr', {
     few: 'Čekaju te {n}\u00a0besplatne pjesme',
     other: 'Čeka te {n}\u00a0besplatnih pjesama',
   }),
+  ownSongs: 'Pjevaj svoje pjesme',
   addSong: 'Dodaj pjesmu',
   noThanks: 'Ne, hvala',
 } satisfies Translation<FreeSongsMessages>)
