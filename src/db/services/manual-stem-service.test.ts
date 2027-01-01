@@ -12,6 +12,8 @@ import { DexieAdapter } from '@/db/adapters/dexie-adapter'
 import { createManualStemSession, setSessionStem, } from '@/db/services/manual-stem-service'
 import { loadPitchAnalysisFromDbStrict, savePitchAnalysisToDbStrict, } from '@/db/services/session-pitch-analysis-service'
 import { STEMS_IDENTITY_PREFIX, stemsIdentity, } from '@/db/services/song-identity-service'
+import { readOutcomes, vocalKeyOf, } from '@/features/karaoke-room/karaoke-notes-outcomes'
+import { keepNotesOutcome, notesOutcome, } from '@/features/karaoke-room/karaoke-notes-wanted'
 import { getUvrSession, saveAllUvrSessions } from '@/stores/uvr-store'
 
 let adapter: DexieAdapter
@@ -89,6 +91,18 @@ describe('a stem replaced', () => {
     expect(await loadPitchAnalysisFromDbStrict(id)).not.toBeNull()
     await setSessionStem(id, 'vocal', sound('voice'))
     expect(await loadPitchAnalysisFromDbStrict(id)).toBeNull()
+  })
+
+  it('lets go of what the room heard in it, were the new one as long', async () => {
+    const id = await songRead([])
+    const key = vocalKeyOf(getUvrSession(id)?.stemMeta?.vocal)
+    keepNotesOutcome(id, key, 'no-notes')
+    await setSessionStem(id, 'instrumental', sound('other backing'))
+    expect(notesOutcome(id, key)).toBe('no-notes')
+    await setSessionStem(id, 'vocal', sound('singing'))
+    expect(vocalKeyOf(getUvrSession(id)?.stemMeta?.vocal)).toBe(key)
+    expect(notesOutcome(id, key)).toBeNull()
+    expect(readOutcomes()).toEqual({})
   })
 
   it('keeps a read with notes, which may have been edited by hand', async () => {

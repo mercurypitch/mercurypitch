@@ -288,3 +288,27 @@ describe.each(Object.entries(LONG_NAMES))('a %s name', (_, name) => {
     ).toEqual({})
   })
 })
+
+describe('a song that nobody sings in', () => {
+  it('runs on a host’s phone like any other, and says why it has no notes', async () => {
+    const { item, state } = roomOf('Ana')
+    const shows = (more) =>
+      socket.say({ t: 'state', s: state({ current: item('c1'), ...more }) })
+    localStorage.setItem('mp-party-name', 'Ana')
+    localStorage.setItem(`mp-party-host-${CODE}`, 'made-up')
+    await open('index.html', `/P/${CODE}`, () => import('../client/guest.ts'), {
+      guestId: 'g1',
+      isHost: true,
+      api: 'https://party.example',
+    })
+    const looksPaused = () => at('now').classList.contains('is-paused')
+    shows({ noVocals: true })
+    expect(at('now').textContent).toContain('No vocals in this song')
+    expect(looksPaused()).toBe(false)
+    expect(at('now').querySelector('.eq')).not.toBeNull()
+    shows({ noVocals: true, paused: true })
+    expect(looksPaused()).toBe(true)
+    shows({ tvReady: false })
+    expect(looksPaused()).toBe(true)
+  })
+})
