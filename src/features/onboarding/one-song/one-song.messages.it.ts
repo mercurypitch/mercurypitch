@@ -55,6 +55,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.it', {
   exampleNote: 'È una voce di esempio. Con il microfono acceso, sei tu.',
   ownVoice: 'Usa la mia voce',
   micRefused: 'Il microfono è rimasto spento. Consentilo nel browser.',
+  micSilent: 'Il tuo microfono non dà alcun suono. È\u00a0disattivato?',
   micOn: 'Il microfono è acceso',
   micOff: 'Il microfono è spento',
   heard: 'Merc ti sente',

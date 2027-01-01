@@ -251,6 +251,25 @@ describe('the sound of One song', () => {
     expect(clocks).toHaveLength(1)
   })
 
+  it('fetches a file anew that arrived broken', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const states: SoundState[] = []
+    const sound = createSongSound((state) => states.push(state))
+    sound.start()
+    const good = clocks[0].decodeAudioData
+    clocks[0].decodeAudioData = async () => {
+      throw new Error('broken')
+    }
+    await settle()
+    expect(states.at(-1)).toBe('lost')
+    clocks[0].decodeAudioData = good
+    sound.start()
+    await settle()
+    expect(fetched).toHaveBeenCalledTimes(2 * (PARTS.length + 1))
+    expect(sound.isPlaying()).toBe(true)
+    expect(states.at(-1)).toBe('awake')
+  })
+
   it('never cuts one fade into another, however fast somebody taps', async () => {
     const { sound, clock } = await playing()
     const before = clock.gains[0].gain.calls.length

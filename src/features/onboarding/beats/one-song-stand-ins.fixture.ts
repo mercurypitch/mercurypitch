@@ -31,8 +31,10 @@ export const mic = {
   allowed: false,
   /** What the microphone hears in every frame from now on. */
   hears: { singing: false, level: 0 },
-  /** It is sure that a person sang. */
-  sure: true,
+  /** What a microphone is that does not open. */
+  says: 'refused' as 'refused' | 'silent',
+  /** How loud the page said its song was, moment by moment; null for none. */
+  beds: [] as Array<number | null>,
   /** The pitch it puts on the line, where there is one. */
   midi: null as number | null,
   /** The browser still asks: the answer comes with `answer`. */
@@ -77,15 +79,14 @@ export const visitorVoiceStandIn = () => ({
         })
       }
       mic.isOpen = mic.opens
-      return mic.opens
+      return mic.opens ? 'open' : mic.says
     },
     isOpen: () => mic.isOpen,
-    hear: (line: VoiceLine, clock: number) => {
+    hear: (line: VoiceLine, clock: number, bed: number | null) => {
+      mic.beds.push(bed)
       if (mic.midi !== null) line.add(clock, mic.midi)
       return mic.hears
     },
-    wasSung: () => mic.sure,
-    startPhrase: () => undefined,
     close: () => {
       mic.isOpen = false
     },

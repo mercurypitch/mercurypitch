@@ -24,6 +24,7 @@ import type { SoundState } from './song-sound'
 import { createSongSound } from './song-sound'
 import { createExampleLine, createVoiceLine } from './sung-line'
 import { chordForStrum, noteForStrum, noteForTap, STRING_GAP_SEC, stringCrossed, STRUM_GAP_SEC, } from './taps'
+import type { Opened } from './visitor-voice'
 import { createVisitorVoice, microphoneAllowed } from './visitor-voice'
 
 /** Below this much of the singer, the stage is the visitor's. */
@@ -34,6 +35,8 @@ const COUNT_STANDS_MS = 2600
 const PHRASE_ENDS_SEC = 1.3
 /** Singing for this long is singing, in tune or not. */
 const SUNG_ENOUGH_SEC = 1.6
+/** A muted song is out of the air after this, and out of the microphone. */
+const FADES_SEC = 1
 /** The guests come one after the other. */
 const FIRST_GUEST_MS = 500
 const NEXT_GUEST_MS = 260
@@ -46,8 +49,8 @@ export interface SingButton {
   singing: boolean
   /** Notes held in the last phrase, or null while none are shown. */
   notes: number | null
-  /** They asked for their own voice, and the microphone stayed off. */
-  refused: boolean
+  /** They asked for their own voice, and why it did not come on. */
+  trouble: 'refused' | 'silent' | null
 }
 
 const SILENT: SingButton = {
@@ -55,7 +58,7 @@ const SILENT: SingButton = {
   on: false,
   singing: false,
   notes: null,
-  refused: false,
+  trouble: null,
 }
 
 export interface OneSongOptions {
@@ -132,16 +135,16 @@ export function useOneSong(options: OneSongOptions) {
   }
 
   /**
-   * Open the microphone; false when it stays off. `inTap` says that a finger
-   * is on it: an iPhone opens a microphone's clock from nowhere else.
+   * Open the microphone. `inTap` says that a finger is on it: an iPhone opens
+   * a microphone's clock from nowhere else.
    */
-  const listen = async (inTap: boolean): Promise<boolean> => {
+  const listen = async (inTap: boolean): Promise<Opened> => {
     const opened = await voice.open(inTap)
     if (left || room() !== 'sing') {
       voice.close()
-      return true
+      return 'gone'
     }
-    if (!opened) return false
+    if (opened !== 'open') return opened
     // The example may have been held while the browser asked.
     endExample()
     phrase = null
@@ -149,13 +152,13 @@ export function useOneSong(options: OneSongOptions) {
     play.voiceAt = ownLine.at
     setSing({ ...SILENT, own: true, on: true })
     tune()
-    return true
+    return opened
   }
 
-  /** The microphone stays off, and the page says so. */
-  const refuse = (): void => {
-    if (left || sing().on) return
-    setSing({ ...SILENT, refused: true })
+  /** The microphone stays off, and the page says why. */
+  const refuse = (trouble: SingButton['trouble']): void => {
+    if (left || room() !== 'sing' || sing().on) return
+    setSing({ ...SILENT, trouble })
   }
 
   const stopSinging = (): void => {
@@ -197,7 +200,8 @@ export function useOneSong(options: OneSongOptions) {
   const useOwnVoice = async (): Promise<void> => {
     sound.start()
     if (!sing().own) stopSinging()
-    if (!(await listen(true))) refuse()
+    const opened = await listen(true)
+    if (opened === 'refused' || opened === 'silent') refuse(opened)
   }
 
   /** Singing long enough lights the way on while the voice still sounds. */
@@ -212,7 +216,6 @@ export function useOneSong(options: OneSongOptions) {
 
   /** Somebody sings: their phrase goes on, or begins. */
   const goOnSinging = (at: number): void => {
-    if (phrase === null) voice.startPhrase()
     phrase ??= { from: at, last: at, sung: 0 }
     phrase.sung += Math.min(0.1, at - phrase.last)
     phrase.last = at
@@ -225,10 +228,14 @@ export function useOneSong(options: OneSongOptions) {
   const fallSilent = (at: number): void => {
     if (phrase === null || at - phrase.last <= PHRASE_ENDS_SEC) return
     const { from, last, sung } = phrase
-    // Not sure that somebody sang: then no word about notes.
-    endPhrase(voice.wasSung() ? ownLine.notesIn(from, last) : 0, sung)
+    // Counted on the line, which has nothing but what a person sang.
+    endPhrase(ownLine.notesIn(from, last), sung)
     setSing((now) => ({ ...now, singing: false }))
   }
+
+  /** Until then the song may still be in the air: it fades when it is muted,
+   *  and the microphone hears that late. */
+  let songUntil = Number.NEGATIVE_INFINITY
 
   /** Once a frame in the Sing step: how loud the voice is, 0 to 1. */
   const hearVoice = (): number => {
@@ -243,7 +250,8 @@ export function useOneSong(options: OneSongOptions) {
       void listen(false)
       return 0
     }
-    const bed = sound.isPlaying() && !muted() ? singBed(at) : null
+    if (sound.isPlaying() && !muted()) songUntil = at + FADES_SEC
+    const bed = at < songUntil ? singBed(at) : null
     const heard = voice.hear(ownLine, at, bed)
     if (heard.singing) goOnSinging(at)
     else fallSilent(at)
@@ -401,6 +409,8 @@ export function useOneSong(options: OneSongOptions) {
 
   const leaveRoom = (): void => {
     if (room() !== 'sing') return
+    // One that is only being asked for is given up with the room.
+    if (!sing().own) voice.close()
     // A microphone that was on comes back with the room, one they turned off
     // stays off.
     const comesBack = sing().own && sing().on
@@ -427,10 +437,22 @@ export function useOneSong(options: OneSongOptions) {
    * asked again with each tap until it is theirs.
    */
   const maybeListen = async (inTap: boolean): Promise<void> => {
-    if (room() !== 'sing' || sing().own || sing().refused) return
+    if (room() !== 'sing' || sing().own || sing().trouble !== null) return
     if (!inTap && navigator.userActivation?.hasBeenActive === false) return
     const may = isTheirs || options.heardBefore() || (await microphoneAllowed())
     if (may && !left && room() === 'sing' && !sing().own) await listen(inTap)
+  }
+
+  /** Nobody is listened to on a page that is not looked at, and the button
+   *  never says otherwise: it comes back with the page. */
+  const handleVisibility = (): void => {
+    if (document.visibilityState !== 'hidden') {
+      void maybeListen(false)
+      return
+    }
+    if (!sing().own || !sing().on) return
+    stopSinging()
+    setSing(SILENT)
   }
 
   /** Any tap in here wakes the song, and the microphone if it is theirs. */
@@ -458,10 +480,12 @@ export function useOneSong(options: OneSongOptions) {
     // for the next one.
     if (navigator.userActivation?.hasBeenActive) sound.start()
     arrive()
+    document.addEventListener('visibilitychange', handleVisibility)
   })
 
   onCleanup(() => {
     left = true
+    document.removeEventListener('visibilitychange', handleVisibility)
     for (const timer of roomTimers) clearTimeout(timer)
     clearTimeout(countTimer)
     voice.close()

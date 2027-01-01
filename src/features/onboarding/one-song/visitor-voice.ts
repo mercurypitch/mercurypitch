@@ -9,10 +9,8 @@
 // What is drawn and counted has passed two questions, or the page would take
 // its own song, back from the speaker, for a singer: is it louder than the
 // song can be (bleed-gate.ts), and is it a person (song-or-singer.ts). The
-// second takes a second to answer, so what was sung until then is drawn once
-// the answer is yes. Where the answer is the
-// song, the gate has been too low (the volume was turned up, the headphones
-// came out), and it is told so.
+// second takes about a second to answer, so what was sung until then is drawn
+// once the answer is yes.
 
 import { registerMicIndicator } from '@/lib/mic-sentinel'
 import { CONF_MIN } from '@/lib/pitch-measurements/f0'
@@ -34,20 +32,21 @@ export interface Heard {
   level: number
 }
 
+/** What came of opening it: it is on, the answer was no, it is on and hears
+ *  nothing at all (muted, or another app has it), or nobody waits for it any
+ *  more. */
+export type Opened = 'open' | 'refused' | 'silent' | 'gone'
+
 export interface VisitorVoice {
   /**
-   * Open the microphone; false when it stays shut. Taps while it opens share
+   * Open the microphone. Taps while it opens share
    * one answer. `inTap`: a finger is on it, which an iPhone needs; an attempt
    * that was made without one is given up for it.
    */
-  open: (inTap: boolean) => Promise<boolean>
+  open: (inTap: boolean) => Promise<Opened>
   isOpen: () => boolean
   /** Once a frame: hear what there is, and put it on the line. */
   hear: (line: VoiceLine, clock: number, bed: number | null) => Heard
-  /** The phrase so far was sung by a person, for all one can tell. */
-  wasSung: () => boolean
-  /** A phrase is over, and the next one is judged by itself. */
-  startPhrase: () => void
   close: () => void
 }
 
@@ -67,7 +66,7 @@ export async function microphoneAllowed(): Promise<boolean> {
 interface Attempt {
   session: VoiceSession
   inTap: boolean
-  opened: Promise<boolean>
+  opened: Promise<Opened>
 }
 
 const NOTHING: Heard = { singing: false, level: 0 }
@@ -95,7 +94,7 @@ export function createVisitorVoice(): VisitorVoice {
     attempt = null
   }
 
-  const openSession = async (session: VoiceSession): Promise<boolean> => {
+  const openSession = async (session: VoiceSession): Promise<Opened> => {
     const isCurrent = (): boolean => attempt?.session === session
     const result = await session.open()
     // An iPhone can hand over a microphone that hears nothing at all: the
@@ -104,11 +103,11 @@ export function createVisitorVoice(): VisitorVoice {
       result.ok && isCurrent() ? await session.probe() : 'no-session'
     if (!isCurrent()) {
       session.close()
-      return false
+      return 'gone'
     }
     if (heard === 'silent' || heard === 'no-session') {
       close()
-      return false
+      return heard === 'silent' ? 'silent' : 'refused'
     }
     session.arm()
     gate.wakeUp()
@@ -116,10 +115,10 @@ export function createVisitorVoice(): VisitorVoice {
     wasOver = false
     waiting = []
     forget = registerMicIndicator(CONSUMER, isOpen, close)
-    return true
+    return 'open'
   }
 
-  const open = (inTap: boolean): Promise<boolean> => {
+  const open = (inTap: boolean): Promise<Opened> => {
     const isWorthWaiting =
       attempt !== null && (attempt.inTap || !inTap || attempt.session.isOpen())
     if (attempt !== null && isWorthWaiting) return attempt.opened
@@ -128,7 +127,7 @@ export function createVisitorVoice(): VisitorVoice {
     // A name of its own for each attempt: one that was given up lets go of
     // the microphone late, and must not let go of the next one's.
     const session = createVoiceSession(`${CONSUMER}-${attempts}`)
-    const made: Attempt = { session, inTap, opened: Promise.resolve(false) }
+    const made: Attempt = { session, inTap, opened: Promise.resolve('refused') }
     attempt = made
     made.opened = openSession(session)
     return made.opened
@@ -143,8 +142,6 @@ export function createVisitorVoice(): VisitorVoice {
     open,
     isOpen,
     close,
-    wasSung: () => judge.wasSung(),
-    startPhrase: () => judge.startPhrase(),
     hear(line, clock, bed) {
       const session = attempt?.session
       if (session === undefined || !isOpen()) return NOTHING
@@ -165,10 +162,9 @@ export function createVisitorVoice(): VisitorVoice {
         over && frame !== null && frame.f0 > 0 && frame.conf >= CONF_MIN
           ? freqToMidiFloat(frame.f0)
           : null
-      if (midi !== null) judge.add(midi, clock)
+      if (over) judge.add(midi, clock)
       waiting.push({ clock, midi })
       const verdict = over ? judge.lately(bed !== null) : 'nobody'
-      if (verdict === 'song') gate.isTheSong()
       if (verdict !== 'unsure') draw(line, verdict === 'person')
       lastHeard = {
         singing: verdict === 'person',

@@ -264,10 +264,14 @@ export function createSongSound(
         shotsOff:
           findMark(shots.getChannelData(0), shots.sampleRate) - SOUND_MARK_SEC,
       }
+      lost = false
+      say()
       setLevels(levels, 0.01)
       fade(!muted)
     } catch (error) {
       console.warn('[one song] no sound', error)
+      // It may have arrived broken: the next tap fetches it anew.
+      files = null
       lost = true
       say()
     } finally {

@@ -81,9 +81,9 @@ const written = (at: number): number | null => {
   const pitch = examplePitch(wrap(at))
   return pitch === null ? null : Math.round(pitch)
 }
-const sung = (at: number): number | null => {
+const sung = (at: number, beside = 0): number | null => {
   const note = written(at)
-  return note === null ? null : note + 0.28 * Math.sin(at * 7)
+  return note === null ? null : note + beside + 0.28 * Math.sin(at * 7)
 }
 
 beforeEach(() => {
@@ -100,7 +100,7 @@ async function opened() {
   const voice = createVisitorVoice()
   const answer = voice.open(true)
   mic.sessions[0].answer(true)
-  expect(await answer).toBe(true)
+  expect(await answer).toBe('open')
   return voice
 }
 
@@ -110,15 +110,19 @@ function listen(
   seconds: readonly [number, number],
   back: number,
   singer: number | null,
+  beside = 0,
+  step = FRAME,
 ) {
   const line = createVoiceLine()
   const singing: number[] = []
-  for (let at = seconds[0]; at < seconds[1]; at += FRAME) {
+  for (let at = seconds[0]; at < seconds[1]; at += step) {
     const bed = singBed(at)
     const song = bed * back + 0.001
     const over = singer !== null && sung(at) !== null ? singer : 0
     mic.level = Math.hypot(song, over)
-    mic.frame = frameOf(over > song ? sung(at) : back > 0 ? written(at) : null)
+    mic.frame = frameOf(
+      over > song ? sung(at, beside) : back > 0 ? written(at) : null,
+    )
     if (voice.hear(line, at, bed).singing) singing.push(at)
   }
   return { line, singing }
@@ -130,7 +134,6 @@ describe("the page's own song in the microphone", () => {
     const { line, singing } = listen(voice, [0, 20], back, null)
     expect(singing).toEqual([])
     expect(line.notesIn(0, 20)).toBe(0)
-    expect(voice.wasSung()).toBe(false)
   })
 
   it('is nobody when somebody turns it up, or pulls the headphones out', async () => {
@@ -169,10 +172,31 @@ describe('a singer', () => {
     expect(singing.length * FRAME).toBeGreaterThan(9)
     expect(singing[0]).toBeLessThan(4.5)
     expect(line.notesIn(3, 20)).toBeGreaterThan(12)
-    expect(voice.wasSung()).toBe(true)
     // Drawn back to where they came in, once it is known to be them.
     const first = singing[0]
     expect(line.at(first - 0.2)).not.toBeNull()
+  })
+
+  it.each([1.5, -3, -5])(
+    'has it %s semitones beside the tune as well, within two seconds',
+    async (beside) => {
+      const voice = await opened()
+      listen(voice, [0, 3], 0.5, null)
+      const { singing } = listen(voice, [3, 20], 0.5, 0.3, beside)
+      expect(singing[0]).toBeLessThan(5)
+      expect(singing.length * FRAME).toBeGreaterThan(9)
+    },
+  )
+
+  it('comes up after as long on a screen of 120 frames as on one of 60', async () => {
+    const began: number[] = []
+    for (const step of [1 / 60, 1 / 120]) {
+      mic.sessions = []
+      const voice = await opened()
+      listen(voice, [0, 3], 0.5, null, 0, step)
+      began.push(listen(voice, [3, 20], 0.5, 0.3, 0, step).singing[0])
+    }
+    expect(Math.abs(began[0] - began[1])).toBeLessThan(0.2)
   })
 
   it('is heard after the song was turned up, too', async () => {
@@ -183,13 +207,23 @@ describe('a singer', () => {
     expect(singing.length * FRAME).toBeGreaterThan(6)
   })
 
+  it('is no fan, where no song sounds', async () => {
+    const voice = await opened()
+    const line = createVoiceLine()
+    mic.level = 0.02
+    mic.frame = frameOf(null)
+    for (let at = 0; at < 3; at += FRAME) {
+      expect(voice.hear(line, at, null).singing).toBe(false)
+    }
+  })
+
   it('is taken at their word where no song sounds', async () => {
     const voice = await opened()
     const line = createVoiceLine()
     mic.level = 0.05
     mic.frame = frameOf(62.2)
     let singing = false
-    for (let at = 0; at < 0.5; at += FRAME) {
+    for (let at = 0; at < 1; at += FRAME) {
       singing = voice.hear(line, at, null).singing
     }
     expect(singing).toBe(true)
@@ -204,7 +238,7 @@ describe('opening the microphone', () => {
     const second = voice.open(true)
     expect(mic.sessions).toHaveLength(1)
     mic.sessions[0].answer(true)
-    expect(await Promise.all([first, second])).toEqual([true, true])
+    expect(await Promise.all([first, second])).toEqual(['open', 'open'])
     expect(voice.isOpen()).toBe(true)
   })
 
@@ -215,10 +249,10 @@ describe('opening the microphone', () => {
     expect(mic.sessions).toHaveLength(2)
     expect(mic.sessions[0].name).not.toBe(mic.sessions[1].name)
     mic.sessions[1].answer(true)
-    expect(await tapped).toBe(true)
+    expect(await tapped).toBe('open')
     // The one given up answers late, and is let go without a word.
     mic.sessions[0].answer(true)
-    expect(await stuck).toBe(false)
+    expect(await stuck).toBe('gone')
     expect(mic.sessions[0].openNow).toBe(false)
     expect(voice.isOpen()).toBe(true)
   })
@@ -227,11 +261,11 @@ describe('opening the microphone', () => {
     const voice = createVisitorVoice()
     const answer = voice.open(true)
     mic.sessions[0].answer(false)
-    expect(await answer).toBe(false)
+    expect(await answer).toBe('refused')
     const again = voice.open(true)
     expect(mic.sessions).toHaveLength(2)
     mic.sessions[1].answer(true)
-    expect(await again).toBe(true)
+    expect(await again).toBe('open')
   })
 
   it('takes a microphone that hears nothing at all for none', async () => {
@@ -239,7 +273,7 @@ describe('opening the microphone', () => {
     const answer = voice.open(true)
     mic.sessions[0].probeSays = 'silent'
     mic.sessions[0].answer(true)
-    expect(await answer).toBe(false)
+    expect(await answer).toBe('silent')
     expect(voice.isOpen()).toBe(false)
   })
 
@@ -248,7 +282,7 @@ describe('opening the microphone', () => {
     const answer = voice.open(true)
     voice.close()
     mic.sessions[0].answer(true)
-    expect(await answer).toBe(false)
+    expect(await answer).toBe('gone')
     expect(mic.sessions[0].openNow).toBe(false)
   })
 
@@ -259,7 +293,7 @@ describe('opening the microphone', () => {
     expect(voice.isOpen()).toBe(false)
     const again = voice.open(false)
     mic.sessions[1].answer(true)
-    expect(await again).toBe(true)
+    expect(await again).toBe('open')
   })
 
   it('knows when the app has closed it', async () => {

@@ -13,21 +13,26 @@
 // sound well above that is a voice. With headphones on, it learns that the
 // song is not there at all, and everything sung gets through.
 //
-// What it learnt is wrong when somebody turns the song up, or pulls the
-// headphones out. Then the song gets through, the second question
-// (song-or-singer.ts) finds that it is the song, and the gate is told.
+// What it learnt is too little when somebody turns the song up, or pulls the
+// headphones out. Then the song gets through, and it is the second question
+// (song-or-singer.ts) that keeps it from being taken for anybody.
 //
-// The numbers of both were chosen together, on 34 recordings of what the
+// The numbers of both were chosen together, on 52 recordings of what the
 // microphone hears (1 Jan 2027, Chromium, the page's own sound fed back
-// through a small speaker 40 ms late, a simulated singer who strays as people
-// do) and 30 versions of each: a quarter of the frames dropped, other
+// through a small speaker 40 ms late, simulated singers who stray as people
+// do) and a dozen versions of each: a quarter of the frames dropped, other
 // loudnesses, another start, the song turned up to four times as loud at any
-// moment. Nobody was ever heard with nobody singing, and the settings around
-// these do the same. Of a singer, this much of their line was drawn, by how
-// far they were over the song:
+// moment. Then they were tried on 24 more that had no part in it, with the
+// volume jumping and the song muted. Nobody was ever heard with nobody
+// singing, not even with this gate left wide open. Of a singer, this much of
+// their line was drawn, and they were heard after about a second:
 //
-//     6 dB   12 dB   18 dB   24 dB   softly, under headphones
-//      31%     86%     90%     93%     93%
+//     in tune, 6 dB over the song              45%
+//     in tune, 12, 18 and 24 dB over it        89%, 91%, 95%
+//     a semitone or more beside it, 15 dB      88 to 93%
+//     in a key of their own, 12 to 15 dB       82 to 90%
+//     one held note, 15 dB                     75%
+//     softly, under headphones, anywhere       78 to 95%
 //
 // A real voice in a real room has not been measured yet.
 
@@ -62,9 +67,6 @@ export interface BleedGate {
   isVoice: (level: number, bed: number | null) => boolean
   /** The microphone was away: what was learnt stays, its first moments don't. */
   wakeUp: () => void
-  /** What got through just now was the song: it is that loud, then. Somebody
-   *  turned it up, or pulled the headphones out. */
-  isTheSong: () => void
 }
 
 export function createBleedGate(): BleedGate {
@@ -107,10 +109,6 @@ export function createBleedGate(): BleedGate {
 
   return {
     wakeUp,
-    isTheSong() {
-      if (last.length < TOGETHER) return
-      through = Math.max(through ?? 0, loudQuarter())
-    },
     isVoice(level, bed) {
       run = isOver(level, bed) === open ? 0 : run + 1
       if (run >= (open ? ENDS_AFTER : STARTS_AFTER)) {

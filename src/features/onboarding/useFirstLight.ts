@@ -44,7 +44,9 @@ function consumeOnboardingQueryMode(): OnboardingQueryMode {
   const url = new URL(window.location.href)
   const param = url.searchParams.get('onboarding')
   const mode: OnboardingQueryMode =
-    (param === null ? undefined : QUERY_MODES[param]) ?? null
+    param !== null && Object.hasOwn(QUERY_MODES, param)
+      ? QUERY_MODES[param]
+      : null
   if (mode !== null) {
     // Strip the one-shot launch param so reloads and OAuth returns never loop
     // back into the intro after the visitor has finished or moved onward.

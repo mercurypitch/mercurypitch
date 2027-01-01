@@ -60,6 +60,13 @@ const STATES: Readonly<Record<string, () => Promise<HTMLElement>>> = {
     return open()
   },
   'Sing with a microphone': async () => open(true),
+  'Sing, the microphone without a sound': async () => {
+    Object.assign(mic, { opens: false, says: 'silent' })
+    const page = await open()
+    fireEvent.click(screen.getAllByRole('button')[1])
+    await settle()
+    return page
+  },
   'Sing, the microphone refused': async () => {
     mic.opens = false
     const page = await open()

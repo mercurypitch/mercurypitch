@@ -300,9 +300,10 @@ describe('the gate itself', () => {
     expect(window.location.search).toBe('')
 
     first.onboarding.finishOnboarding()
-    const next = await load('/?onboarding=anything-else')
-
-    expect(next.onboarding.flowOpen()).toBe(false)
+    for (const other of ['anything-else', 'constructor']) {
+      const next = await load(`/?onboarding=${other}`)
+      expect(next.onboarding.flowOpen()).toBe(false)
+    }
   })
 
   it('preserves an armed OAuth resume beat even when the URL carries ?onboarding=voice', async () => {
