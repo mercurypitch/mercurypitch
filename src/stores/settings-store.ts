@@ -746,6 +746,16 @@ export const [showPlayhead, setShowPlayhead] = createPersistedSignal<boolean>(
   false,
 )
 
+/**
+ * Hide non-essential stage controls while singing or playing a song.
+ * On from the start; shared by Preferences -> Display, Karaoke Night's
+ * More drawer, and the app's Settings -> Rooms.
+ */
+const HIDE_CONTROLS_WHILE_SINGING_KEY =
+  'pitchperfect_hide_controls_while_singing'
+export const [hideControlsWhileSinging, setHideControlsWhileSinging] =
+  createPersistedSignal<boolean>(HIDE_CONTROLS_WHILE_SINGING_KEY, true)
+
 // ── Score mode ─────────────────────────────────────────────────────────
 // Which part of a sung note counts toward its score; the window itself is
 // defined in @/lib/score-window. Default 'settled' (skip the slide-in) —

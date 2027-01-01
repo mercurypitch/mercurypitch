@@ -221,6 +221,7 @@ export const WHAT_KEYS_HOLD = {
     'pitchperfect_gn_room_glass',
     'pitchperfect_grid',
     'pitchperfect_guitar_take_keep_prompt_disabled_v1',
+    'pitchperfect_hide_controls_while_singing',
     'pitchperfect_jam_alpha',
     'pitchperfect_jam_lane_zoom',
     'pitchperfect_jam_lyrics_align',
