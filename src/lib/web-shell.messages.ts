@@ -9,7 +9,8 @@
 //   MIDI       a kind of file that holds notes. ".mid" and ".midi" are how
 //              such a file's name ends
 //   App Mode   a group in Settings, on its page General, that hides the pages
-//              a singer has no use for
+//              a singer has no use for: `appMode` and `general` in
+//              src/components/settings-panel.messages.ts
 //
 // MercuryPitch is a name.
 
@@ -29,7 +30,8 @@ const EN = {
   updateReload: 'Reload',
   // Somebody opened a page that App Mode hides, and is back on another. The
   // arrow leads from Settings to its page General: say all three as they
-  // stand there.
+  // stand there (`settings` in tab-names.messages.ts, and `appMode` and
+  // `general` as named above).
   pageHidden:
     'That page is hidden by your App Mode settings (Settings → General).',
   // The address asked for an exercise that there is not.

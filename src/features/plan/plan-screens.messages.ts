@@ -73,7 +73,8 @@ const EN = {
   everyRoom: 'See every room',
   // Small, under the switch that leaves one instrument in the menu
   // (`onlyMenu` in plan-cards.messages.ts). "Settings" is a page, and "App
-  // Mode" a heading on it: say both as they stand there.
+  // Mode" a heading on it (`appMode` in
+  // src/components/settings-panel.messages.ts): say both as they stand there.
   changeAnyTime: 'You can change it any time in Settings, App Mode.',
 } as const
 

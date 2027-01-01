@@ -72,7 +72,8 @@ const EN = {
   // Over the name of one of the six voices.
   likely: 'Based on your comfortable pitch, your likely voice type is:',
   // The full test is `rangeTitle` below, and the heading in Settings that it
-  // stands under is "Singing Voice Range": write both as they stand there.
+  // stands under is "Singing Voice Range" (`voiceRange` in
+  // settings-practice.messages.ts): write both as they stand there.
   precise:
     'Want a precise low-to-high measurement? Run the Full Vocal Range Test in Settings → Singing Voice Range.',
 

@@ -25,7 +25,8 @@ import type { Component } from 'solid-js'
 import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js'
 import { midiToFrequency, noteToMidi } from '@/lib/frequency-to-note'
 import { useNotePreview } from '@/lib/use-note-preview'
-import { VOCAL_RANGES, vocalRangePreset } from '@/stores/settings-store'
+import { VOICE_NAMES } from '@/lib/voice-names.messages'
+import { vocalRangePreset } from '@/stores/settings-store'
 import { arcPath, dialSeats, HUB_RADIUS, octaveArcPath, octaveArcs, octaveAtPoint, octavesIn, pitchClassAvailable, polarPoint, rangeBand, rangeEnds, rangePosition, resolvePick, seatAtPoint, seatPoint, splitNote, } from './note-dial-model'
 import styles from './NoteDial.module.css'
 
@@ -198,9 +199,7 @@ export const NoteDial: Component<NoteDialProps> = (props) => {
 
   const ends = createMemo(() => rangeEnds(selectable(), noteToMidi))
   /** "tenor", "mezzo-soprano" — the preset the notes actually came from. */
-  const voiceType = createMemo(() =>
-    VOCAL_RANGES[vocalRangePreset()].label.toLowerCase(),
-  )
+  const voiceType = createMemo(() => VOICE_NAMES.nameInLine(vocalRangePreset()))
   const sweep = createMemo(() => arcPath(position(), HUB, HUB, RIM))
   /** The head of the sweep — where the selected note actually sits. */
   const marker = createMemo(() => {

@@ -18,6 +18,7 @@ import { readFileSync } from 'node:fs'
 import { createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PianoControlBar } from '@/components/piano/PianoControlBar'
+import { SETTINGS_PRACTICE } from '@/components/settings-practice.messages'
 import { pianoBar } from '@/components/shared/control-bar/instrument-bar.fixture'
 import { LoopControls } from '@/components/shared/control-bar/LoopControls'
 import { TierSelector } from '@/components/TierSelector'
@@ -160,7 +161,10 @@ describe('the rest of the practice-engine selectors', () => {
 
   it('makes the buffer-size pills a radiogroup', () => {
     const src = read('src/components/SettingsPanel.tsx')
-    expect(src).toMatch(/role="radiogroup"\s*\n\s*aria-label="Buffer size"/)
+    expect(src).toMatch(
+      /role="radiogroup"\s*\n\s*aria-label=\{PRACTICE\.bufferSizeName\}/,
+    )
+    expect(SETTINGS_PRACTICE.bufferSizeName).toBe('Buffer size')
     expect(src).toMatch(/aria-checked=\{pitchBufferSize\(\) === size\}/)
   })
 

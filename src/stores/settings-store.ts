@@ -29,12 +29,6 @@ export const PITCH_BUFFER_LABELS: Record<PitchBufferSize, string> = {
   2048: '2K',
   4096: '4K',
 }
-export const PITCH_BUFFER_DESCRIPTIONS: Record<PitchBufferSize, string> = {
-  512: 'Lowest latency, less accurate on low notes',
-  1024: 'Low latency, good for higher voices',
-  2048: 'Balanced (recommended)',
-  4096: 'High accuracy, more latency',
-}
 
 export type SensitivityPreset = 'quiet' | 'home' | 'noisy'
 export type AccuracyTier = 'learning' | 'singer' | 'professional'
@@ -79,7 +73,6 @@ export type VocalRangePreset =
  * inside the band the voice-type detector uses for the same name.
  */
 export interface VocalRange {
-  label: string
   lowMidi: number
   highMidi: number
   anchorMidi: number
@@ -91,7 +84,6 @@ export interface VocalRange {
 export const VOCAL_RANGES: Record<VocalRangePreset, VocalRange> = {
   // C4 - C6, from E4
   soprano: {
-    label: 'Soprano',
     lowMidi: 60,
     highMidi: 84,
     anchorMidi: 64,
@@ -101,7 +93,6 @@ export const VOCAL_RANGES: Record<VocalRangePreset, VocalRange> = {
   },
   // A3 - A5, from C4
   'mezzo-soprano': {
-    label: 'Mezzo-Soprano',
     lowMidi: 57,
     highMidi: 81,
     anchorMidi: 60,
@@ -111,7 +102,6 @@ export const VOCAL_RANGES: Record<VocalRangePreset, VocalRange> = {
   },
   // F3 - F5, from A3
   alto: {
-    label: 'Alto',
     lowMidi: 53,
     highMidi: 77,
     anchorMidi: 57,
@@ -121,7 +111,6 @@ export const VOCAL_RANGES: Record<VocalRangePreset, VocalRange> = {
   },
   // C3 - C5, from E3
   tenor: {
-    label: 'Tenor',
     lowMidi: 48,
     highMidi: 72,
     anchorMidi: 52,
@@ -131,7 +120,6 @@ export const VOCAL_RANGES: Record<VocalRangePreset, VocalRange> = {
   },
   // G2 - G4, from C3
   baritone: {
-    label: 'Baritone',
     lowMidi: 43,
     highMidi: 67,
     anchorMidi: 48,
@@ -141,7 +129,6 @@ export const VOCAL_RANGES: Record<VocalRangePreset, VocalRange> = {
   },
   // E2 - E4, from A2
   bass: {
-    label: 'Bass',
     lowMidi: 40,
     highMidi: 64,
     anchorMidi: 45,
@@ -575,73 +562,44 @@ export type CharacterName =
 export interface CharacterInfo {
   name: CharacterName
   displayName: string
-  title: string
-  description: string
 }
 
 export const CHARACTER_INFO: Record<CharacterName, CharacterInfo> = {
   aria: {
     name: 'aria',
     displayName: 'Aria',
-    title: 'Loud Guide',
-    description:
-      'Boosted piano guide to help you stay on track and hear notes clearly over your own voice.',
   },
   echo: {
     name: 'echo',
     displayName: 'Echo',
-    title: 'Quiet Whisper',
-    description:
-      'Low-volume piano backdrop that stays out of your way, perfect if you already know the melody.',
   },
   harmony: {
     name: 'harmony',
     displayName: 'Harmony',
-    title: 'Harmonic Blend',
-    description:
-      'Plays a matching third on top of your target note, making singing exercises feel like a duet!',
   },
   nova: {
     name: 'nova',
     displayName: 'Nova',
-    title: 'Octave Anchor',
-    description:
-      'Plays a sub-octave double to provide a deep harmonic foundation, ideal for lower registers.',
   },
   spark: {
     name: 'spark',
     displayName: 'Spark',
-    title: 'Percussive Tap',
-    description:
-      'Plays short, staccato plucked notes to help you practice rhythmic timing and precise pitch onset.',
   },
   blaze: {
     name: 'blaze',
     displayName: 'Blaze',
-    title: 'Playful Synth',
-    description:
-      'A fun, energetic retro synthesizer voice with a lively wobble to keep practice engaging.',
   },
   flux: {
     name: 'flux',
     displayName: 'Flux',
-    title: 'Retro Organ',
-    description:
-      'A steady, sustained organ tone that provides solid pitch guidance.',
   },
   luna: {
     name: 'luna',
     displayName: 'Luna',
-    title: 'Lush Strings',
-    description:
-      'A rich, warm ensemble that pads the background with sustained harmony.',
   },
   glint: {
     name: 'glint',
     displayName: 'Glint',
-    title: 'Pure Tone',
-    description:
-      'A clean, simple sine wave with no harmonics for precise, undistracted pitch matching.',
   },
 }
 
@@ -805,33 +763,4 @@ export function applyAccuracyTier(tier: AccuracyTier): void {
   _setSensitivityPreset(TIER_SENSITIVITY[tier])
   setScoreMode(TIER_SCORE_MODE[tier])
   _setAccuracyTier(tier)
-}
-
-/** Get current accuracy tier preset information */
-export function getAccuracyTierInfo(tier: AccuracyTier): {
-  label: string
-  description: string
-  difficulty: 'Beginner' | 'Intermediate' | 'Advanced'
-} {
-  const info = {
-    learning: {
-      label: 'Learning',
-      description:
-        'Perfect pitch means being within 15 cents of the target note. Great for beginners.',
-      difficulty: 'Beginner',
-    },
-    singer: {
-      label: 'Singer',
-      description:
-        'Perfect pitch means being within 8 cents of the target note. For intermediate singers.',
-      difficulty: 'Intermediate',
-    },
-    professional: {
-      label: 'Professional',
-      description:
-        'Perfect pitch means being within 1 cent of the target note. For advanced virtuosos.',
-      difficulty: 'Advanced',
-    },
-  } as const
-  return info[tier]
 }

@@ -47,9 +47,9 @@ function isExerciseLevel(value: unknown): value is ExerciseLevel {
 }
 
 /**
- * The level's name in the app's language. In English it is the tier's own
- * label from Settings (a test holds the two together); the web's Settings
- * keeps its labels until its own pages move to the language layer.
+ * The level's name in the app's language: the message the three tiers of the
+ * web's Settings read as well (TierSelector.tsx; a test holds the two
+ * together).
  */
 export function exerciseLevelName(level: ExerciseLevel): string {
   return EXERCISE_LEVEL[level]
