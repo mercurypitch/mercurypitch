@@ -41,7 +41,7 @@ export async function borrowRelay(
     const { success } = await env.PARTY_RELAY_LIMIT.limit({ key: 'song' })
     if (success) servers = await env.RELAY.lend('party', seconds)
   } catch (error) {
-    console.error(`no relay for party ${party.code}: ${String(error)}`)
+    console.error(`no relay for a song: ${String(error)}`)
   }
   if (servers === null) count(-1)
   return servers

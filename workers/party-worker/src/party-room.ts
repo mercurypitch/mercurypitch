@@ -19,7 +19,7 @@ import type { Actor, Outcome, PartyState, QueueItem, SongMeta, } from './party-c
 import { addItem, assignSinger, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setPaused, setVideos, singAgain, skip, songFailed, touch, } from './party-core'
 import { applyPlaylistMessage } from './party-playlist'
 import type { RoomPresence } from './party-public'
-import { readPresence, stateFrames } from './party-public'
+import { logNameOf, readPresence, stateFrames } from './party-public'
 import { setLayout, setOriginal, setTheme, setVideoLyrics, } from './party-settings'
 import { tallyParty } from './party-tally'
 import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
@@ -205,11 +205,9 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     await this.ctx.storage.deleteAll()
   }
 
-  /** Prints a TV log line to the server's log and passes it to host phones.
-   * Whoever reads the party's code there could join it, so the line has the
-   * start of the room's own id: the same for all lines of a party. */
+  /** Prints a TV log line to the server's log and passes it to host phones. */
   private relayLog(party: PartyState, line: string): void {
-    console.log(`[tv ${this.ctx.id.toString().slice(0, 6)}] ${line}`)
+    console.log(`[tv ${logNameOf(this.ctx)}] ${line}`)
     const entry: LogLine = { at: Date.now(), text: line }
     this.tvLog.push(entry)
     if (this.tvLog.length > TV_LOG_LINES)
@@ -746,7 +744,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     try {
       await this.save(party)
     } catch (error) {
-      console.error(`party ${party.code} not saved: ${String(error)}`)
+      console.error(`party ${logNameOf(this.ctx)} not saved: ${String(error)}`)
     }
     this.broadcast(leaving)
   }
