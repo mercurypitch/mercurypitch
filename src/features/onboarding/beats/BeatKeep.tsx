@@ -24,6 +24,8 @@ import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
 import type { FeaturedPromo } from '@/db/services/billing-service'
 import { LegendCaricature } from '@/features/mirror/LegendCaricature'
+import { MIRROR_ACCOUNT } from '@/features/mirror/mirror-account.messages'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { LAUNCH_GIFT } from '@/lib/launch-gift.messages'
 import type { MirrorResult } from '@/lib/mirror/metrics'
 import { cleanRange } from '@/lib/mirror/singer-match'
@@ -33,12 +35,13 @@ import type { KeepChipKind, KeepChipTone } from './KeepChips'
 import { KeepChip } from './KeepChips'
 import { KeepGiftCard } from './KeepGiftCard'
 import { KeepRange } from './KeepRange'
+import { VOICEPRINT_BEATS } from './voiceprint-beats.messages'
 
 interface KeepRow {
-  /** The motion chip that leads the row (KeepChips.tsx). */
+  /** The motion chip that leads the row (KeepChips.tsx), and the line that
+   *  goes with it: `accountKeeps` in voiceprint-beats.messages.ts. */
   chip: KeepChipKind
   tone: KeepChipTone
-  text: string
 }
 
 /** What an account keeps, in the singer's words rather than the mechanism's
@@ -50,23 +53,11 @@ interface KeepRow {
  *  every one, on every device. It names no range, so it says nothing untrue
  *  after a read that was not clean. */
 const ROWS: KeepRow[] = [
-  {
-    chip: 'voiceprint',
-    tone: 'teal',
-    text: 'Every weekly Check-up, kept',
-  },
-  {
-    chip: 'devices',
-    tone: 'blue',
-    text: 'Your progress on every device',
-  },
+  { chip: 'voiceprint', tone: 'teal' },
+  { chip: 'devices', tone: 'blue' },
 ]
 
-const LEADERBOARD_ROW: KeepRow = {
-  chip: 'podium',
-  tone: 'violet',
-  text: 'Your place on the leaderboard',
-}
+const LEADERBOARD_ROW: KeepRow = { chip: 'podium', tone: 'violet' }
 
 export interface BeatKeepProps {
   /** The legend matched at beat 5, or null when none was. */
@@ -117,18 +108,22 @@ export const BeatKeep: Component<BeatKeepProps> = (props) => {
             )}
           </Show>
 
-          <p class={`${styles.eyebrow} ${keep.keepEyebrow}`}>Keep it</p>
+          <p class={`${styles.eyebrow} ${keep.keepEyebrow}`}>
+            {VOICEPRINT_BEATS.keepIt}
+          </p>
           <Show
             when={props.twin}
             fallback={
               <h1 class={`${styles.headline} ${keep.keepHeadline}`}>
-                Keep your voiceprint
+                {VOICEPRINT_BEATS.keepVoiceprint}
               </h1>
             }
           >
             {(twin) => (
               <h1 class={`${styles.headline} ${keep.keepHeadline}`}>
-                <span class={styles.lit}>{twin()}</span> is your twin
+                {withSlots(VOICEPRINT_BEATS.isYourTwin(slots('singer')), {
+                  singer: () => <span class={styles.lit}>{twin()}</span>,
+                })}
               </h1>
             )}
           </Show>
@@ -136,10 +131,10 @@ export const BeatKeep: Component<BeatKeepProps> = (props) => {
           {/* The phone keeps the first sentence: the second is what the
               rows below already say. */}
           <p class={keep.keepLine}>
-            It lives in this browser for now.
+            {VOICEPRINT_BEATS.livesHere}
             <span class={keep.wideOnly}>
               {' '}
-              A free account keeps it on every device.
+              {VOICEPRINT_BEATS.accountKeepsIt}
             </span>
           </p>
 
@@ -153,7 +148,7 @@ export const BeatKeep: Component<BeatKeepProps> = (props) => {
                     strip={props.strip ?? null}
                     range={range()}
                   />
-                  {row.text}
+                  {VOICEPRINT_BEATS.accountKeeps(row.chip)}
                 </li>
               )}
             </For>
@@ -166,9 +161,7 @@ export const BeatKeep: Component<BeatKeepProps> = (props) => {
       </div>
 
       <Show when={props.gift === null}>
-        <p class={keep.keepFact}>
-          Without an account, it stays in this browser only.
-        </p>
+        <p class={keep.keepFact}>{VOICEPRINT_BEATS.onlyHere}</p>
       </Show>
 
       <div class={keep.keepAction}>
@@ -177,7 +170,7 @@ export const BeatKeep: Component<BeatKeepProps> = (props) => {
           class={`${styles.primary} ${styles.primaryLarge} ${keep.keepButton}`}
           onClick={() => props.onCreateAccount()}
         >
-          Create my free account
+          {MIRROR_ACCOUNT.create}
         </button>
         <Show when={props.gift !== null}>
           <p class={keep.keepCaption}>{LAUNCH_GIFT.arrives}</p>

@@ -6,8 +6,8 @@
 // once, in launch-gift.messages.ts, and a swap is a one-line change. The
 // sentences that still name it in English in their own code take giftCount.
 // Read by:
-//   - onboarding's Keep card, Keep caption and Map lines (the title
-//     re-exported through src/features/onboarding/copy.ts);
+//   - onboarding's Keep card and Keep caption (the Map says it in lines of
+//     its own, beats/first-light-map.messages.ts in src/features/onboarding);
 //   - the Voice Mirror's account ask (MirrorAccountAsk);
 //   - Karaoke Night's signed-out gift line (KaraokeGiftLine);
 //   - the promo card in Settings > Credits, for a reader who is signed out

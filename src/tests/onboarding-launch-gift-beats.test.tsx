@@ -36,7 +36,7 @@ const VOICEPRINT: MirrorResult = {
     highNote: 'G4',
     semitones: 27,
     qualifyingMidis: [40, 52, 67],
-    voiceHint: 'baritone',
+    voiceHint: 'Baritone',
   },
   accuracy: null,
   steadiness: null,

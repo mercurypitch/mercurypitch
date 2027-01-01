@@ -10,16 +10,21 @@
 
 import type { JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, } from 'solid-js'
+import { LEGAL_LINKS } from '@/components/legal-links.messages'
+import { DESTINATION_GALLERY } from '@/features/home/destination-gallery.messages'
 import { PRIVACY_URL, TERMS_URL } from '@/lib/legal-links'
 import type { MercState } from '@/lib/merc/constants'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { tabName } from '@/lib/tab-names'
 import { practiceScope, uiMode } from '@/stores/settings-store'
 import { theme, themeSource } from '@/stores/theme-store'
 import type { RoomTarget } from '../rooms'
 import { isMuseumTabVisible } from '../rooms'
 import styles from './BeatMuseum.module.css'
-import type { AtmosphereChoice, MuseumBay, MuseumDockRoom, MuseumSelectionKey, ResolvedAtmosphere, } from './museum-data'
+import { HOME_MUSEUM_CARD } from './home-museum-card.messages'
+import type { AtmosphereChoice, MuseumBay, MuseumDockKey, MuseumDockRoom, MuseumSelectionKey, ResolvedAtmosphere, } from './museum-data'
 import { CRYSTAL_ANCHORS, MUSEUM_BAYS, MUSEUM_DOCK_ROOMS, MUSEUM_PLATE_ASPECT, resolveAtmosphere, selectionDetail, } from './museum-data'
+import { MUSEUM_HALL } from './museum-hall.messages'
 import { MuseumMerc } from './MuseumMerc'
 import { MuseumSkyCanvas } from './MuseumSkyCanvas'
 
@@ -49,6 +54,15 @@ function archPath(bay: MuseumBay): string {
   const rCp1X = (cx + (100 - cx) * ARCH_KAPPA).toFixed(2)
   const rCp2Y = (sr * (1 - ARCH_KAPPA)).toFixed(2)
   return `M 0,${bl.toFixed(1)} L 0,${sl.toFixed(1)} C 0,${lCp1Y} ${lCp2X},0 ${cx.toFixed(1)},0 C ${rCp1X},0 100,${rCp2Y} 100,${sr.toFixed(1)} L 100,100 Z`
+}
+
+/** What the button of a room's card says. The three rooms for an instrument
+ *  open in the words of Home's gallery. */
+function enterWords(key: MuseumSelectionKey): string {
+  if (key === 'piano') return DESTINATION_GALLERY.action('pianoNight')
+  if (key === 'drums') return DESTINATION_GALLERY.action('drumNight')
+  if (key === 'guitar') return DESTINATION_GALLERY.action('guitarNight')
+  return MUSEUM_HALL.enter(key)
 }
 
 function SunIcon(): JSX.Element {
@@ -199,7 +213,11 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
   const introDone = (): boolean => props.voiceIntroDone?.() ?? false
   const isReturningSing = (): boolean => selected() === 'sing' && introDone()
   const primaryLabel = (): string =>
-    isReturningSing() ? 'Open Singing' : activeDetail().cta
+    isReturningSing() ? MUSEUM_HALL.openSinging : enterWords(selected())
+  /** Beside the room's name: the venue behind its arch, or for a room at the
+   *  foot of the hall what it is. */
+  const place = (): string =>
+    activeBay()?.venue ?? MUSEUM_HALL.place(selected() as MuseumDockKey)
 
   const handleEnterSelected = (
     onContinue: () => void,
@@ -318,9 +336,9 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
           </span>
         </div>
         <h1 class={styles.title}>
-          Pick a room.
+          {MUSEUM_HALL.pickARoom}
           <br />
-          Make a sound.
+          {MUSEUM_HALL.makeASound}
         </h1>
       </div>
 
@@ -334,12 +352,12 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
           <div class={styles.cardBody}>
             <div class={styles.cardKicker}>
               <span class={styles.cardDot} aria-hidden="true" />
-              {activeDetail().kicker}
+              {MUSEUM_HALL.kicker(selected())}
             </div>
             <h2 class={styles.cardTitle}>
-              {activeDetail().label} · {activeDetail().venue}
+              {activeDetail().label} · {place()}
             </h2>
-            <p class={styles.cardLine}>{activeDetail().line}</p>
+            <p class={styles.cardLine}>{MUSEUM_HALL.line(selected())}</p>
             <div class={styles.cardActions}>
               <button
                 type="button"
@@ -366,7 +384,7 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
                   onPointerLeave={() => setMercState('idle')}
                   onClick={handleAnotherVoiceprint}
                 >
-                  New voiceprint
+                  {MUSEUM_HALL.newVoiceprint}
                 </button>
               </Show>
             </div>
@@ -377,7 +395,7 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
         <div
           class={styles.mobileRoomBar}
           role="group"
-          aria-label="Jump to room"
+          aria-label={MUSEUM_HALL.jumpToRoom}
         >
           <For each={MUSEUM_BAYS}>
             {(bay) => (
@@ -395,8 +413,12 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
 
         {/* Bottom "Also open" Dock + Legal Links */}
         <div class={styles.dock}>
-          <div class={styles.dockGroup} role="group" aria-label="More surfaces">
-            <span class={styles.dockLabel}>Also open</span>
+          <div
+            class={styles.dockGroup}
+            role="group"
+            aria-label={MUSEUM_HALL.moreRooms}
+          >
+            <span class={styles.dockLabel}>{MUSEUM_HALL.alsoOpen}</span>
             <For each={visibleDockRooms()}>
               {(room) => (
                 <button
@@ -418,7 +440,7 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Terms
+              {LEGAL_LINKS.terms}
             </a>
             <a
               class={styles.legalLink}
@@ -426,7 +448,7 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Privacy
+              {LEGAL_LINKS.privacy}
             </a>
           </div>
         </div>
@@ -487,7 +509,7 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
           <div
             class={styles.baysLayer}
             role="group"
-            aria-label="Practice rooms"
+            aria-label={HOME_MUSEUM_CARD.arches}
           >
             <For each={MUSEUM_BAYS}>
               {(bay, index) => {
@@ -498,7 +520,10 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
                     class={styles.bay}
                     data-museum-bay={bay.key}
                     aria-pressed={isSelected()}
-                    aria-label={`${bay.label}, ${bay.venue}`}
+                    aria-label={MUSEUM_HALL.arch({
+                      room: bay.label,
+                      venue: bay.venue,
+                    })}
                     style={{
                       left: `${bay.left}%`,
                       top: `${bay.top}%`,
@@ -562,7 +587,7 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
         <div
           class={styles.atmoSwitch}
           role="group"
-          aria-label="Sky atmosphere"
+          aria-label={MUSEUM_HALL.sky}
           data-testid="museum-atmosphere-switch"
         >
           <button
@@ -571,7 +596,7 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
             aria-pressed={atmoChoice() === 'auto'}
             onClick={() => setAtmoChoice('auto')}
           >
-            Auto
+            {MUSEUM_HALL.skyAuto}
           </button>
           <button
             type="button"
@@ -580,7 +605,7 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
             onClick={() => setAtmoChoice('day')}
           >
             <SunIcon />
-            Day
+            {MUSEUM_HALL.skyDay}
           </button>
           <button
             type="button"
@@ -589,17 +614,17 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
             onClick={() => setAtmoChoice('night')}
           >
             <MoonIcon />
-            Night
+            {MUSEUM_HALL.skyNight}
           </button>
         </div>
 
         <button
           type="button"
           class={styles.skipBtn}
-          aria-label="Skip the intro"
+          aria-label={MUSEUM_HALL.skipIntro}
           onClick={() => props.onSkip()}
         >
-          {introDone() ? 'Home' : 'Skip to Home'}
+          {introDone() ? tabName('home') : MUSEUM_HALL.skipToHome}
         </button>
       </div>
     </div>

@@ -25,6 +25,7 @@ import { setPracticeScope, setUiMode } from '@/stores/settings-store'
 import { pickFirstStop } from '../first-stop'
 import { ROOMS, SIDE_DOORS } from '../rooms'
 import { BeatMap, ROOM_COVER_SIZES } from './BeatMap'
+import { doorName } from './map-names'
 
 /** Which build the Map believes it is in; the web unless a test says so. */
 const build = vi.hoisted(() => ({ native: false }))
@@ -516,7 +517,7 @@ describe("the Map and the person's menu", () => {
     const map = mapOf()
 
     expect(rooms(map).sort()).toEqual(ROOMS.map((room) => room.id).sort())
-    expect(doors(map)).toEqual(SIDE_DOORS.map((door) => door.label))
+    expect(doors(map)).toEqual(SIDE_DOORS.map((door) => doorName(door.id)))
   })
 
   it('leaves out rooms the menu hides', () => {

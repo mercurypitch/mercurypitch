@@ -29,9 +29,11 @@ import type { Component } from 'solid-js'
 import { createMemo, createResource, createSignal, For, onCleanup, onMount, Show, } from 'solid-js'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import { renderVoiceprintCard } from '@/features/mirror/voiceprint-share'
+import { formatDate } from '@/lib/i18n/format'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
-import { PRINTS_NEXT_MAP, PRINTS_NEXT_PLAN } from '../copy'
+import { VOICEPRINT } from '@/lib/voiceprint.messages'
 import styles from '../onboarding.module.css'
+import { VOICEPRINT_BEATS } from './voiceprint-beats.messages'
 
 export interface BeatPrintsProps {
   /** Newest first — the order `listVoiceprints` returns. */
@@ -49,10 +51,11 @@ export interface BeatPrintsProps {
   onExplore: () => void
 }
 
-function formatDate(iso: string): string {
+/** "Oct 10, 2026", or nothing for a day that is none. */
+function takenOn(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString(undefined, {
+  return formatDate(date, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -64,7 +67,10 @@ function formatRange(record: VoiceprintRecord): string | null {
   const low = record.summary.lowMidi
   const high = record.summary.highMidi
   if (low == null || high == null) return null
-  return `${midiToNoteNameOctave(low)} to ${midiToNoteNameOctave(high)}`
+  return VOICEPRINT.notes({
+    low: midiToNoteNameOctave(low),
+    high: midiToNoteNameOctave(high),
+  })
 }
 
 /**
@@ -123,7 +129,7 @@ const PrintCard: Component<{
           // than showing a broken frame.
           <div class={styles.printFallback}>
             <span class={styles.printFallbackRange}>
-              {range() ?? 'Voiceprint'}
+              {range() ?? VOICEPRINT_BEATS.noPicture}
             </span>
           </div>
         }
@@ -131,14 +137,16 @@ const PrintCard: Component<{
         <img
           class={styles.printImg}
           src={art() as string}
-          alt={`Voiceprint from ${formatDate(props.record.takenAt)}`}
+          alt={VOICEPRINT_BEATS.picture({
+            date: takenOn(props.record.takenAt),
+          })}
         />
       </Show>
       <p class={styles.printMeta}>
         <Show when={props.record.twin != null && props.record.twin !== ''}>
           <span class={styles.printTwin}>{props.record.twin}</span>
         </Show>
-        <span class={styles.printDate}>{formatDate(props.record.takenAt)}</span>
+        <span class={styles.printDate}>{takenOn(props.record.takenAt)}</span>
         <Show when={range() !== null}>
           <span class={styles.printRange}>{range()}</span>
         </Show>
@@ -161,18 +169,10 @@ export const BeatPrints: Component<BeatPrintsProps> = (props) => {
 
   return (
     <div class={`${styles.beat} ${styles.beatWide}`} data-beat="prints">
-      <p class={styles.eyebrow}>
-        {count() === 1 ? 'One voiceprint' : `${count()} voiceprints`}
-      </p>
-      <h1 class={styles.headline}>Your voice, so far</h1>
+      <p class={styles.eyebrow}>{VOICEPRINT_BEATS.count(count())}</p>
+      <h1 class={styles.headline}>{VOICEPRINT_BEATS.soFar}</h1>
       <p class={styles.sub}>
-        <Show
-          when={count() > 1}
-          fallback="This is your only take so far. With a second one beside it, you can watch your voice change."
-        >
-          Newest first, then every take before it. Watching them change is the
-          point of keeping more than one.
-        </Show>
+        {count() > 1 ? VOICEPRINT_BEATS.newestFirst : VOICEPRINT_BEATS.onlyTake}
       </p>
 
       <Show when={latest() !== null}>
@@ -180,7 +180,7 @@ export const BeatPrints: Component<BeatPrintsProps> = (props) => {
       </Show>
 
       <Show when={rest().length > 0}>
-        <p class={styles.sideLabel}>Earlier takes</p>
+        <p class={styles.sideLabel}>{VOICEPRINT_BEATS.earlier}</p>
         <div class={styles.printRail}>
           <For each={rest()}>{(record) => <PrintCard record={record} />}</For>
         </div>
@@ -192,21 +192,21 @@ export const BeatPrints: Component<BeatPrintsProps> = (props) => {
           class={styles.primary}
           onClick={() => props.onContinue()}
         >
-          {props.planDue === true ? PRINTS_NEXT_PLAN : PRINTS_NEXT_MAP}
+          {VOICEPRINT_BEATS.onTo(props.planDue === true ? 'plan' : 'map')}
         </button>
         <button
           type="button"
           class={styles.secondary}
           onClick={() => props.onAnother()}
         >
-          Make another voiceprint
+          {VOICEPRINT_BEATS.makeAnother}
         </button>
         <button
           type="button"
           class={styles.secondary}
           onClick={() => props.onExplore()}
         >
-          Explore your voice constellation
+          {VOICEPRINT_BEATS.explore}
         </button>
       </div>
     </div>

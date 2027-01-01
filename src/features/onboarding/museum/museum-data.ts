@@ -32,9 +32,6 @@ export interface MuseumBay {
   readonly key: MuseumRoomKey
   readonly label: string
   readonly venue: string
-  readonly kicker: string
-  readonly line: string
-  readonly cta: string
   readonly accent: string
   readonly spillRgb: string
   /** Arch bounding box in plate percentages (1344x756 master). */
@@ -56,10 +53,6 @@ export interface MuseumBay {
 export interface MuseumDockRoom {
   readonly key: MuseumDockKey
   readonly label: string
-  readonly venue: string
-  readonly kicker: string
-  readonly line: string
-  readonly cta: string
   readonly accent: string
   readonly getTarget: () => RoomTarget
 }
@@ -69,6 +62,8 @@ export const MUSEUM_PLATE_ASPECT = 1344 / 756
 // A room's name is a getter: it is read where it is drawn, in the language of
 // that moment. The venue behind an arch is a name that stays in English in
 // every language, as a room's own does (src/features/rooms/room-names.ts).
+// What the hall says of a room on its card is in museum-hall.messages.ts,
+// which Home's card does without.
 export const MUSEUM_BAYS: readonly MuseumBay[] = [
   {
     key: 'ear',
@@ -76,9 +71,6 @@ export const MUSEUM_BAYS: readonly MuseumBay[] = [
       return MUSEUM_ROOMS.ear
     },
     venue: 'Chronometer Workshop',
-    kicker: 'Train your ear',
-    line: 'Cents, milliseconds and chords. Measured in real units.',
-    cta: 'Open Ear Lab',
     accent: '#f5b041',
     spillRgb: '245, 176, 65',
     left: 38.6,
@@ -99,9 +91,6 @@ export const MUSEUM_BAYS: readonly MuseumBay[] = [
       return MUSEUM_ROOMS.piano
     },
     venue: 'Afterglow Studio',
-    kicker: 'Play piano',
-    line: 'Falling notes, staff or keys. Connect a MIDI keyboard or play on screen.',
-    cta: 'Enter Piano Night',
     accent: '#f39c4b',
     spillRgb: '243, 156, 75',
     left: 44.7,
@@ -122,9 +111,6 @@ export const MUSEUM_BAYS: readonly MuseumBay[] = [
       return MUSEUM_ROOMS.drums
     },
     venue: 'Tracking Room',
-    kicker: 'Play drums',
-    line: 'Touch, keys or an e-kit. See every hit timed in milliseconds.',
-    cta: 'Enter Drum Night',
     accent: '#e86850',
     spillRgb: '232, 104, 80',
     left: 51.6,
@@ -145,9 +131,6 @@ export const MUSEUM_BAYS: readonly MuseumBay[] = [
       return MUSEUM_ROOMS.karaoke
     },
     venue: 'Mercury Theater',
-    kicker: 'Sing songs',
-    line: 'Lift the vocal from your songs, sing with synced lyrics and live pitch.',
-    cta: 'Enter Karaoke Night',
     accent: '#ff5c6c',
     spillRgb: '255, 92, 108',
     left: 59.5,
@@ -168,9 +151,6 @@ export const MUSEUM_BAYS: readonly MuseumBay[] = [
       return MUSEUM_ROOMS.sing
     },
     venue: 'Vocal Sanctuary',
-    kicker: 'Voice & pitch',
-    line: 'Live pitch stage, 21 vocal drills and a 60-second Voice Mirror check.',
-    cta: 'Start singing',
     accent: '#58a6ff',
     spillRgb: '88, 166, 255',
     left: 69.2,
@@ -191,9 +171,6 @@ export const MUSEUM_BAYS: readonly MuseumBay[] = [
       return MUSEUM_ROOMS.guitar
     },
     venue: 'Rehearsal Hall',
-    kicker: 'Play guitar',
-    line: 'Guitar Pro and MIDI tabs on a highway, tuner and phrase listening.',
-    cta: 'Enter Guitar Night',
     accent: '#f6b95b',
     spillRgb: '246, 185, 91',
     left: 81.6,
@@ -216,10 +193,6 @@ export const MUSEUM_DOCK_ROOMS: readonly MuseumDockRoom[] = [
     get label() {
       return MUSEUM_ROOMS.jam
     },
-    venue: 'Live P2P Session',
-    kicker: 'Play together',
-    line: 'Sing or plug in guitar, keys, bass or drums with live audio and video.',
-    cta: 'Open Jam Rooms',
     accent: '#2dd4bf',
     getTarget: () => ({ kind: 'tab', tab: 'jam' }),
   },
@@ -228,10 +201,6 @@ export const MUSEUM_DOCK_ROOMS: readonly MuseumDockRoom[] = [
     get label() {
       return MUSEUM_ROOMS.studio
     },
-    venue: 'Local Multitrack',
-    kicker: 'Record & mix',
-    line: 'Layer kept takes and audio files, mix tracks and export WAV locally.',
-    cta: 'Open Studio',
     accent: '#bc8cff',
     getTarget: () => ({ kind: 'tab', tab: 'studio-night' }),
   },
@@ -240,10 +209,6 @@ export const MUSEUM_DOCK_ROOMS: readonly MuseumDockRoom[] = [
     get label() {
       return MUSEUM_ROOMS.lessons
     },
-    venue: 'Find Your Pitch',
-    kicker: 'Learn fundamentals',
-    line: 'Short interactive lessons in music theory and singing with sound toys.',
-    cta: 'Start Lesson 1',
     accent: '#58a6ff',
     getTarget: () => ({ kind: 'page', href: currentLessonHref() }),
   },
@@ -278,33 +243,17 @@ export function resolveAtmosphere(
 
 export function selectionDetail(key: MuseumSelectionKey): {
   readonly label: string
-  readonly venue: string
-  readonly kicker: string
-  readonly line: string
-  readonly cta: string
   readonly accent: string
   readonly target: RoomTarget
 } {
   const bay = MUSEUM_BAYS.find((b) => b.key === key)
   if (bay !== undefined) {
-    return {
-      label: bay.label,
-      venue: bay.venue,
-      kicker: bay.kicker,
-      line: bay.line,
-      cta: bay.cta,
-      accent: bay.accent,
-      target: bay.target,
-    }
+    return { label: bay.label, accent: bay.accent, target: bay.target }
   }
   const dock =
     MUSEUM_DOCK_ROOMS.find((d) => d.key === key) ?? MUSEUM_DOCK_ROOMS[0]
   return {
     label: dock.label,
-    venue: dock.venue,
-    kicker: dock.kicker,
-    line: dock.line,
-    cta: dock.cta,
     accent: dock.accent,
     target: dock.getTarget(),
   }

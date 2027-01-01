@@ -12,7 +12,8 @@
 // an honest miss.
 //
 // Merc is the one listening on this beat, never "we" (owner decision,
-// 11 Oct 2026). The lines the owner may swap live in ../copy.ts.
+// 11 Oct 2026). The lines the owner may swap live in
+// first-light-note.messages.ts.
 //
 // Two rules earned from owner testing, and the reason this beat is
 // shaped the way it is:
@@ -58,6 +59,8 @@ import type { Component } from 'solid-js'
 import { createSignal, onCleanup, onMount, Show, untrack } from 'solid-js'
 import { MicCheckStage } from '@/features/mic-check/MicCheckStage'
 import { AUDIBLE_RMS } from '@/lib/heard-voice'
+import { formatFixed } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { MicPermissionState } from '@/lib/jam/media-errors'
 import { micPermissionState } from '@/lib/jam/media-errors'
 import { micManager } from '@/lib/mic-manager'
@@ -66,12 +69,13 @@ import { noteArticle } from '@/lib/note-utils'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import type { VoiceSession } from '@/lib/voice-session'
 import { createVoiceSession } from '@/lib/voice-session'
-import { FIRST_LIGHT_ASK, FIRST_LIGHT_ASK_ALLOWED, FIRST_LIGHT_AUTO_START, FIRST_LIGHT_DEAD_EYEBROW, FIRST_LIGHT_DEAD_INPUT, FIRST_LIGHT_HEADLINE, FIRST_LIGHT_HEARD, FIRST_LIGHT_HEARD_EYEBROW, FIRST_LIGHT_METER_LIVE, FIRST_LIGHT_NUDGE, FIRST_LIGHT_PICK_FAILED, FIRST_LIGHT_PRIVACY, } from '../copy'
 import { startedSinging, WAIT_SEC } from '../first-voice'
 import styles from '../onboarding.module.css'
 import type { SettledNote } from '../settled-note'
 import { settledNote } from '../settled-note'
 import { createStageFeed, useInputRoster } from './first-light-mic'
+import { FIRST_LIGHT_MIC } from './first-light-mic.messages'
+import { FIRST_LIGHT_NOTE } from './first-light-note.messages'
 import { FirstLightMic } from './FirstLightMic'
 
 /** Long enough for a median to settle, short enough not to be a chore. */
@@ -88,6 +92,10 @@ const NUDGE_MS = 9000
 const MAX_AUTO_TAKES = 2
 
 type Phase = 'ask' | 'opening' | 'waiting' | 'listening' | 'heard' | 'blocked'
+
+/** Why the microphone did not come: one of this beat's own reasons, or a
+ *  refusal that words itself as it is read (voice-session's). */
+type Fault = 'site' | 'silent' | 'pick' | { readonly message: string }
 
 export interface BeatFirstLightProps {
   /** Carries the heard note forward so beat 3 can name it back. */
@@ -109,12 +117,13 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
   const [permission, setPermission] = createSignal<MicPermissionState | null>(
     null,
   )
-  const [error, setError] = createSignal<string | null>(null)
+  const [fault, setFault] = createSignal<Fault | null>(null)
   const [picker, setPicker] = createSignal(false)
   // The input opened and carries nothing at all. Not a missing microphone:
   // the screen and the input's row both say "No signal".
   const [deadInput, setDeadInput] = createSignal(false)
-  const [hint, setHint] = createSignal<string | null>(null)
+  // The last take caught a voice and no note.
+  const [wandered, setWandered] = createSignal(false)
   const [nudged, setNudged] = createSignal(false)
   const [manual, setManual] = createSignal(false)
   const [note, setNote] = createSignal<SettledNote | null>(null)
@@ -163,9 +172,7 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
         setPermission(state)
         if (state !== 'denied' || phase() !== 'ask') return
         setPicker(false)
-        setError(
-          'Your browser is blocking the microphone for this site. Allow it in the site settings (the padlock or sliders next to the address), then try again.',
-        )
+        setFault('site')
         setPhase('blocked')
       })
     })
@@ -182,12 +189,12 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
     props.onLevel?.(0)
   })
 
-  const fail = (message: string, offerPicker: boolean, dead = false) => {
+  const fail = (why: Fault, offerPicker: boolean, dead = false) => {
     cancelAnimationFrame(meter)
     props.onLevel?.(0)
     clearInterval(ticker)
     stage.stop()
-    setError(message)
+    setFault(why)
     setPicker(offerPicker)
     setDeadInput(dead)
     setPhase('blocked')
@@ -213,9 +220,7 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
       // We heard *something* — that is why we started — so this is a
       // wobble, not a fault. Sending it to the "no microphone" screen
       // was the bug: it blamed working hardware for a wandering note.
-      setHint(
-        "Almost. That one wandered. Take a breath and hold a single 'ahh'.",
-      )
+      setWandered(true)
       wait()
       return
     }
@@ -279,8 +284,8 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
 
   /** Must run straight from the tap — iOS Safari gates AudioContext on it. */
   const listen = async (): Promise<void> => {
-    setError(null)
-    setHint(null)
+    setFault(null)
+    setWandered(false)
     session ??= createVoiceSession('first-light')
 
     // Re-opening an already-open session builds a second graph over the
@@ -290,7 +295,7 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
       const opened = await session.open()
       if (disposed) return
       if (!opened.ok) {
-        fail(opened.message, false)
+        fail(opened, false)
         return
       }
       probed = false
@@ -304,7 +309,7 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
       if (disposed) return
       probed = true
       if (result === 'silent' || result === 'no-session') {
-        fail(FIRST_LIGHT_DEAD_INPUT, true, true)
+        fail('silent', true, true)
         return
       }
     }
@@ -328,11 +333,11 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
     if (session !== current) return
     if (micManager.getStream() === null) {
       // The new input would not open, and the old one is closed already.
-      fail(FIRST_LIGHT_PICK_FAILED, true)
+      fail('pick', true)
       return
     }
-    setError(null)
-    setHint(null)
+    setFault(null)
+    setWandered(false)
     probed = true
     // An input with no signal at all is still the one being heard: say so
     // on its row, and keep the meter live for the next pick. Going quiet
@@ -353,16 +358,23 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
 
   const meterValue = () => Math.round(Math.min(1, level() * 12) * 100)
 
+  const faultWords = (): string => {
+    const why = fault()
+    return typeof why === 'string'
+      ? FIRST_LIGHT_NOTE.fault(why)
+      : (why?.message ?? '')
+  }
+
   return (
     <div class={styles.beat} data-beat="first-light">
       <Show when={phase() === 'ask'}>
-        <p class={styles.eyebrow}>One note</p>
-        <h1 class={styles.headline}>{FIRST_LIGHT_HEADLINE}</h1>
+        <p class={styles.eyebrow}>{FIRST_LIGHT_NOTE.oneNote}</p>
+        <h1 class={styles.headline}>{FIRST_LIGHT_NOTE.allEars}</h1>
         <p class={styles.sub}>
           {permission() === 'granted'
-            ? FIRST_LIGHT_ASK_ALLOWED
-            : FIRST_LIGHT_ASK}{' '}
-          {FIRST_LIGHT_PRIVACY}
+            ? FIRST_LIGHT_NOTE.askAllowed
+            : FIRST_LIGHT_NOTE.ask}{' '}
+          {FIRST_LIGHT_NOTE.privacy}
         </p>
         <div class={styles.actions}>
           <button
@@ -371,24 +383,24 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
             onClick={() => void listen()}
           >
             {permission() === 'granted'
-              ? 'Start listening'
-              : 'Allow microphone'}
+              ? FIRST_LIGHT_NOTE.start
+              : FIRST_LIGHT_NOTE.allow}
           </button>
         </div>
       </Show>
 
       <Show when={phase() === 'opening'}>
-        <p class={styles.eyebrow}>Waking the microphone</p>
-        <h1 class={styles.headline}>One moment</h1>
-        <p class={styles.sub}>
-          Your browser will ask for permission. Choose Allow.
-        </p>
+        <p class={styles.eyebrow}>{FIRST_LIGHT_NOTE.waking}</p>
+        <h1 class={styles.headline}>{FIRST_LIGHT_NOTE.oneMoment}</h1>
+        <p class={styles.sub}>{FIRST_LIGHT_NOTE.willAsk}</p>
       </Show>
 
       <Show when={phase() === 'waiting'}>
-        <p class={styles.eyebrow}>Your turn</p>
+        <p class={styles.eyebrow}>{FIRST_LIGHT_NOTE.yourTurn}</p>
         <h1 class={styles.headline}>
-          Sing <span class={styles.lit}>ahh</span> whenever you're ready
+          {withSlots(FIRST_LIGHT_NOTE.singAhh(slots('ahh')), {
+            ahh: () => <span class={styles.lit}>{FIRST_LIGHT_NOTE.ahh}</span>,
+          })}
         </h1>
         {/* The hardest mic failure is the one that does NOT error: another
             tab holding the device leaves us a granted stream that carries
@@ -399,24 +411,27 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
             first. */}
         <Show
           when={!nudged()}
-          fallback={<p class={styles.sub}>{FIRST_LIGHT_NUDGE}</p>}
+          fallback={<p class={styles.sub}>{FIRST_LIGHT_NOTE.nudge}</p>}
         >
           <Show
             when={manual()}
-            fallback={<p class={styles.sub}>{FIRST_LIGHT_AUTO_START}</p>}
+            fallback={<p class={styles.sub}>{FIRST_LIGHT_NOTE.bySelf}</p>}
           >
-            <p class={styles.sub}>
-              Any note at all, held for a few seconds. Take a breath, then press
-              start and sing.
-            </p>
+            <p class={styles.sub}>{FIRST_LIGHT_NOTE.byHand}</p>
           </Show>
         </Show>
       </Show>
 
       <Show when={phase() === 'listening'}>
-        <p class={styles.recordingTag}>Recording</p>
+        <p class={styles.recordingTag}>{FIRST_LIGHT_NOTE.recording}</p>
         <h1 class={styles.headline}>
-          Hold it: <span class={styles.lit}>{remaining()}s</span>
+          {withSlots(FIRST_LIGHT_NOTE.holdIt(slots('left')), {
+            left: () => (
+              <span class={styles.lit}>
+                {FIRST_LIGHT_NOTE.secondsLeft({ n: remaining() })}
+              </span>
+            ),
+          })}
         </h1>
       </Show>
 
@@ -430,7 +445,7 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
             [styles.stageTake]: phase() === 'listening',
           }}
           role="progressbar"
-          aria-label="Microphone level"
+          aria-label={FIRST_LIGHT_NOTE.level}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={meterValue()}
@@ -453,13 +468,13 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
             }`}
           >
             {level() > AUDIBLE_RMS
-              ? FIRST_LIGHT_METER_LIVE
-              : 'Microphone is on and listening'}
+              ? FIRST_LIGHT_NOTE.hearsYou
+              : FIRST_LIGHT_NOTE.micOn}
           </p>
         </Show>
 
-        <Show when={hint() !== null}>
-          <p class={styles.recordHint}>{hint()}</p>
+        <Show when={wandered()}>
+          <p class={styles.recordHint}>{FIRST_LIGHT_NOTE.wandered}</p>
         </Show>
 
         <FirstLightMic
@@ -478,46 +493,57 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
             class={manual() ? styles.primary : styles.secondary}
             onClick={startNow}
           >
-            {manual() ? 'Start the take' : 'Start the take now'}
+            {manual()
+              ? FIRST_LIGHT_NOTE.startTake
+              : FIRST_LIGHT_NOTE.startTakeNow}
           </button>
           <Show when={nudged()}>
             <button type="button" class={styles.quietAction} onClick={giveUp}>
-              Continue without the mic
+              {FIRST_LIGHT_NOTE.withoutMic}
             </button>
           </Show>
         </div>
       </Show>
 
       <Show when={phase() === 'heard'}>
-        <p class={styles.eyebrow}>{FIRST_LIGHT_HEARD_EYEBROW}</p>
+        <p class={styles.eyebrow}>{FIRST_LIGHT_NOTE.heardYou}</p>
         <h1 class={styles.headline}>
           {/* "an A3", not "a A3" — the note name is read out loud, and A,
               E and F are all said starting on a vowel sound. */}
-          That's {noteArticle(note()?.note ?? '')}{' '}
-          <span class={styles.lit}>{note()?.note}</span>
+          {withSlots(
+            FIRST_LIGHT_NOTE.thatIs(
+              noteArticle(note()?.note ?? ''),
+              slots('note'),
+            ),
+            { note: () => <span class={styles.lit}>{note()?.note}</span> },
+          )}
         </h1>
         <p class={styles.readout}>
-          {note()?.hz.toFixed(1)} Hz · held for{' '}
-          {note()?.voicedSeconds.toFixed(1)}s
+          {withSlots(FIRST_LIGHT_NOTE.held(slots('hz', 'seconds')), {
+            hz: () => formatFixed(note()?.hz ?? 0, 1),
+            seconds: () => formatFixed(note()?.voicedSeconds ?? 0, 1),
+          })}
         </p>
-        <p class={styles.sub}>{FIRST_LIGHT_HEARD}</p>
+        <p class={styles.sub}>{FIRST_LIGHT_NOTE.litFirstStar}</p>
         <div class={styles.actions}>
           <button
             type="button"
             class={styles.primary}
             onClick={() => props.onContinue()}
           >
-            Keep going
+            {FIRST_LIGHT_NOTE.keepGoing}
           </button>
         </div>
       </Show>
 
       <Show when={phase() === 'blocked'}>
         <p class={styles.eyebrow}>
-          {deadInput() ? FIRST_LIGHT_DEAD_EYEBROW : 'No microphone'}
+          {deadInput()
+            ? FIRST_LIGHT_MIC.noSignal
+            : FIRST_LIGHT_NOTE.noMicrophone}
         </p>
-        <h1 class={styles.headline}>Merc can't hear you yet</h1>
-        <p class={styles.sub}>{error()}</p>
+        <h1 class={styles.headline}>{FIRST_LIGHT_NOTE.cantHearYet}</h1>
+        <p class={styles.sub}>{faultWords()}</p>
 
         {/* The same chips as the wait: the inputs, open, when the input
             carried nothing (the picker), and the fixes either way. A
@@ -540,10 +566,10 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
             class={styles.primary}
             onClick={() => void listen()}
           >
-            Try again
+            {FIRST_LIGHT_NOTE.tryAgain}
           </button>
           <button type="button" class={styles.quietAction} onClick={giveUp}>
-            Continue without the mic
+            {FIRST_LIGHT_NOTE.withoutMic}
           </button>
         </div>
       </Show>

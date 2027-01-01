@@ -18,6 +18,8 @@
 import { INTERVAL_TRAINER, LONG_NOTE } from '@/lib/domain/drill-names'
 import type { MirrorResult } from '@/lib/mirror/metrics'
 import { cleanRange } from '@/lib/mirror/singer-match'
+import type { FirstLightMapMessages } from './beats/first-light-map.messages'
+import { FIRST_LIGHT_MAP } from './beats/first-light-map.messages'
 import type { RoomId } from './rooms'
 
 /** Below this, a 0–100 score counts as the thing to work on first. */
@@ -31,18 +33,29 @@ export const NARROW_RANGE_SEMITONES = 12
 
 export interface FirstStop {
   room: RoomId
-  /** Optional drill or week within the room. */
+  /** Optional drill or week within the room, by its name in English. It is a
+   *  key: the plan is kept with it, and whoever draws it words it
+   *  (beats/map-names.ts `detailName`). */
   detail: string | null
   /** Shown on the card, in the coach's voice. Never a verdict. */
-  reason: string
+  readonly reason: string
 }
 
+/** A stop, with its reason looked up as it is read. */
+const stopAt = (
+  room: RoomId,
+  detail: string | null,
+  why: keyof FirstLightMapMessages['reason']['cases'],
+): FirstStop => ({
+  room,
+  detail,
+  get reason() {
+    return FIRST_LIGHT_MAP.reason(why)
+  },
+})
+
 /** Where someone with nothing measured should start. */
-const DEFAULT_STOP: FirstStop = {
-  room: 'practice',
-  detail: null,
-  reason: 'Start here: everything else branches off it.',
-}
+const DEFAULT_STOP = stopAt('practice', null, 'start')
 
 /**
  * Pick the first stop from a voiceprint. Pass null (short track, or
@@ -89,26 +102,7 @@ export function pickFirstStop(result: MirrorResult | null): FirstStop {
   return STRONG_STOP
 }
 
-const STEADINESS_STOP: FirstStop = {
-  room: 'exercises',
-  detail: LONG_NOTE,
-  reason: "Your tone wavers when you hold. Let's steady it.",
-}
-
-const ACCURACY_STOP: FirstStop = {
-  room: 'exercises',
-  detail: INTERVAL_TRAINER,
-  reason: 'Your ear is close but not yet locked onto the note.',
-}
-
-const RANGE_STOP: FirstStop = {
-  room: 'ascent',
-  detail: 'Range week',
-  reason: "There's more voice up there than you're using.",
-}
-
-const STRONG_STOP: FirstStop = {
-  room: 'karaoke',
-  detail: null,
-  reason: "That was solid. You're ready to sing a real song.",
-}
+const STEADINESS_STOP = stopAt('exercises', LONG_NOTE, 'steadiness')
+const ACCURACY_STOP = stopAt('exercises', INTERVAL_TRAINER, 'accuracy')
+const RANGE_STOP = stopAt('ascent', 'Range week', 'range')
+const STRONG_STOP = stopAt('karaoke', null, 'strong')

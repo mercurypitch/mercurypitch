@@ -47,7 +47,7 @@ import { CreditCoin } from '@/components/billing/CreditCoin'
 import { GiftIcon } from '@/components/billing/GiftIcon'
 import type { StoreId } from '@/components/shared/StoreChips'
 import { StoreChips } from '@/components/shared/StoreChips'
-import type { ActiveTab } from '@/features/tabs/constants'
+import { DESTINATION_GALLERY } from '@/features/home/destination-gallery.messages'
 import { isTabVisible, TAB_KARAOKE } from '@/features/tabs/constants'
 import type { ReleasedLesson } from '@/lib/current-lesson'
 import { currentLesson, lessonCover } from '@/lib/current-lesson'
@@ -57,11 +57,13 @@ import type { MirrorResult } from '@/lib/mirror/metrics'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { hasTabTour } from '@/lib/room-tour-door'
 import { practiceScope, uiMode } from '@/stores/settings-store'
-import { KARAOKE_GIFT_TAG, MAP_GIFT_JOIN_LINK, MAP_KEEP_GIFT_LINK, mapGiftJoin, mapGiftWaiting, } from '../copy'
+import type { ActiveTab } from '@/types'
 import { pickFirstStop } from '../first-stop'
 import styles from '../onboarding.module.css'
 import type { EnteredRoomId, Room, RoomId, RoomTarget, SideDoor, } from '../rooms'
 import { ROOMS, SIDE_DOORS } from '../rooms'
+import { FIRST_LIGHT_MAP } from './first-light-map.messages'
+import { detailName, doorName, roomTitle } from './map-names'
 
 /**
  * The launch gift on the Map, as the flow decides it (launch offer plan,
@@ -172,11 +174,10 @@ export const BeatMap: Component<BeatMapProps> = (props) => {
       class={`${styles.beat} ${styles.beatWide} ${styles.mapBeat}`}
       data-beat="map"
     >
-      <p class={styles.eyebrow}>Your map</p>
-      <h1 class={styles.headline}>Choose your next room</h1>
+      <p class={styles.eyebrow}>{FIRST_LIGHT_MAP.yourMap}</p>
+      <h1 class={styles.headline}>{DESTINATION_GALLERY.heading}</h1>
       <p class={`${styles.sub} ${styles.mapSub}`}>
-        Everything here is free and runs on your own device. Start where we've
-        pointed you, or go anywhere you like: nothing is locked.
+        {FIRST_LIGHT_MAP.everythingFree}
       </p>
 
       {/* No `data-tour` hook here on purpose. The Map is not spotlight-
@@ -216,7 +217,7 @@ export const BeatMap: Component<BeatMapProps> = (props) => {
                   <span class={styles.roomGiftIcon} aria-hidden="true">
                     <GiftIcon size={12} />
                   </span>
-                  {KARAOKE_GIFT_TAG}
+                  {FIRST_LIGHT_MAP.giftTag}
                 </span>
               </Show>
 
@@ -227,14 +228,20 @@ export const BeatMap: Component<BeatMapProps> = (props) => {
                     its own: one line less on the first row of cards. */}
                 <span class={styles.roomHead}>
                   <span class={styles.roomTitle}>
-                    {room.title}
-                    <Show when={isFirst(room) && stop().detail !== null}>
-                      {' · '}
-                      {stop().detail}
+                    {roomTitle(room.id)}
+                    <Show when={isFirst(room) && stop().detail}>
+                      {(detail) => (
+                        <>
+                          {' · '}
+                          {detailName(detail())}
+                        </>
+                      )}
                     </Show>
                   </span>
                   <Show when={isFirst(room)}>
-                    <span class={styles.roomFlag}>Your first stop</span>
+                    <span class={styles.roomFlag}>
+                      {FIRST_LIGHT_MAP.firstStop}
+                    </span>
                   </Show>
                 </span>
                 {/* What the room IS, on every card including the
@@ -243,7 +250,9 @@ export const BeatMap: Component<BeatMapProps> = (props) => {
                     was the only one that never said what it was — "Your
                     tone wavers when you hold" tells you why you were
                     sent, not where you are being sent. Now it says both. */}
-                <span class={styles.roomLine}>{room.line}</span>
+                <span class={styles.roomLine}>
+                  {FIRST_LIGHT_MAP.roomLine(room.id)}
+                </span>
                 <Show when={isFirst(room)}>
                   <span class={styles.roomReason}>{stop().reason}</span>
                 </Show>
@@ -286,7 +295,7 @@ export const BeatMap: Component<BeatMapProps> = (props) => {
                       )
                     }}
                   >
-                    Take the tour
+                    {FIRST_LIGHT_MAP.takeTour}
                   </span>
                 </Show>
               </span>
@@ -298,7 +307,7 @@ export const BeatMap: Component<BeatMapProps> = (props) => {
       {/* The label leads the row of doors instead of taking a line above
           them; on a phone it still takes its own line. */}
       <div class={styles.sideDoors} data-side-doors>
-        <span class={styles.sideDoorsLabel}>And also</span>
+        <span class={styles.sideDoorsLabel}>{FIRST_LIGHT_MAP.andAlso}</span>
         <For each={doors()}>
           {(door: SideDoor) => (
             <button
@@ -306,7 +315,7 @@ export const BeatMap: Component<BeatMapProps> = (props) => {
               class={styles.sideDoor}
               onClick={() => props.onEnter(door.target, door.id)}
             >
-              {door.label}
+              {doorName(door.id)}
             </button>
           )}
         </For>
@@ -318,7 +327,9 @@ export const BeatMap: Component<BeatMapProps> = (props) => {
           class={styles.primary}
           onClick={() => props.onDone()}
         >
-          {props.replay === true ? 'Done' : 'Start singing'}
+          {props.replay === true
+            ? FIRST_LIGHT_MAP.done
+            : FIRST_LIGHT_MAP.startSinging}
         </button>
       </div>
 
@@ -328,13 +339,13 @@ export const BeatMap: Component<BeatMapProps> = (props) => {
             <p class={styles.mapGift}>
               <CreditCoin size={30} class={styles.mapGiftCoin} />
               <span>
-                {mapGiftWaiting(gift().credits)}{' '}
+                {FIRST_LIGHT_MAP.giftWaiting(gift().credits)}{' '}
                 <button
                   type="button"
                   class={styles.mapGiftLink}
                   onClick={() => props.onGift?.()}
                 >
-                  Claim them
+                  {FIRST_LIGHT_MAP.claim}
                 </button>
                 <MapGiftOffer line={gift().offer} />
               </span>
@@ -346,13 +357,13 @@ export const BeatMap: Component<BeatMapProps> = (props) => {
             <p class={styles.mapGift}>
               <CreditCoin size={30} class={styles.mapGiftCoin} />
               <span>
-                {mapGiftJoin(gift().credits)}{' '}
+                {FIRST_LIGHT_MAP.giftToJoin(gift().credits)}{' '}
                 <button
                   type="button"
                   class={styles.mapGiftLink}
                   onClick={() => props.onGift?.()}
                 >
-                  {MAP_GIFT_JOIN_LINK}
+                  {FIRST_LIGHT_MAP.getGift}
                 </button>
                 <MapGiftOffer line={gift().offer} />
               </span>
@@ -361,7 +372,7 @@ export const BeatMap: Component<BeatMapProps> = (props) => {
         </Match>
         <Match when={props.onKeep !== undefined}>
           <p class={styles.mapKeep}>
-            Your voiceprint is saved in this browser only.{' '}
+            {FIRST_LIGHT_MAP.savedHere}{' '}
             <Show
               when={props.gift?.kind === 'keep' && props.gift}
               fallback={
@@ -370,7 +381,7 @@ export const BeatMap: Component<BeatMapProps> = (props) => {
                   class={styles.mapKeepLink}
                   onClick={() => props.onKeep?.()}
                 >
-                  Save it to a free account
+                  {FIRST_LIGHT_MAP.saveIt}
                 </button>
               }
             >
@@ -379,7 +390,7 @@ export const BeatMap: Component<BeatMapProps> = (props) => {
                 class={styles.mapKeepLink}
                 onClick={() => props.onGift?.()}
               >
-                {MAP_KEEP_GIFT_LINK}
+                {FIRST_LIGHT_MAP.saveItForGift}
               </button>
             </Show>
           </p>
@@ -431,7 +442,7 @@ const MapLessons: Component<{
         />
       </span>
       <span class={styles.lessonBody}>
-        <span class={styles.lessonKicker}>Lessons</span>
+        <span class={styles.lessonKicker}>{FIRST_LIGHT_MAP.lessons}</span>
         <span class={styles.roomTitle}>{props.lesson.title}</span>
         <span class={styles.roomLine}>{CURRENT_LESSON.about}</span>
       </span>

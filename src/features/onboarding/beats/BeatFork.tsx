@@ -27,30 +27,35 @@
 // the Voice Mirror (owner decision V12, 11 Oct 2026; V1 and V8 cover the
 // first-run path).
 
-import type { Component } from 'solid-js'
+import type { Component, JSX } from 'solid-js'
 import { Show } from 'solid-js'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { noteArticle } from '@/lib/note-utils'
 import type { OnboardingTrack } from '../flow'
 import styles from '../onboarding.module.css'
-
-/** The first-run Fork's words, exported so tests hold the copy to them. */
-export const FORK_COPY = {
-  eyebrow: 'Your first note',
-  headline: 'Which legend has a range like yours?',
-  body: 'About 90 seconds: glide up, glide down, hold a note, then match five. You get your voiceprint and your legend twin.',
-  primary: 'Find my twin',
-} as const
+import { VOICEPRINT_BEATS } from './voiceprint-beats.messages'
 
 /**
- * What beat 2 heard, in one clause, on the returning singer's fork. It
+ * What beat 2 heard, in one sentence, on the returning singer's fork. It
  * says "an A3", never "a A3": A, E and F are read out loud starting on a
  * vowel sound.
  */
-const SangNote: Component<{ note: string | null }> = (props) => (
-  <Show when={props.note !== null}>
-    You sang {noteArticle(props.note ?? '')} {props.note}.{' '}
-  </Show>
-)
+const sang = (note: string): JSX.Element =>
+  withSlots(VOICEPRINT_BEATS.sang(noteArticle(note), slots('note')), {
+    note: () => note,
+  })
+
+/** What is on file, and since when, as one sentence and what to do with it. */
+function onFile(count: number, date: string | null): JSX.Element {
+  const one = count === 1
+  if (date === null) {
+    return one ? VOICEPRINT_BEATS.oneOnFile : VOICEPRINT_BEATS.onFile(count)
+  }
+  const line = one
+    ? VOICEPRINT_BEATS.oneOnFileFrom(slots('date'))
+    : VOICEPRINT_BEATS.onFileFrom(count, slots('date'))
+  return withSlots(line, { date: () => date })
+}
 
 export interface BeatForkProps {
   /** The note heard at beat 2, e.g. 'G3'. Null if the mic was skipped. */
@@ -70,36 +75,28 @@ export const BeatFork: Component<BeatForkProps> = (props) => (
       when={props.savedCount > 0}
       fallback={
         <>
-          <p class={styles.eyebrow}>{FORK_COPY.eyebrow}</p>
-          <h1 class={styles.headline}>{FORK_COPY.headline}</h1>
-          <p class={styles.sub}>{FORK_COPY.body}</p>
+          <p class={styles.eyebrow}>{VOICEPRINT_BEATS.firstNote}</p>
+          <h1 class={styles.headline}>{VOICEPRINT_BEATS.whichLegend}</h1>
+          <p class={styles.sub}>{VOICEPRINT_BEATS.whatItTakes}</p>
           <div class={styles.actions}>
             <button
               type="button"
               class={`${styles.primary} ${styles.primaryLarge}`}
               onClick={() => props.onChoose('full')}
             >
-              {FORK_COPY.primary}
+              {VOICEPRINT_BEATS.findMyTwin}
             </button>
           </div>
         </>
       }
     >
-      <p class={styles.eyebrow}>Welcome back</p>
-      <h1 class={styles.headline}>You've already mapped your voice</h1>
+      <p class={styles.eyebrow}>{VOICEPRINT_BEATS.welcomeBack}</p>
+      <h1 class={styles.headline}>{VOICEPRINT_BEATS.alreadyMapped}</h1>
       <p class={styles.sub}>
-        <SangNote note={props.firstNote} />
-        <Show
-          when={props.savedCount === 1}
-          fallback={`You have ${props.savedCount} voiceprints on file`}
-        >
-          Your voiceprint is on file
+        <Show when={props.firstNote !== null}>
+          {sang(props.firstNote ?? '')}{' '}
         </Show>
-        <Show when={props.savedWhen !== null}>
-          , the newest from {props.savedWhen}
-        </Show>
-        . Open {props.savedCount === 1 ? 'it' : 'them'} to see your twin and
-        range again.
+        {onFile(props.savedCount, props.savedWhen)}
       </p>
       <div class={styles.actions}>
         <button
@@ -107,14 +104,14 @@ export const BeatFork: Component<BeatForkProps> = (props) => (
           class={`${styles.primary} ${styles.primaryLarge}`}
           onClick={() => props.onChoose('gallery')}
         >
-          {props.savedCount === 1 ? 'See my voiceprint' : 'See my voiceprints'}
+          {VOICEPRINT_BEATS.see(props.savedCount === 1 ? 'one' : 'all')}
         </button>
         <button
           type="button"
           class={styles.secondary}
           onClick={() => props.onAnother()}
         >
-          Make another voiceprint
+          {VOICEPRINT_BEATS.makeAnother}
         </button>
       </div>
     </Show>
