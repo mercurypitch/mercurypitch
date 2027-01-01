@@ -9,8 +9,17 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 
 const code = vi.hoisted(() => ({ asked: 0, missing: false, on: true }))
+const hearSwitches = vi.hoisted(() => vi.fn())
 vi.mock('@/stores/experimental-features-store', () => ({
   experimentalFeatureOn: () => code.on,
+  loadExperimentalFeatures: hearSwitches,
+}))
+const build = vi.hoisted(() => ({ native: false }))
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  get IS_NATIVE_BUILD() {
+    return build.native
+  },
 }))
 vi.mock('@/lib/audio-duration', () => ({
   audioDurationSecs: async () => Promise.resolve(200),
@@ -42,16 +51,24 @@ async function page() {
       createdAt: 1,
     } as never,
   ])
-  return async () =>
-    runUvrPipeline(new File(['x'], 'song.mp3'), sessionId, 'server', {
-      onProgress: vi.fn(),
-      onComplete: vi.fn(),
-      onError: vi.fn(),
-    }).catch(() => undefined)
+  return async (signal?: AbortSignal) =>
+    runUvrPipeline(
+      new File(['x'], 'song.mp3'),
+      sessionId,
+      'server',
+      {
+        onProgress: vi.fn(),
+        onComplete: vi.fn(),
+        onError: vi.fn(),
+      },
+      { signal },
+    ).catch(() => undefined)
 }
 
 beforeEach(() => {
   Object.assign(code, { asked: 0, missing: false, on: true })
+  build.native = false
+  hearSwitches.mockReset().mockResolvedValue(undefined)
   // Nothing after the upload matters here.
   processAudio.mockReset().mockResolvedValue({ status: 'refused' })
 })
@@ -94,4 +111,40 @@ it('is not loaded with the switch off', async () => {
   await send()
   expect(processAudio).toHaveBeenCalledTimes(1)
   expect(code.asked).toBe(0)
+})
+
+// Karaoke Night and Guitar Night send songs too, and only the app's own entry
+// asks for the owner's switches by itself.
+it('sends no lyrics from a page that hears the owner switch them off', async () => {
+  const send = await page()
+  hearSwitches.mockImplementation(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    code.on = false
+  })
+  await send()
+  expect(processAudio).toHaveBeenCalledTimes(1)
+  expect(processAudio.mock.calls[0]?.[1]).not.toHaveProperty('lyrics_lines')
+})
+
+it('lets a song be stopped while the switches are on their way', async () => {
+  const send = await page()
+  hearSwitches.mockImplementation(async () => new Promise(() => {}))
+  const stop = new AbortController()
+  const sent = send(stop.signal)
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  stop.abort()
+  await sent
+  expect(processAudio).not.toHaveBeenCalled()
+}, 2_000)
+
+it('asks for the switches as the page opens, and never in the phone apps', async () => {
+  await page()
+  await vi.waitFor(() => expect(hearSwitches).toHaveBeenCalled())
+
+  hearSwitches.mockClear()
+  build.native = true
+  const send = await page()
+  await send()
+  expect(processAudio).toHaveBeenCalledTimes(1)
+  expect(hearSwitches).not.toHaveBeenCalled()
 })

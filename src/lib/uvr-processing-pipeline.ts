@@ -7,7 +7,7 @@
 import { createEffect, createRoot } from 'solid-js'
 import { ensurePersistentStorage } from '@/db/persistent-storage'
 import { deleteStemBlobById, saveStemBlobDurable, } from '@/db/services/uvr-service'
-import { experimentalFeatureOn } from '@/stores/experimental-features-store'
+import { experimentalFeatureOn, loadExperimentalFeatures, } from '@/stores/experimental-features-store'
 import type { UvrProcessingMode, UvrSession } from '@/stores/uvr-store'
 import { clearUvrSessionApiId, getUvrSession, setFinalizingUvrSession, setUvrModelError, setUvrModelStatus, setUvrSessionApiIdDurable, setUvrSessionChunkCount, setUvrSessionProvider, showUvrModelNotice, updateUvrSessionProgress, uvrForceWebGpu, } from '@/stores/uvr-store'
 import { computeChunkRanges, UVR_CHUNK_CONFIG } from './audio-chunker'
@@ -291,7 +291,19 @@ function loadWordTimesCode(): Promise<typeof WordTimesSong | undefined> {
   })
   return wordTimesCode
 }
+
+/**
+ * The owner's switches, for the pages that send songs and do not ask for them
+ * in their entry: the rooms with a page of their own, such as Karaoke Night.
+ * Asked once per page, and never in the phone apps, which stay on their
+ * build's default.
+ */
+const hearSwitches = async (): Promise<void> => {
+  if (!IS_NATIVE_BUILD) await loadExperimentalFeatures()
+}
+
 queueMicrotask(() => {
+  void hearSwitches()
   createRoot(() => {
     createEffect(() => {
       if (experimentalFeatureOn('word-times') && navigator.onLine) {
@@ -311,7 +323,6 @@ async function lyricsToSend(
   file: File,
   signal?: AbortSignal,
 ): Promise<LyricsLines | undefined> {
-  if (!experimentalFeatureOn('word-times')) return undefined
   const ctrl = new AbortController()
   const stop = () => ctrl.abort()
   const timer = setTimeout(stop, LYRICS_WAIT_MS)
@@ -319,9 +330,14 @@ async function lyricsToSend(
   const stopped = new Promise<undefined>((resolve) => {
     ctrl.signal.addEventListener('abort', () => resolve(undefined))
   })
-  // Only what is there: see loadWordTimesCode.
-  const look = async () =>
-    (await wordTimesCode)?.lyricsForJob(sessionId, file, ctrl.signal)
+  const look = async () => {
+    await hearSwitches()
+    if (!experimentalFeatureOn('word-times')) return undefined
+    // Only what is there: see loadWordTimesCode.
+    const code = await wordTimesCode
+    if (ctrl.signal.aborted) return undefined
+    return code?.lyricsForJob(sessionId, file, ctrl.signal)
+  }
   try {
     return await Promise.race([look(), stopped])
   } catch (error) {

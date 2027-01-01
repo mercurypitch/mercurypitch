@@ -16,7 +16,9 @@
 //
 // The web entry asks once, at startup (src/index.tsx), and nothing waits for
 // the answer: the page renders at once and follows the answer if it lands
-// within FEATURES_READ_TIMEOUT_MS. The native entry never asks, so the
+// within FEATURES_READ_TIMEOUT_MS. The rooms that send songs from a page of
+// their own ask with the separation's code, and a song waits for that answer
+// (src/lib/uvr-processing-pipeline.ts). The native entry never asks, so the
 // native app is its build's default alone.
 //
 // This browser keeps the last answer it heard (REMEMBERED_FEATURES_KEY), and

@@ -34,6 +34,7 @@ vi.mock('@/lib/song-name/audio-tags', async (importOriginal) => {
 const features = vi.hoisted(() => ({ on: true }))
 vi.mock('@/stores/experimental-features-store', () => ({
   experimentalFeatureOn: () => features.on,
+  loadExperimentalFeatures: async () => Promise.resolve(),
 }))
 
 import { getDb } from '@/db'
