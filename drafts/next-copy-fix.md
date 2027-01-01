@@ -166,3 +166,22 @@ Each of these is English on main; the translations already say it right.
 - `EMAIL_CONFIRMATION.sent` ends with a period and `VERIFY_EMAIL.sent` does not. "That was cancelled." (`WEBAUTHN.cancelled`) is British beside "Google sign-in was canceled.".
 - At 320 px the notice "Can't reach Mercury Pitch's servers from this network" covers the sign-in window's own error.
 - **"Google sign-in failed: access_denied"** still stands in the Night rooms after a Cancel on Google's page (`DrumNightAccount.tsx:54`, `GuitarNightAccount.tsx:51`, `KaraokeAccount.tsx:34`). The app's page and the small pages say "Google sign-in was canceled." with my change of the five small gaps: `googleReturnLine` of `src/lib/google-return-line.ts` can take these three places too.
+
+## 16. Left out of batch 3 (one name for each drill, 1 January)
+
+- The daily routine's panel says "Warmup" and "Challenge Prep", Home says "Warm-up" and "Challenge".
+- The heatmap on Progress writes a day as 2026-05-08 (part 19).
+- "Try Again" on some results, "Try again" on others.
+- Progress names older drills by the words they were stored under (`run-name.ts`).
+- "Siren / Range Explorer" takes four rows in the routine's row in hand at 320 px when a run count stands beside it. Nothing is cut: accepted.
+
+## 17. Left out of batch 4 (no long dashes, 1 January)
+
+- `src/seo` (titles, descriptions and questions of the pages a search engine reads): 73 texts with a long dash. They go with parts 44 and 45 and the owner's word.
+- `VoiceRangeTestModal.tsx`, `VoiceTypeDetectorModal.tsx`, `lib/audio-input/level-health.ts`: with part 14, then their three lines leave the list NOT_READ in `src/tests/visible-copy-em-dash.test.ts`.
+- `src/features/onboarding` and `src/features/plan` hold none in the code today; parts 7 and 8 move them as they are.
+- Our own pages (admin, lab, the pitch bench, the weekly Legend's admin page) keep theirs.
+
+## 18. The glossaries and the sign-up row of #1822
+
+- "Mail me:", "my practice week", "product updates" have their words in all five catalogs but no row in section 4.10. The older row "product updates by email; unsubscribe" is still needed for the switch in Settings ("Email me product updates"). Add the three with the app group's glossary round.
