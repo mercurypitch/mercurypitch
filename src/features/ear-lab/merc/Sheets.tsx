@@ -107,7 +107,7 @@ export function HelpSheet(props: {
   })
   return (
     <>
-      <div class={styles.scrim} onClick={() => props.onClose()} />
+      <div class={styles.scrim} on:click={() => props.onClose()} />
       <section
         class={styles.sheet}
         role="dialog"
@@ -235,7 +235,7 @@ export function ExitConfirm(props: {
   )
   return (
     <>
-      <div class={styles.scrim} onClick={() => props.onStay()} />
+      <div class={styles.scrim} on:click={() => props.onStay()} />
       <section
         class={styles.confirm}
         role="alertdialog"
@@ -357,7 +357,7 @@ export function CalibrationBefore(props: {
   )
   return (
     <>
-      <div class={styles.scrim} onClick={() => props.onLater()} />
+      <div class={styles.scrim} on:click={() => props.onLater()} />
       <section
         class={styles.sheet}
         role="dialog"

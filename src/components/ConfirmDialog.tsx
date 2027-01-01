@@ -147,7 +147,11 @@ export const ConfirmDialog: Component<ConfirmDialogProps> = (props) => {
             style={portalSkin.style()}
             data-testid="confirm-overlay"
             data-confirm-open
-            onClick={cancel}
+            // `on:` as in Sheet.tsx: an iPhone drops a tap on a plain
+            // element that only the document listens for.
+            on:click={(event) => {
+              if (event.target === event.currentTarget) cancel()
+            }}
           >
             <div
               ref={dialogRef}

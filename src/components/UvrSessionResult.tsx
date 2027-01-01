@@ -718,7 +718,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
               </div>
               <div
                 class="session-group-assign-backdrop"
-                onClick={() => setShowGroupSelect(false)}
+                on:click={() => setShowGroupSelect(false)}
               />
             </Show>
           </div>
@@ -1043,7 +1043,10 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
       <Show when={showDeleteConfirm()}>
         <div
           class="delete-confirm-overlay"
-          onClick={() => setShowDeleteConfirm(false)}
+          on:click={(event) => {
+            if (event.target === event.currentTarget)
+              setShowDeleteConfirm(false)
+          }}
         >
           <div
             class="delete-confirm-dialog"

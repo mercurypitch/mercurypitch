@@ -3602,7 +3602,10 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
         <Show when={showClearStorageConfirm()}>
           <div
             class="delete-all-overlay"
-            onClick={() => setShowClearStorageConfirm(false)}
+            on:click={(event) => {
+              if (event.target === event.currentTarget)
+                setShowClearStorageConfirm(false)
+            }}
           >
             <div class="delete-all-dialog" onClick={(e) => e.stopPropagation()}>
               {IS_NATIVE_BUILD ? (

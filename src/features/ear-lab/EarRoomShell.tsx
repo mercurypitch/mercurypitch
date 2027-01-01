@@ -385,7 +385,7 @@ export function EarRoomShell(props: EarRoomShellProps): JSX.Element {
         )}
 
         <Show when={panel() !== null}>
-          <div class={styles.scrim} onClick={close} aria-hidden="true" />
+          <div class={styles.scrim} on:click={close} aria-hidden="true" />
         </Show>
 
         <aside

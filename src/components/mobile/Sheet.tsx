@@ -189,7 +189,12 @@ export const Sheet: Component<SheetProps> = (props) => {
               [props.backdropClass ?? '']: props.backdropClass !== undefined,
             }}
             style={portalSkin.style()}
-            onClick={() => props.close()}
+            // `on:`, a listener of its own: an iPhone makes no click of a
+            // tap on a plain element that only the document listens for,
+            // and a tap beside the sheet did nothing there.
+            on:click={(event) => {
+              if (event.target === event.currentTarget) props.close()
+            }}
           >
             <div
               ref={panelRef}

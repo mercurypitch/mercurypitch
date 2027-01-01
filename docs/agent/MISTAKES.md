@@ -1311,6 +1311,13 @@ import handler, issue #813.
 **Rule:** `scripts/assert-oldest-browser.mjs` reads every build for syntax and functions later than Chrome 87. When it stops one: write it another way, look before calling, or add the function to `src/lib/older-browsers.ts`, which every page carries. A worker has a scope of its own and has to import that file itself.
 **See:** `src/lib/older-browsers.ts`, `tools/older-browsers.ts`, `scripts/assert-oldest-browser.mjs`
 
+### Give a plain element that takes a tap a listener of its own, `on:click` (iOS)
+
+**Symptom:** on an iPhone a tap beside an open sheet did nothing, in every sheet of the phone app and in the questions ("Delete this song?"). Chromium and Android closed them, so no check saw it (2027-01-01).
+**Cause:** WebKit makes a click of a tap only if something under `<body>` answers to one: a control, a focusable element, an element with a listener of its own, or one whose style says `cursor: pointer` (`nodeRespondingToClickEvents` in `FrameIOS.mm`). Solid's `onClick` listens on the document, which doesn't count.
+**Rule:** use a `<button>` where it is one. For the ground beside a sheet write `on:click`, with `event.target === event.currentTarget` if the sheet is inside it. Playwright's WebKit with `hasTouch` and `touchscreen.tap` shows the fault; Playwright's own `click()` and Chromium don't. There `cursor: pointer` is no cure, though it is one on an iPhone.
+**See:** `src/components/mobile/Sheet.tsx`, `src/tests/own-tap-listeners.test.ts`
+
 ## Performance
 
 ### Preserve physical material units when baking decoded geometry

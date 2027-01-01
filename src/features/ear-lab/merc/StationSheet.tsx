@@ -98,7 +98,7 @@ export function StationSheet(props: {
 
   return (
     <>
-      <div class={styles.scrim} onClick={() => props.onClose()} />
+      <div class={styles.scrim} on:click={() => props.onClose()} />
       <section
         class={styles.sheet}
         role="dialog"

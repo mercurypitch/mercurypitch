@@ -51,7 +51,7 @@ export function NightMusicSheet(
     <div
       class={styles.scrim}
       data-room={props.controller.room}
-      onClick={(event) => {
+      on:click={(event) => {
         if (event.target === event.currentTarget) props.controller.close()
       }}
     >

@@ -168,6 +168,29 @@ describe('the sheet backdrop', () => {
     expect(close).toHaveBeenCalledTimes(1)
   })
 
+  it('hears a tap itself, not through the document', () => {
+    // An iPhone makes no click of a tap on a plain element when only the
+    // document listens for one, as it does for Solid's `onClick`. A click
+    // that does not bubble is heard by the backdrop's own listener alone.
+    const close = vi.fn()
+    mount(close)
+    const backdrop = screen.getByRole('dialog').parentElement
+
+    backdrop?.dispatchEvent(new MouseEvent('click', { bubbles: false }))
+
+    expect(close).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays for a tap on the sheet', () => {
+    const close = vi.fn()
+    mount(close)
+
+    screen.getByRole('dialog').click()
+    screen.getByText('body').click()
+
+    expect(close).not.toHaveBeenCalled()
+  })
+
   it('keeps to its own class when the caller names none', () => {
     mount()
     const backdrop = screen.getByRole('dialog').parentElement
