@@ -14,22 +14,38 @@ function RecorderLoop(props: { onFailure(): void }) {
   const [playing, setPlaying] = createSignal(false)
   onMount(() => {
     video.muted = true
+    const request = new AbortController()
+    let film: string | null = null
     onCleanup(() => {
       disposed = true
+      request.abort()
       video.pause()
       video.removeAttribute('src')
       video.load()
+      if (film !== null) URL.revokeObjectURL(film)
     })
+    // Safari asks for a film in parts, and our assets come only whole, so the
+    // 41 KB are fetched first and played from memory.
+    const start = async (): Promise<void> => {
+      const response = await fetch(RECORDER_REEL_LOOP, {
+        signal: request.signal,
+      })
+      if (!response.ok) throw new Error(`Reel film: ${response.status}`)
+      const bytes = await response.blob()
+      if (disposed) return
+      film = URL.createObjectURL(bytes)
+      video.src = film
+      await video.play()
+    }
     // This never participates in the Record promise. An obsolete play result
     // cannot restart a removed element or mutate the next recording's artwork.
-    void video.play().catch(fail)
+    void start().catch(fail)
   })
   return (
     <video
       ref={video}
       class={styles.reels}
       data-playing={playing()}
-      src={RECORDER_REEL_LOOP}
       width="384"
       height="384"
       muted
