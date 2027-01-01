@@ -113,6 +113,8 @@ export function TwinRevealDoor(props: TwinRevealDoorProps): JSX.Element {
 
   const giveUp = (): void => {
     if (!here || untrack(made) === null) return
+    // A view that broke after its card had come to rest has none any more.
+    resting = false
     // At once: a surface that looks for its own view then finds it.
     batch(() => {
       setMade(null)
