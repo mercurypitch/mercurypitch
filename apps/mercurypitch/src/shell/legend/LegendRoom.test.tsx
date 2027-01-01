@@ -14,6 +14,8 @@ const auth = vi.hoisted(() => ({
 
 const fakeTake = vi.hoisted(() => ({
   start: vi.fn(),
+  leave: vi.fn(),
+  done: vi.fn(),
   playLine: vi.fn(),
   /** Set the fake take's phase, kind, Legend and save state. */
   set: (_next: {
@@ -25,6 +27,12 @@ const fakeTake = vi.hoisted(() => ({
 }))
 
 const session = vi.hoisted(() => ({ needsSignIn: false }))
+
+// The app's own build, where the ask's sheet takes Back.
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  IS_NATIVE_BUILD: true,
+}))
 
 vi.mock('@/db/services/auth-service', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -41,7 +49,10 @@ vi.mock('../settings/account-state', async () => {
   }
 })
 
-vi.mock('../settings/sign-in-state', () => ({ openSignIn: vi.fn() }))
+vi.mock('../settings/sign-in-state', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  openSignIn: vi.fn(),
+}))
 
 vi.mock('./legend-store', () => ({
   refreshLegend: vi.fn(async () => undefined),
@@ -75,7 +86,8 @@ vi.mock('./legend-take', async () => {
         level: () => 0,
         start: fakeTake.start,
         stop: vi.fn(),
-        done: vi.fn(),
+        leave: fakeTake.leave,
+        done: fakeTake.done,
         playLine: fakeTake.playLine,
       }
     },
@@ -107,7 +119,9 @@ import { midiToFrequency, midiToNoteName } from '@/lib/frequency-to-note'
 import { closeSingerSheet, singerSheetSubject, } from '@/stores/singer-sheet-store'
 import type { RenderedShell } from '../render-for-test'
 import { renderShell } from '../render-for-test'
+import { pushed, pushScreen, resetRunShell } from '../run-shell-store'
 import { openSignIn } from '../settings/sign-in-state'
+import { performBack } from '../shell-navigation'
 import { LegendRoom } from './LegendRoom'
 
 const active = vi.mocked(readActiveWeekly)
@@ -215,8 +229,11 @@ beforeEach(() => {
   vi.mocked(grantBoardConsent).mockReset().mockResolvedValue(true)
   vi.mocked(openSignIn).mockClear()
   fakeTake.start.mockClear()
+  fakeTake.leave.mockClear()
+  fakeTake.done.mockClear()
   fakeTake.playLine.mockClear()
   session.needsSignIn = false
+  resetRunShell()
 })
 
 afterEach(() => {
@@ -561,5 +578,49 @@ describe('practice', () => {
       expect.objectContaining({ id: 'legend-1' }),
       'practice',
     )
+  })
+})
+
+describe('Back', () => {
+  const host = () => ({ canGoBack: true, back: vi.fn(), minimize: vi.fn() })
+
+  beforeEach(async () => {
+    pushScreen('legend')
+    await open()
+  })
+
+  it.each(['starting', 'live'])(
+    'leaves a take that is %s for the door it began at',
+    (phase) => {
+      fakeTake.set({ phase })
+
+      expect(performBack(host())).toBe('room-overlay')
+      expect(fakeTake.leave).toHaveBeenCalledTimes(1)
+      expect(pushed()).toBe('legend')
+    },
+  )
+
+  it.each(['result', 'blocked'])(
+    'goes from a take’s %s to the door, as Done does',
+    (phase) => {
+      fakeTake.set({ phase })
+
+      expect(performBack(host())).toBe('room-overlay')
+      expect(fakeTake.done).toHaveBeenCalledTimes(1)
+      expect(pushed()).toBe('legend')
+    },
+  )
+
+  it('leaves the room from its door', () => {
+    expect(performBack(host())).toBe('pushed')
+    expect(pushed()).toBeNull()
+  })
+
+  it('closes the ask before a ranked take, and stays at the door', () => {
+    q('[data-testid="legend-sing"]')?.click()
+
+    expect(performBack(host())).toBe('room-overlay')
+    expect(q('[data-testid="legend-consent"]')).toBeNull()
+    expect(pushed()).toBe('legend')
   })
 })

@@ -38,6 +38,7 @@ import { ensureBlockedSingers } from '@/stores/blocked-singers-store'
 import { MicIcon, TrophyIcon } from '../icons'
 import { accountSignedIn, refreshAccount } from '../settings/account-state'
 import { openSignIn } from '../settings/sign-in-state'
+import { registerPushedBack } from '../shell-navigation'
 import { LEGEND_ROOM } from './legend-room.messages'
 import { createLegendTake } from './legend-take'
 import { LegendDoor } from './LegendDoor'
@@ -152,6 +153,17 @@ export function LegendRoom(): JSX.Element {
   }
 
   const phase = (): string => take.state().phase
+
+  // Back from a take, or from its result, is the door it was started at;
+  // only from the door does it leave the room.
+  onCleanup(
+    registerPushedBack(() => {
+      if (phase() === 'idle') return false
+      if (phase() === 'result' || phase() === 'blocked') take.done()
+      else take.leave()
+      return true
+    }),
+  )
 
   return (
     <div
