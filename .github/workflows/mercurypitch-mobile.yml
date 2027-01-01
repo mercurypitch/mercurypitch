@@ -13,8 +13,7 @@ name: Mercury Pitch Mobile
 #   builds and asserts the same bundle on Linux for every pull request that
 #   can change it: the store contents, all of them and the store contents
 #   without Cloud, the singers' portraits, Piano or Guitar on the dev
-#   worker, and the
-#   store binary on the production one. A push to main builds
+#   worker, and the store binary on the production one. A push to main builds
 #   Android here, and archives iOS when what Xcode builds changed; for an
 #   installable APK from a branch, dispatch this workflow on it. The link to
 #   it is then in the comment of the branch's pull request, beside the
@@ -109,7 +108,8 @@ on:
       # separated (MERCURYPITCH_OFF, apps/mercurypitch/store-contents.mjs).
       # KARAOKE_IMPORT is Cloud's fallback, the store contents without
       # Cloud, and LEGEND_PORTRAITS the portraits', each singer drawn as a
-      # constellation, on a tester's phone before the table has it. The dev
+      # constellation, on a tester's phone before the table has it.
+      # PIANO_GUITAR leaves both rooms out (rooms-off-fallback.md). The dev
       # worker only, as with all: a production dispatch that names a row
       # fails before it builds. The build refuses a row the table does not
       # have or the column already has off. Quoted, so a YAML 1.1 reader does

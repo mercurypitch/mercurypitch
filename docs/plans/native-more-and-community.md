@@ -45,10 +45,10 @@ that names the running week must include it next time".
 ## The build switches
 
 The owner's rule at first: on in a test build, TestFlight among them, off in
-the store build. Since 1 Jan 2027 a version tag's test build leaves Community
-out too, and a hand-made build with all contents has it. Folded like `KARAOKE_IMPORT` and `EAR_LAB_WITH_MERC`. That is exactly
-`KARAOKE_IMPORT`'s truth table, so no new `define` is needed (the
-`EAR_LAB_WITH_MERC` recipe, PR #1244):
+the store build. Folded like `KARAOKE_IMPORT` and `EAR_LAB_WITH_MERC`. That was
+exactly `KARAOKE_IMPORT`'s truth table, so no new `define` was needed (the
+`EAR_LAB_WITH_MERC` recipe, PR #1244). Since 1 Jan 2027 a version tag's test
+build leaves Community out too, and a hand-made build with all contents has it.
 
 ```ts
 // src/lib/native-build.ts
