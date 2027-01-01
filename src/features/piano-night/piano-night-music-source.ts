@@ -453,7 +453,7 @@ function errorName(error: unknown): string | null {
 
 function mapImportFailure(error: unknown): PianoNightMidiImportResult {
   if (errorName(error) === 'AbortError') {
-    return importFailure('cancelled', 'MIDI import was cancelled.')
+    return importFailure('cancelled', 'MIDI import was canceled.')
   }
 
   const code = errorCode(error)
@@ -629,7 +629,7 @@ export function createPianoNightMusicSource(
     options: PianoNightMidiImportOptions = {},
   ): Promise<PianoNightMidiImportResult> => {
     if (isSignalAborted(options.signal)) {
-      return importFailure('cancelled', 'MIDI import was cancelled.')
+      return importFailure('cancelled', 'MIDI import was canceled.')
     }
 
     let project: PianoProject
@@ -639,7 +639,7 @@ export function createPianoNightMusicSource(
       return mapImportFailure(error)
     }
     if (isSignalAborted(options.signal)) {
-      return importFailure('cancelled', 'MIDI import was cancelled.')
+      return importFailure('cancelled', 'MIDI import was canceled.')
     }
 
     let saved: PianoLibraryResult<PianoProject>

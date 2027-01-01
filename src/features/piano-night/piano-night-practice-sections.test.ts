@@ -12,7 +12,7 @@ describe('createPianoNightPracticeSections', () => {
         startBeat: 0,
         endBeat: 16,
         range: 'beats 0–16',
-        focus: 'Project section · not analysed',
+        focus: 'Project section · not analyzed',
       }),
       expect.objectContaining({
         startBeat: 16,

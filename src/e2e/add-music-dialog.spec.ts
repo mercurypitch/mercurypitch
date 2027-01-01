@@ -159,7 +159,7 @@ for (const viewport of [
     await step('working', [])
 
     await cancel.click()
-    await expect(dialog).toContainText('Cancelled.')
+    await expect(dialog).toContainText('Canceled.')
     await expect(prepare).toBeEnabled()
     await step('cancelled', ['Prepare this song for singing'])
   })
@@ -187,7 +187,7 @@ for (const { viewport, at, below } of [
     await page.mouse.dblclick(x, y)
     const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true })
     await expect(cancel).toBeVisible()
-    await expect(dialog).not.toContainText('Cancelled.')
+    await expect(dialog).not.toContainText('Canceled.')
     // The second click did have something else under it.
     expect(
       await dialog.evaluate(
@@ -200,7 +200,7 @@ for (const { viewport, at, below } of [
     ).toBe(below)
     // Meant this time, it cancels.
     await cancel.press('Enter')
-    await expect(dialog).toContainText('Cancelled.')
+    await expect(dialog).toContainText('Canceled.')
   })
 
 test('a double tap on Local picks it, and not the file that comes up in its place @smoke', async ({

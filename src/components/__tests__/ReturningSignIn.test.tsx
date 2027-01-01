@@ -373,14 +373,14 @@ describe('when it offers a way back in', () => {
   })
 
   it('shows a failed passkey inline and keeps the strip', async () => {
-    mocks.signInWithPasskey.mockRejectedValue(new Error('That was cancelled.'))
+    mocks.signInWithPasskey.mockRejectedValue(new Error('That was canceled.'))
     render(() => <ReturningSignIn />)
 
     fireEvent.click(await screen.findByTestId('returning-signin-action'))
 
     await waitFor(() =>
       expect(screen.getByTestId('returning-signin-error').textContent).toBe(
-        'That was cancelled.',
+        'That was canceled.',
       ),
     )
     expect(screen.getByTestId('returning-signin')).toBeTruthy()

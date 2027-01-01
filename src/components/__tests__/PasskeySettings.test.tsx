@@ -174,14 +174,14 @@ describe('PasskeySettings', () => {
 
   it('reads a cancelled dialog as cancelled, not as a failure', async () => {
     mocks.fetchPasskeys.mockResolvedValue([])
-    mocks.addPasskey.mockRejectedValue(new Error('That was cancelled.'))
+    mocks.addPasskey.mockRejectedValue(new Error('That was canceled.'))
     render(() => <PasskeySettings />)
 
     fireEvent.click(await screen.findByTestId('passkey-add'))
 
     await waitFor(() =>
       expect(screen.getByTestId('passkey-error').textContent).toBe(
-        'That was cancelled.',
+        'That was canceled.',
       ),
     )
   })

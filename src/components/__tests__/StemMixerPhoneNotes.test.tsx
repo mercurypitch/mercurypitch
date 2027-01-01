@@ -340,7 +340,7 @@ describe('the mic, which asks for the notes on its own account', () => {
       expect(pipeline.analyze).toHaveBeenCalledTimes(1)
     })
     await waitFor(() => {
-      expect(toasts.shown.join('\n')).toMatch(/noise cancelling/)
+      expect(toasts.shown.join('\n')).toMatch(/noise canceling/)
     })
   })
 

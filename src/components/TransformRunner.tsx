@@ -102,8 +102,7 @@ export const TransformRunner: Component = () => {
             <h4 class={styles.emptyTitle}>No transforms match</h4>
             <p class={styles.emptyBody}>
               Nothing in the registry matches that filter. Clear the box above,
-              or switch the active category off, to see the whole catalogue
-              again.
+              or switch the active category off, to see the whole catalog again.
             </p>
           </div>
         }

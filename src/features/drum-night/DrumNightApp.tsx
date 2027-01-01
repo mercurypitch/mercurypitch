@@ -2740,7 +2740,7 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
     if (sessionState().status !== 'loading') return
     invalidateSourceIntent()
     sessionController.cancel()
-    showToast('Drum part import cancelled. Nothing was partially loaded.')
+    showToast('Drum part import canceled. Nothing was partially loaded.')
   }
 
   const localArrangementAccessory = createMemo<JSX.Element | undefined>(() => {

@@ -10,7 +10,7 @@
 //
 // Both halves are real. Under `isNarrow()` StemMixer renders this stage
 // INSTEAD of the mixer — the header the slider lived in is not on the page at
-// all — and iOS's noise cancelling, which is what turns the backing track
+// all — and iOS's noise canceling, which is what turns the backing track
 // down, is a phone behaviour. So the control moved here, next to the mic,
 // behind a tap: the mic is the trigger, and the level is something you set
 // when it drops, not something you ride.

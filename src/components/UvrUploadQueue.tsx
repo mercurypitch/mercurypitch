@@ -33,7 +33,7 @@ const statusLabel: Record<UvrUploadQueueStatus, string> = {
   skipped: 'Already in library',
   omitted: 'Skipped',
   error: 'Needs attention',
-  cancelled: 'Cancelled',
+  cancelled: 'Canceled',
 }
 
 /** Second step on a "Full band" card: the background part-split that keeps
@@ -92,11 +92,11 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
   const allFinished = () =>
     props.items().length > 0 && terminalCount() === props.items().length
   const finishedTitle = () => {
-    if (cancelledCount() === props.items().length) return 'Processing cancelled'
+    if (cancelledCount() === props.items().length) return 'Processing canceled'
     if (omittedCount() === props.items().length) return 'Queue skipped'
     const summary = [`${completedCount()} added`]
     if (omittedCount() > 0) summary.push(`${omittedCount()} skipped`)
-    if (cancelledCount() > 0) summary.push(`${cancelledCount()} cancelled`)
+    if (cancelledCount() > 0) summary.push(`${cancelledCount()} canceled`)
     if (errorCount() > 0) summary.push(`${errorCount()} need attention`)
     if (summary.length > 1) return summary.join(' · ')
     return `${completedCount()} added to your library`
@@ -106,7 +106,7 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
       return 'Stopped after the current song. Skipped songs were not processed.'
     }
     if (cancelledCount() > 0) {
-      return 'Cancelled cleanly. Close this queue to choose new songs or processing options.'
+      return 'Canceled cleanly. Close this queue to choose new songs or processing options.'
     }
     if (errorCount() > 0) {
       return 'Finished with errors. Retry puts the failed songs back in line - switch the processing mode first if this one keeps failing. Successful songs are in Recent Sessions.'

@@ -188,7 +188,7 @@ export function createUvrUploadQueue(
     current.cancelled = true
     updateItem(current.id, {
       status: 'cancelled',
-      message: 'Cancelled',
+      message: 'Canceled',
     })
     // Settle the queue even when the underlying browser inference or network
     // request cannot acknowledge cancellation promptly. Its eventual result

@@ -68,7 +68,7 @@ export const TakePicker: Component<TakePickerProps> = (props) => {
 
   return (
     <section data-tour="analysis.takes">
-      <h2 class={styles.pickerLabel}>What to analyse</h2>
+      <h2 class={styles.pickerLabel}>What to analyze</h2>
 
       <div class={styles.takeRail} role="listbox" aria-label="Analysis takes">
         <For each={props.takes}>
@@ -108,7 +108,7 @@ export const TakePicker: Component<TakePickerProps> = (props) => {
         <p class={styles.empty}>
           Nothing recorded yet. Sing into the mic above, or separate a song in{' '}
           {!IS_NATIVE_BUILD && isNarrow() ? 'Karaoke Night' : 'Karaoke'} to
-          analyse a full vocal.{' '}
+          analyze a full vocal.{' '}
           {/* On the web, the in-app Karaoke tab is a desk-width surface: a
               header of processing controls and a wide session table. Karaoke
               Night uploads and separates too, and is the one shaped for a

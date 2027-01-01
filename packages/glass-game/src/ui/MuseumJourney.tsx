@@ -670,7 +670,7 @@ export function MuseumJourney(props: {
         >
           <div class={styles.listHeading}>
             <span>Direct gallery access</span>
-            <h2 id="gallery-list-title">The museum catalogue</h2>
+            <h2 id="gallery-list-title">The museum catalog</h2>
             <p>The list stays open even when the live map is unavailable.</p>
             <Show when={props.developmentUnlock}>
               <p data-testid="development-gallery-access">

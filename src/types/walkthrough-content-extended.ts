@@ -242,7 +242,7 @@ If you've practiced before, a suggestions panel highlights the skills you're wea
       id: 'analysis-overview',
       tab: 'analysis',
       title: 'Vocal Analysis & Pitch Tools',
-      description: 'Three tools for analysing pitch and testing detection',
+      description: 'Three tools for analyzing pitch and testing detection',
       content: `
 ## Three tools in one tab
 
@@ -271,7 +271,7 @@ Switch between **session history** (analyse past practice) and **live mic** mode
           action: 'Click a sub-tab',
         },
         {
-          title: 'Analyse your voice',
+          title: 'Analyze your voice',
           description:
             'In Vocal Analysis, choose history or live mode and run it.',
           action: 'Run vocal analysis',

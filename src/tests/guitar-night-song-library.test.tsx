@@ -939,7 +939,7 @@ describe('GuitarNightApp prepared songs', () => {
 
     expect((preparationSignal as AbortSignal | null)?.aborted).toBe(true)
     expect(
-      screen.getByText('Cancelled. Your current music has not been replaced.'),
+      screen.getByText('Canceled. Your current music has not been replaced.'),
     ).toBeInTheDocument()
 
     preparation.resolve({ status: 'completed', sessionId: 'late-session' })
@@ -988,7 +988,7 @@ describe('GuitarNightApp prepared songs', () => {
     opening.resolve(mixedBackingResult('session-opening', release))
     await waitFor(() => expect(release).toHaveBeenCalledTimes(1))
     expect(
-      screen.getByText('Cancelled. Your current music has not been replaced.'),
+      screen.getByText('Canceled. Your current music has not been replaced.'),
     ).toBeInTheDocument()
     expect(window.location.search).toBe('')
   })

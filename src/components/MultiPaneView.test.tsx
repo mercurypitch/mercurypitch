@@ -142,7 +142,7 @@ describe('MultiPaneView', () => {
     renderView()
 
     const pitchPane = screen.getByRole('group', {
-      name: 'Pitch Trace visualisation',
+      name: 'Pitch Trace visualization',
     })
     const summaryId = pitchPane.getAttribute('aria-describedby')
 

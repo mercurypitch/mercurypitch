@@ -290,7 +290,7 @@ describe('Piano Night MIDI import', () => {
     expect(result).toEqual({
       ok: false,
       code: 'cancelled',
-      message: 'MIDI import was cancelled.',
+      message: 'MIDI import was canceled.',
     })
     expect(importProject).not.toHaveBeenCalled()
     expect(saveProject).not.toHaveBeenCalled()
@@ -358,7 +358,7 @@ describe('Piano Night MIDI import', () => {
     expect(result).toEqual({
       ok: false,
       code: 'cancelled',
-      message: 'MIDI import was cancelled.',
+      message: 'MIDI import was canceled.',
     })
   })
 

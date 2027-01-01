@@ -206,7 +206,7 @@ export function MuseumCollection(props: {
             </For>
           </div>
           <section class={styles.badges} aria-label="Museum badges">
-            <h3>Little honours</h3>
+            <h3>Little honors</h3>
             <ul>
               <For each={badges()}>
                 {(badge) => (

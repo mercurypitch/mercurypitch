@@ -175,7 +175,7 @@ describe('the note when the mic goes on', () => {
     // and nothing is muted — the platform is simply quieter.
     expect(effect).toContain('KARAOKE_STAGE.micQuietens(deviceNoun())')
     for (const note of notes) {
-      expect(note).toMatch(/noise cancelling/)
+      expect(note).toMatch(/noise canceling/)
       expect(note).toMatch(/turns the backing track down/)
       expect(note).not.toMatch(/drops the backing track/)
     }

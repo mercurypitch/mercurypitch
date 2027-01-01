@@ -79,7 +79,7 @@ export function useNightMusicImport(options: NightMusicImportOptions) {
     active = null
     setRunning(false)
     setProgress(undefined)
-    setStatus('Cancelled. Your current music has not been replaced.')
+    setStatus('Canceled. Your current music has not been replaced.')
   }
   const close = () => {
     autoImportPending = false

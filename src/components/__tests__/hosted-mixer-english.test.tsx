@@ -70,7 +70,7 @@ describe('the mixer the Karaoke room hosts', () => {
         await waitFor(() =>
           expect(raisedAbout(/turns the backing track down/)).toEqual([
             [
-              `${whose} noise cancelling turns the backing track down while the mic is on. The music button next to the mic turns it back up.`,
+              `${whose} noise canceling turns the backing track down while the mic is on. The music button next to the mic turns it back up.`,
               'info',
             ],
           ]),

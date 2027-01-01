@@ -91,7 +91,7 @@ describe('GuitarNightDrumSoundControls', () => {
       expect(onKitChange).toHaveBeenCalledWith(kitId)
       expect(
         screen.getByRole('link', {
-          name: 'Credits and sample licence (CC BY 4.0)',
+          name: 'Credits and sample license (CC BY 4.0)',
         }),
       ).toHaveAttribute('href', `/drum-night/kits/${kitId}/LICENSE.md`)
       expect(screen.getByText(/Expanded acoustic kit/)).toHaveTextContent(

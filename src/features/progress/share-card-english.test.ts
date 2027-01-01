@@ -172,7 +172,7 @@ describe('what is said after an export', () => {
     })
     expect([status.outcome, status.message]).toEqual([
       'dismissed',
-      'Progress card export cancelled.',
+      'Progress card export canceled.',
     ])
   })
 

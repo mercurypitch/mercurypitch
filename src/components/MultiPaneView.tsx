@@ -659,7 +659,7 @@ export const MultiPaneView: Component<MultiPaneViewProps> = (props) => {
                   <div
                     class={styles.paneContent}
                     role="group"
-                    aria-label={`${PANE_LABELS[pane.layerType]} visualisation`}
+                    aria-label={`${PANE_LABELS[pane.layerType]} visualization`}
                     aria-describedby={`pane-summary-${pane.id}`}
                   >
                     {renderPaneContent(pane)}

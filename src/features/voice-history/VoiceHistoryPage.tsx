@@ -1729,7 +1729,7 @@ export function VoiceHistoryPage(props: VoiceHistoryPageProps): JSX.Element {
     )
     startExercise(EXERCISE_PITCH_HOLD, {
       notes: [midiToNoteName(guidedPractice.targetMidiCents / 100)],
-      challengeName: 'Pitch Centre focus',
+      challengeName: 'Pitch Center focus',
       guidedPractice,
     })
   }

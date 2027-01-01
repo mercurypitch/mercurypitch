@@ -1331,7 +1331,7 @@ export function GuitarNightApp(props: GuitarNightAppProps) {
     if (preparation.kind === 'cancelled') {
       return {
         title: 'Room ready',
-        detail: 'Preparation cancelled; no audio has started',
+        detail: 'Preparation canceled; no audio has started',
       }
     }
     const selection = songController.selectionState()
@@ -1852,7 +1852,7 @@ export function GuitarNightApp(props: GuitarNightAppProps) {
                   <Match when={cancelledPreparation()}>
                     {(cancelled) => (
                       <div class={styles.songState}>
-                        <strong>Preparation cancelled</strong>
+                        <strong>Preparation canceled</strong>
                         <span title={cancelled().file.name}>
                           {cancelled().file.name}
                         </span>

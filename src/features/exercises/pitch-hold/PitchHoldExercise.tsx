@@ -243,7 +243,7 @@ const PitchHoldExercise: Component<PitchHoldExerciseProps> = (props) => {
             </span>
             <strong>
               {(leadInRemainingMs() ?? 0) > 2_000
-                ? 'Take a calm breath'
+                ? 'Take a slow breath'
                 : (leadInRemainingMs() ?? 0) > 1_000
                   ? `Find ${targetNote()}`
                   : 'Ready to hold'}
