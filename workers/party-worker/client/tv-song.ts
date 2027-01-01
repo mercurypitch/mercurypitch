@@ -164,7 +164,7 @@ export function createSongPlayer(
     measure?.follow(original, {
       took: performance.now() - began,
       isPaused: sound.isPaused(),
-      position: running ? sound.position() : null,
+      position: sound.isOn() ? sound.position() : null,
     })
   }
 

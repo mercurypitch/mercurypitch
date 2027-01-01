@@ -25,11 +25,11 @@ export function createTraffic() {
   let last: number[] = []
   return {
     add(): void {
-      last = last.concat(Date.now()).slice(-ENOUGH)
+      last = last.concat(performance.now()).slice(-ENOUGH)
     },
     isHeavy: (): boolean =>
       last.length === ENOUGH &&
-      Date.now() - last[0] < PARTY_LIMITS.messageWindowMs,
+      performance.now() - last[0] < PARTY_LIMITS.messageWindowMs,
   }
 }
 
@@ -49,7 +49,6 @@ export function createTvLog(
 ): TvLog {
   let watched: Described | null = null
   let timer = 0
-  let last = ''
 
   function say(line: string): void {
     if (isOn) send({ t: 'log', text: line })
@@ -72,7 +71,7 @@ export function createTvLog(
       if (!isOn) return
       say(`load ${item.id}, ${item.media.kind}`)
       watched = player
-      last = ''
+      let last = ''
       timer = window.setInterval(() => {
         const line = lineOf(player)
         if (line === last) return

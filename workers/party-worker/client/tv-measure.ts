@@ -21,8 +21,11 @@ import { heapLine } from './tv-device'
 import type { TvOriginal } from './tv-original'
 
 const EVERY_MS = 2000
-/** So often the page looks at the song in one second. */
-const SECOND = 20
+/** A TV says only now and then where its sound is. In so long, it has. */
+const SETTLED_MS = 1000
+/** The line after the song has so many of the singer's ons and offs, or the
+ * room would cut it. Each of them has a line of its own. */
+const MOST_SWITCHES = 3
 /** First the room hears that the song is over. */
 const REPORT_MS = 500
 /** Not confirmed by then, a line goes out again: the connection went, or the
@@ -43,7 +46,7 @@ export interface SongMoment {
   /** How long the page just spent on the singer, in milliseconds. */
   took: number
   isPaused: boolean
-  /** Where its sound is, in seconds, or null while there is none. */
+  /** Where its sound is, in seconds, or null while there should be none. */
   position: number | null
 }
 
@@ -76,7 +79,7 @@ interface Switch {
   took: number
   slowest: number
   late: number
-  /** What the song's sound lost in these two seconds. */
+  /** What the song's sound lost in these two seconds, or right after them. */
   lost: number
 }
 
@@ -111,12 +114,12 @@ function paceLine(pace: StagePace): string {
     (time / Math.max(1, pictures)).toFixed(1)
   const names = Object.keys(parts)
   const all = names.reduce((sum, part) => sum + parts[part], 0)
+  const list = names.map((part) => `${part} ${each(parts[part])}`).join(', ')
   return (
     `${(ms / 1000).toFixed(1)} s, ${pictures} pictures, ` +
     `${((1000 * pictures) / Math.max(1, ms)).toFixed(1)}/s, ` +
     `slowest ${Math.round(slowest)} ms, late ${late} | ` +
-    `work ${each(all)} ms each, at most ${Math.round(hardest)}: ` +
-    names.map((part) => `${part} ${each(parts[part])}`).join(', ')
+    `work ${each(all)} ms each, at most ${Math.round(hardest)}: ${list}`
   )
 }
 
@@ -126,11 +129,14 @@ function switchesLine(switches: readonly Switch[], isOn: boolean): string {
   if (those.length === 0) return ''
   const each = (of: (one: Switch) => number | null): string =>
     those
+      .slice(0, MOST_SWITCHES)
       .map(of)
       .map((value) => (value === null ? 'never' : Math.round(value)))
       .join(', ')
+  const which =
+    those.length > MOST_SWITCHES ? `, the first ${MOST_SWITCHES}` : ''
   return (
-    ` | singer ${isOn ? 'on' : 'off'} ${those.length}x: ` +
+    ` | singer ${isOn ? 'on' : 'off'} ${those.length}x${which}: ` +
     `${isOn ? `heard after ${each((one) => one.heardAfter)} ms, ` : ''}` +
     `page busy ${each((one) => one.took)} ms, ` +
     `slowest picture ${each((one) => one.slowest)} ms, ` +
@@ -141,32 +147,55 @@ function switchesLine(switches: readonly Switch[], isOn: boolean): string {
 
 /**
  * How much later the song's sound comes than when somebody last asked: a gap in
- * it stays in all that follows. A TV says only now and then where its sound is,
- * so the best reading of the last second counts.
+ * it stays in all that follows. The best reading of a second counts, so a gap
+ * is sure only a second after it.
  */
 function createSoundWatch() {
-  let readings: number[] = []
-  let before: number | null = null
+  let readings: { at: number; late: number }[] = []
+  /** Where the sound stood at first, and since when it has gone on from there. */
+  let from: number | null = null
+  let since: number | null = null
+  /** The best reading before somebody last asked, or of the first second. */
+  let before = Infinity
   return {
     at(position: number): void {
-      const late = performance.now() - position * 1000
-      readings = readings.concat(late).slice(-SECOND)
+      from ??= position
+      if (position === from) return
+      const at = performance.now()
+      const late = at - position * 1000
+      since ??= at
+      if (at - since <= SETTLED_MS) before = Math.min(before, late)
+      readings.push({ at, late })
     },
     /** In milliseconds. */
     lost(): number {
-      if (readings.length < SECOND) return 0
-      const late = Math.min(...readings)
-      const lost = before === null ? 0 : late - before
+      const now = performance.now()
+      readings = readings.filter(({ at }) => now - at <= SETTLED_MS)
+      if (since === null || now - since < SETTLED_MS) return 0
+      if (readings.length === 0) return 0
+      const late = Math.min(...readings.map((one) => one.late))
+      const lost = late - before
       before = late
       return lost
     },
-    /** The song goes on from another place. */
-    forget(): void {
-      readings = []
-      before = null
-    },
   }
 }
+
+/** What is known of the song on stage. */
+const newSong = () => ({
+  isPaused: false,
+  /** Since when it runs, on the page's own clock. */
+  runsSince: performance.now(),
+  all: NOTHING,
+  sound: createSoundWatch(),
+  /** All the time its sound has lost. */
+  lost: 0,
+  switches: [] as Switch[],
+  /** The one these two seconds are about. */
+  fresh: null as Switch | null,
+  /** The one before that: a gap of the sound may only show now. */
+  settling: null as Switch | null,
+})
 
 /** Chrome/87.0.4280.88 out of all a TV calls itself. */
 const browserOf = (agent: string): string =>
@@ -178,42 +207,35 @@ const withHeap = (line: string): string => {
 }
 
 export function createTvMeasure(page: {
-  /** False when it can't go out now. */
-  send(message: ClientMessage): boolean
+  /** Out it goes, if it can now. */
+  send(message: ClientMessage): void
   /** The thanks come or go. */
   onChange(): void
 }): TvMeasure {
   let stage: PartyStage | null = null
-  /** On the page's own clock. */
-  let beganAt = 0
-  let isPaused = false
+  let song = newSong()
   let timer = 0
-  let all = NOTHING
-  const soundWatch = createSoundWatch()
-  /** All the time the song's sound has lost. */
-  let lost = 0
-  let switches: Switch[] = []
-  /** The one these two seconds are about. */
-  let fresh: Switch | null = null
   /** Turns of the page longer than 50 ms, of which Chromium tells. */
   let longTurns = 0
   let longest = 0
   /** The song in a few lines, until the room has them. The first one goes out
    * under this number. */
-  let report: string[] = []
+  const report: string[] = []
   let number = 1
   let tries = 0
   let reportTimer = 0
   let thanksTimer = 0
 
-  const say = (text: string): boolean => page.send({ t: 'log', text })
+  const say = (text: string): void => page.send({ t: 'log', text })
 
   function watchLongTurns(): void {
     try {
       new PerformanceObserver((list) => {
         for (const { duration, startTime } of list.getEntries()) {
-          // The browser tells late: this one may be from before the song.
-          if (stage === null || isPaused || startTime < beganAt) continue
+          // The browser tells late: this one may be from before the song, or
+          // from a pause.
+          if (stage === null || song.isPaused) continue
+          if (startTime < song.runsSince) continue
           longTurns += 1
           longest = Math.max(longest, duration)
         }
@@ -226,25 +248,32 @@ export function createTvMeasure(page: {
   /** The pictures since the last line. Those of a pause are read, and dropped. */
   function tick(): void {
     const pace = stage?.pace?.()
-    if (pace === undefined || isPaused) return
-    all = added(all, pace)
-    const lostNow = soundWatch.lost()
-    lost += lostNow
-    const after =
-      fresh === null ? '' : ` after singer ${fresh.isOn ? 'on' : 'off'}`
+    if (pace === undefined || song.isPaused) return
+    const { fresh, settling } = song
+    const lost = song.sound.lost()
+    const cause = fresh ?? settling
+    if (cause !== null) cause.lost += lost
     if (fresh !== null) {
       fresh.slowest = pace.slowest
       fresh.late = pace.late
-      fresh.lost = lostNow
-      fresh = null
     }
+    const all = added(song.all, pace)
+    song = {
+      ...song,
+      all,
+      lost: song.lost + lost,
+      settling: fresh,
+      fresh: null,
+    }
+    const after =
+      fresh === null ? '' : ` after singer ${fresh.isOn ? 'on' : 'off'}`
     const long =
       longTurns === 0
         ? ''
         : ` | long turns ${longTurns}, up to ${Math.round(longest)} ms`
     longTurns = 0
     longest = 0
-    const sound = ` | sound lost ${Math.round(lostNow)} ms`
+    const sound = ` | sound lost ${Math.round(lost)} ms`
     say(withHeap(`pace${after} | ${paceLine(pace)}${long}${sound}`))
   }
 
@@ -270,6 +299,38 @@ export function createTvMeasure(page: {
     page.onChange()
   }
 
+  /** The singer went on or off: two new seconds, all about that. */
+  function turn(isOn: boolean, pressedAt: number): void {
+    tick()
+    const fresh = {
+      isOn,
+      at: pressedAt,
+      heardAfter: null,
+      took: 0,
+      slowest: 0,
+      late: 0,
+      lost: 0,
+    }
+    song = { ...song, fresh, switches: song.switches.concat(fresh) }
+    startOver()
+  }
+
+  /** Nothing of a pause counts, and after it the clock has gone on. */
+  function hold(isPaused: boolean): void {
+    tick()
+    song = {
+      ...song,
+      isPaused,
+      runsSince: performance.now(),
+      sound: createSoundWatch(),
+      settling: null,
+    }
+    startOver()
+  }
+
+  const latest = (): Switch | null =>
+    song.switches.length === 0 ? null : song.switches[song.switches.length - 1]
+
   watchLongTurns()
   return {
     begin(on) {
@@ -277,51 +338,25 @@ export function createTvMeasure(page: {
       stage = on
       // What it drew before this song is none of it.
       on.pace()
-      beganAt = performance.now()
-      longTurns = 0
-      longest = 0
-      isPaused = false
-      all = NOTHING
-      soundWatch.forget()
-      lost = 0
-      switches = []
-      fresh = null
+      song = newSong()
       startOver()
     },
-    follow(original, { took, isPaused: isPausedNow, position }) {
+    follow(original, { took, isPaused, position }) {
       if (stage === null) return
-      stage.spent?.('singer', took)
-      if (isPausedNow !== isPaused) {
-        tick()
-        isPaused = isPausedNow
-        soundWatch.forget()
-        startOver()
-      }
-      if (position !== null && !isPaused) soundWatch.at(position)
+      if (isPaused !== song.isPaused) hold(isPaused)
+      if (position !== null) song.sound.at(position)
       const { here, on } = original.view()
       const isOn = here && on
-      const last = switches.length === 0 ? null : switches[switches.length - 1]
-      if (isOn !== (last !== null && last.isOn)) {
-        tick()
-        fresh = {
-          isOn,
-          at: Date.now(),
-          heardAfter: null,
-          took,
-          slowest: 0,
-          late: 0,
-          lost: 0,
-        }
-        switches.push(fresh)
-        startOver()
-        return
-      }
-      if (fresh !== null) fresh.took = Math.max(fresh.took, took)
+      if (isOn !== (latest()?.isOn ?? false))
+        turn(isOn, performance.now() - took)
+      stage.spent?.('singer', took)
+      if (song.fresh !== null) song.fresh.took = Math.max(song.fresh.took, took)
+      const last = latest()
       if (last === null || !isOn || last.heardAfter !== null) return
       // Nobody is heard in a pause.
-      if (isPaused) last.at = Date.now()
+      if (isPaused) last.at = performance.now()
       if (!original.isSounding()) return
-      last.heardAfter = Date.now() - last.at
+      last.heardAfter = Math.round(performance.now() - last.at)
       say(`singer heard after ${last.heardAfter} ms`)
     },
     end() {
@@ -329,6 +364,7 @@ export function createTvMeasure(page: {
       window.clearInterval(timer)
       tick()
       stage = null
+      const { all, lost, switches } = song
       const agent = browserOf(navigator.userAgent)
       const singer =
         switchesLine(switches, true) + switchesLine(switches, false)

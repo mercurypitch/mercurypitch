@@ -5,7 +5,7 @@
 // ============================================================
 
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi, } from 'vitest'
-import { cutFor, endSong, foot, heard, lines, loseSound, openTvPage, pass, pauseFor, press, screenNow, singNext, } from './testing/tv-page'
+import { click, cutFor, endSong, foot, heard, lines, openTvPage, pass, pauseFor, press, screenNow, singNext, skipSong, standFor, } from './testing/tv-page'
 
 const THANKS = 'Thank you, the numbers are here.'
 
@@ -29,10 +29,11 @@ describe('a TV that measures', () => {
     expect(going[0]).toContain('lane 2.0, browser 4.0')
     press('ArrowLeft')
     await pass(2100)
+    // What the page did for the singer counts to the press, 36 ms of it.
     expect(lines().filter((line) => /^(singer|pace)/.test(line))).toEqual([
-      expect.stringMatching(/^pace \|/),
-      'singer heard after 300 ms',
-      expect.stringMatching(/^pace after singer on \|/),
+      expect.stringMatching(/^pace \|.* singer 0\.0 \|/),
+      'singer heard after 336 ms',
+      expect.stringMatching(/^pace after singer on \|.* singer 0\.3 \|/),
     ])
     endSong()
   })
@@ -41,8 +42,8 @@ describe('a TV that measures', () => {
     await singNext('gap')
     await pass(4000)
     lines()
-    loseSound(300)
-    await pass(2000)
+    await standFor(300)
+    await pass(1700)
     const paces = (): string[] =>
       lines().filter((line) => line.startsWith('pace'))
     expect(paces()).toEqual([expect.stringMatching(/sound lost 300 ms$/)])
@@ -69,7 +70,7 @@ describe('a TV that measures', () => {
       '(ended)',
       expect.stringMatching(/^song \| \d/),
       // Nobody has turned the singer off since the song before.
-      expect.stringMatching(/^song \| singer on 1x/),
+      expect.stringMatching(/^song \| singer on 1x: .*, page busy 36 ms, /),
     ])
     expect(screenNow()).toBe('score')
     expect(foot()).toMatchObject({ text: '' })
@@ -89,20 +90,40 @@ describe('a TV that measures', () => {
     lines()
     // Longer than the page goes on trying.
     await cutFor(70_000, endSong)
-    expect(lines().filter((line) => line.startsWith('song |'))).toHaveLength(2)
+    // The song stays on the stage until the room is back. It lost nothing.
+    expect(lines().filter((line) => line.startsWith('song |'))).toEqual([
+      expect.stringContaining(' | sound lost 0 ms | '),
+      expect.stringMatching(/ sound lost 0 ms$/),
+    ])
     expect(foot().text).toBe(THANKS)
   })
 
-  it('leaves the party its words when somebody presses on and on', async () => {
-    await singNext('e')
+  it('says thank you in the lobby too, after a song somebody skipped', async () => {
+    await singNext('skipped')
     await pass(3000)
-    // The log has a line for each press. So many, the room wouldn't take.
-    for (let n = 0; n < 60; n += 1) {
+    skipSong()
+    await pass(900)
+    expect(screenNow()).toBe('idle')
+    expect(foot()).toEqual({ text: THANKS, isThanks: true, hasButtons: false })
+  })
+
+  it('leaves the party its words when the singer goes on and off, on and off', async () => {
+    await singNext('e')
+    await pass(1000)
+    click('off')
+    await pass(6000)
+    heard.length = 0
+    // On, and with Back off again. All that is in the log too, and so much the
+    // room wouldn't take.
+    for (let n = 0; n < 30; n += 1) {
       press(n % 2 === 0 ? 'ArrowLeft' : 'Escape')
-      await pass(200)
+      await pass(400)
     }
     endSong()
     await pass(15_000)
+    const sent = heard.map(({ message }) => message.t)
+    expect(sent.filter((t) => t === 'original')).toHaveLength(30)
+    expect(sent).toContain('ended')
     expect(heard.filter(({ isRefused }) => isRefused)).toEqual([])
     expect(lines().filter((line) => line.startsWith('song |'))).toHaveLength(2)
   })

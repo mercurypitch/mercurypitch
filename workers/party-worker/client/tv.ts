@@ -138,13 +138,13 @@ function eventsOf(self: () => StagePlayer): PlayerEvents {
 }
 
 const traffic = createTraffic()
-/** False while there is no connection. */
-const send = (message: ClientMessage): boolean => {
+const send = (message: ClientMessage): void => {
   traffic.add()
-  return connection?.send(message) ?? false
+  connection?.send(message)
 }
-const sendLine = (line: ClientMessage): boolean =>
-  !traffic.isHeavy() && send(line)
+const sendLine = (line: ClientMessage): void => {
+  if (!traffic.isHeavy()) send(line)
+}
 /** Sends the player's state and the remote's keys to the hosts' phones. */
 const log = createTvLog(/[?&]debug=1(&|$)/.test(query), sendLine)
 const measure = measuresAt(window.location)

@@ -51,6 +51,7 @@ export function createPaceMeter(
     parts[part] = (parts[part] ?? 0) + ms
     work += ms
   }
+
   function drawn(part: string): void {
     const at = now()
     add(part, at - markedAt)
@@ -64,6 +65,7 @@ export function createPaceMeter(
     hardest = Math.max(hardest, work)
     work = 0
   }
+
   function spent(part: string, ms: number): void {
     add(part, ms)
     // A timer that came first is no work of the browser's.

@@ -49,6 +49,16 @@ describe('the log of a TV', () => {
     expect(sent).toEqual(['load i7, example', 't=1', 't=2', 'unload | t=2'])
   })
 
+  it('asks nothing of a player without ?debug=1', () => {
+    const describe = vi.fn(() => 'plays')
+    const log = createTvLog(false, send)
+    log.watch(ITEM, { describe })
+    vi.advanceTimersByTime(4000)
+    log.rest()
+    expect(describe).not.toHaveBeenCalled()
+    expect(sent).toEqual([])
+  })
+
   it('names neither the song nor its singer', () => {
     const log = createTvLog(true, send)
     log.watch(ITEM, { describe: () => 'plays' })
