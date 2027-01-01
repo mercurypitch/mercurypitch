@@ -16,7 +16,9 @@ audio-separator==0.44.2
 # transitive deps of audio-separator — pinned here because we import them.
 numpy
 soundfile
-librosa
+# As in the released image. librosa 1.0 no longer brings audioread, which
+# audio-separator imports without asking for it: every separation would fail.
+librosa==0.11.0
 
 # Fetch audio_url inputs
 requests>=2.31.0
