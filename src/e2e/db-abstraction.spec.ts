@@ -3,24 +3,74 @@
 // Tests IndexedDB initialization, seed data, feature flags, and session persistence
 // ============================================================
 
+import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { dismissOverlays, expectNavTabOffered, switchTab } from './helpers/ui'
 
-/** Trigger DB creation by toggling a feature flag, then wait for IndexedDB to be ready. */
-async function ensureDb(page: import('@playwright/test').Page): Promise<void> {
-  await page.evaluate(async () => {
-    const store = (window as any).__pp?.appStore
-    if (store?.setDevFeaturesEnabled) {
-      store.setDevFeaturesEnabled(true)
-    }
-    // Wait for the async persistFeatureFlag -> getDb() -> seedAll chain
-    await new Promise((r) => setTimeout(r, 2000))
+/** The two flags the app keeps in its database, by the setter that turns each. */
+const FLAG_KEYS = {
+  setDevFeaturesEnabled: 'pitchperfect_dev_features',
+  setAdvancedFeaturesEnabled: 'pitchperfect_advanced_features',
+}
+
+/**
+ * What the database holds for a flag: null while it holds nothing. Looks
+ * whether the database is there first, because opening one by name makes it,
+ * empty, in front of the app.
+ */
+async function storedFlag(page: Page, key: string): Promise<boolean | null> {
+  const there = await page.evaluate(async () => {
+    const all = await indexedDB.databases()
+    return all.some((db) => db.name === 'MercuryPitchDB')
   })
+  if (!there) return null
+  return withIndexedDB<boolean | null>(
+    page,
+    `if (!db.objectStoreNames.contains('featureFlags')) return null;
+     const store = db.transaction('featureFlags', 'readonly').objectStore('featureFlags');
+     return new Promise((resolve, reject) => {
+       const getReq = store.index('key').get('${key}');
+       getReq.onsuccess = () => resolve(getReq.result?.value ?? null);
+       getReq.onerror = () => reject(getReq.error);
+     })`,
+  )
+}
+
+/**
+ * Turns a flag as the app does and waits until the database holds it. The app
+ * opens the database and puts its first data in before it writes a flag, so
+ * all of it is there from then on. That took 0.9 to 5.8 s on a busy machine,
+ * where a wait of 2 s was sometimes too short.
+ */
+async function turnFlag(
+  page: Page,
+  setter: keyof typeof FLAG_KEYS,
+  on: boolean,
+): Promise<void> {
+  await page.evaluate(
+    ([name, value]) => {
+      ;(window as any).__pp?.appStore?.[name](value)
+    },
+    [setter, on] as const,
+  )
+  await expect
+    .poll(() => storedFlag(page, FLAG_KEYS[setter]), { timeout: 20000 })
+    .toBe(on)
+}
+
+/**
+ * Waits until this page has opened the database and its first data is in. The
+ * flag gets its other value: after a reload the old one is stored already, and
+ * would say nothing about the page that has just loaded.
+ */
+async function ensureDb(page: Page): Promise<void> {
+  const on = await storedFlag(page, FLAG_KEYS.setDevFeaturesEnabled)
+  await turnFlag(page, 'setDevFeaturesEnabled', on !== true)
 }
 
 /** Open MercuryPitchDB via raw IndexedDB and run a callback with the DB handle. */
 async function withIndexedDB<T>(
-  page: import('@playwright/test').Page,
+  page: Page,
   fn: string, // function body as a string that receives `db`
 ): Promise<T> {
   return page.evaluate(async (fnBody) => {
@@ -243,77 +293,34 @@ test.describe('Database Abstraction Layer', () => {
   // ==========================================
 
   test('Feature flags are persisted to IndexedDB', async ({ page }) => {
-    // Toggle dev features on via bridge
-    await page.evaluate(async () => {
-      ;(window as any).__pp?.appStore?.setDevFeaturesEnabled(true)
-      await new Promise((r) => setTimeout(r, 2000))
-    })
+    await turnFlag(page, 'setDevFeaturesEnabled', true)
 
-    const flagValue = await withIndexedDB<boolean | null>(
-      page,
-      `const tx = db.transaction('featureFlags', 'readonly');
-       const store = tx.objectStore('featureFlags');
-       return new Promise((resolve, reject) => {
-         const getReq = store.index('key').get('pitchperfect_dev_features');
-         getReq.onsuccess = () => resolve(getReq.result?.value ?? null);
-         getReq.onerror = () => reject(getReq.error);
-       })`,
-    )
-    expect(flagValue).toBe(true)
+    expect(await storedFlag(page, FLAG_KEYS.setDevFeaturesEnabled)).toBe(true)
   })
 
   test('Feature flags survive page reload', async ({ page }) => {
-    await page.evaluate(async () => {
-      ;(window as any).__pp?.appStore?.setAdvancedFeaturesEnabled(true)
-      await new Promise((r) => setTimeout(r, 2000))
-    })
+    await turnFlag(page, 'setAdvancedFeaturesEnabled', true)
 
     await page.reload()
     await page.waitForSelector('#app-tabs', { timeout: 10000 })
     await dismissOverlays(page)
 
-    const flagValue = await withIndexedDB<boolean | null>(
-      page,
-      `const tx = db.transaction('featureFlags', 'readonly');
-       const store = tx.objectStore('featureFlags');
-       return new Promise((resolve, reject) => {
-         const getReq = store.index('key').get('pitchperfect_advanced_features');
-         getReq.onsuccess = () => resolve(getReq.result?.value ?? null);
-         getReq.onerror = () => reject(getReq.error);
-       })`,
+    expect(await storedFlag(page, FLAG_KEYS.setAdvancedFeaturesEnabled)).toBe(
+      true,
     )
-    expect(flagValue).toBe(true)
   })
 
   test('Feature flags can be toggled off', async ({ page }) => {
-    // Set on first
-    await page.evaluate(async () => {
-      ;(window as any).__pp?.appStore?.setDevFeaturesEnabled(true)
-      await new Promise((r) => setTimeout(r, 1000))
-      ;(window as any).__pp?.appStore?.setDevFeaturesEnabled(false)
-      await new Promise((r) => setTimeout(r, 1000))
-    })
+    await turnFlag(page, 'setDevFeaturesEnabled', true)
+    await turnFlag(page, 'setDevFeaturesEnabled', false)
 
-    const flagValue = await withIndexedDB<boolean | null>(
-      page,
-      `const tx = db.transaction('featureFlags', 'readonly');
-       const store = tx.objectStore('featureFlags');
-       return new Promise((resolve, reject) => {
-         const getReq = store.index('key').get('pitchperfect_dev_features');
-         getReq.onsuccess = () => resolve(getReq.result?.value ?? null);
-         getReq.onerror = () => reject(getReq.error);
-       })`,
-    )
-    expect(flagValue).toBe(false)
+    expect(await storedFlag(page, FLAG_KEYS.setDevFeaturesEnabled)).toBe(false)
   })
 
   test('Feature flag state in DB can be synced to signals via initFeatureFlagsFromDb', async ({
     page,
   }) => {
-    await page.evaluate(async () => {
-      ;(window as any).__pp?.appStore?.setAdvancedFeaturesEnabled(true)
-      await new Promise((r) => setTimeout(r, 2000))
-    })
+    await turnFlag(page, 'setAdvancedFeaturesEnabled', true)
 
     await page.reload()
     await page.waitForSelector('#app-tabs', { timeout: 10000 })
