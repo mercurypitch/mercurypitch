@@ -252,6 +252,41 @@ for (const [phone, mic] of [
   })
 }
 
+test('the tabs, opened from their corner on a phone on its side, leave the gear free', async ({
+  page,
+  errors: _errors,
+}) => {
+  await open(page, 'back')
+  await tab(page, 'stage')
+  await byId(page, 'sing-capsule').tap()
+  await byId(page, 'sing-priming-continue').tap()
+  await namesANote(page)
+  for (const [width, height] of [
+    [844, 390],
+    [667, 375],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await byId(page, 'shell-chip').tap()
+    const items = page.locator('[data-column-item]')
+    await expect(items).toHaveCount(4)
+    // They slide up into their place.
+    await page.waitForTimeout(500)
+    const gear = await byId(page, 'shell-room-gear').boundingBox()
+    if (gear === null) throw new Error('The gear has no box.')
+    for (const item of await items.all()) {
+      const at = await item.boundingBox()
+      const name = `${await item.innerText()}, ${width} x ${height}`
+      expect(at?.y, `${name}: under the gear`).toBeGreaterThanOrEqual(
+        gear.y + gear.height,
+      )
+      expect(at?.x, `${name}: on the screen`).toBeGreaterThanOrEqual(0)
+      expect(at?.height, `${name}: a finger's size`).toBeGreaterThanOrEqual(44)
+    }
+    await byId(page, 'shell-chip').tap()
+    await expect(items).toHaveCount(0)
+  }
+})
+
 test("the Ear Lab sets out today's three and opens the first", async ({
   page,
   errors: _errors,
@@ -481,6 +516,33 @@ test('a control gives way while a finger is on it', async ({
   expect(await givesWay('.mp-set-row--button')).toBe(0)
   await page.locator(back).tap()
   await expect(byId(page, 'rooms-alley')).toBeVisible()
+})
+
+test('Progress with nothing in it shows both its buttons clear of the tabs, on small phones too', async ({
+  page,
+  errors: _errors,
+}) => {
+  await open(page, 'back')
+  await tab(page, 'progress')
+  await expect(byId(page, 'progress-empty')).toBeVisible()
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [375, 667],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const tabs = await page.locator('.mp-rail').boundingBox()
+    if (tabs === null) throw new Error('The tabs have no box.')
+    const buttons = byId(page, 'progress-empty').locator('button')
+    await expect(buttons).toHaveCount(2)
+    for (const button of await buttons.all()) {
+      const at = await button.boundingBox()
+      expect(
+        (at?.y ?? 0) + (at?.height ?? 0),
+        `${await button.innerText()}, ${width} x ${height}`,
+      ).toBeLessThanOrEqual(tabs.y)
+    }
+  }
 })
 
 test('Progress, More, Settings and About', async ({

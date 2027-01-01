@@ -730,6 +730,16 @@
   height: 24px;
 }
 
+/* A phone on its side has no height for four of them over the chip: the top
+   one lay on the gear. Two and two, they end well under it. */
+@media (max-height: 430px) {
+  .mp-column {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-items: end;
+  }
+}
+
 /* ---------- the session pill ---------- */
 
 .mp-pill {
