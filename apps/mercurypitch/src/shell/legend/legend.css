@@ -242,6 +242,11 @@
   padding-bottom: calc(160px + var(--pushed-bottom, 0px));
 }
 
+/* Signed out its two buttons stand one over the other. */
+.mp-legend__scroller:has(+ .mp-legend-dock [data-stack='true']) {
+  padding-bottom: calc(222px + var(--pushed-bottom, 0px));
+}
+
 .mp-legend-door {
   display: flex;
   flex-direction: column;
@@ -626,16 +631,47 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 20px 24px calc(16px + var(--pushed-bottom, 0px));
-  /* Solid behind the buttons: the outlined one shows its ground, and the
-     names in the list under it would shine through anything less. */
-  background: linear-gradient(180deg, rgb(5 8 26 / 0%), #05081a 22%);
+  padding: 0 calc(24px + var(--safe-right, 0px))
+    calc(16px + var(--pushed-bottom, 0px)) calc(24px + var(--safe-left, 0px));
+  /* Solid behind the buttons, from their top edge: the outlined one shows its
+     ground, and a past Legend's own "Practice" under it would shine through
+     anything less. */
+  background: #05081a;
+}
+
+/* The page fades out above them, and keeps its taps there. */
+.mp-legend-dock::before {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 20px;
+  background: linear-gradient(180deg, rgb(5 8 26 / 0%), #05081a);
+  content: '';
+  pointer-events: none;
 }
 
 /* A note over the buttons (the board's yes, the last take being saved)
-   starts where the ground is solid, not over the row it covers. */
+   stands clear of the row that fades out above it. */
 .mp-legend-dock:has(> .mp-legend-note:first-child) {
-  padding-top: 44px;
+  padding-top: 8px;
+}
+
+/* On a short phone "Hear the line" ends just over the buttons, or under
+   them where more is written about the Legend. The note under the buttons
+   gives it its room, signed out on higher phones too, where the two stand
+   one over the other. The sheet that asks before the first ranked take says
+   what the note says. */
+@media (max-height: 660px) {
+  .mp-legend-dock > .mp-legend-note:last-child {
+    display: none;
+  }
+}
+
+@media (max-height: 760px) {
+  .mp-legend-pair[data-stack='true'] + .mp-legend-note {
+    display: none;
+  }
 }
 
 .mp-legend-empty {
