@@ -29,6 +29,7 @@ declare const __PIANO_GUITAR__: boolean | undefined
 declare const __NATIVE_LEAGUES__: boolean | undefined
 declare const __LEGEND_PORTRAITS__: boolean | undefined
 declare const __NATIVE_COMMUNITY__: boolean | undefined
+declare const __PARTY_HOST__: boolean | undefined
 
 /** True only inside the `apps/mercurypitch` bundle. False on the web, and
  *  false under vitest — where a test that needs the other answer mocks
@@ -218,6 +219,17 @@ export const NATIVE_COMMUNITY: boolean =
   __NATIVE_COMMUNITY__
 
 /**
+ * Whether this build can join a karaoke party on a TV and run it
+ * (apps/mercurypitch/src/shell/party): the row in the Karaoke room's
+ * options and the screen it pushes. Its row of the table is off in the store
+ * build. Folded like `KARAOKE_IMPORT` (assert-bundle.mjs STAGE 2): the screen
+ * is a lazy chunk behind this constant (NativeShell.tsx), and the row's words
+ * come with it through the shell's API, so the room carries none of them.
+ */
+export const PARTY_HOST: boolean =
+  IS_NATIVE_BUILD && typeof __PARTY_HOST__ !== 'undefined' && __PARTY_HOST__
+
+/**
  * Whether this build draws the Progress tab as the native app's own page
  * (apps/mercurypitch/src/shell/progress): the same record as the web's
  * page (useProgressRecord, progress-view-model.ts), in the native rooms'
@@ -236,7 +248,8 @@ export const NATIVE_PROGRESS: boolean =
 /**
  * The origin `/api/uvr/*` is asked on. Empty on the web, whose page is on
  * the worker that serves it. A native page is on capacitor://localhost, so
- * a native build names the web host that goes with its db-worker.
+ * a native build names the web host that goes with its db-worker. The
+ * karaoke party is on that host as well (shell/party/party-address.ts).
  */
 export const UVR_ORIGIN: string =
   IS_NATIVE_BUILD && typeof __UVR_ORIGIN__ === 'string' ? __UVR_ORIGIN__ : ''

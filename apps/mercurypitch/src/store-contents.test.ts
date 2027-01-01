@@ -183,10 +183,10 @@ describe('rows turned off for one build', () => {
 })
 
 describe('the table', () => {
-  it('holds back Community and the Piano and Guitar rooms from the store build', () => {
+  it('holds back Community, the party and the Piano and Guitar rooms from the store build', () => {
     expect(
       ROWS.filter((row) => row.store !== row.all).map((row) => row.name),
-    ).toEqual(['PIANO_GUITAR', 'NATIVE_COMMUNITY'])
+    ).toEqual(['PIANO_GUITAR', 'NATIVE_COMMUNITY', 'PARTY_HOST'])
     expect(column('store').NATIVE_COMMUNITY).toBe(false)
   })
 
@@ -201,6 +201,7 @@ describe('the table', () => {
       NATIVE_LEAGUES: true,
       LEGEND_PORTRAITS: true,
       NATIVE_COMMUNITY: false,
+      PARTY_HOST: false,
     })
   })
 
@@ -233,7 +234,7 @@ describe('the line that names a build', () => {
       '[mercurypitch] shape: store contents, worker https://api-dev.mercurypitch.com [dev]: ' +
         'KARAOKE_IMPORT=on PREMIUM_EXERCISES=on NATIVE_ONBOARDING=on ' +
         'EAR_LAB_WITH_MERC=on NATIVE_PROGRESS=on PIANO_GUITAR=on NATIVE_LEAGUES=on ' +
-        'LEGEND_PORTRAITS=on NATIVE_COMMUNITY=off',
+        'LEGEND_PORTRAITS=on NATIVE_COMMUNITY=off PARTY_HOST=on',
     )
     expect(line).not.toContain('\n')
   })
@@ -247,7 +248,7 @@ describe('the line that names a build', () => {
       '[mercurypitch] shape: all contents, worker (none) [configured]: ' +
         'KARAOKE_IMPORT=on PREMIUM_EXERCISES=on NATIVE_ONBOARDING=on ' +
         'EAR_LAB_WITH_MERC=on NATIVE_PROGRESS=on PIANO_GUITAR=on NATIVE_LEAGUES=on ' +
-        'LEGEND_PORTRAITS=on NATIVE_COMMUNITY=on',
+        'LEGEND_PORTRAITS=on NATIVE_COMMUNITY=on PARTY_HOST=on',
     )
   })
 
@@ -262,7 +263,7 @@ describe('the line that names a build', () => {
       '[mercurypitch] shape: store contents less KARAOKE_IMPORT, worker https://api-dev.mercurypitch.com [dev]: ' +
         'KARAOKE_IMPORT=off PREMIUM_EXERCISES=on NATIVE_ONBOARDING=on ' +
         'EAR_LAB_WITH_MERC=on NATIVE_PROGRESS=on PIANO_GUITAR=on NATIVE_LEAGUES=on ' +
-        'LEGEND_PORTRAITS=on NATIVE_COMMUNITY=off',
+        'LEGEND_PORTRAITS=on NATIVE_COMMUNITY=off PARTY_HOST=on',
     )
   })
 })

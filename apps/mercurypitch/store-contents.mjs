@@ -123,6 +123,15 @@ export const SWITCHES = Object.freeze([
     store: false,
     all: true,
   }),
+  // A karaoke party on a TV, joined and hosted from the Karaoke room. The
+  // party's server lets the app in on dev alone (APP_ORIGINS in
+  // workers/party-worker/wrangler.jsonc), so the live one comes first.
+  Object.freeze({
+    name: 'PARTY_HOST',
+    what: 'the party on a TV',
+    store: false,
+    all: true,
+  }),
 ])
 
 /**

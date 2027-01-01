@@ -92,8 +92,11 @@ describe('iOS', () => {
     )
   })
 
-  it('asks for the microphone, and for nothing else', () => {
-    expect(ASKED).toEqual(['NSMicrophoneUsageDescription'])
+  it('asks for the microphone and the TV on the Wi-Fi, and for nothing else', () => {
+    expect(ASKED).toEqual([
+      'NSLocalNetworkUsageDescription',
+      'NSMicrophoneUsageDescription',
+    ])
   })
 
   for (const language of TRANSLATED) {

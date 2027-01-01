@@ -60,7 +60,7 @@ import type { ActiveTab } from '@/features/tabs/constants'
 import { TAB_EAR_LAB, TAB_GUITAR, TAB_PIANO } from '@/features/tabs/constants'
 import { setScreensPushed } from '@/lib/back-dialogs'
 import { LANGUAGE_CHOICE } from '@/lib/i18n/locale'
-import { NATIVE_COMMUNITY, NATIVE_LEAGUES, NATIVE_PROGRESS, } from '@/lib/native-build'
+import { NATIVE_COMMUNITY, NATIVE_LEAGUES, NATIVE_PROGRESS, PARTY_HOST, } from '@/lib/native-build'
 import { exerciseHoldsFocus, markRunParked, nativeRunControls, roomArrivalHeld, setTabCoveredByShell, } from '@/stores/native-shell-store'
 import { playbackState } from '@/stores/playback-state-store'
 import type { SettingsSection } from '@/stores/settings-section'
@@ -440,11 +440,12 @@ const DEVELOPER_AVAILABLE = import.meta.env.VITE_PORTABLE_CONSOLE === 'true'
 export function pushScreen(screen: PushedScreen): void {
   if (screen === 'developer' && !DEVELOPER_AVAILABLE) return
   // Leagues and the Legend the same way, on a build without them
-  // (NATIVE_LEAGUES), Community's two screens (NATIVE_COMMUNITY), Voice
-  // Constellation, which only the native Progress page opens
+  // (NATIVE_LEAGUES), Community's two screens (NATIVE_COMMUNITY), the party
+  // on a TV (PARTY_HOST), Voice Constellation, which only the native Progress page opens
   // (NATIVE_PROGRESS), and Language, with no language to choose.
   if ((screen === 'leagues' || screen === 'legend') && !NATIVE_LEAGUES) return
   if (screen.startsWith('community') && !NATIVE_COMMUNITY) return
+  if (screen === 'party' && !PARTY_HOST) return
   if (screen === 'voice-constellation' && !NATIVE_PROGRESS) return
   if (screen === 'language' && !LANGUAGE_CHOICE) return
   closeColumn()

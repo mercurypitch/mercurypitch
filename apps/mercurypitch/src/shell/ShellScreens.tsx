@@ -90,6 +90,12 @@ export interface ShellScreensProps {
   community?: Component
   communityResult?: Component
   /**
+   * The party on a TV, opened from the Karaoke room's options, on a build
+   * with it (PARTY_HOST): passed in as Developer is, with its title, so a
+   * build without it carries neither its chunk nor its words.
+   */
+  party?: PartyScreenWay
+  /**
    * Voice Constellation, opened from the native Progress page, on a build
    * with it (NATIVE_PROGRESS): passed in as Developer is, so a store build
    * carries no chunk for it.
@@ -99,23 +105,30 @@ export interface ShellScreensProps {
 
 /**
  * The screens whose title is a message of its own (screen-titles.messages.ts):
- * all but the device's own, a license text, the Language screen and the
- * Developer screen, each named in `titleOf`.
+ * all but the device's own, a license text, the Language screen, the
+ * Developer screen and the party's, each named in `titleOf`.
  */
 type TitledScreen = Exclude<
   PushedScreenId,
-  'this-phone' | 'license-text' | 'language' | 'developer'
+  'this-phone' | 'license-text' | 'language' | 'developer' | 'party'
 >
+
+/** The party's screen and what its bar says. */
+export interface PartyScreenWay {
+  readonly Screen: Component
+  readonly title: () => string
+}
 
 /**
  * The screens that hand the focus to their title as they are pushed
- * (PushedScreen.tsx): Community's two and Voice Constellation, so a screen
+ * (PushedScreen.tsx): Community's two, the party and Voice Constellation, so a screen
  * reader starts at the top of what opened. The others keep the focus rules
  * they were built with.
  */
 const TITLE_FOCUS: ReadonlySet<PushedScreenId> = new Set([
   'community',
   'community-result',
+  'party',
   'voice-constellation',
 ])
 
@@ -132,7 +145,7 @@ const SWIPE_BACK: ReadonlySet<PushedScreenId> = new Set(['voice-constellation'])
  * has the screen (LANGUAGE_CHOICE): one that offers English alone folds it,
  * and its words, out. Developer, a test build's screen, stays English.
  */
-function titleOf(screen: PushedScreenId): string {
+function titleOf(screen: PushedScreenId, party?: PartyScreenWay): string {
   // A license text carries its entry's name: the words of its row.
   if (screen === 'license-text') {
     return openedNoticeName() ?? SCREEN_TITLES.licenses
@@ -140,6 +153,7 @@ function titleOf(screen: PushedScreenId): string {
   if (screen === 'language') return LANGUAGE_CHOICE ? LANGUAGE.title : ''
   if (screen === 'this-phone') return SCREEN_TITLES['this-phone'](deviceNoun())
   if (screen === 'developer') return 'Developer'
+  if (screen === 'party') return party?.title() ?? ''
   return SCREEN_TITLES[screen satisfies TitledScreen]
 }
 
@@ -227,6 +241,8 @@ export function ShellScreens(props: ShellScreensProps): JSX.Element {
         return drawn(props.community)
       case 'community-result':
         return drawn(props.communityResult)
+      case 'party':
+        return drawn(props.party?.Screen)
       case 'voice-constellation':
         return drawn(props.voiceConstellation)
     }
@@ -236,7 +252,7 @@ export function ShellScreens(props: ShellScreensProps): JSX.Element {
     <Show when={pushed()} keyed>
       {(screen) => (
         <PushedScreen
-          title={titleOf(screen)}
+          title={titleOf(screen, props.party)}
           onBack={backFromPushed}
           bleed={isFullBleed(screen)}
           focusTitle={TITLE_FOCUS.has(screen)}

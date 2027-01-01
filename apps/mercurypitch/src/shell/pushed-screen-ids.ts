@@ -17,6 +17,8 @@
  * Legend room beside it, a premium room drawn full-bleed (premium-rooms.ts).
  * Community stands there too (NATIVE_COMMUNITY), with a shared result
  * opened from its list pushed over it, so Back leaves the result first.
+ * The party on a TV stands over the Karaoke room, from its options
+ * (PARTY_HOST).
  * Voice Constellation is pushed over the Progress tab, from its voice card
  * (NATIVE_PROGRESS).
  */
@@ -38,6 +40,7 @@ export type PushedScreen =
   | 'license-text'
   | 'karaoke'
   | 'karaoke-studio'
+  | 'party'
   | 'long-note'
   | 'echo'
   | 'lip-roll'
@@ -60,6 +63,7 @@ export type SettingsChild = Exclude<
   | 'settings'
   | 'developer'
   | 'karaoke-studio'
+  | 'party'
   | 'long-note'
   | 'echo'
   | 'lip-roll'

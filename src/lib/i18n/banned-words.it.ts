@@ -361,7 +361,8 @@ export const IT: BannedList = [
   'bibliotec*',
   'clicc*',
   'premere',
-  'premi',
+  // OK on a TV's remote is a button to press.
+  { entry: 'premi', unless: ['premi OK'] },
   'pigia*',
   'bottone',
   'bottoni',

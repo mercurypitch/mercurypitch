@@ -7,7 +7,7 @@ import { sendInChunks } from '@/lib/jam/jam-song-transfer'
 import { distinctSingers, MPPLAY_MAX_BYTES, parseMpplayText, unassignedTrackCount, } from '@/lib/portable/portable-playlist'
 import type { OpenedPlaylist, OpenedSong, PhoneSongsModule, Sending, SendingEvents, } from '../client/phone-songs-api'
 import type { SongHeader, VoiceHeader } from '../client/song-link'
-import { AND_VOICE, FULL, GO_ON, GOT_IT, HOLD, offerOf, openLink, troubleBetween, } from '../client/song-link'
+import { AND_VOICE, FULL, GO_ON, GOT_IT, HOLD, isRelayed, offerOf, openLink, troubleBetween, } from '../client/song-link'
 import type { IceServer } from '../src/protocol'
 import { isInDrive, listDrive, listDrivePlaylists, readDriveSong, } from './phone-drive'
 import { listLibrary, listLibraryPlaylists, readLibrarySong, } from './phone-library'
@@ -105,6 +105,8 @@ function sendSong(
     wasOpen = true
     clearTimeout(timer)
     channel.send(JSON.stringify(song.header))
+    const { onWay } = events
+    if (onWay !== undefined) void isRelayed(link).then(onWay)
     song.payload
       .arrayBuffer()
       .then((bytes) =>
@@ -228,3 +230,6 @@ const module: PhoneSongsModule = {
   },
 }
 window.PartyPhoneSongs = module
+
+// For the phone app, which has this in its own bundle.
+export { module as phoneSongs }

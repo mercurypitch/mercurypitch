@@ -8,12 +8,15 @@
 // mixer hands over a key of its own, so the hold follows the key that is
 // there now: the old song's lets go, the new song's holds until the sheet
 // shuts.
+//
+// And the party's row, which the shell words and only some builds have.
 
-import { cleanup, render } from '@solidjs/testing-library'
+import { cleanup, render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { KeyShiftBinding } from '@/components/key-shift/KeyShiftControl'
 import { KaraokeRoomOptions, notesRowSub, } from '@/features/karaoke-room/KaraokeRoomOptions'
+import type { PartyWay } from '@/stores/native-shell-store'
 
 afterEach(cleanup)
 
@@ -55,6 +58,48 @@ function mountOptions() {
   ))
   return { setOpen, setKey, unmount: view.unmount }
 }
+
+describe('the party on a TV', () => {
+  const sheet = (party?: PartyWay) => {
+    const closed = vi.fn()
+    render(() => (
+      <KaraokeRoomOptions
+        isOpen
+        close={closed}
+        notes={{
+          offered: () => false,
+          on: () => false,
+          has: () => false,
+          finding: () => false,
+          progress: () => 0,
+          toggle: () => {},
+        }}
+        musicPercent={() => null}
+        onResetMusicLevel={() => {}}
+        onAllSettings={() => {}}
+        party={party}
+      />
+    ))
+    return closed
+  }
+
+  it('has a row in the shell’s words that closes the sheet and opens it', () => {
+    const open = vi.fn()
+    const closed = sheet({ label: 'The party', hint: 'Its hint', open })
+    const button = screen.getByTestId('karaoke-options-party')
+    expect(screen.getByText('The party')).toBeTruthy()
+    expect(screen.getByText('Its hint')).toBeTruthy()
+
+    button.click()
+    expect(closed).toHaveBeenCalledTimes(1)
+    expect(open).toHaveBeenCalledTimes(1)
+  })
+
+  it('has none on a build without it', () => {
+    sheet()
+    expect(screen.queryByTestId('karaoke-options-party')).toBeNull()
+  })
+})
 
 describe('Find my key notices while the sheet is open', () => {
   it('hold on the song that is there now, as songs change under the sheet', () => {

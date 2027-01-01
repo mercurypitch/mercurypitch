@@ -54,6 +54,8 @@ export type OpenedSong =
 
 export interface SendingEvents {
   onSignal(sdp: string): void
+  /** What the way that is open now goes over. */
+  onWay?(isRelayed: boolean): void
   /** 0 to 1. */
   onProgress(ratio: number): void
   /** The TV has all of it. */
