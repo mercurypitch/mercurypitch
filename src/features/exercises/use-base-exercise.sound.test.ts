@@ -119,6 +119,28 @@ describe("a drill's start on an iPhone's browser", () => {
     expect([page.status(), heard()]).toEqual(['active', true])
   })
 
+  it('calls no mic refused where it was reset while the phone asked', async () => {
+    const allowed = navigator.mediaDevices.getUserMedia
+    let allow = (): void => undefined
+    navigator.mediaDevices.getUserMedia = async (constraints) =>
+      new Promise((resolve) => {
+        allow = () => resolve(allowed.call(navigator.mediaDevices, constraints))
+      })
+    const page = drill()
+    const started = page.start()
+    await pass(1000)
+    page.reset()
+    allow()
+    await pass(1000)
+
+    expect(await started).toBe(false)
+    expect([page.status(), page.error(), engine.isMicActive()]).toEqual([
+      'idle',
+      null,
+      false,
+    ])
+  })
+
   it('waits for it too when the mic was turned on a moment before', async () => {
     const page = drill()
     void engine.startMic()

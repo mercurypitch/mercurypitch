@@ -62,6 +62,8 @@ describe('the mic at the foot of a beat, with reduced motion', () => {
         still
         label="Start the mic"
         onTap={() => undefined}
+        mercHas={false}
+        onMyTurn={() => undefined}
       />
     ))
     frames(20)

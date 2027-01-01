@@ -77,8 +77,8 @@ export const ROOM_TAIL_MS = 250
 /** How often the clock is looked at while the mic is held, on an iPhone's
  *  browser, ms. */
 const LOOK_EVERY_MS = 200
-/** How long the clock may take to run again once the mic is open, ms. */
-const CLOCK_BACK_MS = 3000
+/** How long a clock may take to run again once the mic is open, ms. */
+export const CLOCK_BACK_MS = 3000
 
 export type CaptureFailure = 'denied' | 'unavailable'
 

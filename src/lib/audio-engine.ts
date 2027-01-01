@@ -885,10 +885,10 @@ export class AudioEngine {
 
       // Permission prompts may outlive their initiating surface. A different
       // logical owner can adopt the same in-flight acquisition; with no owner
-      // left, release the manager hold before wiring a hidden graph. Nor is a
-      // mic heard that was taken away while the clock came back.
-      const taken = waited && micManager.getStream() === null
-      if (this.micOwners.size === 0 || taken) {
+      // left, release the manager hold before wiring a hidden graph. A mic can
+      // also be taken away while the clock came back, or changed for another.
+      const live = waited ? micManager.getStream() : stream
+      if (this.micOwners.size === 0 || live === null) {
         micManager.release(this.micConsumerId)
         return false
       }
@@ -904,7 +904,7 @@ export class AudioEngine {
       }
 
       try {
-        this.wireMic(ctx, this.analyser, stream)
+        this.wireMic(ctx, this.analyser, live)
       } catch (wireErr) {
         console.error('[AudioEngine] Mic graph wiring failed:', wireErr)
         this.micSource?.disconnect()
@@ -914,7 +914,7 @@ export class AudioEngine {
         return false
       }
 
-      this.micStream = stream
+      this.micStream = live
       this.isRecording = true
       // From here on the shared stream can die under us (OS revoke, device
       // switch) — reconcile instead of reporting a live mic over dead tracks.
