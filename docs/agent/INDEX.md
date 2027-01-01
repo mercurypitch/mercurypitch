@@ -208,10 +208,10 @@ These are the rules that break things when ignored.
 | [useWhisperTranscription.ts](../../src/lib/useWhisperTranscription.ts) | 700 | Shared Whisper transcription controller hook. |
 | [funnel-event-catalog.ts](../../src/lib/funnel-event-catalog.ts) | 650 | funnel-event-catalog — the ONE list of funnel event names Both halves of the funnel read this file: each client surface derives its event... |
 | [runpod.ts](../../src/lib/runpod.ts) | 650 | RunPod bridge — translate the app's /api/uvr/* contract to/from RunPod's serverless job API. |
+| [uvr-processing-pipeline.ts](../../src/lib/uvr-processing-pipeline.ts) | 650 | UVR Processing Pipeline — Unified abstraction over: • Server mode → upload → poll /status → download stems • Local mode → VocalSeparator... |
 | [effect-renderer.ts](../../src/lib/effect-renderer.ts) | 600 | Shared Effect Renderer Pure canvas drawing functions for slide, ease, and vibrato effects. |
 | [lyrics-automap.ts](../../src/lib/lyrics-automap.ts) | 600 | Lyrics automap — pasted lyric lines timed against the sung notes Untimed lyrics (a paste, a .txt, an LRCLIB record with plain lyrics only... |
 | [lyrics-service.ts](../../src/lib/lyrics-service.ts) | 600 | Lyrics Service — fetch, parse, and sync lyrics |
-| [uvr-processing-pipeline.ts](../../src/lib/uvr-processing-pipeline.ts) | 600 | UVR Processing Pipeline — Unified abstraction over: • Server mode → upload → poll /status → download stems • Local mode → VocalSeparator... |
 | [uvr-stem-split.ts](../../src/lib/uvr-stem-split.ts) | 600 | Stem split — break a session's instrumental into its parts Second separation pass over the ALREADY-SEPARATED instrumental: the server (de... |
 | [consent.ts](../../src/lib/consent.ts) | 550 | Cookie consent + Google Consent Mode v2 (Google Ads + GA4). |
 | [device-tier.ts](../../src/lib/device-tier.ts) | 550 | Device tier — one answer to "how much frame budget does this machine have?" TV browsers (Google TV / Android TV, Tizen, webOS, Fire TV) a... |

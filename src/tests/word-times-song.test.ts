@@ -27,21 +27,29 @@ vi.mock('@/db/persistent-storage', () => ({
   ensurePersistentStorage: async () => Promise.resolve(true),
 }))
 vi.mock('@/lib/song-name/ask-lrclib', () => ({ askLrclib: vi.fn() }))
+vi.mock('@/lib/song-name/audio-tags', async (importOriginal) => {
+  const real = await importOriginal<typeof AudioTags>()
+  return { ...real, readAudioTags: vi.fn(real.readAudioTags) }
+})
 const features = vi.hoisted(() => ({ on: true }))
 vi.mock('@/stores/experimental-features-store', () => ({
   experimentalFeatureOn: () => features.on,
 }))
 
+import { getDb } from '@/db'
 import type { LyricsData } from '@/db/services/lyrics-db-service'
 import * as store from '@/db/services/lyrics-db-service'
 import { withRowsWrittenOut } from '@/lib/lrc-saved-rows'
 import type { LyricsSearchMatch } from '@/lib/lrclib-record'
 import { askLrclib } from '@/lib/song-name/ask-lrclib'
+import type * as AudioTags from '@/lib/song-name/audio-tags'
+import { readAudioTags } from '@/lib/song-name/audio-tags'
 import { getOutputFile, pollForCompletion, processAudio } from '@/lib/uvr-api'
 import { runUvrPipeline } from '@/lib/uvr-processing-pipeline'
 import type { WordTimesLine } from '@/lib/word-times-contract'
 import type { UvrSession } from '@/stores/app-store'
 import { saveAllUvrSessions } from '@/stores/app-store'
+import { cancelUvrSession } from '@/stores/uvr-store'
 
 const { loadLyricsFromDb, saveLyricsToDb } = store
 
@@ -62,6 +70,7 @@ const RECORD: LyricsSearchMatch = {
 }
 
 let count = 0
+
 /** A new song in the library, not yet separated. */
 function newSong(): string {
   const sessionId = `words-${++count}`
@@ -90,6 +99,7 @@ const onComplete = vi.fn()
 const separate = async (
   sessionId: string,
   times?: readonly WordTimesLine[],
+  signal?: AbortSignal,
 ): Promise<void> => {
   vi.mocked(pollForCompletion).mockImplementation(
     async (_id, _progress, done) => {
@@ -106,6 +116,7 @@ const separate = async (
     sessionId,
     'server',
     { onProgress: vi.fn(), onComplete, onError: vi.fn() },
+    { signal },
   )
 }
 
@@ -223,14 +234,79 @@ describe('the lyrics that go out', () => {
     expect(askLrclib).not.toHaveBeenCalled()
   })
 
-  it('keeps nothing for a song that was deleted while it was looked up', async () => {
+  // The fetch of a saved song again (the HQ split) goes this way as well, with
+  // whatever its singer made of the lyrics.
+  it('looks nothing up, and saves nothing, when the saved lyrics cannot be read', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const song = newSong()
+    await saveLyricsToDb(song, stored())
+    vi.mocked(askLrclib).mockResolvedValue([RECORD])
+    const repo = (await getDb()).getRepository('uvrSessionLyrics')
+    vi.spyOn(repo, 'findAll').mockRejectedValueOnce(new Error('busy'))
+    await separate(song)
+    expect(processAudio).toHaveBeenCalledTimes(1)
+    expect(wentOut()).not.toHaveProperty('lyrics_lines')
+    expect(askLrclib).not.toHaveBeenCalled()
+    expect(await loadLyricsFromDb(song)).toMatchObject(stored())
+  })
+
+  it('leaves lyrics alone that were saved while it was looked up, and sends those', async () => {
+    const song = newSong()
+    const own = stored('Mi tra bo', { activeVersionKind: 'edited' })
+    vi.mocked(askLrclib).mockImplementation(async () => {
+      await saveLyricsToDb(song, own)
+      return [RECORD]
+    })
+    await separate(song)
+    expect(wentOut()?.lyrics_lines).toEqual([WORDS[1]])
+    expect(await loadLyricsFromDb(song)).toMatchObject(own)
+  })
+
+  it('sends and keeps nothing of a song that was deleted while it was looked up', async () => {
     const song = newSong()
     vi.mocked(askLrclib).mockImplementation(async () => {
       saveAllUvrSessions([])
       return Promise.resolve([RECORD])
     })
     await separate(song)
+    expect(processAudio).not.toHaveBeenCalled()
     expect(await loadLyricsFromDb(song)).toBeNull()
+  })
+
+  it('sends nothing of a song that was cancelled while it was looked up', async () => {
+    const song = newSong()
+    vi.mocked(askLrclib).mockImplementation(async () => {
+      cancelUvrSession(song, false)
+      return Promise.resolve([RECORD])
+    })
+    await separate(song)
+    expect(processAudio).not.toHaveBeenCalled()
+  })
+
+  it('stops looking when its caller stops the song', async () => {
+    const stop = new AbortController()
+    vi.mocked(askLrclib).mockReturnValue(new Promise(() => {}))
+    const run = separate(newSong(), undefined, stop.signal)
+    await vi.waitFor(() => expect(askLrclib).toHaveBeenCalled())
+    stop.abort()
+    // Long before the eight seconds are over, which this test has not got.
+    await expect(run).rejects.toThrow('Processing cancelled')
+    expect(processAudio).not.toHaveBeenCalled()
+  })
+
+  it('waits no longer when the tags of the file cannot be read to the end', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      vi.mocked(readAudioTags).mockReturnValueOnce(new Promise(() => {}))
+      const run = separate(newSong())
+      await vi.waitFor(() => expect(readAudioTags).toHaveBeenCalled())
+      await vi.advanceTimersByTimeAsync(8_000)
+      await run
+      expect(processAudio).toHaveBeenCalledTimes(1)
+      expect(wentOut()).not.toHaveProperty('lyrics_lines')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('separates the song without lyrics when LRCLIB takes too long', async () => {

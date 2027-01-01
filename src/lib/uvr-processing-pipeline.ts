@@ -4,6 +4,7 @@
 //   • Local mode   → VocalSeparator (ONNX in Web Worker)
 // ============================================================
 
+import { createEffect, createRoot } from 'solid-js'
 import { ensurePersistentStorage } from '@/db/persistent-storage'
 import { deleteStemBlobById, saveStemBlobDurable, } from '@/db/services/uvr-service'
 import { experimentalFeatureOn } from '@/stores/experimental-features-store'
@@ -19,6 +20,7 @@ import type { OutputFile, UploadProgress } from './uvr-api'
 import { DEFAULT_PROCESS_REQUEST, deleteSession, getOutputFile, pollForCompletion, processAudio, TerminalPollError, } from './uvr-api'
 import { VocalSeparator } from './vocal-separator'
 import type { LyricsLines, WordTimesLine } from './word-times-contract'
+import type * as WordTimesSong from './word-times-song'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -127,6 +129,10 @@ function float32ToWavBlob(audio: Float32Array, sampleRate: number): Blob {
  */
 const isDeleted = (sessionId: string): boolean =>
   getUvrSession(sessionId) === undefined
+
+/** Deleted, or cancelled on a screen that holds no signal of this run. */
+const isGivenUp = (sessionId: string): boolean =>
+  isDeleted(sessionId) || getUvrSession(sessionId)?.status === 'cancelled'
 
 /** Take back what a run saved of a song that does not complete. */
 async function dropStems(
@@ -268,20 +274,62 @@ const SERVER_ETA_PROFILES: Record<
   ensemble: { realtimeDivisor: 4, capSecs: 480 },
 }
 
-/** The lyrics to send along, which the server times word by word. Loaded only
- *  with the `word-times` switch on, and a separation never fails for it. */
+/**
+ * The code for word times, asked for once: with this file as soon as the
+ * `word-times` switch is on, not when a song is sent. A tab that outlived a
+ * deploy would miss it then, and a missing file reloads the page
+ * (chunk-load-recovery.ts), in the middle of a paid upload. Nor is it asked
+ * for offline, where the same reload would meet the singer at the start.
+ * Without the file a song is separated as ever.
+ */
+let wordTimesCode: Promise<typeof WordTimesSong | undefined> | undefined
+
+function loadWordTimesCode(): Promise<typeof WordTimesSong | undefined> {
+  wordTimesCode ??= import('./word-times-song').catch((error: unknown) => {
+    console.warn('[uvr] no word times until the next visit:', error)
+    return undefined
+  })
+  return wordTimesCode
+}
+queueMicrotask(() => {
+  createRoot(() => {
+    createEffect(() => {
+      if (experimentalFeatureOn('word-times') && navigator.onLine) {
+        void loadWordTimesCode()
+      }
+    })
+  })
+})
+
+/** How long a song's upload may wait for its lyrics. */
+const LYRICS_WAIT_MS = 8_000
+
+/** The lyrics to send along, which the server times word by word. Nothing in
+ *  here fails a separation, or holds it up for longer than LYRICS_WAIT_MS. */
 async function lyricsToSend(
   sessionId: string,
   file: File,
   signal?: AbortSignal,
 ): Promise<LyricsLines | undefined> {
   if (!experimentalFeatureOn('word-times')) return undefined
+  const ctrl = new AbortController()
+  const stop = () => ctrl.abort()
+  const timer = setTimeout(stop, LYRICS_WAIT_MS)
+  signal?.addEventListener('abort', stop, { once: true })
+  const stopped = new Promise<undefined>((resolve) => {
+    ctrl.signal.addEventListener('abort', () => resolve(undefined))
+  })
+  // Only what is there: see loadWordTimesCode.
+  const look = async () =>
+    (await wordTimesCode)?.lyricsForJob(sessionId, file, ctrl.signal)
   try {
-    const { lyricsForJob } = await import('./word-times-song')
-    return await lyricsForJob(sessionId, file, signal)
+    return await Promise.race([look(), stopped])
   } catch (error) {
     console.warn('[uvr] separating without lyrics:', error)
     return undefined
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', stop)
   }
 }
 
@@ -293,8 +341,7 @@ async function keepWordTimes(
 ): Promise<void> {
   if (lines === undefined) return
   try {
-    const { addWordTimes } = await import('./word-times-song')
-    await addWordTimes(sessionId, lines)
+    await (await loadWordTimesCode())?.addWordTimes(sessionId, lines)
   } catch (error) {
     console.warn('[uvr] word times not kept:', error)
   }
@@ -470,6 +517,7 @@ async function processServer(
   const requestedModel = model ?? DEFAULT_PROCESS_REQUEST.model ?? 'roformer'
   const eta =
     SERVER_ETA_PROFILES[requestedModel] ?? SERVER_ETA_PROFILES.roformer
+  const wanted = !isGivenUp(sessionId)
   const [durationSecs, lyricsLines] = await Promise.all([
     audioDurationSecs(file),
     lyricsToSend(sessionId, file, signal),
@@ -477,6 +525,9 @@ async function processServer(
   if (signal?.aborted ?? false) {
     throw new DOMException('Processing cancelled', 'AbortError')
   }
+  // Looking up the lyrics takes seconds: long enough to change one's mind, and
+  // nothing has been sent or paid for yet.
+  if (wanted && isGivenUp(sessionId)) return
   const estimatedSecs =
     durationSecs !== null
       ? Math.min(

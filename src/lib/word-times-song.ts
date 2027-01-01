@@ -12,17 +12,18 @@
 // (useStemMixerLyricsController's loadLyrics), only earlier. Anything less
 // than certain stays the singer's to choose, on the stage.
 //
-// The upload waits LOOK_UP_MS for it at most. What throws here is caught
-// there: a separation never fails for its lyrics.
+// The pipeline waits a few seconds for it at most, and catches what throws
+// here: a separation never fails for its lyrics. Lyrics that cannot be read
+// are not lyrics that are missing: nothing is looked up then, or saved.
 //
 // Tests: src/tests/word-times-song.test.ts
 
 import type { LyricsData } from '@/db/services/lyrics-db-service'
-import { changeLyricsInDb, loadLyricsFromDb, saveLyricsToDb, } from '@/db/services/lyrics-db-service'
+import { addLyricsToDb, changeLyricsInDb, loadLyricsFromDbStrict, } from '@/db/services/lyrics-db-service'
 import type { WordTimingsMap } from '@/features/stem-mixer/types'
 import { getUvrSession } from '@/stores/uvr-store'
 import { writeOutRows } from './lrc-saved-rows'
-import { createTimeoutSignal, lyricsFromMatch } from './lrclib-record'
+import { lyricsFromMatch } from './lrclib-record'
 import { extractTitle } from './lyrics-service'
 import type { LyricsVersionKind } from './lyrics-versions'
 import { synthesizeVersions, upsertVersion } from './lyrics-versions'
@@ -32,18 +33,15 @@ import { findSong } from './song-name/find-song'
 import { songNames } from './song-name/song-names'
 import type { LyricsLines, WordTimesLine } from './word-times-contract'
 import { areLyricsLines } from './word-times-contract'
-import type { LyricsText } from './word-times-lyrics'
 import { haveWordTimes, sungLines, wordTimesVersion } from './word-times-lyrics'
 
-/** How long a song's upload may wait for its lyrics. */
-const LOOK_UP_MS = 8_000
-
-/** The song's lyrics on LRCLIB, when they are certain: kept as its own. */
+/** The song's lyrics on LRCLIB, when they are certain: kept as its own,
+ *  unless it has others by then. Answers the ones it has. */
 async function findLyrics(
   sessionId: string,
   file: File,
   signal: AbortSignal,
-): Promise<LyricsText | null> {
+): Promise<LyricsData | null> {
   const names = songNames(file.name, await readAudioTags(file))
   const found = await findSong(names, (question) => askLrclib(question, signal))
   if (!found.certain || signal.aborted) return null
@@ -55,13 +53,12 @@ async function findLyrics(
     match.format === 'lrc'
       ? { ...match, text: writeOutRows(match.text) }
       : match
-  await saveLyricsToDb(sessionId, {
+  return addLyricsToDb(sessionId, {
     ...lyrics,
     filename: `${extractTitle(file.name)}.${lyrics.format}`,
     versions: [{ kind: 'imported', text: lyrics.text, createdAt: Date.now() }],
     activeVersionKind: 'imported',
   })
-  return lyrics
 }
 
 /**
@@ -71,19 +68,15 @@ async function findLyrics(
 export async function lyricsForJob(
   sessionId: string,
   file: File,
-  signal?: AbortSignal,
+  signal: AbortSignal,
 ): Promise<LyricsLines | undefined> {
-  const timed = createTimeoutSignal(LOOK_UP_MS, signal)
-  try {
-    const saved = await loadLyricsFromDb(sessionId)
-    if (Object.keys(saved?.wordTimings ?? {}).length > 0) return undefined
-    const lyrics = saved ?? (await findLyrics(sessionId, file, timed.signal))
-    if (lyrics === null || haveWordTimes(lyrics)) return undefined
-    const lines = sungLines(lyrics)
-    return areLyricsLines(lines) ? lines : undefined
-  } finally {
-    timed.clear()
-  }
+  const lyrics =
+    (await loadLyricsFromDbStrict(sessionId)) ??
+    (await findLyrics(sessionId, file, signal))
+  if (lyrics === null || haveWordTimes(lyrics)) return undefined
+  if (Object.keys(lyrics.wordTimings ?? {}).length > 0) return undefined
+  const lines = sungLines(lyrics)
+  return areLyricsLines(lines) ? lines : undefined
 }
 
 /** Versions the app made or brought in by itself: word times may go over
