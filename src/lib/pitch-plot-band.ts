@@ -80,3 +80,35 @@ export function labelledRows(ys: readonly number[], band: PlotBand): boolean[] {
     return true
   })
 }
+
+/** The live marker, its dot and its plate, reaches this far either side. */
+const MARKER_REACH = 9
+/** A row's 10 px name stands this far over its line, and its foot this far. */
+const LABEL_TOP = 11
+const LABEL_FOOT = 3
+
+/** The live marker on a room canvas: where it is, and the note it names. */
+export interface LiveMarker {
+  readonly y: number
+  readonly label: string
+}
+
+/**
+ * Whether the row at `y` keeps its name beside the live marker. Over a room
+ * both are at the left edge, and the marker writes the note it is on: the
+ * dot would lie on the row's name, and the same note would stand there twice.
+ * So the row the marker names gives its own name up, and so does a row whose
+ * name the marker reaches. Its line stays.
+ */
+export function rowKeepsName(
+  y: number,
+  name: string,
+  marker: LiveMarker | null,
+): boolean {
+  if (marker === null) return true
+  if (name === marker.label) return false
+  return (
+    y - LABEL_FOOT <= marker.y - MARKER_REACH ||
+    y - LABEL_TOP >= marker.y + MARKER_REACH
+  )
+}
