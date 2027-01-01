@@ -333,7 +333,56 @@ export function enforceMonotonicTimes(
 }
 
 /**
- * Full pipeline: merge partial times -> interpolate gaps ->
+ * Put every rest back between its lines once those have their new times: as
+ * far along as it was, and not before the line ahead of it is over. Nobody
+ * taps a rest, so without this it stays where it was and takes the place of a
+ * line that moved. One that was given a time in the session keeps it.
+ */
+export function placeRests(params: {
+  times: readonly (number | undefined)[]
+  lineTimes: readonly (number | undefined)[]
+  touchedLines: ReadonlySet<number>
+  canonical: readonly CanonicalLrcEntry[]
+  /** When the last word of a row starts or, where that is known, ends. */
+  sungUntil?: (row: number) => number | undefined
+}): (number | undefined)[] {
+  const { times, lineTimes, touchedLines, canonical, sungUntil } = params
+  const placed = times.slice()
+  const isLine = (row: number): boolean =>
+    canonical[row].type === 'line' && times[row] !== undefined
+  canonical.forEach((entry, row) => {
+    if (entry.type !== 'rest') return
+    if (touchedLines.has(row) && lineTimes[row] !== undefined) return
+    let before = row - 1
+    while (before >= 0 && !isLine(before)) before--
+    let after = row + 1
+    while (after < canonical.length && !isLine(after)) after++
+
+    const at = entry.writtenTime ?? entry.time
+    const from = before < 0 ? 0 : canonical[before].time
+    const start = before < 0 ? 0 : times[before]!
+    const to = canonical[after]?.time
+    const end = times[after]
+    const still = start === from && (end === undefined || end === to)
+    if (still) {
+      placed[row] = at
+      return
+    }
+    const along =
+      end === undefined || to === undefined
+        ? start + at - from
+        : to > from
+          ? start + ((at - from) / (to - from)) * (end - start)
+          : end
+    const over = before < 0 ? 0 : (sungUntil?.(before) ?? start)
+    const time = Math.min(end ?? Infinity, Math.max(along, over))
+    placed[row] = Math.round(time * 1000) / 1000
+  })
+  return placed
+}
+
+/**
+ * Full pipeline: merge partial times -> place rests -> interpolate gaps ->
  * estimate unmapped -> enforce monotonic.
  */
 export function buildFinalPartialTimes(params: {
@@ -343,6 +392,7 @@ export function buildFinalPartialTimes(params: {
   origWtCanon: WordTimingsMap | undefined
   canonical: readonly CanonicalLrcEntry[]
   duration: number
+  sungUntil?: (row: number) => number | undefined
 }): (number | undefined)[] {
   const { lines, lineTimes, touchedLines, origWtCanon, canonical, duration } =
     params
@@ -355,6 +405,14 @@ export function buildFinalPartialTimes(params: {
     origWtCanon,
     canonical,
   )
+
+  result = placeRests({
+    times: result,
+    lineTimes,
+    touchedLines,
+    canonical,
+    sungUntil: params.sungUntil,
+  })
 
   // 2. Interpolate gaps between touched lines
   result = interpolateGaps(result, touchedLines, duration)
@@ -481,11 +539,27 @@ export function composeGenResult(
   let wordEndsCanon: WordTimingsMap
   let wordSweepsCanon: WordSweepTimingsMap
 
+  /** A row's own last word, as long as its words are where its line is. */
+  const sungUntil = (row: number): number | undefined => {
+    const touched = touchedLines.has(row)
+    const starts = (touched ? input.wordTimes : origWtCanon)?.[row]
+    const ends = (touched ? input.wordEnds : origEndsCanon)[row]
+    const line = touched ? input.lineTimes[row] : canonical[row]?.time
+    if (starts?.[0] === undefined || line === undefined) return undefined
+    if (Math.abs(starts[0] - line) > 0.05) return undefined
+    return ends?.[starts.length - 1] ?? starts.at(-1)
+  }
+
   if (allMapped) {
+    const placed = placeRests({
+      times: input.lineTimes,
+      lineTimes: input.lineTimes,
+      touchedLines,
+      canonical,
+      sungUntil,
+    })
     finalTimes = enforceMonotonicTimes(
-      duration > 0
-        ? estimateUnmappedTimes(input.lineTimes.slice(), lines, duration)
-        : input.lineTimes.slice(),
+      duration > 0 ? estimateUnmappedTimes(placed, lines, duration) : placed,
     )
     wordTimesCanon = input.wordTimes
     wordEndsCanon = input.wordEnds
@@ -502,6 +576,7 @@ export function composeGenResult(
       origWtCanon,
       canonical,
       duration,
+      sungUntil,
     })
     wordTimesCanon = mergePartialWordTimings(
       touchedLines,

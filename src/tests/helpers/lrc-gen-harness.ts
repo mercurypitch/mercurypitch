@@ -114,6 +114,7 @@ export function makeLrcGenHarness(
     blockInstances,
     getBlockById: () => undefined,
     getBlockForLine: () => null,
+    keepBlocksOnLines: (timeLines: () => void) => timeLines(),
     genViewData,
     loadPersistedLyrics: () => null,
     persistLyrics: () => {},

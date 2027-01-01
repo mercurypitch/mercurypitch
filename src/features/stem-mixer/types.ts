@@ -43,6 +43,11 @@ export interface CanonicalLrcEntry {
   text: string
   words: string[]
   wordTimes?: number[]
+  /**
+   * Rest entries after a repeated block only: the rest's own time in the
+   * lyrics, which is what gets saved. `time` waits for every pass.
+   */
+  writtenTime?: number
   /** Rest entries only: when the silence begins (seconds). Equals `time`. */
   gapStart?: number
   /** Rest entries only: when the next line starts (seconds). */
