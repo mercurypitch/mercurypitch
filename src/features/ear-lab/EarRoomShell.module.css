@@ -965,10 +965,26 @@
    Lab, so the bench starts at the top of the screen, and the chips sat
    under the clock and the battery where nothing could reach them
    (TestFlight 0.7.1). The room's picture stays under the bar: it is
-   positioned against this box's padding edge, so only the bench moves. */
+   positioned against this box's padding edge, so only the bench moves.
+
+   Merc's bench and report run under both bars instead, and keep their own
+   words clear of them (merc/bench.module.css, merc/report.module.css). In a
+   box held off the bars their cards ended at two hard edges with the picture
+   beyond them, and the status bar had its room twice. What the focus moves to
+   is still scrolled clear of the bars. */
 :global(:root[data-native-shell]) .shell {
   padding-top: var(--safe-top, 0px);
   padding-bottom: var(--tabbar-total);
+}
+
+:global(:root[data-native-shell]) .shell.edgeToEdge {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+:global(:root[data-native-shell]) .edgeToEdge .stage {
+  scroll-padding: calc(var(--safe-top, 0px) + 8px) 0
+    calc(var(--tabbar-total) + 8px);
 }
 
 :global(:root[data-native-shell]) .rack {
