@@ -159,6 +159,16 @@ it('says in the queue what a picked song needs, and opens the sign-in', async ()
   expect(pipeline.started).toEqual([])
 })
 
+it('remembers no song that was put away before the page is left', async () => {
+  const { container } = openTab()
+  pick(container)
+  await screen.findByTestId('song-needs-server')
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  fireEvent.click(screen.getByRole('button', { name: /^remove/iu }))
+  window.dispatchEvent(new Event('pagehide'))
+  expect(sessionStorage.getItem('pitchperfect_song-picked')).toBeNull()
+})
+
 it('asks for credits for a long song that costs more than there are', async () => {
   account.held = true
   account.credits = 1
