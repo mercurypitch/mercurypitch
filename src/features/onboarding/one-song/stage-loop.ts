@@ -30,6 +30,11 @@ const SCENES: Readonly<Record<RoomId, Scene>> = {
   party,
 }
 
+/** The picture gives way where a small window has no room for it. The
+ *  instruments always have: they are what is played. */
+const hasRoom = ({ shows }: Layout, room: RoomId): boolean =>
+  room in shows ? shows[room as keyof Layout['shows']] : true
+
 /** How long the notes fly from room to room, seconds. */
 export const FLIGHT_SEC = 0.9
 
@@ -94,13 +99,14 @@ export function createStageLoop(): StageLoop {
   /** The room that is left, fading out behind the flight. */
   const drawBefore = (frame: StageFrame, share: number): void => {
     if (before === null || share >= 1) return
+    if (!hasRoom(frame.layout, before)) return
     const drawing: Drawing = { ...frame, alpha: clamp(1 - share * 2.6) }
     SCENES[before].under?.(drawing)
     if (before === 'piano') SCENES.piano.over?.(drawing)
   }
 
   const draw = (frame: StageFrame): void => {
-    if (room === null) return
+    if (room === null || !hasRoom(frame.layout, room)) return
     const { ctx, layout } = frame
     const share = frame.still
       ? 1

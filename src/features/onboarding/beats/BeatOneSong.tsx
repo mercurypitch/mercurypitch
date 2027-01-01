@@ -16,7 +16,7 @@ import { createSignal, For, Match, onCleanup, onMount, Show, Switch, } from 'sol
 import { Dynamic } from 'solid-js/web'
 import { Drum, Guitar, Mic, PianoKeys, Volume2, VolumeX, } from '@/components/icons'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
-import { layoutFor } from '../one-song/geometry'
+import { FLATTEST, layoutFor, TITLE_AT_ALL, TITLE_OVER_INSTRUMENT, } from '../one-song/geometry'
 import { ONE_SONG } from '../one-song/one-song.messages'
 import styles from '../one-song/one-song.module.css'
 import { Guests, InstrumentPick, PlayingSurface, SingControl, SingerFader, } from '../one-song/OneSongControls'
@@ -92,6 +92,13 @@ export function BeatOneSong(props: BeatOneSongProps) {
       ? ONE_SONG.karaokeDone
       : ONE_SONG.title(song.room())
 
+  /** A phone on its side with no room for the title: it is only read out. */
+  const isUntitled = (): boolean => {
+    const { shape, h } = layout()
+    if (shape !== 'low') return false
+    return h < (song.isOnInstrument() ? TITLE_OVER_INSTRUMENT : TITLE_AT_ALL)
+  }
+
   const isLast = (): boolean => song.index() === song.stops().length - 1
   const nextLabel = (): string => {
     if (isLast()) return ONE_SONG.toHome
@@ -136,6 +143,11 @@ export function BeatOneSong(props: BeatOneSongProps) {
       data-shape={layout().shape}
       data-short={layout().short ? '' : undefined}
       data-thin={layout().thin ? '' : undefined}
+      data-squeezed={layout().squeezed ? '' : undefined}
+      data-flat={
+        layout().shape === 'low' && layout().h < FLATTEST ? '' : undefined
+      }
+      data-untitled={isUntitled() ? '' : undefined}
       aria-label={ONE_SONG.label}
       on:keydown={handleKey}
     >
