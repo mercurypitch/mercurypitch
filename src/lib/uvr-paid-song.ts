@@ -6,7 +6,7 @@
 // for about a day. So whatever ends a try to collect it, a cancel or a server
 // out of reach, leaves the song as it was, with the job it is collected from.
 
-import { getProcessStatus, TerminalPollError } from '@/lib/uvr-api'
+import { getProcessStatus, JobStatusError, TerminalPollError, } from '@/lib/uvr-api'
 import { cancelUvrPipeline, isServerJobUnfinished, serverJobCalledOff, STEMS_NOT_DOWNLOADED_MESSAGE, } from '@/lib/uvr-processing-pipeline'
 import type { UvrProcessingMode, UvrSession } from '@/stores/uvr-store'
 import { cancelUvrSession, collectableJob, getUvrSession, setErrorUvrSession, setInterruptedUvrSession, } from '@/stores/uvr-store'
@@ -122,6 +122,8 @@ export function cancelSong(
 async function askForJob(
   job: string,
 ): Promise<'done' | 'at work' | 'gone' | 'no answer'> {
+  // From before our servers ran on RunPod: nobody there knows it.
+  if (!job.startsWith('rp_')) return 'gone'
   try {
     const { status } = await getProcessStatus(job)
     return status === 'completed'
@@ -130,7 +132,8 @@ async function askForJob(
         ? 'at work'
         : 'gone'
   } catch (error) {
-    return error instanceof TerminalPollError ? 'gone' : 'no answer'
+    const unknown = error instanceof JobStatusError && error.status === 404
+    return unknown || error instanceof TerminalPollError ? 'gone' : 'no answer'
   }
 }
 

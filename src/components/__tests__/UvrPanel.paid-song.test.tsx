@@ -12,6 +12,7 @@ import { UvrPanel } from '@/components/UvrPanel'
 import type * as UvrService from '@/db/services/uvr-service'
 import { NO_ANSWER_TEXT } from '@/lib/no-answer-copy'
 import type { OutputFile } from '@/lib/uvr-api'
+import { JobStatusError } from '@/lib/uvr-api'
 import { isServerPollActive } from '@/lib/uvr-processing-pipeline'
 import { prepareUvrSong, songIsHere } from '@/lib/uvr-song-preparation'
 import { notifications } from '@/stores/notifications-store'
@@ -108,6 +109,7 @@ vi.mock('@/lib/uvr-api', async (importOriginal) => ({
   getProcessStatus: async (job: string) => {
     await new Promise((answer) => setTimeout(answer, server.slow / 2))
     if (server.mute) throw new TypeError('Load failed')
+    if (server.says === 'unknown') throw new JobStatusError(404)
     return { status: server.calledOff.includes(job) ? 'error' : server.says }
   },
   deleteSession: async (job: string) => {
@@ -432,6 +434,19 @@ describe('a song cancelled on an old answer', () => {
     await pressAgain()
     await vi.waitFor(() => expect(only()?.status).toBe('completed'))
     expect(server.jobs).toBe(1)
+  })
+
+  it.each([
+    ['from before RunPod', { job: '5e1c9a04-made-up', mute: true }],
+    ['that our servers do not know', { job: undefined, says: 'unknown' }],
+  ])('is separated anew with a job %s', async (_what, { job, ...answers }) => {
+    server.deaf = true
+    await cancelled()
+    Object.assign(server, answers)
+    if (job !== undefined)
+      store.saveAllUvrSessions([{ ...only(), apiSessionId: job }])
+    await expect(send()).resolves.toMatchObject({ status: 'completed' })
+    expect(server.jobs).toBe(2)
   })
 
   describe('while it is sent once more from the Studio', () => {

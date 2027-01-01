@@ -742,6 +742,16 @@ export function withBrowserModeFallbackHint(message: string): string {
 
 const QUEUED_HEALTH_HINT_THRESHOLD_MS = 25_000
 
+/** Our server answered, and not with the state of the job. */
+export class JobStatusError extends Error {
+  constructor(readonly status: number) {
+    super(
+      `Our server can't say how the song is doing (${status}). Try again in a moment.`,
+    )
+    this.name = 'JobStatusError'
+  }
+}
+
 /**
  * Get processing status for a session
  */
@@ -768,9 +778,7 @@ export async function getProcessStatus(
         'This cloud separation has expired. Start a new separation to process this song again.',
       )
     }
-    throw new Error(
-      `Our server can't say how the song is doing (${response.status}). Try again in a moment.`,
-    )
+    throw new JobStatusError(response.status)
   }
   return ProcessStatusResponseSchema.parse(await response.json())
 }
