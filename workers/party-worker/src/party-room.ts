@@ -355,8 +355,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         this.tvIs(ws, { behind: msg.is === true })
         return
       case 'originalHere':
-        this.tvIs(ws, { originalOf: text(msg.itemId) })
-        return
+        return this.tvIs(ws, { originalOf: text(msg.itemId) })
       case 'songTime':
         this.tvIs(ws, { time: saidTime(msg, Date.now()) })
         return
