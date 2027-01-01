@@ -25,6 +25,7 @@ import { songIsGone } from '@/db/services/split-parts-service'
 import { recordActivity } from '@/db/services/user-activity-service'
 import { deleteAllUvrSessionsFromDb, deleteImportedUvrSessionDataStrict, deleteSessionGroupFromDb, sessionHasPlayableStems, sessionStemPresence, } from '@/db/services/uvr-service'
 import { deleteAllTranscriptionsFromDb } from '@/db/services/whisper-transcription-db-service'
+import { BROKEN_OFF_MESSAGE } from '@/lib/broken-off-song'
 import { IS_DEV } from '@/lib/defaults'
 import { isExampleSession } from '@/lib/example-session'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
@@ -1876,7 +1877,7 @@ export function cleanupStaleUvrSessions(): void {
       return {
         ...session,
         status: 'error' as UvrStatus,
-        error: 'Session interrupted by page reload or closure.',
+        error: BROKEN_OFF_MESSAGE,
       }
     }
     return session

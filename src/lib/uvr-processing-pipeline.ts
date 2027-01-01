@@ -9,10 +9,12 @@ import { ensurePersistentStorage } from '@/db/persistent-storage'
 import { deleteStemBlobById, saveStemBlobDurable, } from '@/db/services/uvr-service'
 import { SONG_NEEDS_SERVER } from '@/lib/song-needs-server.messages'
 import { experimentalFeatureOn } from '@/stores/experimental-features-store'
+import { setUvrModelLoad } from '@/stores/uvr-model-load'
 import type { UvrProcessingMode, UvrSession } from '@/stores/uvr-store'
 import { clearUvrSessionApiId, getUvrSession, setFinalizingUvrSession, setUvrModelError, setUvrModelStatus, setUvrSessionApiIdDurable, setUvrSessionChunkCount, setUvrSessionProvider, showUvrModelNotice, updateUvrSessionProgress, uvrForceWebGpu, } from '@/stores/uvr-store'
 import { computeChunkRanges, UVR_CHUNK_CONFIG } from './audio-chunker'
 import { audioDurationSecs } from './audio-duration'
+import { holdSplitLock } from './broken-off-song'
 
 export { audioDurationSecs } from './audio-duration'
 import { UVR_MODEL_PATH } from './defaults'
@@ -66,6 +68,7 @@ async function getSeparator(): Promise<VocalSeparator> {
   if (sep === null) {
     sep = new VocalSeparator()
     sep.onNotice = (message) => showUvrModelNotice(message)
+    sep.onLoad = setUvrModelLoad
     separator = sep
   }
 
@@ -89,6 +92,8 @@ async function getSeparator(): Promise<VocalSeparator> {
     const msg = err instanceof Error ? err.message : String(err)
     setUvrModelError(msg)
     throw err
+  } finally {
+    setUvrModelLoad(null)
   }
 }
 
@@ -639,7 +644,9 @@ export async function runUvrPipeline(
   options: UvrPipelineOptions = {},
 ): Promise<void> {
   if (mode === 'local') {
-    await processLocal(file, sessionId, callbacks, options.signal)
+    await holdSplitLock(sessionId, () =>
+      processLocal(file, sessionId, callbacks, options.signal),
+    )
   } else {
     await processServer(
       file,
