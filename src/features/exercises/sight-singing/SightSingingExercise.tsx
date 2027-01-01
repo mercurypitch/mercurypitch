@@ -24,21 +24,26 @@ import { launchKey, launchScale, launchTargetNotes, } from '@/features/practice-
 import type { AudioEngine } from '@/lib/audio-engine'
 import { activeWeeklyAttempt } from '@/lib/domain/weekly-attempt-context'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { createPersistedSignal } from '@/lib/storage'
 import { getComfortableMidiRange } from '@/lib/vocal-range'
 import { keyName, scaleType } from '@/stores/app-store'
 import { flushExerciseHistoryWrites, recordExerciseResult, } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
 import { Choice, clefForRange } from '../note-reading/NoteReadingExercise'
 import type { Clef } from '../note-reading/staff-kit'
+import { STAFF_WORDS } from '../note-reading/staff-words.messages'
 import { createNoteDemo } from '../stage/note-demo'
 import { EXERCISE_SIGHT_SINGING, runStoppedEarly } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
-import { keyForPhrase, keyLabel, sightKey } from './sight-key'
+import { inKey, keyForPhrase, keyLabel, sightKey } from './sight-key'
 import type { SightLine, SightNames } from './sight-line'
 import { isSightNames, nameUnder, startNotes, startWords, writeLine, } from './sight-line'
+import { SIGHT_SINGING } from './sight-singing.messages'
 import styles from './SightSinging.module.css'
 import { SightStaff } from './SightStaff'
 import { planWalk, useSightSingingController, } from './use-sight-singing-controller'
@@ -56,25 +61,27 @@ const NAMES_KEY = 'pitchperfect_sight_singing_names'
 const isClef = (value: unknown): value is Clef =>
   value === 'treble' || value === 'bass'
 
-const CLEF_OPTIONS: readonly { value: Clef; label: string }[] = [
-  { value: 'treble', label: 'Treble' },
-  { value: 'bass', label: 'Bass' },
-]
+const CLEF_OPTIONS = (['treble', 'bass'] as const).map((value) => ({
+  value,
+  get label(): string {
+    return STAFF_WORDS.clefName(value)
+  },
+}))
 
-const NAMES_OPTIONS: readonly { value: SightNames; label: string }[] = [
-  { value: 'letters', label: 'Letters' },
-  { value: 'solfege', label: 'Do re mi' },
-  { value: 'off', label: 'Off' },
-]
+/** The syllables are the same in every language, as they are under the notes. */
+const NAMES_OPTIONS = (['letters', 'solfege', 'off'] as const).map((value) => ({
+  value,
+  get label(): string {
+    if (value === 'solfege') return 'Do re mi'
+    return value === 'letters' ? STAFF_WORDS.letters : SIGHT_SINGING.namesOff
+  },
+}))
 
 /** Hear it first: do held a second, a breath, then the triad at 0.6 s a note (Lesson 16 FACTS 42). */
 const DO_MS = 1000
 const DO_GAP_MS = 400
 const TRIAD_MS = 560
 const TRIAD_GAP_MS = 40
-
-const BRIEF =
-  'Read the line, then sing it note by note: hold each note to light the next. Any octave counts.'
 
 /** A launch's note names as MIDI notes, the unreadable left out. */
 function midisOf(names: readonly string[] | undefined): number[] {
@@ -306,8 +313,8 @@ const SightSingingExercise: Component<Props> = (props) => {
     const note = litNote()
     const name = note === undefined ? null : nameUnder(note, names())
     return name === null
-      ? 'Hold the lit note to continue'
-      : `Hold ${name} to continue`
+      ? SIGHT_SINGING.holdLit
+      : SIGHT_SINGING.hold({ note: name })
   }
   const voiceHz = () => {
     const p = base.currentPitch()
@@ -315,16 +322,18 @@ const SightSingingExercise: Component<Props> = (props) => {
   }
   /** Merc's line during a run: where the singer is, and what to do. */
   const say = (): string => {
-    const n = shown().notes.length
-    const at = `Note ${Math.min(currentIdx() + 1, n)} of ${n}`
-    return holdPct() > 0 ? `${at}: hold it.` : `${at}: read it, then sing.`
+    const all = shown().notes.length
+    const at = { n: Math.min(currentIdx() + 1, all), all }
+    return holdPct() > 0 ? SIGHT_SINGING.held(at) : SIGHT_SINGING.read(at)
   }
-  const hint = () => `${line().notes.length} notes · ${keyLabel(key())}`
+  const hint = () =>
+    SIGHT_SINGING.facts(line().notes.length, { key: keyLabel(key()) })
 
   return (
     <ExerciseShell
       type={EXERCISE_SIGHT_SINGING}
-      title="Sight-Singing"
+      title={EXERCISE_TITLES.title(EXERCISE_SIGHT_SINGING)}
+      takeTitle="Sight-Singing"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => base.result()?.score ?? null}
@@ -337,11 +346,14 @@ const SightSingingExercise: Component<Props> = (props) => {
         play: playStart,
         stop: demo.stop,
         line: () =>
-          `Listen: do, then ${startWords(line())}, in ${keyLabel(key())}.`,
+          SIGHT_SINGING.example({
+            notes: startWords(line()),
+            key: inKey(key()),
+          }),
       }}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
-          <p>{BRIEF}</p>
+          <p>{SIGHT_SINGING.brief}</p>
           <span class="idle-hint">{hint()}</span>
         </div>
       }
@@ -352,22 +364,31 @@ const SightSingingExercise: Component<Props> = (props) => {
           <div class={styles.sheetCard}>
             <div class={styles.label}>
               <span>
-                {complete() && phrase().length < 2 ? 'Next line' : 'The line'} ·
-                in {keyLabel(key())}
+                {withSlots(
+                  complete() && phrase().length < 2
+                    ? SIGHT_SINGING.nextLine(slots('key'))
+                    : SIGHT_SINGING.theLine(slots('key')),
+                  { key: () => inKey(key()) },
+                )}
               </span>
-              <span>{line().notes.length} notes</span>
+              <span>
+                {withSlots(
+                  SIGHT_SINGING.notes(line().notes.length, slots('n')),
+                  { n: () => line().notes.length },
+                )}
+              </span>
             </div>
             <SightStaff line={line()} names={names()} />
           </div>
           <div class={styles.choices}>
             <Choice
-              label="Clef"
+              label={STAFF_WORDS.clef}
               options={CLEF_OPTIONS}
               value={clef()}
               onChange={setClef}
             />
             <Choice
-              label="Names"
+              label={SIGHT_SINGING.names}
               options={NAMES_OPTIONS}
               value={names()}
               onChange={setNames}
@@ -376,7 +397,9 @@ const SightSingingExercise: Component<Props> = (props) => {
         </div>
       }
       onStart={() => void handleStart()}
-      stopLabel={legendRun() ? 'Stop & Score' : 'Stop'}
+      stopLabel={
+        legendRun() ? EXERCISE_SHELL.stopAndScore : EXERCISE_SHELL.stop
+      }
       onStop={handleStop}
       tracker={{
         pitchHistory: base.pitchHistory,
@@ -395,8 +418,8 @@ const SightSingingExercise: Component<Props> = (props) => {
         <div class={styles.run}>
           <div class={styles.sheetCard} data-live={isActive()}>
             <div class={styles.label}>
-              <span>in {keyLabel(shown().key)}</span>
-              <span class={styles.where}>Any octave</span>
+              <span>{inKey(shown().key)}</span>
+              <span class={styles.where}>{SIGHT_SINGING.anyOctave}</span>
             </div>
             <SightStaff
               line={shown()}
@@ -432,18 +455,21 @@ const SightSingingExercise: Component<Props> = (props) => {
         // parts out loud: coverage, then quality on what was sung — a
         // bare "1 of 6 - 70%" read as nonsense (owner testing).
         <>
-          {base.result()?.metrics.notesScored} of{' '}
-          {base.result()?.metrics.notesAttempted} notes sung ·{' '}
-          {base.result()?.metrics.avgAccuracy}% on those · Best:{' '}
-          {base.result()?.metrics.bestNote}%
+          {withSlots(
+            SIGHT_SINGING.summary(slots('sung', 'all', 'average', 'best')),
+            {
+              sung: () => base.result()?.metrics.notesScored,
+              all: () => base.result()?.metrics.notesAttempted,
+              average: () => base.result()?.metrics.avgAccuracy,
+              best: () => base.result()?.metrics.bestNote,
+            },
+          )}
         </>
       }
       onTryAgain={() => {
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change"
     />
   )
 }

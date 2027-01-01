@@ -13,9 +13,12 @@
 // A round is one cadence in one major key: the key's own chord first, so
 // the ear has a home to measure from, then the two chords. This file is the
 // drill's arithmetic: which cadences a level asks for, the rounds of a run,
-// the notes of each chord, and the words for each cadence. No sound.
+// the notes of each chord, and the line that names a level's cadences. No
+// sound.
 
 import { degreeChordMidis, romanOf } from '@/lib/ear/progressions'
+import { formatPlainList } from '@/lib/i18n/format'
+import { NAME_THE_CADENCE } from './name-the-cadence.messages'
 
 export type CadenceType = 'perfect' | 'plagal' | 'imperfect' | 'interrupted'
 
@@ -29,21 +32,6 @@ export const CADENCE_TYPES: readonly CadenceType[] = [
 
 export const isCadenceType = (value: string): value is CadenceType =>
   (CADENCE_TYPES as readonly string[]).includes(value)
-
-export const CADENCE_NAME: Readonly<Record<CadenceType, string>> = {
-  perfect: 'Perfect',
-  imperfect: 'Imperfect',
-  plagal: 'Plagal',
-  interrupted: 'Interrupted',
-}
-
-/** What each does, in a clause Merc says after its two chords. */
-export const CADENCE_SAYS: Readonly<Record<CadenceType, string>> = {
-  perfect: 'it comes home',
-  imperfect: 'it stops there, and waits',
-  plagal: 'home by the softer road',
-  interrupted: 'where I was due',
-}
 
 /**
  * The two chords of each cadence, as degrees of a major scale. An imperfect
@@ -83,11 +71,8 @@ export function typesFor(difficulty: number): readonly CadenceType[] {
 }
 
 /** The types of a run in the setup screen's words: "Perfect, Imperfect and Plagal". */
-export function typesLabel(types: readonly CadenceType[]): string {
-  const names = types.map((t) => CADENCE_NAME[t])
-  if (names.length <= 1) return names.join('')
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-}
+export const typesLabel = (types: readonly CadenceType[]): string =>
+  formatPlainList(types.map((type) => NAME_THE_CADENCE.name(type)))
 
 /** One cadence to name: its type, its key, and its two chords as degrees. */
 export interface CadenceRound {
@@ -175,7 +160,10 @@ export function stepsOf(round: CadenceRound): CadenceStep[] {
 
 /** A round's two chords in Roman numerals: "V to I". */
 export const chordsOf = (round: CadenceRound): string =>
-  `${romanOf(round.degrees[0])} to ${romanOf(round.degrees[1])}`
+  NAME_THE_CADENCE.chords({
+    first: romanOf(round.degrees[0]),
+    last: romanOf(round.degrees[1]),
+  })
 
 export const cadenceIsRight = (
   round: CadenceRound,

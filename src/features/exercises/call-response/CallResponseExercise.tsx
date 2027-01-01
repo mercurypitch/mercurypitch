@@ -2,19 +2,26 @@ import type { Component } from 'solid-js'
 import { createEffect, createSignal, onCleanup, onMount, untrack, } from 'solid-js'
 import { For } from 'solid-js'
 import { IconMic, IconMusic, IconReply } from '@/components/exercise-icons'
+import { GUITAR_MODES } from '@/components/guitar/guitar-modes.messages'
 import { NoteDial } from '@/components/NoteDial'
 import { updateDifficultyFromEma } from '@/features/practice-intelligence/difficulty-store'
 import { launchTargetNote, launchTargetNotes, } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
+import { percentSign } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { getComfortableMidiRange, getDefaultNote, getNoteOptions, } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { DRILL_WORDS } from '../drill-words.messages'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
 import { createNoteDemo } from '../stage/note-demo'
 import { EXERCISE_CALL_RESPONSE, runStoppedEarly } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
+import { CALL_RESPONSE } from './call-response.messages'
 import { useCallResponseController } from './use-call-response-controller'
 
 /** "Hear it first" plays three notes up from the key note: do, re, mi. */
@@ -117,7 +124,8 @@ const CallResponseExercise: Component<CallResponseExerciseProps> = (props) => {
   return (
     <ExerciseShell
       type={EXERCISE_CALL_RESPONSE}
-      title="Call & Response"
+      title={EXERCISE_TITLES.title(EXERCISE_CALL_RESPONSE)}
+      takeTitle="Call & Response"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => base.result()?.score ?? null}
@@ -133,29 +141,28 @@ const CallResponseExercise: Component<CallResponseExerciseProps> = (props) => {
             { noteMs: 520, gapMs: 100 },
           ),
         stop: demo.stop,
-        line: () => 'Listen: a short phrase. In a run you sing one back.',
+        line: () => CALL_RESPONSE.example,
       }}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
-          <p>
-            Listen to a short melodic phrase, then sing it back exactly. Train
-            your ear and memory together.
-          </p>
+          <p>{CALL_RESPONSE.brief}</p>
           <span class="idle-hint">
-            5 rounds · 3-4 note phrases · Key: {startNote()}
+            {withSlots(CALL_RESPONSE.facts(slots('note')), {
+              note: startNote,
+            })}
           </span>
         </div>
       }
       idleSettings={
         <NoteDial
-          label="Key"
+          label={GUITAR_MODES.key}
           notes={getNoteOptions(vocalRangePreset())}
           selected={startNote()}
           onChange={setStartNote}
         />
       }
       onStart={() => void handleStart()}
-      stopLabel="Stop"
+      stopLabel={EXERCISE_SHELL.stop}
       onStop={handleStop}
       tracker={{
         pitchHistory: base.pitchHistory,
@@ -167,12 +174,15 @@ const CallResponseExercise: Component<CallResponseExerciseProps> = (props) => {
           <span classList={{ listen: phase() === 1, sing: phase() === 2 }}>
             {phase() === 1 ? (
               <>
-                <IconMusic size={16} /> Listen to the phrase... (
-                {phraseLength()} notes)
+                <IconMusic size={16} />
+                {withSlots(
+                  ` ${CALL_RESPONSE.listen(phraseLength(), slots('n'))}`,
+                  { n: phraseLength },
+                )}
               </>
             ) : (
               <>
-                <IconMic size={16} /> Sing it back!
+                <IconMic size={16} /> {DRILL_WORDS.singBack}
               </>
             )}
           </span>
@@ -222,24 +232,31 @@ const CallResponseExercise: Component<CallResponseExerciseProps> = (props) => {
 
           {roundsCompleted() > 0 && lastRoundScore() > 0 && (
             <div class="mirror-melody-note-feedback">
-              Last phrase: <span>{lastRoundScore()}%</span>
+              {withSlots(CALL_RESPONSE.lastPhrase(slots('score')), {
+                score: () => (
+                  <span>
+                    {lastRoundScore()}
+                    {percentSign()}
+                  </span>
+                ),
+              })}
             </div>
           )}
         </>
       }
       resultSummary={
         <>
-          Avg Accuracy: {base.result()?.metrics.avgAccuracy}% · Best Round:{' '}
-          {base.result()?.metrics.bestRound}% · Rounds:{' '}
-          {base.result()?.metrics.roundsCompleted}
+          {withSlots(DRILL_WORDS.rounds(slots('average', 'best', 'rounds')), {
+            average: () => base.result()?.metrics.avgAccuracy,
+            best: () => base.result()?.metrics.bestRound,
+            rounds: () => base.result()?.metrics.roundsCompleted,
+          })}
         </>
       }
       onTryAgain={() => {
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change Key"
     />
   )
 }

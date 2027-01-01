@@ -4,7 +4,7 @@
 
 import { createMemo, createRoot } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { centSign, formatDate, formatDay, formatFixed, formatHundredths, formatList, formatNumber, formatPercent, formatPlain, formatSigned, formatUnit, localizeFigures, percentSign, withSizeUnit, withUnit, } from './format'
+import { centSign, formatDate, formatDay, formatFixed, formatHundredths, formatList, formatNumber, formatPercent, formatPlain, formatPlainList, formatSigned, formatUnit, localizeFigures, percentSign, withSizeUnit, withUnit, } from './format'
 import type { Locale } from './locale'
 import { PLANNED_LOCALES, setAppLocale } from './locale'
 import { withLocale } from './testing'
@@ -536,6 +536,12 @@ describe('the region of the device', () => {
     expect(spanish.formatList(['Do', 'Re', 'Mi'])).toBe('Do, Re y Mi')
   })
 
+  it('leaves the comma out of a plain list on every English device', async () => {
+    const american = await onDevice('en-US')
+    expect(american.formatList(['Do', 'Re', 'Mi'])).toBe('Do, Re, and Mi')
+    expect(american.formatPlainList(['Do', 'Re', 'Mi'])).toBe('Do, Re and Mi')
+  })
+
   it('changes no number: its messages are written with one decimal mark', async () => {
     const mexican = await onDevice('es-MX')
     mexican.setAppLocale('es')
@@ -591,5 +597,25 @@ describe('formatList', () => {
 
   it('joins alternatives with "or" when asked', () => {
     expect(formatList(['Do', 'Re'], { type: 'disjunction' })).toBe('Do or Re')
+  })
+})
+
+describe('formatPlainList', () => {
+  it('has no comma before the English "and"', () => {
+    expect(formatPlainList(['Do', 'Re', 'Mi'])).toBe('Do, Re and Mi')
+    expect(formatPlainList(['Do', 'Re'])).toBe('Do and Re')
+    expect(formatPlainList(['Do'])).toBe('Do')
+  })
+
+  it('is the list of every other language', () => {
+    const lists = PLANNED_LOCALES.filter((locale) => locale !== 'en').map(
+      (locale) =>
+        withLocale(locale, () => [
+          formatPlainList(['Do', 'Re', 'Mi']),
+          formatList(['Do', 'Re', 'Mi']),
+        ]),
+    )
+    expect(lists.length).toBeGreaterThan(0)
+    for (const [plain, usual] of lists) expect(plain).toBe(usual)
   })
 })

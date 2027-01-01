@@ -11,10 +11,12 @@
 // page make its first sound only from inside a tap.
 
 import type { CadenceRound } from './cadence-rounds'
-import { CADENCE_NAME, CADENCE_SAYS, chordsOf, stepsOf } from './cadence-rounds'
+import { chordsOf, stepsOf } from './cadence-rounds'
+import { NAME_THE_CADENCE } from './name-the-cadence.messages'
 import { CHORD_MS, GAP_MS, LAST_CHORD_MS } from './use-cadence-controller'
 
-/** The cadence the example plays: V to I in C major. */
+/** The cadence the example plays: V to I in C major. Its messages call it a
+ *  perfect cadence, in as many words. */
 export const EXAMPLE_CADENCE: CadenceRound = {
   type: 'perfect',
   tonicMidi: 60,
@@ -22,8 +24,8 @@ export const EXAMPLE_CADENCE: CadenceRound = {
 }
 
 /** What Merc says while the example sounds. */
-export const exampleLine = (round: CadenceRound = EXAMPLE_CADENCE): string =>
-  `Listen: home, then ${chordsOf(round)}. A ${CADENCE_NAME[round.type].toLowerCase()} cadence: ${CADENCE_SAYS[round.type]}.`
+export const exampleLine = (): string =>
+  NAME_THE_CADENCE.example({ chords: chordsOf(EXAMPLE_CADENCE) })
 
 export interface CadenceDemoDeps {
   /** Sound one chord: its notes as MIDI numbers, and how long it rings. */

@@ -6,13 +6,18 @@ import { NoteDial } from '@/components/NoteDial'
 import { updateDifficultyFromEma } from '@/features/practice-intelligence/difficulty-store'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
+import { percentSign } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { getComfortableMidiRange, getDefaultNote, getNoteOptions, } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { DRILL_WORDS } from '../drill-words.messages'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
 import { EXERCISE_MIRROR_MELODY, runStoppedEarly } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
+import { MIRROR_MELODY } from './mirror-melody.messages'
 import { useMirrorMelodyController } from './use-mirror-melody-controller'
 
 interface MirrorMelodyExerciseProps {
@@ -95,7 +100,8 @@ const MirrorMelodyExercise: Component<MirrorMelodyExerciseProps> = (props) => {
   return (
     <ExerciseShell
       type={EXERCISE_MIRROR_MELODY}
-      title="Mirror Melody"
+      title={MIRROR_MELODY.title}
+      takeTitle="Mirror Melody"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => base.result()?.score ?? null}
@@ -106,22 +112,19 @@ const MirrorMelodyExercise: Component<MirrorMelodyExerciseProps> = (props) => {
       icon={<IconMirror size={20} />}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
-          <p>
-            Listen to each note played, then sing it back. Match pitch and
-            timing.
-          </p>
+          <p>{MIRROR_MELODY.brief}</p>
         </div>
       }
       idleSettings={
         <NoteDial
-          label="Root Note"
+          label={DRILL_WORDS.rootNote}
           notes={getNoteOptions(vocalRangePreset())}
           selected={startNote()}
           onChange={setStartNote}
         />
       }
       onStart={() => void handleStart()}
-      stopLabel="Stop"
+      stopLabel={EXERCISE_SHELL.stop}
       onStop={handleStop}
       tracker={{
         pitchHistory: base.pitchHistory,
@@ -133,11 +136,11 @@ const MirrorMelodyExercise: Component<MirrorMelodyExerciseProps> = (props) => {
           <span classList={{ listen: phase() === 1, sing: phase() === 2 }}>
             {phase() === 1 ? (
               <>
-                <IconMusic size={16} /> Listen...
+                <IconMusic size={16} /> {MIRROR_MELODY.listen}
               </>
             ) : phase() === 2 ? (
               <>
-                <IconMic size={16} /> Your turn!
+                <IconMic size={16} /> {MIRROR_MELODY.yourTurn}
               </>
             ) : (
               '...'
@@ -196,24 +199,31 @@ const MirrorMelodyExercise: Component<MirrorMelodyExerciseProps> = (props) => {
           {/* Note feedback */}
           {notesCompleted() > 0 && lastNoteScore() > 0 && (
             <div class="mirror-melody-note-feedback">
-              Last note: <span>{lastNoteScore()}%</span>
+              {withSlots(DRILL_WORDS.lastNote(slots('score')), {
+                score: () => (
+                  <span>
+                    {lastNoteScore()}
+                    {percentSign()}
+                  </span>
+                ),
+              })}
             </div>
           )}
         </>
       }
       resultSummary={
         <>
-          Avg Accuracy: {base.result()?.metrics.avgAccuracy}% · Best:{' '}
-          {base.result()?.metrics.bestNote}% · Notes:{' '}
-          {base.result()?.metrics.notesCompleted}
+          {withSlots(MIRROR_MELODY.summary(slots('average', 'best', 'notes')), {
+            average: () => base.result()?.metrics.avgAccuracy,
+            best: () => base.result()?.metrics.bestNote,
+            notes: () => base.result()?.metrics.notesCompleted,
+          })}
         </>
       }
       onTryAgain={() => {
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change Root"
     />
   )
 }

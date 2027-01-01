@@ -380,7 +380,25 @@ export function formatList(
   items: readonly string[],
   options: Intl.ListFormatOptions = {},
 ): string {
-  const tag = regionTag()
+  return writtenList(regionTag(), options, items)
+}
+
+/**
+ * A list as a label or a line says it, "Do, Re and Mi". English writes no
+ * comma before "and" here on every device; `formatList` does on one set to
+ * American English.
+ */
+export function formatPlainList(items: readonly string[]): string {
+  const tag = intlTag(appLocale()) === 'en' ? 'en-GB' : regionTag()
+  return writtenList(tag, {}, items)
+}
+
+/** A list the way `tag` writes it. */
+function writtenList(
+  tag: string,
+  options: Intl.ListFormatOptions,
+  items: readonly string[],
+): string {
   return formatter(
     'list',
     tag,

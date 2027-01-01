@@ -6,21 +6,30 @@
 // ask for (a lesson's slug, `scale` in slug-map.ts) and the notes a run
 // asks the singer for, so the three cannot name different scales.
 
+import { GUITAR_MODES } from '@/components/guitar/guitar-modes.messages'
 import { launchScale } from '@/features/practice-intelligence/launch-override'
 import { getScaleDegrees } from '@/lib/scale-data'
 import { EXERCISE_SCALE_RUNNER } from '../types'
+import { SCALE_RUNNER } from './scale-runner.messages'
 
 /** The scales Scale Runner runs, in the order its picker lists them: each
  *  minor beside the natural one, and the minor pentatonic beside the major. */
-export const SCALE_RUNNER_SCALES = [
-  { value: 'major', label: 'Major' },
-  { value: 'minor', label: 'Minor' },
-  { value: 'harmonic-minor', label: 'Harmonic Minor' },
-  { value: 'melodic-minor', label: 'Melodic Minor' },
-  { value: 'pentatonic', label: 'Pentatonic' },
-  { value: 'pentatonic-minor', label: 'Minor Pentatonic' },
-  { value: 'chromatic', label: 'Chromatic' },
-] as const
+export const SCALE_RUNNER_SCALES = (
+  [
+    'major',
+    'minor',
+    'harmonic-minor',
+    'melodic-minor',
+    'pentatonic',
+    'pentatonic-minor',
+    'chromatic',
+  ] as const
+).map((value) => ({
+  value,
+  get label(): string {
+    return scaleRunnerScaleLabel(value)
+  },
+}))
 
 export type ScaleRunnerScale = (typeof SCALE_RUNNER_SCALES)[number]['value']
 
@@ -28,7 +37,14 @@ export type ScaleRunDirection = 'up' | 'down'
 
 /** The picker's name for a scale ("Harmonic Minor" for `harmonic-minor`). */
 export function scaleRunnerScaleLabel(scale: ScaleRunnerScale): string {
-  return SCALE_RUNNER_SCALES.find((s) => s.value === scale)?.label ?? scale
+  switch (scale) {
+    case 'minor':
+    case 'pentatonic':
+    case 'pentatonic-minor':
+      return SCALE_RUNNER.scaleName(scale)
+    default:
+      return GUITAR_MODES.scaleName(scale)
+  }
 }
 
 /**

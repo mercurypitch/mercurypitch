@@ -27,9 +27,11 @@
 import { getComfortableMidiRange, octaveShiftIntoRange, } from '@/lib/vocal-range'
 import type { VocalRangePreset } from '@/stores/settings-store'
 import type { Clef, Spelled } from '../note-reading/staff-kit'
-import { keyAlter, keyWords, placeOf, placeWords, signName, wordName, } from '../note-reading/staff-kit'
+import { keyAlter, placeOf, signName } from '../note-reading/staff-kit'
+import { noteSaid, placeSaid, signatureSaid } from '../note-reading/staff-words'
 import type { SightKey } from './sight-key'
-import { keyLabel, spellIn, syllableIn, triadOf } from './sight-key'
+import { inKey, spellIn, syllableIn, triadOf } from './sight-key'
+import { SIGHT_SINGING } from './sight-singing.messages'
 
 /** What is printed under each note: its letter, its syllable, or nothing. */
 export type SightNames = 'letters' | 'solfege' | 'off'
@@ -180,17 +182,21 @@ export function nameUnder(note: SightNote, names: SightNames): string | null {
 
 /** What a screen reader hears for the staff: the clef, the key, and the notes as the names show them. */
 export function lineWords(line: SightLine, names: SightNames): string {
-  const clef = line.clef === 'treble' ? 'Treble' : 'Bass'
   const said = line.notes.map((n) =>
     names === 'letters'
-      ? wordName(n.written, { octave: false })
+      ? noteSaid(n.written)
       : names === 'solfege'
         ? n.syllable
-        : placeWords(n.place, line.clef),
+        : placeSaid(n.place, line.clef),
   )
-  const signature = keyWords(line.key.sig)
-  const lowered = signature.charAt(0).toLowerCase() + signature.slice(1)
-  return `${clef} staff in ${keyLabel(line.key)}, ${lowered}. ${line.notes.length} notes: ${said.join(', ')}.`
+  const staff = SIGHT_SINGING.staff(line.clef, {
+    key: inKey(line.key),
+    signature: signatureSaid(line.key.sig),
+  })
+  const notes = SIGHT_SINGING.onStaff(line.notes.length, {
+    notes: said.join(', '),
+  })
+  return `${staff} ${notes}`
 }
 
 /**
