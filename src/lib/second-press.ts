@@ -50,24 +50,28 @@ const replaced = ({ button, said, x, y }: Press): boolean =>
 export const isSecondPress = (
   press: MouseEvent,
   before: Press | undefined,
+  soonMs = SOON_MS,
 ): boolean =>
   before !== undefined &&
-  press.timeStamp - before.at < SOON_MS &&
+  press.timeStamp - before.at < soonMs &&
   Math.hypot(press.clientX - before.x, press.clientY - before.y) < NEAR_PX &&
   replaced(before)
 
 /** Drop a press in the place of the one just before it, where that one's button
- *  no longer stands. The first is the press that opened the dialog. */
+ *  no longer stands. The first is the press that opened the dialog. A dialog
+ *  where the next button that is meant can come up in that same place asks for
+ *  a shorter time. */
 export function ignoreSecondPress(
   dialog: HTMLElement,
   opening: Event | undefined,
+  soonMs = SOON_MS,
 ): void {
   let before = byHand(opening)
   dialog.addEventListener(
     'click',
     (press) => {
       if (press.detail === 0) return
-      if (isSecondPress(press, before)) {
+      if (isSecondPress(press, before, soonMs)) {
         press.preventDefault()
         press.stopPropagation()
         return
