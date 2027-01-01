@@ -15,9 +15,11 @@
 
 import { render } from '@solidjs/testing-library'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TIER_SELECTOR } from '@/components/tier-selector.messages'
 import { TierSelector } from '@/components/TierSelector'
 import { centsToBand } from '@/lib/practice-engine'
-import { applyAccuracyTier, getAccuracyTierInfo, getBandRating, setBand, settings, } from '@/stores/settings-store'
+import { EXERCISE_LEVELS, exerciseLevelName } from '@/stores/exercise-level'
+import { applyAccuracyTier, getBandRating, setBand, settings, } from '@/stores/settings-store'
 
 describe('professional tier bands', () => {
   beforeEach(() => {
@@ -51,14 +53,16 @@ describe('professional tier bands', () => {
     expect(perfect!.threshold).toBeLessThanOrEqual(50)
   })
 
-  it('describes the tier with the threshold it actually applies', () => {
-    applyAccuracyTier('professional')
-    const perfect = settings().bands.find((b) => b.band === 100)!
-    const described = getAccuracyTierInfo('professional').description
-    expect(described).toContain(
-      `${perfect.threshold} cent${perfect.threshold === 1 ? '' : 's'}`,
-    )
-  })
+  it.each(EXERCISE_LEVELS)(
+    'describes the %s tier with the threshold it actually applies',
+    (tier) => {
+      applyAccuracyTier(tier)
+      const { threshold } = settings().bands.find((b) => b.band === 100)!
+      const cents = `${threshold} cent${threshold === 1 ? '' : 's'}`
+      expect(TIER_SELECTOR.within(tier)).toBe(`\u00b1${cents}`)
+      expect(TIER_SELECTOR.tip(tier)).toContain(`Perfect within ${cents}.`)
+    },
+  )
 })
 
 describe('setBand', () => {
@@ -145,6 +149,15 @@ describe('practice engine fallback bands', () => {
 })
 
 describe('TierSelector copy', () => {
+  it('names the tiers as every exercise names its level', () => {
+    const { getAllByRole } = render(() => <TierSelector />)
+    expect(getAllByRole('radio').map((tier) => tier.textContent)).toEqual(
+      EXERCISE_LEVELS.map(
+        (level) => exerciseLevelName(level) + TIER_SELECTOR.within(level),
+      ),
+    )
+  })
+
   it('advertises the Professional tier with its real, reachable threshold', () => {
     const { container } = render(() => <TierSelector />)
     const text = container.textContent ?? ''

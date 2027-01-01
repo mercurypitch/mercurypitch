@@ -13,7 +13,8 @@
 // Singer", "New best at Singer: 5 of 6.". Write it with the capital it has
 // on the pill.
 //
-// The same three steps are the Accuracy Tier in the web's Settings.
+// The same three steps are the Accuracy Tier in the web's Settings, three
+// buttons that read these names (src/components/TierSelector.tsx).
 
 import { defineCopy } from '@/lib/i18n/copy'
 

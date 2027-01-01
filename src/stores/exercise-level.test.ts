@@ -89,18 +89,15 @@ describe('the exercise level', () => {
     expect(exerciseLevelName(exerciseLevel())).toBe('Singer')
   })
 
-  it('names the levels as Settings names the tiers, Learning first', async () => {
-    const { EXERCISE_LEVELS, exerciseLevelName, getAccuracyTierInfo } =
-      await load()
+  // Settings' tiers have the same names: settings-accuracy-bands.test.tsx.
+  it('names the levels, Learning first', async () => {
+    const { EXERCISE_LEVELS, exerciseLevelName } = await load()
 
     expect(EXERCISE_LEVELS.map(exerciseLevelName)).toEqual([
       'Learning',
       'Singer',
       'Professional',
     ])
-    expect(EXERCISE_LEVELS.map(exerciseLevelName)).toEqual(
-      EXERCISE_LEVELS.map((tier) => getAccuracyTierInfo(tier).label),
-    )
   })
 
   it('is the one way the premium exercises reach the tier', () => {
@@ -109,7 +106,7 @@ describe('the exercise level', () => {
     // never the tier itself: one module maps the tier to the premium
     // exercises. And the level's own key, which never shipped, is gone.
     const tier =
-      /\b(accuracyTier|applyAccuracyTier|_setAccuracyTier|getAccuracyTierInfo|AccuracyTier)\b|pitchperfect_accuracy_tier/
+      /\b(accuracyTier|applyAccuracyTier|_setAccuracyTier|AccuracyTier)\b|pitchperfect_accuracy_tier/
     const reaching = [
       'features/long-note',
       'components/room-kit',

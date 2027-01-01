@@ -37,7 +37,8 @@ const EN = {
   }),
   // Inside a sentence, before what it describes: "This Legend is written
   // above your baritone range" (legend-room.messages.ts), "in a broad
-  // baritone neighborhood" (voice-constellation.messages.ts).
+  // baritone neighborhood" (voice-constellation.messages.ts), "is 40% up your
+  // baritone range" (under the website's note dial, NoteDial.tsx).
   nameInLine: select({
     soprano: 'soprano',
     'mezzo-soprano': 'mezzo-soprano',

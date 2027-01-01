@@ -5,6 +5,7 @@ import type { CharacterName } from '@/stores/settings-store'
 import { CHARACTER_INFO, selectedCharacter, setSelectedCharacter, } from '@/stores/settings-store'
 import { targetFocusEvent } from '@/stores/ui-store'
 import styles from './CharacterIcons.module.css'
+import { GUIDE_VOICES } from './guide-voices.messages'
 
 interface CharacterIconsProps {
   onSelect?: (name: CharacterName) => void
@@ -79,7 +80,11 @@ export const CharacterIcons: Component<CharacterIconsProps> = (props) => {
               <button
                 class={`${styles.btn} ${selectedCharacter() === name ? styles.selected : ''} ${styles[name] ?? ''} ${selectedCharacter() === name ? styles.selectedAnim : ''}`}
                 onClick={() => handleSelect(name)}
-                title={`${CHARACTER_INFO[name].displayName} (${CHARACTER_INFO[name].title}) - ${CHARACTER_INFO[name].description}`}
+                title={GUIDE_VOICES.tip({
+                  voice: CHARACTER_INFO[name].displayName,
+                  title: GUIDE_VOICES.title(name),
+                  about: GUIDE_VOICES.about(name),
+                })}
               >
                 <img
                   src={`characters/${name}_idle.svg`}
@@ -90,7 +95,9 @@ export const CharacterIcons: Component<CharacterIconsProps> = (props) => {
               <button
                 type="button"
                 class={styles.infoBadge}
-                aria-label={`About ${CHARACTER_INFO[name].displayName}`}
+                aria-label={GUIDE_VOICES.aboutVoice({
+                  voice: CHARACTER_INFO[name].displayName,
+                })}
                 aria-expanded={infoFor() === name}
                 onClick={() => toggleInfo(name)}
               >
@@ -109,9 +116,9 @@ export const CharacterIcons: Component<CharacterIconsProps> = (props) => {
           >
             <strong>{CHARACTER_INFO[name()].displayName}</strong>
             <span class={styles.infoPanelTitle}>
-              {CHARACTER_INFO[name()].title}
+              {GUIDE_VOICES.title(name())}
             </span>
-            <p>{CHARACTER_INFO[name()].description}</p>
+            <p>{GUIDE_VOICES.about(name())}</p>
           </div>
         )}
       </Show>

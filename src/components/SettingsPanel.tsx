@@ -32,12 +32,16 @@ import { GITHUB_URL } from '@/lib/contact-links'
 import { APP_VERSION, COMMIT_SHA, IS_DEV } from '@/lib/defaults'
 import type { PerformanceMode } from '@/lib/device-tier'
 import { deviceClass, deviceTier, PERFORMANCE_MODE_DESCRIPTIONS, PERFORMANCE_MODE_LABELS, PERFORMANCE_MODES, performanceMode, refreshDeviceTierAttributes, setPerformanceMode, } from '@/lib/device-tier'
+import { formatFixed, formatHundredths, formatPlain } from '@/lib/i18n/format'
 import { PAGES_IN_LANGUAGES } from '@/lib/i18n/page-language'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import { DELETE_ACCOUNT_URL, WEBSITE_URL } from '@/lib/legal-links'
 import { CAN_TAKE_PAYMENT, IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { ResetScope } from '@/lib/reset-app-data'
 import { resetAppData } from '@/lib/reset-app-data'
-import { isScoreMode, SCORE_MODE_INFO, SCORE_MODES } from '@/lib/score-window'
+import { isScoreMode, SCORE_MODES } from '@/lib/score-window'
+import { TAB_NAMES } from '@/lib/tab-names.messages'
 import { adsr, gridLinesVisible, playbackSpeed, reverbConfig, setAttack, setBand, setDecay, setDetectionThreshold, setGridLinesVisible, setMinAmplitude, setMinConfidence, setPlaybackSpeed, setRelease, setReverbType, setReverbWetness, setSensitivity, setShowFocusBall, setShowHistoryPanel, setShowMascot, setShowPitchDisplay, setShowPlaybackBall, setShowPlaybackSetup, setShowPlayhead, setShowStats, setSustain, settings, setTonicAnchor, showFocusBall, showHistoryPanel, showMascot, showPitchDisplay, showPlaybackBall, showPlaybackSetupInfo, showPlayhead, showStats, } from '@/stores'
 import { deleteAllSessionGroups, deleteAllUvrSessions, showNotification, startVoiceTour, } from '@/stores'
 import { showConsoleLog, toggleConsoleLog, } from '@/stores/developer-console-store'
@@ -50,12 +54,17 @@ import type { PitchBufferSize, VoiceControlEngine, } from '@/stores/settings-sto
 import { setVoiceControlEngine, setVoiceWakeWordWhilePlaying, voiceControlEngine, voiceWakeWordWhilePlaying, } from '@/stores/settings-store'
 import { CHARACTER_INFO, characterSounds, colorCodeNotes, flameMode, fontFamily, scoreMode, selectedCharacter, setCharacterSounds, setColorCodeNotes, setFlameMode, setFontFamily, setScoreMode, setShowAccuracyPercent, setShowPracticeResultPopup, setShowSidebarNoteList, showAccuracyPercent, showPracticeResultPopup, showSidebarNoteList, } from '@/stores/settings-store'
 import { pitchAlgorithm, setPitchAlgorithm } from '@/stores/settings-store'
-import { PITCH_BUFFER_DESCRIPTIONS, PITCH_BUFFER_LABELS, PITCH_BUFFER_SIZES, pitchBufferSize, setPitchBufferSize, } from '@/stores/settings-store'
+import { PITCH_BUFFER_LABELS, PITCH_BUFFER_SIZES, pitchBufferSize, setPitchBufferSize, } from '@/stores/settings-store'
 import { hideControlsWhileSinging, practiceScope, setHideControlsWhileSinging, setPracticeScope, setSwipeNavEnabled, setUiMode, swipeNavEnabled, uiMode, } from '@/stores/settings-store'
 import { setSettingsAnchor, setSettingsSection, setShowWelcome, settingsAnchor, settingsSection, } from '@/stores/ui-store'
 import { clearUvrProcessingMode, setUvrProcessingMode, uvrProcessingModeChoice, } from '@/stores/uvr-store'
 import { HIDE_CONTROLS } from './hide-controls.messages'
 import { MicSensitivitySlider } from './MicSensitivitySlider'
+import { SETTINGS_KARAOKE as KARAOKE } from './settings-karaoke.messages'
+import { SETTINGS_PANEL as PANEL } from './settings-panel.messages'
+import { SETTINGS_PRACTICE as PRACTICE } from './settings-practice.messages'
+import { SETTINGS_SOUND as SOUND } from './settings-sound.messages'
+import { SETTINGS_VOICE_CONTROL as VOICE } from './settings-voice-control.messages'
 import styles from './SettingsPanel.module.css'
 
 /**
@@ -225,7 +234,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
   const openVoiceCommandList = (): void => {
     const help = activeVoiceCommands().find((c) => c.id === 'nav.voiceHelp')
     if (help === undefined || help.available?.() === false) {
-      showNotification('Say "what can I say", or press Shift+V.', 'info')
+      showNotification(VOICE.sayOrPress, 'info')
       return
     }
     help.run({})
@@ -349,7 +358,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
     <div class={styles.settingsPanel}>
       <div class={styles.settingsContent}>
         <h2 class={styles.settingsTitle} data-testid="settings-title">
-          Settings
+          {TAB_NAMES.settings}
         </h2>
 
         <div class={styles.settingsTabs} role="tablist" ref={tabStripRef}>
@@ -364,7 +373,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             onClick={() => setActiveTab('account')}
             data-testid="settings-tab-account"
           >
-            General
+            {PANEL.general}
           </button>
           <button
             type="button"
@@ -377,7 +386,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             onClick={() => setActiveTab('singing')}
             data-testid="settings-tab-singing"
           >
-            Practice
+            {PANEL.practice}
           </button>
           <button
             type="button"
@@ -390,7 +399,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             onClick={() => setActiveTab('karaoke')}
             data-testid="settings-tab-karaoke"
           >
-            Karaoke
+            {TAB_NAMES.karaoke}
           </button>
           <button
             type="button"
@@ -403,7 +412,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             onClick={() => setActiveTab('display')}
             data-testid="settings-tab-display"
           >
-            Display &amp; Controls
+            {PANEL.display}
           </button>
           <button
             type="button"
@@ -416,7 +425,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             onClick={() => setActiveTab('sync')}
             data-testid="settings-tab-sync"
           >
-            Sync
+            {PANEL.sync}
           </button>
           <button
             type="button"
@@ -429,14 +438,14 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             onClick={() => setActiveTab('credits')}
             data-testid="settings-tab-credits"
           >
-            Credits
+            {PANEL.credits}
           </button>
         </div>
 
         <Show when={activeTab() === 'account'}>
           {/* Account Section */}
           <div class={styles.settingsSection} data-tour="settings.account">
-            <h3 class={styles.settingsSectionTitle}>Account</h3>
+            <h3 class={styles.settingsSectionTitle}>{PANEL.account}</h3>
             <div class={styles.settingsDivider} />
             <AccountSection />
           </div>
@@ -448,7 +457,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             class={styles.settingsSection}
             data-tour="settings.getting-started"
           >
-            <h3 class={styles.settingsSectionTitle}>Getting started</h3>
+            <h3 class={styles.settingsSectionTitle}>{PANEL.started}</h3>
             <div class={styles.settingsDivider} />
             {/* The app has no guided intro to replay: its first run is the
                 alley, and the Developer screen is what resets that. */}
@@ -458,11 +467,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 60-second run). Every voiceprint stacks in your history above.
               </p>
             ) : (
-              <p class={styles.settingsDesc}>
-                Replay the guided intro, or make another voiceprint any time in
-                the Voice Mirror (a free 60-second run; no need to redo the
-                intro). Every voiceprint stacks in your history above.
-              </p>
+              <p class={styles.settingsDesc}>{PANEL.startedText}</p>
             )}
             <div class={styles.settingsActionRow}>
               {IS_NATIVE_BUILD ? null : (
@@ -474,45 +479,41 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                       one. */}
                   <BusyButton
                     class={styles.settingsActionBtn}
-                    busyLabel="Loading the intro…"
+                    busyLabel={PANEL.introLoading}
                     onClick={() => {
                       setShowWelcome(true)
                       return import('@/features/onboarding/FirstLight')
                     }}
                   >
-                    Replay the intro
+                    {PANEL.replayIntro}
                   </BusyButton>
                 </>
               )}
               <BusyLink
                 href="/mirror"
                 class={styles.settingsActionBtn}
-                busyLabel="Opening the Voice Mirror…"
+                busyLabel={PANEL.mirrorOpening}
               >
-                Create another voiceprint
+                {PANEL.anotherVoiceprint}
               </BusyLink>
               <BusyLink
                 href="/glass"
                 class={styles.settingsActionBtn}
-                busyLabel="Opening Glass…"
+                busyLabel={PANEL.glassOpening}
               >
-                Open Glass
+                {PANEL.openGlass}
               </BusyLink>
             </div>
           </div>
 
           {/* App Mode Section */}
           <div class={styles.settingsSection} data-tour="settings.app-mode">
-            <h3 class={styles.settingsSectionTitle}>App Mode</h3>
+            <h3 class={styles.settingsSectionTitle}>{PANEL.appMode}</h3>
             <div class={styles.settingsDivider} />
-            <p class={styles.settingsDesc}>
-              Scope the app to what you practice, and choose how much interface
-              you want. Simple mode shows only the practice tabs for your
-              instrument (plus Settings): a focused, distraction-free view.
-            </p>
+            <p class={styles.settingsDesc}>{PANEL.appModeText}</p>
 
             <div class={styles.settingsRow}>
-              <label for="practice-scope-select">I practice</label>
+              <label for="practice-scope-select">{PANEL.iPractice}</label>
               <SafeSelect
                 id="practice-scope-select"
                 value={practiceScope()}
@@ -520,15 +521,15 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   setPracticeScope(e.currentTarget.value as PracticeScope)
                 }}
               >
-                <option value="all">Everything</option>
-                <option value="singing">Singing</option>
-                <option value="guitar">Guitar</option>
-                <option value="piano">Piano</option>
+                <option value="all">{PANEL.everything}</option>
+                <option value="singing">{PANEL.singing}</option>
+                <option value="guitar">{PANEL.guitar}</option>
+                <option value="piano">{PANEL.piano}</option>
               </SafeSelect>
             </div>
 
             <div class={styles.settingsRow}>
-              <label for="ui-mode-select">Interface</label>
+              <label for="ui-mode-select">{PANEL.interface}</label>
               <SafeSelect
                 id="ui-mode-select"
                 value={uiMode()}
@@ -536,8 +537,8 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   setUiMode(e.currentTarget.value as UiMode)
                 }}
               >
-                <option value="advanced">Advanced: the full app</option>
-                <option value="simple">Simple: practice only</option>
+                <option value="advanced">{PANEL.advanced}</option>
+                <option value="simple">{PANEL.simple}</option>
               </SafeSelect>
             </div>
           </div>
@@ -548,16 +549,12 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
 
           {/* Guided Path Section */}
           <div class={styles.settingsSection}>
-            <h3 class={styles.settingsSectionTitle}>Guided Path</h3>
+            <h3 class={styles.settingsSectionTitle}>{PANEL.guidedPath}</h3>
             <div class={styles.settingsDivider} />
-            <p class={styles.settingsDesc}>
-              The Ascent normally opens one week at a time as you practice. Turn
-              this on to unlock every week now. Jump ahead to preview a week or
-              try its drills. Your rings and streak are unaffected.
-            </p>
+            <p class={styles.settingsDesc}>{PANEL.guidedPathText}</p>
 
             <div class={styles.settingsRow}>
-              <label for="set-path-free-roam">Explore all weeks</label>
+              <label for="set-path-free-roam">{PANEL.allWeeks}</label>
               <label class={styles.settingsToggle}>
                 <input
                   type="checkbox"
@@ -569,7 +566,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 />
                 <span class={styles.settingsSlider} />
               </label>
-              <small>Unlock the whole path instead of week-by-week</small>
+              <small>{PANEL.allWeeksText}</small>
             </div>
           </div>
         </Show>
@@ -586,12 +583,9 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
               "Credits" (not plans/pricing): on-device stays free and there
               is no subscription to sell. */}
           <div class={styles.settingsSection} data-tour="settings.credits">
-            <h3 class={styles.settingsSectionTitle}>Credits</h3>
+            <h3 class={styles.settingsSectionTitle}>{PANEL.credits}</h3>
             <div class={styles.settingsDivider} />
-            <p class={styles.settingsDesc}>
-              Credits pay only for separating songs on the Cloud GPU. Everything
-              that runs on your device is free, forever.
-            </p>
+            <p class={styles.settingsDesc}>{PANEL.creditsText}</p>
             {/* The processing-default picker (tier cards + quality chips)
                 lives inside PricingPanel — the Karaoke page toggles use the
                 same persisted signals and stay in sync. */}
@@ -611,7 +605,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             >
               {(Panel) => (
                 <Suspense
-                  fallback={<p class={styles.settingsDesc}>Loading…</p>}
+                  fallback={<p class={styles.settingsDesc}>{PANEL.loading}</p>}
                 >
                   <Panel />
                 </Suspense>
@@ -627,14 +621,12 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
               section: with its inputs and log it is taller than the tour
               allows a spotlight to be. */}
           <div class={styles.settingsSection}>
-            <h3 class={styles.settingsSectionTitle}>Microphone Check</h3>
+            <h3 class={styles.settingsSectionTitle}>{PRACTICE.micCheck}</h3>
             <div class={styles.settingsDivider} />
-            <p class={styles.settingsDesc}>
-              Hear what reaches MercuryPitch, see every connected input and
-              which one is in charge, and catch the moment your input switches,
-              pauses or drops out.
-            </p>
-            <Suspense fallback={<p class={styles.settingsDesc}>Loading…</p>}>
+            <p class={styles.settingsDesc}>{PRACTICE.micCheckText}</p>
+            <Suspense
+              fallback={<p class={styles.settingsDesc}>{PANEL.loading}</p>}
+            >
               <MicCheckPanel />
             </Suspense>
           </div>
@@ -645,13 +637,11 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             data-settings-anchor="sensitivity-presets"
             data-tour="settings.room-slider"
           >
-            <h3 class={styles.settingsSectionTitle}>Sensitivity Presets</h3>
+            <h3 class={styles.settingsSectionTitle}>
+              {PRACTICE.sensitivityPresets}
+            </h3>
             <div class={styles.settingsDivider} />
-            <p class={styles.settingsDesc}>
-              How much of the room to ignore. Drag between the named rooms when
-              neither one is quite right, and watch the meter to see what is
-              reaching us.
-            </p>
+            <p class={styles.settingsDesc}>{PRACTICE.sensitivityPresetsText}</p>
 
             {/* The same control the sidebar mic panel shows. Both surfaces
                 mount one component so a change made in either reads correctly
@@ -662,12 +652,9 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
 
           {/* Vocal Range Preset Section */}
           <div class={styles.settingsSection} data-tour="settings.voice-range">
-            <h3 class={styles.settingsSectionTitle}>Singing Voice Range</h3>
+            <h3 class={styles.settingsSectionTitle}>{PRACTICE.voiceRange}</h3>
             <div class={styles.settingsDivider} />
-            <p class={styles.settingsDesc}>
-              Set your natural singing voice range. This will automatically
-              adjust the default octave for new exercises.
-            </p>
+            <p class={styles.settingsDesc}>{PRACTICE.voiceRangeText}</p>
 
             <div style="display: flex; flex-direction: column; gap: 12px; align-items: center; width: 100%;">
               <VocalRangeSelector class={styles.settingsTierSelector} />
@@ -697,7 +684,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
                   <line x1="12" x2="12" y1="19" y2="22" />
                 </svg>
-                Don't know? Find my voice
+                {PRACTICE.findMyVoice}
               </button>
               <button
                 onClick={() => setShowRangeTest(true)}
@@ -723,35 +710,28 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 >
                   <path d="M3 12h2l2-7 3 14 3-10 2 6 2-3h4" />
                 </svg>
-                Full range test (advanced)
+                {PRACTICE.fullRangeTest}
               </button>
             </div>
           </div>
 
           {/* Accuracy Tier Section */}
           <div class={styles.settingsSection} data-tour="settings.tier">
-            <h3 class={styles.settingsSectionTitle}>Accuracy Tier</h3>
+            <h3 class={styles.settingsSectionTitle}>{PRACTICE.tier}</h3>
             <div class={styles.settingsDivider} />
-            <p class={styles.settingsDesc}>
-              Choose your skill level. Perfect pitch means being within the
-              specified number of cents of the target note.
-            </p>
+            <p class={styles.settingsDesc}>{PRACTICE.tierText}</p>
 
             <TierSelector class={styles.settingsTierSelector} />
           </div>
 
           {/* Score Window Section */}
           <div class={styles.settingsSection}>
-            <h3 class={styles.settingsSectionTitle}>Scoring</h3>
+            <h3 class={styles.settingsSectionTitle}>{PRACTICE.scoring}</h3>
             <div class={styles.settingsDivider} />
-            <p class={styles.settingsDesc}>
-              How much of each note counts toward its score. Skipping the start
-              forgives the slide into a note. Picking an accuracy tier above
-              resets this to the tier's own mode.
-            </p>
+            <p class={styles.settingsDesc}>{PRACTICE.scoringText}</p>
 
             <div class={styles.settingsRow}>
-              <label for="score-mode-select">Score window</label>
+              <label for="score-mode-select">{PRACTICE.scoreWindow}</label>
               <SafeSelect
                 id="score-mode-select"
                 value={scoreMode()}
@@ -762,28 +742,26 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
               >
                 <For each={SCORE_MODES}>
                   {(mode) => (
-                    <option value={mode}>{SCORE_MODE_INFO[mode].label}</option>
+                    <option value={mode}>{PRACTICE.scoreMode(mode)}</option>
                   )}
                 </For>
               </SafeSelect>
             </div>
             <p class={styles.settingsDesc}>
-              {SCORE_MODE_INFO[scoreMode()].description}
+              {PRACTICE.scoreModeText(scoreMode())}
             </p>
           </div>
 
           {/* Pitch Algorithm Section */}
           <div class={styles.settingsSection} data-tour="settings.algorithm">
-            <h3 class={styles.settingsSectionTitle}>Pitch Algorithm</h3>
+            <h3 class={styles.settingsSectionTitle}>
+              {PRACTICE.pitchAlgorithm}
+            </h3>
             <div class={styles.settingsDivider} />
-            <p class={styles.settingsDesc}>
-              Select the pitch detection algorithm. YIN is the classic,
-              well-tested default. MPM (McLeod) offers better harmonic handling
-              and fewer octave errors on complex timbres.
-            </p>
+            <p class={styles.settingsDesc}>{PRACTICE.pitchAlgorithmText}</p>
 
             <div class={styles.settingsRow}>
-              <label for="pitch-algorithm-select">Algorithm</label>
+              <label for="pitch-algorithm-select">{PRACTICE.algorithm}</label>
               <SafeSelect
                 id="pitch-algorithm-select"
                 value={pitchAlgorithm()}
@@ -791,21 +769,21 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   setPitchAlgorithm(e.currentTarget.value as PitchAlgorithm)
                 }}
               >
-                <option value="yin">YIN (Classic)</option>
+                <option value="yin">{PRACTICE.yin}</option>
                 <option value="mpm">MPM (McLeod)</option>
               </SafeSelect>
             </div>
 
             <Show when={pitchAlgorithm() === 'mpm'}>
               <div class={styles.settingsRow}>
-                <label>Buffer Size</label>
+                <label>{PRACTICE.bufferSize}</label>
                 {/* A radiogroup, as the sidebar's own segmented controls are:
                     the active pill was carried by a tint alone, so nothing
                     was announced and nothing confirmed the change. */}
                 <div
                   class={styles.pitchBufferPills}
                   role="radiogroup"
-                  aria-label="Buffer size"
+                  aria-label={PRACTICE.bufferSizeName}
                 >
                   <For each={PITCH_BUFFER_SIZES}>
                     {(size) => (
@@ -823,7 +801,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                         onClick={() =>
                           setPitchBufferSize(size as PitchBufferSize)
                         }
-                        title={PITCH_BUFFER_DESCRIPTIONS[size]}
+                        title={PRACTICE.buffer(`${size}`)}
                       >
                         {PITCH_BUFFER_LABELS[size]}
                       </button>
@@ -835,23 +813,19 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 class={styles.settingsDesc}
                 style="margin-top: 4px; font-size: 0.7rem;"
               >
-                {PITCH_BUFFER_DESCRIPTIONS[pitchBufferSize()]}
+                {PRACTICE.buffer(`${pitchBufferSize()}`)}
               </p>
             </Show>
           </div>
 
           {/* Microphone Latency Section */}
           <div class={styles.settingsSection} data-tour="settings.mic-latency">
-            <h3 class={styles.settingsSectionTitle}>Microphone Latency</h3>
+            <h3 class={styles.settingsSectionTitle}>{PRACTICE.micLatency}</h3>
             <div class={styles.settingsDivider} />
-            <p class={styles.settingsDesc}>
-              How long your device takes to play a sound and capture one. Once
-              measured, scoring lines your voice up with the reference instead
-              of blaming you for the delay.
-            </p>
+            <p class={styles.settingsDesc}>{PRACTICE.micLatencyText}</p>
 
             <div class={styles.settingsRow}>
-              <label>Round-trip offset</label>
+              <label>{PRACTICE.roundTrip}</label>
               <Show
                 when={latencyWizardOpen()}
                 fallback={
@@ -863,12 +837,16 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                         setLatencyWizardOpen(true)
                       }}
                     >
-                      {micLatencyMs() > 0 ? 'Measure again' : 'Measure'}
+                      {micLatencyMs() > 0
+                        ? PRACTICE.measureAgain
+                        : PRACTICE.measure}
                     </button>
                     <small>
                       {micLatencyMs() > 0
-                        ? `Set to ${micLatencyMs()} ms for the current input.`
-                        : 'Not measured. Scoring is uncompensated.'}
+                        ? PRACTICE.measured({
+                            delay: formatPlain(micLatencyMs()),
+                          })
+                        : PRACTICE.notMeasured}
                     </small>
                   </>
                 }
@@ -884,11 +862,13 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
 
           {/* Pitch Detection Section */}
           <div class={styles.settingsSection}>
-            <h3 class={styles.settingsSectionTitle}>Pitch Detection</h3>
+            <h3 class={styles.settingsSectionTitle}>
+              {PRACTICE.pitchDetection}
+            </h3>
             <div class={styles.settingsDivider} />
 
             <div class={styles.settingsRow}>
-              <label for="set-threshold">Detection Threshold</label>
+              <label for="set-threshold">{PRACTICE.threshold}</label>
               <input
                 type="range"
                 id="set-threshold"
@@ -901,13 +881,13 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 }}
               />
               <span class={styles.settingsVal}>
-                {s().detectionThreshold.toFixed(2)}
+                {formatFixed(s().detectionThreshold, 2)}
               </span>
-              <small>Lower = stricter pitch detection</small>
+              <small>{PRACTICE.thresholdText}</small>
             </div>
 
             <div class={styles.settingsRow}>
-              <label for="set-sensitivity">Sensitivity</label>
+              <label for="set-sensitivity">{PRACTICE.sensitivity}</label>
               <input
                 type="range"
                 id="set-sensitivity"
@@ -919,12 +899,14 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   setSensitivity(parseInt(e.currentTarget.value))
                 }}
               />
-              <span class={styles.settingsVal}>{s().sensitivity}</span>
-              <small>Higher = more responsive to quiet signals</small>
+              <span class={styles.settingsVal}>
+                {formatPlain(s().sensitivity)}
+              </span>
+              <small>{PRACTICE.sensitivityText}</small>
             </div>
 
             <div class={styles.settingsRow}>
-              <label for="set-min-confidence">Min Confidence</label>
+              <label for="set-min-confidence">{PRACTICE.confidence}</label>
               <input
                 type="range"
                 id="set-min-confidence"
@@ -937,13 +919,13 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 }}
               />
               <span class={styles.settingsVal}>
-                {Math.round(s().minConfidence * 100)}%
+                {formatHundredths(Math.round(s().minConfidence * 100))}
               </span>
-              <small>Minimum confidence to accept a pitch</small>
+              <small>{PRACTICE.confidenceText}</small>
             </div>
 
             <div class={styles.settingsRow}>
-              <label for="set-amplitude">Min Amplitude</label>
+              <label for="set-amplitude">{PRACTICE.amplitude}</label>
               <input
                 type="range"
                 id="set-amplitude"
@@ -955,10 +937,10 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   setMinAmplitude(parseInt(e.currentTarget.value))
                 }}
               />
-              <span class={styles.settingsVal}>{s().minAmplitude}</span>
-              <small>
-                Minimum signal loudness required (applies to all algorithms).
-              </small>
+              <span class={styles.settingsVal}>
+                {formatPlain(s().minAmplitude)}
+              </span>
+              <small>{PRACTICE.amplitudeText}</small>
             </div>
           </div>
 
@@ -967,11 +949,11 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             class={styles.settingsSection}
             data-tour="settings.practice-aids"
           >
-            <h3 class={styles.settingsSectionTitle}>Practice Aids</h3>
+            <h3 class={styles.settingsSectionTitle}>{PRACTICE.practiceAids}</h3>
             <div class={styles.settingsDivider} />
 
             <div class={styles.settingsRow}>
-              <label for="set-tonic-anchor">Tonic Anchor Tone</label>
+              <label for="set-tonic-anchor">{PRACTICE.tonicAnchor}</label>
               <label class={styles.settingsToggle}>
                 <input
                   type="checkbox"
@@ -983,14 +965,11 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 />
                 <span class={styles.settingsSlider} />
               </label>
-              <small>
-                Play a reference tone at the start of each run to help lock in
-                to the key
-              </small>
+              <small>{PRACTICE.tonicAnchorText}</small>
             </div>
 
             <div class={styles.settingsRow}>
-              <label for="set-practice-timer">Break Reminders</label>
+              <label for="set-practice-timer">{PRACTICE.breakReminders}</label>
               <label class={styles.settingsToggle}>
                 <input
                   type="checkbox"
@@ -1002,16 +981,12 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 />
                 <span class={styles.settingsSlider} />
               </label>
-              <small>
-                Count how long you have been singing and prompt you to rest your
-                voice. Only mic-on time counts, and the break only counts down
-                while the mic is off.
-              </small>
+              <small>{PRACTICE.breakRemindersText}</small>
             </div>
 
             <Show when={practiceTimerEnabled()}>
               <div class={styles.settingsRow}>
-                <label for="set-practice-interval">Sing For (minutes)</label>
+                <label for="set-practice-interval">{PRACTICE.singFor}</label>
                 <input
                   type="number"
                   id="set-practice-interval"
@@ -1023,13 +998,15 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   }}
                 />
                 <small>
-                  How much singing before a rest is suggested (
-                  {PRACTICE_MIN_RANGE.min}-{PRACTICE_MIN_RANGE.max})
+                  {PRACTICE.singForText({
+                    least: formatPlain(PRACTICE_MIN_RANGE.min),
+                    most: formatPlain(PRACTICE_MIN_RANGE.max),
+                  })}
                 </small>
               </div>
 
               <div class={styles.settingsRow}>
-                <label for="set-break-interval">Rest For (minutes)</label>
+                <label for="set-break-interval">{PRACTICE.restFor}</label>
                 <input
                   type="number"
                   id="set-break-interval"
@@ -1041,8 +1018,10 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   }}
                 />
                 <small>
-                  How long the break runs once it starts ({BREAK_MIN_RANGE.min}-
-                  {BREAK_MIN_RANGE.max})
+                  {PRACTICE.restForText({
+                    least: formatPlain(BREAK_MIN_RANGE.min),
+                    most: formatPlain(BREAK_MIN_RANGE.max),
+                  })}
                 </small>
               </div>
             </Show>
@@ -1057,20 +1036,13 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
               class={styles.settingsSection}
               data-settings-anchor="voice-control"
             >
-              <h3 class={styles.settingsSectionTitle}>Voice Control</h3>
+              <h3 class={styles.settingsSectionTitle}>{VOICE.voiceControl}</h3>
               <div class={styles.settingsDivider} />
               <p class={styles.settingsDesc} data-tour="voice.what">
-                Control playback with your voice. Turn on the mic pill
-                (bottom-left, or press V), then speak a command: "play",
-                "pause", "from the top", "loop off". Navigation works too: "go
-                to karaoke", "go to guitar night", "go home". To see every
-                phrase, press Shift+V or ask aloud: "what can I say".
+                {VOICE.playbackText}
               </p>
               <p class={styles.settingsDesc} data-tour="voice.sing">
-                Forgotten what a song is called? Say "what song is this" and
-                sing a few bars. Mercury Sing listens and matches it against
-                your library, and you pick from the results by saying "sing
-                number two".
+                {VOICE.songText}
               </p>
               <div class={styles.settingsActionRow}>
                 <button
@@ -1081,7 +1053,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   onClick={openVoiceCommandList}
                 >
                   <FileText size={16} />
-                  Command list
+                  {VOICE.commandList}
                 </button>
                 <button
                   type="button"
@@ -1090,12 +1062,12 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   onClick={() => startVoiceTour()}
                 >
                   <Sparkles size={16} />
-                  Take the tour
+                  {VOICE.takeTour}
                 </button>
               </div>
 
               <div class={styles.settingsRow}>
-                <label for="voice-engine-select">Recognition Engine</label>
+                <label for="voice-engine-select">{VOICE.engine}</label>
                 <SafeSelect
                   id="voice-engine-select"
                   value={voiceControlEngine()}
@@ -1105,25 +1077,15 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                     )
                   }}
                 >
-                  <option value="webspeech">Browser (Web Speech API)</option>
-                  <option value="local">On-device (Whisper)</option>
-                  <option value="moonshine">
-                    On-device (Moonshine, experimental)
-                  </option>
+                  <option value="webspeech">{VOICE.inBrowser}</option>
+                  <option value="local">{VOICE.whisper}</option>
+                  <option value="moonshine">{VOICE.moonshine}</option>
                 </SafeSelect>
-                <small>
-                  Browser is instant to start but needs Chrome, Edge or Safari
-                  and a network. On-device downloads a small model once, then
-                  works offline and keeps audio on this machine; the pill shows
-                  its speech-to-text time. Moonshine is an alternative on-device
-                  model for comparing latency against Whisper.
-                </small>
+                <small>{VOICE.engineText}</small>
               </div>
 
               <div class={styles.settingsRow} data-tour="voice.wake-word">
-                <label for="voice-wake-word">
-                  Require "Mercury" While Playing
-                </label>
+                <label for="voice-wake-word">{VOICE.wakeWord}</label>
                 <label class={styles.settingsToggle}>
                   <input
                     type="checkbox"
@@ -1135,25 +1097,21 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   />
                   <span class={styles.settingsSlider} />
                 </label>
-                <small>
-                  While a track is playing, commands must start with "Mercury"
-                  ("Mercury, from the top") so backing-track lyrics cannot drive
-                  the transport through speakers.
-                </small>
+                <small>{VOICE.wakeWordText}</small>
               </div>
             </div>
           )}
 
           {/* Accuracy Bands Section */}
           <div class={styles.settingsSection}>
-            <h3 class={styles.settingsSectionTitle}>Accuracy Bands</h3>
+            <h3 class={styles.settingsSectionTitle}>
+              {PRACTICE.accuracyBands}
+            </h3>
             <div class={styles.settingsDivider} />
-            <p class={styles.settingsDesc}>
-              Define how many cents off is "Perfect", "Good", etc.
-            </p>
+            <p class={styles.settingsDesc}>{PRACTICE.accuracyBandsText}</p>
 
             <div class={styles.settingsRow}>
-              <label for="band-perfect">Perfect (&le; cents)</label>
+              <label for="band-perfect">{PRACTICE.perfect}</label>
               <input
                 type="number"
                 id="band-perfect"
@@ -1167,7 +1125,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             </div>
 
             <div class={styles.settingsRow}>
-              <label for="band-excellent">Excellent (&le; cents)</label>
+              <label for="band-excellent">{PRACTICE.excellent}</label>
               <input
                 type="number"
                 id="band-excellent"
@@ -1181,7 +1139,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             </div>
 
             <div class={styles.settingsRow}>
-              <label for="band-good">Good (&le; cents)</label>
+              <label for="band-good">{PRACTICE.good}</label>
               <input
                 type="number"
                 id="band-good"
@@ -1195,7 +1153,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             </div>
 
             <div class={styles.settingsRow}>
-              <label for="band-okay">Okay (&le; cents)</label>
+              <label for="band-okay">{PRACTICE.okay}</label>
               <input
                 type="number"
                 id="band-okay"
@@ -1211,36 +1169,48 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
 
           {/* Current Values Section */}
           <div class={styles.settingsSection}>
-            <h3 class={styles.settingsSectionTitle}>Current Values</h3>
+            <h3 class={styles.settingsSectionTitle}>
+              {PRACTICE.currentValues}
+            </h3>
             <div class={styles.settingsDivider} />
             <div class={styles.settingsInfo}>
               <div>
-                Threshold: <span>{s().detectionThreshold.toFixed(2)}</span>
+                {withSlots(PRACTICE.currentThreshold(slots('value')), {
+                  value: () => (
+                    <span>{formatFixed(s().detectionThreshold, 2)}</span>
+                  ),
+                })}
               </div>
               <div>
-                Sensitivity: <span>{s().sensitivity}</span>
+                {withSlots(PRACTICE.currentSensitivity(slots('value')), {
+                  value: () => <span>{formatPlain(s().sensitivity)}</span>,
+                })}
               </div>
               <div>
-                Min Confidence:{' '}
-                <span>{Math.round(s().minConfidence * 100)}%</span>
+                {withSlots(PRACTICE.currentConfidence(slots('value')), {
+                  value: () => (
+                    <span>
+                      {formatHundredths(Math.round(s().minConfidence * 100))}
+                    </span>
+                  ),
+                })}
               </div>
               <div>
-                Min Amplitude: <span>{s().minAmplitude}</span>
+                {withSlots(PRACTICE.currentAmplitude(slots('value')), {
+                  value: () => <span>{formatPlain(s().minAmplitude)}</span>,
+                })}
               </div>
             </div>
           </div>
 
           {/* ADSR Envelope Section */}
           <div class={styles.settingsSection} data-tour="settings.adsr">
-            <h3 class={styles.settingsSectionTitle}>Tone Envelope (ADSR)</h3>
+            <h3 class={styles.settingsSectionTitle}>{SOUND.envelope}</h3>
             <div class={styles.settingsDivider} />
-            <p class={styles.settingsDesc}>
-              Adjust the Attack, Decay, Sustain, Release envelope for note
-              playback.
-            </p>
+            <p class={styles.settingsDesc}>{SOUND.envelopeText}</p>
 
             <div class={styles.settingsRow}>
-              <label for="adsr-attack">Attack</label>
+              <label for="adsr-attack">{SOUND.attack}</label>
               <input
                 type="range"
                 id="adsr-attack"
@@ -1252,12 +1222,14 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   setAttack(parseInt(e.currentTarget.value))
                 }}
               />
-              <span class={styles.settingsVal}>{adsr().attack} ms</span>
-              <small>Time to reach full volume</small>
+              <span class={styles.settingsVal}>
+                {SOUND.ms({ n: formatPlain(adsr().attack) })}
+              </span>
+              <small>{SOUND.attackText}</small>
             </div>
 
             <div class={styles.settingsRow}>
-              <label for="adsr-decay">Decay</label>
+              <label for="adsr-decay">{SOUND.decay}</label>
               <input
                 type="range"
                 id="adsr-decay"
@@ -1269,12 +1241,14 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   setDecay(parseInt(e.currentTarget.value))
                 }}
               />
-              <span class={styles.settingsVal}>{adsr().decay} ms</span>
-              <small>Time to fall to sustain level</small>
+              <span class={styles.settingsVal}>
+                {SOUND.ms({ n: formatPlain(adsr().decay) })}
+              </span>
+              <small>{SOUND.decayText}</small>
             </div>
 
             <div class={styles.settingsRow}>
-              <label for="adsr-sustain">Sustain</label>
+              <label for="adsr-sustain">{SOUND.sustain}</label>
               <input
                 type="range"
                 id="adsr-sustain"
@@ -1286,12 +1260,14 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   setSustain(parseInt(e.currentTarget.value))
                 }}
               />
-              <span class={styles.settingsVal}>{adsr().sustain} %</span>
-              <small>Volume during note held</small>
+              <span class={styles.settingsVal}>
+                {SOUND.percent({ n: formatPlain(adsr().sustain) })}
+              </span>
+              <small>{SOUND.sustainText}</small>
             </div>
 
             <div class={styles.settingsRow}>
-              <label for="adsr-release">Release</label>
+              <label for="adsr-release">{SOUND.release}</label>
               <input
                 type="range"
                 id="adsr-release"
@@ -1303,8 +1279,10 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   setRelease(parseInt(e.currentTarget.value))
                 }}
               />
-              <span class={styles.settingsVal}>{adsr().release} ms</span>
-              <small>Time to fade after note ends</small>
+              <span class={styles.settingsVal}>
+                {SOUND.ms({ n: formatPlain(adsr().release) })}
+              </span>
+              <small>{SOUND.releaseText}</small>
             </div>
           </div>
         </Show>
@@ -1314,19 +1292,13 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
               playable stage. These used to sit behind the Karaoke tab's
               cogwheel next to four controls that were wired to nothing. */}
           <div class={styles.settingsSection} data-tour="settings.karaoke-prep">
-            <h3 class={styles.settingsSectionTitle}>Song Preparation</h3>
+            <h3 class={styles.settingsSectionTitle}>{KARAOKE.preparation}</h3>
             <div class={styles.settingsDivider} />
 
-            <p class={styles.settingsDesc}>
-              How a song is turned into karaoke stems. On-device separation is
-              free and private but needs a capable machine. Cloud GPU separation
-              uses credits; the Credits tab shows what each song costs.
-              Automatic picks the cloud while your account has credits, and this
-              device when it has none.
-            </p>
+            <p class={styles.settingsDesc}>{KARAOKE.preparationText}</p>
 
             <div class={styles.settingsRow}>
-              <label for="karaoke-processing-mode">Separation</label>
+              <label for="karaoke-processing-mode">{KARAOKE.separation}</label>
               <SafeSelect
                 value={uvrProcessingModeChoice() ?? 'auto'}
                 onChange={(e) => {
@@ -1338,15 +1310,11 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 id="karaoke-processing-mode"
                 data-testid="karaoke-processing-mode"
               >
-                <option value="auto">Automatic</option>
-                <option value="local">On this device (free)</option>
-                <option value="server">Cloud GPU (uses credits)</option>
+                <option value="auto">{KARAOKE.automatic}</option>
+                <option value="local">{KARAOKE.onThisDevice}</option>
+                <option value="server">{KARAOKE.cloud}</option>
               </SafeSelect>
-              <small>
-                On-device separation is unavailable on low-power hardware such
-                as televisions. Prepare songs on a phone or computer and open
-                them here.
-              </small>
+              <small>{KARAOKE.separationText}</small>
             </div>
           </div>
 
@@ -1355,16 +1323,15 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             class={styles.settingsSection}
             data-tour="settings.karaoke-shazam"
           >
-            <h3 class={styles.settingsSectionTitle}>Mercury Sing</h3>
+            <h3 class={styles.settingsSectionTitle}>
+              {KARAOKE_SONG_CARD.mercurySing}
+            </h3>
             <div class={styles.settingsDivider} />
 
-            <p class={styles.settingsDesc}>
-              Every separated song can be fingerprinted so humming or singing it
-              later finds the track in your library.
-            </p>
+            <p class={styles.settingsDesc}>{KARAOKE.mercurySingText}</p>
 
             <div class={styles.settingsRow}>
-              <label for="karaoke-auto-index">Index new songs</label>
+              <label for="karaoke-auto-index">{KARAOKE.indexNew}</label>
               <label class={styles.settingsToggle}>
                 <input
                   type="checkbox"
@@ -1377,15 +1344,11 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 />
                 <span class={styles.settingsSlider} />
               </label>
-              <small>
-                Fingerprint each song's vocal stem after separation. Off skips
-                about a second of work per song and leaves new songs
-                unsearchable by voice.
-              </small>
+              <small>{KARAOKE.indexNewText}</small>
             </div>
 
             <div class={styles.settingsRow}>
-              <label for="karaoke-stem-denoise">Auto-denoise stems</label>
+              <label for="karaoke-stem-denoise">{KARAOKE.denoise}</label>
               <label class={styles.settingsToggle}>
                 <input
                   type="checkbox"
@@ -1398,25 +1361,19 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 />
                 <span class={styles.settingsSlider} />
               </label>
-              <small>
-                Clean the vocal stem before fingerprinting it. Helps on noisy
-                separations; turn it off if clean stems are matching poorly.
-              </small>
+              <small>{KARAOKE.denoiseText}</small>
             </div>
           </div>
 
           {/* Key change */}
           <div class={styles.settingsSection} data-tour="settings.karaoke-key">
-            <h3 class={styles.settingsSectionTitle}>Key Change</h3>
+            <h3 class={styles.settingsSectionTitle}>{KARAOKE.keyChange}</h3>
             <div class={styles.settingsDivider} />
 
-            <p class={styles.settingsDesc}>
-              The key control beside the playback speed moves a song up or down
-              to suit your voice. The song keeps its speed.
-            </p>
+            <p class={styles.settingsDesc}>{KARAOKE.keyChangeText}</p>
 
             <div class={styles.settingsRow}>
-              <label for="karaoke-key-keep-drums">Leave drums unshifted</label>
+              <label for="karaoke-key-keep-drums">{KARAOKE.keepDrums}</label>
               <label class={styles.settingsToggle}>
                 <input
                   type="checkbox"
@@ -1429,11 +1386,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 />
                 <span class={styles.settingsSlider} />
               </label>
-              <small>
-                Drums have no key, and shifting them softens their attack. On
-                keeps them crisp and in time; off shifts them with everything
-                else.
-              </small>
+              <small>{KARAOKE.keepDrumsText}</small>
             </div>
           </div>
         </Show>
@@ -1911,14 +1864,12 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
         <Show when={activeTab() === 'singing'}>
           {/* Playback Speed Section */}
           <div class={styles.settingsSection}>
-            <h3 class={styles.settingsSectionTitle}>Playback Speed</h3>
+            <h3 class={styles.settingsSectionTitle}>{SOUND.playbackSpeed}</h3>
             <div class={styles.settingsDivider} />
-            <p class={styles.settingsDesc}>
-              Adjust the playback speed of the practice melody.
-            </p>
+            <p class={styles.settingsDesc}>{SOUND.playbackSpeedText}</p>
 
             <div class={styles.settingsRow}>
-              <label for="playback-speed">Speed</label>
+              <label for="playback-speed">{SOUND.speed}</label>
               <input
                 type="range"
                 id="playback-speed"
@@ -1931,22 +1882,22 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 }}
               />
               <span class={styles.settingsVal}>
-                {playbackSpeed().toFixed(2)} x
+                {SOUND.times({
+                  speed: formatFixed(playbackSpeed(), 2),
+                })}
               </span>
-              <small>0.25 x = slowest, 2.0 x = fastest</small>
+              <small>{SOUND.speedText}</small>
             </div>
           </div>
 
           {/* Reverb Section */}
           <div class={styles.settingsSection}>
-            <h3 class={styles.settingsSectionTitle}>Reverb</h3>
+            <h3 class={styles.settingsSectionTitle}>{SOUND.reverb}</h3>
             <div class={styles.settingsDivider} />
-            <p class={styles.settingsDesc}>
-              Add reverb (echo) to the practice playback for a richer sound.
-            </p>
+            <p class={styles.settingsDesc}>{SOUND.reverbText}</p>
 
             <div class={styles.settingsRow}>
-              <label for="reverb-type">Type</label>
+              <label for="reverb-type">{SOUND.reverbType}</label>
               <SafeSelect
                 id="reverb-type"
                 value={reverbConfig().type}
@@ -1960,15 +1911,17 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   )
                 }}
               >
-                <option value="off">Off</option>
-                <option value="room">Room</option>
-                <option value="hall">Hall</option>
-                <option value="cathedral">Cathedral</option>
+                <option value="off">{SOUND.reverbKind('off')}</option>
+                <option value="room">{SOUND.reverbKind('room')}</option>
+                <option value="hall">{SOUND.reverbKind('hall')}</option>
+                <option value="cathedral">
+                  {SOUND.reverbKind('cathedral')}
+                </option>
               </SafeSelect>
             </div>
 
             <div class={styles.settingsRow}>
-              <label for="reverb-wetness">Wet Mix</label>
+              <label for="reverb-wetness">{SOUND.wetMix}</label>
               <input
                 type="range"
                 id="reverb-wetness"
@@ -1980,8 +1933,12 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                   setReverbWetness(parseInt(e.currentTarget.value))
                 }}
               />
-              <span class={styles.settingsVal}>{reverbConfig().wetness} %</span>
-              <small>How much reverb vs dry signal</small>
+              <span class={styles.settingsVal}>
+                {SOUND.percent({
+                  n: formatPlain(reverbConfig().wetness),
+                })}
+              </span>
+              <small>{SOUND.wetMixText}</small>
             </div>
           </div>
         </Show>

@@ -37,30 +37,6 @@ export type ScoreMode = (typeof SCORE_MODES)[number]
 export const isScoreMode = (v: unknown): v is ScoreMode =>
   SCORE_MODES.includes(v as ScoreMode)
 
-export interface ScoreModeInfo {
-  id: ScoreMode
-  label: string
-  description: string
-}
-
-export const SCORE_MODE_INFO: Record<ScoreMode, ScoreModeInfo> = {
-  full: {
-    id: 'full',
-    label: 'Strict',
-    description: 'The whole note counts, the slide into it included.',
-  },
-  settled: {
-    id: 'settled',
-    label: 'Standard',
-    description: 'The first 15% of each note (the slide in) is not scored.',
-  },
-  core: {
-    id: 'core',
-    label: 'Relaxed',
-    description: 'The first and last 15% of each note are not scored.',
-  },
-}
-
 /**
  * The frames of one note that its score is computed over, in order.
  *

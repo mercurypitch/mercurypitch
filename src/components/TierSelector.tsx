@@ -4,7 +4,9 @@
 // ============================================================
 
 import type { Component } from 'solid-js'
+import { EXERCISE_LEVEL } from '@/stores/exercise-level.messages'
 import { accuracyTier, applyAccuracyTier } from '@/stores/settings-store'
+import { TIER_SELECTOR } from './tier-selector.messages'
 import styles from './TierSelector.module.css'
 
 interface TierSelectorProps {
@@ -22,14 +24,14 @@ export const TierSelector: Component<TierSelectorProps> = (props) => {
       <div
         class={styles.tierButtons}
         role="radiogroup"
-        aria-label="Accuracy tier"
+        aria-label={TIER_SELECTOR.tiers}
       >
         <button
           class={`${styles.tierBtn} ${styles.tierLearning}${accuracyTier() === 'learning' ? ` ${styles.tierActive}` : ''}`}
           role="radio"
           aria-checked={accuracyTier() === 'learning'}
           onClick={() => applyAccuracyTier('learning')}
-          title="Perfect within 15 cents. Great for beginners starting out."
+          title={TIER_SELECTOR.tip('learning')}
         >
           <span class={styles.tierIconWrap}>
             <svg
@@ -47,15 +49,17 @@ export const TierSelector: Component<TierSelectorProps> = (props) => {
               <path d="M10 14c0-1.1.9-2 2-2s2 .9 2 2" />
             </svg>
           </span>
-          <span class={styles.tierName}>Learning</span>
-          <span class={styles.tierDesc}>&plusmn;15 cents</span>
+          <span class={styles.tierName}>{EXERCISE_LEVEL.learning}</span>
+          <span class={styles.tierDesc}>
+            {TIER_SELECTOR.within('learning')}
+          </span>
         </button>
         <button
           class={`${styles.tierBtn} ${styles.tierSinger}${accuracyTier() === 'singer' ? ` ${styles.tierActive}` : ''}`}
           role="radio"
           aria-checked={accuracyTier() === 'singer'}
           onClick={() => applyAccuracyTier('singer')}
-          title="Perfect within 8 cents. Good for intermediate singers."
+          title={TIER_SELECTOR.tip('singer')}
         >
           <span class={styles.tierIconWrap}>
             <svg
@@ -74,15 +78,15 @@ export const TierSelector: Component<TierSelectorProps> = (props) => {
               <line x1="8" y1="22" x2="16" y2="22" />
             </svg>
           </span>
-          <span class={styles.tierName}>Singer</span>
-          <span class={styles.tierDesc}>&plusmn;8 cents</span>
+          <span class={styles.tierName}>{EXERCISE_LEVEL.singer}</span>
+          <span class={styles.tierDesc}>{TIER_SELECTOR.within('singer')}</span>
         </button>
         <button
           class={`${styles.tierBtn} ${styles.tierProfessional}${accuracyTier() === 'professional' ? ` ${styles.tierActive}` : ''}`}
           role="radio"
           aria-checked={accuracyTier() === 'professional'}
           onClick={() => applyAccuracyTier('professional')}
-          title="Perfect within 1 cent. Advanced virtuoso level."
+          title={TIER_SELECTOR.tip('professional')}
         >
           <span class={styles.tierIconWrap}>
             <svg
@@ -98,8 +102,10 @@ export const TierSelector: Component<TierSelectorProps> = (props) => {
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
             </svg>
           </span>
-          <span class={styles.tierName}>Professional</span>
-          <span class={styles.tierDesc}>&plusmn;1 cent</span>
+          <span class={styles.tierName}>{EXERCISE_LEVEL.professional}</span>
+          <span class={styles.tierDesc}>
+            {TIER_SELECTOR.within('professional')}
+          </span>
         </button>
       </div>
     </div>

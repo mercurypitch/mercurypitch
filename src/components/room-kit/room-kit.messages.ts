@@ -69,7 +69,9 @@ const EN = {
   level: 'Level',
   // Under the heading. In the app, whose Settings has no such setting:
   levelLineApp: 'Your other exercises use this level too.',
-  // And on the web, where Accuracy Tier is the setting's name in Settings.
+  // And on the web, where Accuracy Tier is the setting's heading in Settings
+  // (`tier` in src/components/settings-practice.messages.ts): write the two
+  // alike.
   levelLine:
     'This is the Accuracy Tier from Settings, so your other exercises use it too.',
   // The sheet's close button, by its name.

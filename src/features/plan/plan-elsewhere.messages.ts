@@ -37,7 +37,8 @@ const EN = {
   undo: 'Undo',
   // When a card of the plan opened a page that the singer's menu had left
   // out. The menu can hold the pages of one instrument alone: a choice in
-  // Settings, under the heading "App Mode". Say both as they stand there.
+  // Settings, under the heading "App Mode" (`appMode` in
+  // src/components/settings-panel.messages.ts). Say both as they stand there.
   menuWhole:
     'Your menu shows every room again. You can change it in Settings, App Mode.',
 
