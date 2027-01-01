@@ -5,7 +5,7 @@
 // ============================================================
 
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi, } from 'vitest'
-import { click, cutFor, endSong, foot, heard, lines, openTvPage, pass, pauseFor, press, screenNow, singNext, skipSong, standFor, } from './testing/tv-page'
+import { click, cutFor, endSong, failSong, foot, heard, lines, openTvPage, pass, pauseFor, press, screenNow, singNext, skipSong, standFor, } from './testing/tv-page'
 
 const THANKS = 'Thank you, the numbers are here.'
 
@@ -90,12 +90,21 @@ describe('a TV that measures', () => {
     lines()
     // Longer than the page goes on trying.
     await cutFor(70_000, endSong)
-    // The song stays on the stage until the room is back. It lost nothing.
+    expect(lines().filter((line) => line.startsWith('song |'))).toHaveLength(2)
+    expect(foot().text).toBe(THANKS)
+  })
+
+  it('counts nothing of a song that failed, and waits for the room', async () => {
+    await singNext('fails')
+    await pass(3000)
+    await pauseFor(2000)
+    await pass(3000)
+    lines()
+    await cutFor(9000, failSong)
     expect(lines().filter((line) => line.startsWith('song |'))).toEqual([
       expect.stringContaining(' | sound lost 0 ms | '),
       expect.stringMatching(/ sound lost 0 ms$/),
     ])
-    expect(foot().text).toBe(THANKS)
   })
 
   it('says thank you in the lobby too, after a song somebody skipped', async () => {

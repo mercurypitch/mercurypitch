@@ -38,12 +38,12 @@ const singer = (on: boolean, sounds: boolean, here = true) => ({
   isSounding: () => sounds,
 })
 
-/** The song at this moment. */
-const moment = (
-  took: number,
-  isPaused = false,
-  position: number | null = null,
-) => ({ took, isPaused, position })
+/** The song at this moment. At 0 its sound isn't there yet. */
+const moment = (took: number, isPaused = false, position = 0) => ({
+  took,
+  isPaused,
+  position,
+})
 
 const measuring = () =>
   createTvMeasure({
@@ -242,6 +242,69 @@ describe('while a song is on', () => {
     },
   )
 
+  it('a gap long after a press is none of the singer’s', () => {
+    const tv = { step: 200, turn: 50 }
+    const late = singWithGap(tv, { press: 500, after: 6000, ms: 400 })
+    expect(late.splice(-2).map(lostIn)).toEqual([400, 0])
+  })
+
+  /** What the last line says of each press, when the sound stands for `ms` from `at` on. */
+  function countedTo(
+    { at, ms }: { at: number; ms: number },
+    voice: (gone: number) => ReturnType<typeof singer>,
+  ): string {
+    const measure = measuring()
+    measure.begin(stage)
+    for (let gone = 0; gone < 14_000; gone += 50) {
+      const stood = Math.min(ms, Math.max(0, gone - at))
+      measure.follow(voice(gone), moment(0, false, (gone - stood) / 1000))
+      vi.advanceTimersByTime(50)
+    }
+    measure.end()
+    vi.advanceTimersByTime(500)
+    measure.onLogged(1)
+    return lines()
+      .pop()!
+      .replace(/: [^|]*sound lost/g, ':')
+  }
+
+  it.each([
+    // On, a gap, and off again one second later, or two and a half.
+    { at: 3350, on: [[3000, 4000]], lost: '400 ms | singer off 1x: 0 ms' },
+    { at: 3350, on: [[3000, 5500]], lost: '400 ms | singer off 1x: 0 ms' },
+    // On for long, and the gap only after somebody turned it off.
+    { at: 8350, on: [[3000, 8000]], lost: '0 ms | singer off 1x: 400 ms' },
+    // On for long, off, and a second later on again, with the gap.
+    {
+      at: 3350,
+      on: [
+        [200, 2000],
+        [3000, 14_000],
+      ],
+      lost: '0, 400 ms | singer off 1x: 0 ms',
+    },
+  ])('a gap at $at, with the singer on at $on', ({ at, on, lost }) => {
+    const said = countedTo({ at, ms: 400 }, (gone) => {
+      const isOn = on.some(([from, to]) => gone >= from && gone < to)
+      return singer(isOn, isOn)
+    })
+    expect(said).toBe(`song | singer on ${on.length}x: ${lost}`)
+  })
+
+  it.each([600, 2100, 6200])(
+    'a TV stops the song for the voice, %i ms after it came on: the gap is from the voice',
+    (after) => {
+      const at = 3000 + after
+      const said = countedTo({ at, ms: 2000 }, (gone) => {
+        // The page takes the voice off at once, though it was asked for.
+        const here = gone < at
+        const on = gone >= 3000
+        return singer(on, on && here, here)
+      })
+      expect(said).toBe('song | singer on 1x: 2000 ms | singer off 1x: 0 ms')
+    },
+  )
+
   it('a pause takes the clock on, and not the song', () => {
     const measure = measuring()
     measure.begin(stage)
@@ -252,7 +315,7 @@ describe('while a song is on', () => {
       }
     }
     sing(4100, 1)
-    measure.follow(singer(true, true), moment(0, true))
+    measure.follow(singer(true, true), moment(0, true, 5.1))
     vi.advanceTimersByTime(5000)
     // And it takes a moment until the song sounds again.
     for (let n = 0; n < 6; n += 1) {
@@ -264,6 +327,26 @@ describe('while a song is on', () => {
     expect(lines().filter((line) => lostIn(line) !== 0)).toEqual([
       'singer heard after 0 ms',
     ])
+  })
+
+  it('a sound that catches up has lost nothing, and a page that stands knows nothing', () => {
+    const measure = measuring()
+    measure.begin(stage)
+    const sing = (ms: number, late: number): void => {
+      for (let gone = 0; gone < ms; gone += 50) {
+        const at = (performance.now() - late) / 1000
+        measure.follow(singer(false, false), moment(0, false, at))
+        vi.advanceTimersByTime(50)
+      }
+    }
+    sing(3000, 0)
+    sing(2000, 300)
+    sing(3000, 0)
+    vi.advanceTimersByTime(4000)
+    expect(lines().map(lostIn)).toEqual([0, 300, -300, 0, 0, 0])
+    measure.end()
+    vi.advanceTimersByTime(500)
+    expect(lines().pop()).toMatch(/^song \|.* sound lost 0 ms/)
   })
 
   it('the next song’s numbers are its own', () => {
@@ -316,6 +399,7 @@ describe('while a song is on', () => {
     measure.follow(singer(false, false), moment(0, true))
     vi.advanceTimersByTime(500)
     const inPause = performance.now()
+    tell(inPause, 800)
     vi.advanceTimersByTime(500)
     measure.follow(singer(false, false), moment(0))
     sent = []
@@ -384,6 +468,8 @@ describe('after the song', () => {
     measure.begin(stage)
     vi.advanceTimersByTime(2000)
     measure.end()
+    // The next song's card is up, and somebody skips that.
+    measure.end()
     vi.advanceTimersByTime(500)
     measure.onLogged(1)
     expect(measure.thanks()).toBe(THANKS)
@@ -410,6 +496,21 @@ describe('after the song', () => {
     expect(onChange).toHaveBeenCalledTimes(2)
   })
 
+  it('the thanks for the next song stay as long', () => {
+    const measure = measuring()
+    for (const n of [1, 2]) {
+      measure.begin(stage)
+      vi.advanceTimersByTime(12_000)
+      measure.end()
+      vi.advanceTimersByTime(500)
+      measure.onLogged(n)
+    }
+    vi.advanceTimersByTime(19_900)
+    expect(measure.thanks()).toBe(THANKS)
+    vi.advanceTimersByTime(100)
+    expect(measure.thanks()).toBe('')
+  })
+
   it('a line goes out again until the room has it, and not after that', () => {
     const measure = sung()
     expect(sentIn(6500)).toEqual([ALL, ALL, ALL])
@@ -422,6 +523,15 @@ describe('after the song', () => {
     expect(sentIn(3000)).toEqual([SINGER])
     measure.onLogged(2)
     expect(sentIn(30_000)).toEqual([])
+  })
+
+  it('the page asks for each line for a minute', () => {
+    const measure = sung()
+    expect(sentIn(120_000)).toEqual(Array(20).fill(ALL))
+    sent = []
+    measure.onLogged(1)
+    vi.advanceTimersByTime(120_000)
+    expect(lines()).toHaveLength(20)
   })
 
   it('a TV without a connection sends them when the room is back', () => {
