@@ -90,7 +90,7 @@ export function SongCanvas(props: SongCanvasProps) {
   createEffect(
     on(
       () => props.song.room(),
-      (room) => loop.enter(room, props.song.clock()),
+      (room) => loop.enter(room, performance.now() / 1000),
     ),
   )
 
@@ -113,6 +113,7 @@ export function SongCanvas(props: SongCanvasProps) {
           words: words(),
           now: wrap(clock),
           clock,
+          time: performance.now() / 1000,
           still,
         })
       }

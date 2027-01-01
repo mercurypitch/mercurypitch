@@ -54,9 +54,10 @@ export const MESSAGES = registerCatalog('i18n:one-song.hr', {
   turnOn: 'Uključi mikrofon',
   listening: 'Pjevaj. Merc sluša.',
   turnOff: 'Isključi mikrofon',
+  off: 'Isključi',
   example: 'Poslušaj primjer',
   endExample: 'Zaustavi primjer',
-  exampleNote: 'Ovo je primjer glasa. Uz uključen mikrofon pjevaš\u00a0ti.',
+  exampleNote: 'Ovo je primjer glasa.',
   micRefused: 'Mikrofon je ostao isključen. Poslušaj primjer.',
   micSilent: 'Tvoj mikrofon ne daje zvuk. Je li utišan?',
   heard: 'Merc te čuje',
@@ -87,7 +88,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.hr', {
 
   // ── Karaoke Party ──
   song: 'Jedna riječ',
-  scan: 'Prijatelji skeniraju ovo',
+  scan: 'Ovako dolaze drugi',
   guests: 'Gosti za primjer',
   cheer: '{name} navija',
 } satisfies Translation<OneSongMessages>)

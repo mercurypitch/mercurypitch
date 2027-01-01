@@ -4342,7 +4342,9 @@ const AppShell: Component<AppProps> = (props) => {
         {/* Follows a sign-in, so it lives beside the dialog that starts
             one — and outside it, because Google's is a full-page redirect
             and the dialog is gone by the time the account is held. */}
-        <LocalProgressNotice />
+        <Show when={!oneSongOpen()}>
+          <LocalProgressNotice />
+        </Show>
 
         {/* A superseded or blocked database breaks every surface at once,
             so the explanation belongs to the shell rather than to whichever

@@ -63,8 +63,6 @@
 import type { Component, JSX } from 'solid-js'
 import { createComponent, createEffect, createMemo, createSignal, on, Show, } from 'solid-js'
 import type { TourChipProps } from '@/components/coach/TourChip'
-import { ONE_SONG_BACK } from '@/features/onboarding/one-song/one-song-back.messages'
-import { TAB_HOME } from '@/features/tabs/constants'
 import { coachActive, coachBusy } from '@/lib/coach-state'
 import { trackTour } from '@/lib/guide-funnel'
 import { tabName } from '@/lib/tab-names'
@@ -75,6 +73,7 @@ import { openOneSong } from '@/stores/onboarding-store'
 import { keepOneSong, oneSongWaits } from '@/stores/one-song-store'
 import type { ActiveTab } from '@/types'
 import { COACH_TOURS } from './coach-tours'
+import { ONE_SONG_BACK } from './one-song-back.messages'
 import { startRoomTour, tourOfferKey } from './room-tour'
 import styles from './TourChipHost.module.css'
 
@@ -246,7 +245,7 @@ export function TourChipHost(props: TourChipHostProps): JSX.Element {
     if (walkthroughActive()) return
     // Whoever said "Not now" to One song has the way back to it here, until
     // they take it or close it. Home's own tour is offered after that.
-    if (tab === TAB_HOME && oneSongWaits()) {
+    if (tab === 'home' && oneSongWaits()) {
       showWayBack(tab)
       return
     }

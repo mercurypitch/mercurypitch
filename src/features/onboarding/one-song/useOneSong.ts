@@ -213,8 +213,11 @@ export function useOneSong(options: OneSongOptions) {
 
   const setExample = (on: boolean): void => {
     if (room() !== 'sing' || exampleSings() === on) return
-    if (on) startExample()
-    else endExample()
+    if (on) return startExample()
+    // Heard, and stopped: that is when the way on lights. While it sings, the
+    // microphone is what comes next.
+    if (sound.now() - exampleSince >= SUNG_ENOUGH_SEC) count('sing')
+    endExample()
   }
 
   /** Singing long enough lights the way on while the voice still sounds. */
@@ -222,7 +225,6 @@ export function useOneSong(options: OneSongOptions) {
 
   /** The example voice sings: how loud it is. */
   const followExample = (at: number): number => {
-    if (at - exampleSince >= SUNG_ENOUGH_SEC && !sungEnough()) count('sing')
     return clamp(loudness('voice', at) * 9)
   }
 
@@ -369,7 +371,13 @@ export function useOneSong(options: OneSongOptions) {
 
   // ── Karaoke Party ─────────────────────────────────────────
 
-  const cheer = (guest: number, x: number, y: number): void => {
+  /** A guest cheers: under a finger, or `byItself`, to show that they do. */
+  const cheer = (
+    guest: number,
+    x: number,
+    y: number,
+    byItself = false,
+  ): void => {
     const { tv } = options.layout()
     const at = sound.now()
     const sparks = Array.from({ length: 4 }, (_, each) => ({
@@ -381,9 +389,14 @@ export function useOneSong(options: OneSongOptions) {
       toY: tv.y + (each % 2 === 0 ? tv.h * 0.02 : 0),
       color: GUESTS[guest].color,
     }))
-    play.sparks = [...play.sparks.filter((one) => at - one.at < 2), ...sparks]
+    const isSeen = (one: { at: number }): boolean => at - one.at < 2
+    play.sparks = [...play.sparks.filter(isSeen), ...sparks]
+    play.cheers = [
+      ...play.cheers.filter(isSeen),
+      { at, guest, fromX: x, fromY: y },
+    ]
     sound.play('hat', 0.35, 1.3)
-    count('party')
+    if (!byItself) count('party')
   }
 
   /** The room's one thing without a pointer: the keyboard, a screen reader. */
@@ -493,6 +506,7 @@ export function useOneSong(options: OneSongOptions) {
 
   onMount(() => {
     sound.load()
+    sound.hold(isWaiting())
     // A tap on the way here counts in every browser but Safari, which waits
     // for the next one.
     if (navigator.userActivation?.hasBeenActive) startSound()
@@ -505,6 +519,7 @@ export function useOneSong(options: OneSongOptions) {
     on(
       isWaiting,
       (waits) => {
+        sound.hold(waits)
         if (!waits) handleTap()
       },
       { defer: true },

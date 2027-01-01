@@ -52,11 +52,13 @@ export interface StageFrame extends Moment {
   layout: Layout
   play: PlayState
   words: CanvasWords
+  /** Seconds that always run: the song may be held, the rooms are not. */
+  time: number
 }
 
 export interface StageLoop {
   /** Move on to a room: the notes set off from where they are. */
-  enter: (room: RoomId, clock: number) => void
+  enter: (room: RoomId, time: number) => void
   draw: (frame: StageFrame) => void
 }
 
@@ -87,13 +89,13 @@ export function createStageLoop(): StageLoop {
   let before: RoomId | null = null
   let enteredAt = Number.NEGATIVE_INFINITY
 
-  const enter = (next: RoomId, clock: number): void => {
+  const enter = (next: RoomId, time: number): void => {
     for (const note of notes) {
       note.from = room === null ? null : { ...note.look }
     }
     before = room === next ? null : room
     room = next
-    enteredAt = clock
+    enteredAt = time
   }
 
   /** The room that is left, fading out behind the flight. */
@@ -108,9 +110,7 @@ export function createStageLoop(): StageLoop {
   const draw = (frame: StageFrame): void => {
     if (room === null || !hasRoom(frame.layout, room)) return
     const { ctx, layout } = frame
-    const share = frame.still
-      ? 1
-      : clamp((frame.clock - enteredAt) / FLIGHT_SEC)
+    const share = frame.still ? 1 : clamp((frame.time - enteredAt) / FLIGHT_SEC)
     const scene = SCENES[room]
     const drawing: Drawing = { ...frame, alpha: clamp((share - 0.3) / 0.5) }
     drawBefore(frame, share)

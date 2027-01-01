@@ -7,15 +7,16 @@
 // milliseconds, and nothing outside the canvas follows them. What the page
 // around it shows (a label, a button's state) is the controller's, in signals.
 
+import { BOLT, HEART, SONG, STAR } from './guest-signs'
 import type { ChordName, Drum } from './song'
 import { NOTES } from './song'
 
 /** The singers of the party: names of no one in particular. */
 export const GUESTS = [
-  { name: 'Mila', color: '#ff6fa8', offset: 0 },
-  { name: 'Luka', color: '#57e3c8', offset: 5 },
-  { name: 'Nora', color: '#b79bff', offset: -6 },
-  { name: 'Ivo', color: '#c6ef6a', offset: 9 },
+  { name: 'Mila', color: '#ff6fa8', offset: 0, sign: HEART },
+  { name: 'Luka', color: '#57e3c8', offset: 5, sign: STAR },
+  { name: 'Nora', color: '#b79bff', offset: -6, sign: BOLT },
+  { name: 'Ivo', color: '#c6ef6a', offset: 9, sign: SONG },
 ] as const
 
 export interface DrumTap {
@@ -33,6 +34,14 @@ export interface Spark {
   color: string
 }
 
+/** A guest's own sign, on its way from their card to the TV. */
+export interface Cheer {
+  at: number
+  guest: number
+  fromX: number
+  fromY: number
+}
+
 export interface PlayState {
   /** The singer's volume in Karaoke Night, 1 to 0. */
   singer: number
@@ -46,6 +55,7 @@ export interface PlayState {
   strings: number[]
   taps: DrumTap[]
   sparks: Spark[]
+  cheers: Cheer[]
   /** How many guests have come to the party so far. */
   guests: number
 }
@@ -60,6 +70,7 @@ export const freshPlay = (): PlayState => ({
   strings: Array.from({ length: 6 }, () => NEVER),
   taps: [],
   sparks: [],
+  cheers: [],
   guests: 0,
 })
 

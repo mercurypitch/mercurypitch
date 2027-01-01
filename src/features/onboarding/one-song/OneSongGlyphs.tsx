@@ -7,6 +7,8 @@
 // people at a party. Each is labelled by its button.
 
 import type { JSX } from 'solid-js'
+import type { GuestSign } from './guest-signs'
+import { SONG } from './guest-signs'
 
 function Glyph(props: { filled?: boolean; children: JSX.Element }) {
   return (
@@ -26,36 +28,19 @@ function Glyph(props: { filled?: boolean; children: JSX.Element }) {
   )
 }
 
-export const SongGlyph = () => (
-  <Glyph>
-    <path d="M9 18V6l10-2v12" />
-    <circle cx="6.5" cy="18" r="2.5" />
-    <circle cx="16.5" cy="16" r="2.5" />
+/** What a guest sends up to the TV, on their card. */
+export const SignGlyph = (props: { sign: GuestSign }) => (
+  <Glyph filled={props.sign.filled}>
+    <path d={props.sign.path} />
   </Glyph>
 )
+
+export const SongGlyph = () => <SignGlyph sign={SONG} />
 
 export const PeopleGlyph = () => (
   <Glyph>
     <circle cx="9" cy="8" r="3" />
     <path d="M3.5 19c.4-3.3 2.6-5 5.5-5s5.1 1.7 5.5 5M15.5 5.300a3 3 0 0 1 0 5.400M17.5 14.300c1.8.7 2.8 2.3 3 4.7" />
-  </Glyph>
-)
-
-export const HeartGlyph = () => (
-  <Glyph filled>
-    <path d="M12 20S4 14.8 4 9.200A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.200C20 14.8 12 20 12 20z" />
-  </Glyph>
-)
-
-export const StarGlyph = () => (
-  <Glyph filled>
-    <path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.400L12 16.300l-4.8 2.6 1-5.4-4-3.8 5.4-.7z" />
-  </Glyph>
-)
-
-export const BoltGlyph = () => (
-  <Glyph filled>
-    <path d="M13 3L5 13.500h6L10 21l8-10.500h-6z" />
   </Glyph>
 )
 
