@@ -95,8 +95,8 @@ export function useSingInTimeController(
   const [marks, setMarks] = createSignal<Marks>([])
   /** Each tune's anchor: seconds the beats moved to the singer's first note, once known. */
   const [shifts, setShifts] = createSignal<readonly (number | null)[]>([])
-  /** Merc's line on the tune just sung. */
-  const [review, setReview] = createSignal<string | null>(null)
+  /** Merc's line on the tune just sung, put in words when it is read. */
+  const [review, setReview] = createSignal<{ say: () => string } | null>(null)
   /** Tunes whose take has closed. */
   const [tunesDone, setTunesDone] = createSignal(0)
 
@@ -245,7 +245,7 @@ export function useSingInTimeController(
     setTunesDone(i + 1)
     base._updateScore(meanScore(marks().slice(0, i + 1), 'judged'))
     setPhase('review')
-    setReview(tuneLine(tune, v.notes, v.voice))
+    setReview({ say: () => tuneLine(tune, v.notes, v.voice) })
     reviewTimer = setTimeout(() => {
       reviewTimer = undefined
       if (!live) return
@@ -314,7 +314,7 @@ export function useSingInTimeController(
     beat,
     marks,
     shifts,
-    review,
+    review: () => review()?.say() ?? null,
     tunesDone,
     startRun,
     stop,

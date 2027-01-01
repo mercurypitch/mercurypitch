@@ -12,7 +12,9 @@
 import { batch } from 'solid-js'
 import { difficultyFactor } from '@/features/practice-intelligence/difficulty-scaling'
 import { launchDifficulty, launchIntervals, } from '@/features/practice-intelligence/launch-override'
+import { EAR_BANKS } from '@/lib/ear/banks.messages'
 import { midiToFrequency as midiToFreq } from '@/lib/frequency-to-note'
+import { formatPlainList } from '@/lib/i18n/format'
 import { approximateRichness } from '@/lib/vocal-analyzer'
 import { freqToExactMidi, pitchStabilityCents, trailingSamplesByTime, } from '../exercise-scoring-utils'
 import { drawIntervalRounds } from '../interval-rounds'
@@ -28,19 +30,31 @@ const MATCH_WINDOW_MS = 4000
 // (100 - avgDeviation * SCORE_K). Tightened by difficulty below.
 const SCORE_K = 1.5
 
-const INTERVALS: Array<{ semitones: number; label: string }> = [
-  { semitones: 0, label: 'Unison' },
-  { semitones: 3, label: 'Minor 3rd' },
-  { semitones: 4, label: 'Major 3rd' },
-  { semitones: 5, label: 'Perfect 4th' },
-  { semitones: 7, label: 'Perfect 5th' },
-  { semitones: 12, label: 'Octave' },
-]
+/** Drone's pool: each interval by its semitones above the drone, and the
+ *  name its words are filed under. */
+const INTERVALS = [
+  { semitones: 0, name: 'unison' },
+  { semitones: 3, name: 'minorThird' },
+  { semitones: 4, name: 'majorThird' },
+  { semitones: 5, name: 'perfectFourth' },
+  { semitones: 7, name: 'perfectFifth' },
+  { semitones: 12, name: 'octave' },
+] as const
 
-/** Drone's own name for an interval above the drone ("Minor 3rd" for 3),
- *  or undefined for one outside its pool. */
+export type DroneInterval = (typeof INTERVALS)[number]['name']
+
+/** The interval `semitones` above the drone, by the name its words are filed
+ *  under, or undefined for one outside Drone's pool. */
+export const droneInterval = (semitones: number): DroneInterval | undefined =>
+  INTERVALS.find((i) => i.semitones === semitones)?.name
+
+/** The name alone of an interval above the drone ("Minor 3rd" for 3), or
+ *  undefined for one outside Drone's pool. The unison has none: it is the
+ *  drone's own note, no launch asks for it, and only a round's line says it. */
 export function droneIntervalLabel(semitones: number): string | undefined {
-  return INTERVALS.find((i) => i.semitones === semitones)?.label
+  const name = droneInterval(semitones)
+  if (name === undefined) return undefined
+  return name === 'unison' ? '' : EAR_BANKS[name]
 }
 
 /**
@@ -52,7 +66,7 @@ export function droneIntervalLabel(semitones: number): string | undefined {
  */
 export function droneLaunchIntervals(): number[] | undefined {
   const named = launchIntervals(EXERCISE_DRONE_INTONATION)?.filter(
-    (s) => droneIntervalLabel(s) !== undefined,
+    (s) => droneInterval(s) !== undefined,
   )
   return named !== undefined && named.length > 0 ? named : undefined
 }
@@ -79,27 +93,19 @@ export function plannedRounds(
  *  narrowest first: "Minor 3rd and Major 3rd". Every one is named, since a
  *  launch's list need not run unbroken through the pool. */
 export function droneIntervalNames(intervals: readonly number[]): string {
-  const names = [...new Set(intervals)]
-    .sort((a, b) => a - b)
-    .map((s) => droneIntervalLabel(s) ?? `${s} semitones`)
-  if (names.length <= 2) return names.join(' and ')
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+  const inOrder = [...new Set(intervals)].sort((a, b) => a - b)
+  return formatPlainList(inOrder.flatMap((s) => droneIntervalLabel(s) ?? []))
 }
 
-function pickIntervals(
-  count: number,
-  given?: readonly number[],
-): Array<{ semitones: number; label: string }> {
+/** What each round of a run asks for, in semitones above the drone. */
+function pickIntervals(count: number, given?: readonly number[]): number[] {
   if (given !== undefined && given.length > 0) {
     // The draw Interval Trainer deals a launch's list with: an interval may
     // come back, never twice running.
-    return drawIntervalRounds(given, count).map((semitones) => ({
-      semitones,
-      label: droneIntervalLabel(semitones) ?? `${semitones} semitones`,
-    }))
+    return drawIntervalRounds(given, count)
   }
   const shuffled = [...INTERVALS].sort(() => Math.random() - 0.5)
-  return shuffled.slice(0, count)
+  return shuffled.slice(0, count).map((i) => i.semitones)
 }
 
 export function useDroneIntonationController(
@@ -113,7 +119,7 @@ export function useDroneIntonationController(
 ) {
   let droneMidi = 60
   let tuning: DroneTuning = 'piano'
-  let rounds: Array<{ semitones: number; label: string }> = []
+  let rounds: number[] = []
   let roundIndex = 0
   let roundScores: number[] = []
   // Per-round pitch steadiness (cents std-dev within each sustained note),
@@ -171,9 +177,9 @@ export function useDroneIntonationController(
       return
     }
 
-    const interval = rounds[roundIndex]
+    const semitones = rounds[roundIndex]
     // A fraction of a semitone off the piano's note in Pure tuning.
-    const targetMidi = droneTargetMidi(droneMidi, interval.semitones, tuning)
+    const targetMidi = droneTargetMidi(droneMidi, semitones, tuning)
 
     // Start drone
     const droneHz = midiToFreq(droneMidi)
@@ -196,12 +202,11 @@ export function useDroneIntonationController(
         currentMidi: targetMidi,
         droneMidi,
         phase: 2, // matching (drone is already playing)
-        intervalSemitones: interval.semitones,
+        intervalSemitones: semitones,
         // The run's tuning, and where a pure target sits from the piano's
         // note (0 in Piano tuning), for the round's words.
         pureTuning: tuning === 'pure' ? 1 : 0,
-        targetCents:
-          tuning === 'pure' ? pureOffsetCents(interval.semitones) : 0,
+        targetCents: tuning === 'pure' ? pureOffsetCents(semitones) : 0,
         acceptanceCents,
       })
     })
@@ -214,8 +219,7 @@ export function useDroneIntonationController(
   }
 
   function evaluateRound(): void {
-    const interval = rounds[roundIndex]
-    const targetMidi = droneTargetMidi(droneMidi, interval.semitones, tuning)
+    const targetMidi = droneTargetMidi(droneMidi, rounds[roundIndex], tuning)
     const history = base.pitchHistory()
     const recentSamples = trailingSamplesByTime(history, matchWindowMs)
 

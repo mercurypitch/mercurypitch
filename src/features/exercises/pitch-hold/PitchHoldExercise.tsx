@@ -7,17 +7,23 @@ import type { AudioEngine } from '@/lib/audio-engine'
 import { exerciseLaunchGuidedPractice, exerciseLaunchTargetNote, } from '@/lib/domain/exercise-launch'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
 import { PITCH_CENTRE_PILOT_THRESHOLDS_V1 } from '@/lib/guided-voice'
+import { centSign, formatFixed, formatHundredths, formatPlain, } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
 import { ExerciseShell } from '../ExerciseShell'
+import { inSeconds } from '../ExerciseTimer'
 import { createNoteDemo } from '../stage/note-demo'
 import { stopLabelForTimer } from '../timer-preference'
+import { TONE_WORDS } from '../tone-words.messages'
 import type { GuidedPracticeLaunchConfig } from '../types'
 import { EXERCISE_PITCH_HOLD, runStoppedEarly } from '../types'
 import { unscoredRunLine } from '../unscored-run-line'
 import { useBaseExercise } from '../use-base-exercise'
+import { PITCH_HOLD } from './pitch-hold.messages'
 import { usePitchHoldController } from './use-pitch-hold-controller'
 
 const PITCH_HOLD_LEAD_IN_MS = 3_000
@@ -174,7 +180,8 @@ const PitchHoldExercise: Component<PitchHoldExerciseProps> = (props) => {
   return (
     <ExerciseShell
       type={EXERCISE_PITCH_HOLD}
-      title="Pitch Hold"
+      title={EXERCISE_TITLES.title(EXERCISE_PITCH_HOLD)}
+      takeTitle="Pitch Hold"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => base.result()?.score ?? null}
@@ -187,7 +194,7 @@ const PitchHoldExercise: Component<PitchHoldExerciseProps> = (props) => {
       demo={{
         play: () => demo.play([noteToMidi(targetNote())], { noteMs: 1600 }),
         stop: demo.stop,
-        line: () => `Listen: ${targetNote()}. That is the note to stay on.`,
+        line: () => PITCH_HOLD.example({ note: targetNote() }),
       }}
       guidedPractice={guidedPractice}
       guidedCompletionReady={controller.hasSufficientVoicedEvidence}
@@ -195,25 +202,29 @@ const PitchHoldExercise: Component<PitchHoldExerciseProps> = (props) => {
         <div class="exercise-idle-placeholder">
           <p>
             {guidedPractice === undefined
-              ? 'Keep your pitch locked inside the target zone as it shrinks over time.'
-              : `Meet ${targetNote()} gently, then keep it centered for each short hold.`}
+              ? PITCH_HOLD.brief
+              : PITCH_HOLD.guidedBrief({ note: targetNote() })}
           </p>
         </div>
       }
       idleSettings={
         guidedPractice === undefined ? (
           <NoteDial
-            label="Target"
+            label={TONE_WORDS.target}
             notes={noteOptions}
             selected={targetNote()}
             onChange={setTargetNote}
           />
         ) : undefined
       }
-      startLabel={guidedPractice === undefined ? undefined : 'Begin first hold'}
+      startLabel={
+        guidedPractice === undefined ? undefined : PITCH_HOLD.guidedStart
+      }
       onStart={() => void handleStart()}
       stopLabel={
-        guidedPractice === undefined ? stopLabelForTimer() : 'Stop now'
+        guidedPractice === undefined
+          ? stopLabelForTimer()
+          : PITCH_HOLD.guidedStop
       }
       onStop={handleStop}
       autoTimer={{ onElapse: handleTimerEnd }}
@@ -228,13 +239,13 @@ const PitchHoldExercise: Component<PitchHoldExerciseProps> = (props) => {
           aria-live="polite"
           aria-atomic="true"
         >
-          <span class="pitch-hold-count-in-kicker">Before the hold</span>
+          <span class="pitch-hold-count-in-kicker">{PITCH_HOLD.before}</span>
           <Show
             when={leadInRemainingMs() !== null}
             fallback={
               <>
-                <strong>Preparing microphone</strong>
-                <small>The count begins when your microphone is ready.</small>
+                <strong>{PITCH_HOLD.opening}</strong>
+                <small>{PITCH_HOLD.openingNote}</small>
               </>
             }
           >
@@ -243,12 +254,12 @@ const PitchHoldExercise: Component<PitchHoldExerciseProps> = (props) => {
             </span>
             <strong>
               {(leadInRemainingMs() ?? 0) > 2_000
-                ? 'Take a slow breath'
+                ? PITCH_HOLD.breathe
                 : (leadInRemainingMs() ?? 0) > 1_000
-                  ? `Find ${targetNote()}`
-                  : 'Ready to hold'}
+                  ? PITCH_HOLD.find({ note: targetNote() })
+                  : PITCH_HOLD.ready}
             </strong>
-            <small>Recording starts after the count.</small>
+            <small>{PITCH_HOLD.recording}</small>
           </Show>
         </div>
       }
@@ -256,8 +267,19 @@ const PitchHoldExercise: Component<PitchHoldExerciseProps> = (props) => {
         <>
           <div class="pitch-hold-header">
             <span class="target">{targetNote()}</span>
-            <span class="zone-label">Zone: ±{Math.round(zoneRadius())}¢</span>
-            <span class="timer">{elapsed().toFixed(1)}s</span>
+            <span class="zone-label">
+              {withSlots(PITCH_HOLD.zone(slots('cents')), {
+                cents: () => (
+                  <>
+                    {Math.round(zoneRadius())}
+                    {centSign()}
+                  </>
+                ),
+              })}
+            </span>
+            <span class="timer">
+              {inSeconds(() => formatFixed(elapsed(), 1))}
+            </span>
           </div>
 
           <div class="pitch-hold-viz exercise-tall-viz">
@@ -281,33 +303,31 @@ const PitchHoldExercise: Component<PitchHoldExerciseProps> = (props) => {
       activeFooter={
         <div class="pitch-hold-metrics">
           <div class="pitch-hold-metric">
-            <span class="pitch-hold-metric-label">In Zone</span>
+            <span class="pitch-hold-metric-label">{PITCH_HOLD.inZone}</span>
             <span class="pitch-hold-metric-value">
               {base.state().metrics.zonePct != null
-                ? `${base.state().metrics.zonePct}%`
+                ? formatHundredths(base.state().metrics.zonePct)
                 : '—'}
             </span>
           </div>
           <div class="pitch-hold-metric">
-            <span class="pitch-hold-metric-label">Zone Size</span>
+            <span class="pitch-hold-metric-label">{PITCH_HOLD.zoneSize}</span>
             <span class="pitch-hold-metric-value">
-              {zoneRadius() != null ? `±${Math.round(zoneRadius())}¢` : '—'}
+              {zoneRadius() != null
+                ? `±${Math.round(zoneRadius())}${centSign()}`
+                : '—'}
             </span>
           </div>
         </div>
       }
-      resultSummary={
-        <>
-          In Zone: {base.result()?.metrics.zonePct}% · Survived:{' '}
-          {base.result()?.metrics.survivedSec}s
-        </>
-      }
+      resultSummary={withSlots(PITCH_HOLD.summary(slots('inZone', 'seconds')), {
+        inZone: () => base.result()?.metrics.zonePct,
+        seconds: () => formatPlain(base.result()?.metrics.survivedSec ?? 0),
+      })}
       onTryAgain={() => {
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change Note"
     />
   )
 }

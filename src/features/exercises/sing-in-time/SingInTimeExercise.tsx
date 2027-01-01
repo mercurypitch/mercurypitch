@@ -29,18 +29,22 @@ import { IconInTime, IconPlay } from '@/components/exercise-icons'
 import { getDifficulty, updateDifficultyFromEma, } from '@/features/practice-intelligence/difficulty-store'
 import { launchDifficulty } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { createPersistedSignal } from '@/lib/storage'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
 import { clefForRange } from '../note-reading/NoteReadingExercise'
 import { EXERCISE_SING_IN_TIME, runStoppedEarly } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
 import { createInTimeSound } from './beat-sound'
 import { BeatPulse } from './BeatPulse'
-import { BRIEF, coachLine, countLine, doLine, hintLine, noteLine, } from './in-time-words'
+import { coachLine, countLine, doLine, hintLine, noteLine, } from './in-time-words'
 import { tallyOf } from './run-result'
+import { SING_IN_TIME } from './sing-in-time.messages'
 import styles from './SingInTime.module.css'
 import type { NoteVerdict } from './take-judge'
 import type { Tune } from './tune-plan'
@@ -61,10 +65,6 @@ const CLICK_KEY = 'pitchperfect_sing_in_time_click'
 
 const isBoolean = (value: unknown): value is boolean =>
   typeof value === 'boolean'
-
-/** What a stopped run's Merc says: it was practice, and its notes are below. */
-const STOPPED_LINE =
-  'Stopped before the end, so that one was practice. The notes you sang are below.'
 
 /** A verdict's place on a result row's beat line: its offset, a half beat either way at most. */
 const tickLeft = (v: NoteVerdict): string =>
@@ -197,11 +197,12 @@ const SingInTimeExercise: Component<SingInTimeExerciseProps> = (props) => {
     if (run.phase() === 'sing' && b !== null && b >= 0) {
       const bar = Math.floor(b / BAR_BEATS) + 1
       const inBar = (Math.floor(b) % BAR_BEATS) + 1
-      return `Bar ${bar} · beat ${inBar}`
+      return SING_IN_TIME.place({ bar, beat: inBar })
     }
-    if (run.phase() === 'count') return 'Count-in'
-    if (run.phase() === 'review') return `Tune ${run.index() + 1} heard`
-    return `${tune()?.bpm ?? 0} BPM`
+    if (run.phase() === 'count') return SING_IN_TIME.countIn
+    if (run.phase() === 'review')
+      return SING_IN_TIME.tuneHeard({ n: run.index() + 1 })
+    return SING_IN_TIME.tempo({ bpm: tune()?.bpm ?? 0 })
   }
   const voiceHz = () => {
     const p = base.currentPitch()
@@ -213,15 +214,15 @@ const SingInTimeExercise: Component<SingInTimeExerciseProps> = (props) => {
   /** Merc's words in the bubble outside a run. */
   const bubble = (): string => {
     const playing = player.playing()
-    if (playing?.kind === 'do')
-      return `This is do. The tune is in ${first().key.name} major.`
+    if (playing?.kind === 'do') return doLine(first())
     if (playing?.kind === 'again')
-      return `Listen: tune ${playing.tune + 1} on the beat, as it goes.`
+      return SING_IN_TIME.again({ n: playing.tune + 1 })
     if (complete() && result() !== null) {
-      if (stopped()) return STOPPED_LINE
+      // a stopped run was practice, and its notes are below
+      if (stopped()) return SING_IN_TIME.stopped
       return coachLine(run.tunes(), run.marks(), run.shifts())
     }
-    return BRIEF
+    return SING_IN_TIME.brief
   }
   // the tune on the sheet as the tap found it, read before the context is awaited
   const playDemo = async (): Promise<void> => {
@@ -255,7 +256,8 @@ const SingInTimeExercise: Component<SingInTimeExerciseProps> = (props) => {
   return (
     <ExerciseShell
       type={EXERCISE_SING_IN_TIME}
-      title="Sing It in Time"
+      title={EXERCISE_TITLES.title(EXERCISE_SING_IN_TIME)}
+      takeTitle="Sing It in Time"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => base.result()?.score ?? null}
@@ -267,8 +269,7 @@ const SingInTimeExercise: Component<SingInTimeExerciseProps> = (props) => {
       demo={{
         play: playDemo,
         stop: player.stop,
-        line: () =>
-          `Listen: do, the count-in, then the tune on the beat, in ${first().key.name} major.`,
+        line: () => SING_IN_TIME.example({ key: first().key.name }),
       }}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
@@ -283,10 +284,22 @@ const SingInTimeExercise: Component<SingInTimeExerciseProps> = (props) => {
           <div class={styles.sheetCard} data-live={demoBeat() !== null}>
             <div class={styles.label}>
               <span>
-                {complete() ? 'Next tune' : `Tune 1 of ${TUNES_PER_RUN}`} · in{' '}
-                {first().key.name}
+                {withSlots(
+                  complete()
+                    ? SING_IN_TIME.nextTune(slots('key'))
+                    : SING_IN_TIME.tune({
+                        n: 1,
+                        total: TUNES_PER_RUN,
+                        ...slots('key'),
+                      }),
+                  { key: () => first().key.name },
+                )}
               </span>
-              <span>{first().bpm} BPM</span>
+              <span>
+                {withSlots(SING_IN_TIME.tempo(slots('bpm')), {
+                  bpm: () => first().bpm,
+                })}
+              </span>
             </div>
             <TuneStaff tune={first()} names={names()} beat={demoBeat()} />
           </div>
@@ -298,7 +311,7 @@ const SingInTimeExercise: Component<SingInTimeExerciseProps> = (props) => {
               onClick={hearDo}
             >
               <IconPlay size={15} />
-              Hear do
+              {SING_IN_TIME.hearDo}
             </button>
             <button
               type="button"
@@ -306,7 +319,7 @@ const SingInTimeExercise: Component<SingInTimeExerciseProps> = (props) => {
               aria-pressed={names()}
               onClick={() => setNames(!names())}
             >
-              {names() ? 'Names on' : 'Names off'}
+              {SING_IN_TIME.names(names() ? 'on' : 'off')}
             </button>
           </div>
           <button
@@ -317,11 +330,9 @@ const SingInTimeExercise: Component<SingInTimeExerciseProps> = (props) => {
             onClick={() => setClick(!click())}
           >
             <span class={styles.switchText}>
-              <span class={styles.switchTitle}>Click while I sing</span>
+              <span class={styles.switchTitle}>{SING_IN_TIME.click}</span>
               <span class={styles.switchNote}>
-                {click()
-                  ? 'The click goes on under your singing.'
-                  : 'Off: the click counts you in, then the beat is shown.'}
+                {SING_IN_TIME.clickNote(click() ? 'on' : 'off')}
               </span>
             </span>
             <span class={styles.switch} aria-hidden="true" />
@@ -329,8 +340,8 @@ const SingInTimeExercise: Component<SingInTimeExerciseProps> = (props) => {
         </div>
       }
       onStart={() => void handleStart()}
-      startLabel="Start"
-      stopLabel="Stop"
+      startLabel={EXERCISE_SHELL.start}
+      stopLabel={EXERCISE_SHELL.stop}
       onStop={handleStop}
       activePhase={
         <div
@@ -347,8 +358,11 @@ const SingInTimeExercise: Component<SingInTimeExerciseProps> = (props) => {
           <div class={styles.sheetCard} data-live={run.phase() === 'sing'}>
             <div class={styles.label}>
               <span>
-                Tune {run.index() + 1} of {run.tunes().length} · in{' '}
-                {tune()?.key.name}
+                {withSlots(SING_IN_TIME.tune(slots('n', 'total', 'key')), {
+                  n: () => run.index() + 1,
+                  total: () => run.tunes().length,
+                  key: () => tune()?.key.name,
+                })}
               </span>
               <span class={styles.where}>{where()}</span>
             </div>
@@ -396,21 +410,32 @@ const SingInTimeExercise: Component<SingInTimeExerciseProps> = (props) => {
       resultSummary={
         <div class={styles.result}>
           <p class={styles.headline}>
-            <strong>{tally().inTune}</strong> of {tally().notes} notes in tune
-            {' · '}
-            {tally().onTime} on the beat
+            {withSlots(
+              SING_IN_TIME.result(
+                tally().notes,
+                slots('inTune', 'n', 'onTime'),
+              ),
+              {
+                inTune: () => <strong>{tally().inTune}</strong>,
+                n: () => tally().notes,
+                onTime: () => tally().onTime,
+              },
+            )}
           </p>
           <Show when={levelUp()}>
             {(lv) => (
               <span class={styles.levelUp}>
-                Level {lv()} is open: {levelFor(lv()).bpm} BPM
+                {withSlots(SING_IN_TIME.levelUp(slots('level', 'bpm')), {
+                  level: () => lv(),
+                  bpm: () => levelFor(lv()).bpm,
+                })}
               </span>
             )}
           </Show>
           <div class={styles.byNote} data-testid="note-by-note">
             <div class={styles.label}>
-              <span>Note by note</span>
-              <span>Early · late</span>
+              <span>{SING_IN_TIME.noteByNote}</span>
+              <span>{SING_IN_TIME.earlyLate}</span>
             </div>
             <For each={run.tunes()}>
               {(t, k) => (
@@ -419,7 +444,7 @@ const SingInTimeExercise: Component<SingInTimeExerciseProps> = (props) => {
                     type="button"
                     class={styles.again}
                     data-exercise-native-space="true"
-                    aria-label={`Hear tune ${k() + 1} as it goes`}
+                    aria-label={SING_IN_TIME.hearTune({ n: k() + 1 })}
                     aria-pressed={againTune() === k()}
                     onClick={() => hearAgain(k())}
                   >
@@ -457,16 +482,13 @@ const SingInTimeExercise: Component<SingInTimeExerciseProps> = (props) => {
               )}
             </For>
           </div>
-          <p class={styles.caption}>
-            Counted from your first note, so a late start isn't a wrong note.
-          </p>
+          <p class={styles.caption}>{SING_IN_TIME.counted}</p>
         </div>
       }
       onTryAgain={() => {
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
     />
   )
 }

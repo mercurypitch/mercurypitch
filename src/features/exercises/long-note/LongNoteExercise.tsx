@@ -6,16 +6,21 @@ import { updateDifficultyFromEma } from '@/features/practice-intelligence/diffic
 import { launchTargetNote } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { noteToMidi } from '@/lib/frequency-to-note'
+import { centSign, formatFixed, formatHundredths, formatPlain, } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import { vocalRangePreset } from '@/stores/settings-store'
 import { ExerciseShell } from '../ExerciseShell'
+import { inSeconds } from '../ExerciseTimer'
 import { createNoteDemo } from '../stage/note-demo'
 import { stopLabelForTimer } from '../timer-preference'
+import { TONE_WORDS } from '../tone-words.messages'
 import { EXERCISE_LONG_NOTE, runStoppedEarly } from '../types'
 import { unscoredRunLine } from '../unscored-run-line'
 import { useBaseExercise } from '../use-base-exercise'
+import { LONG_NOTE_PRACTICE } from './long-note-practice.messages'
 import { useLongNoteController } from './use-long-note-controller'
 
 interface LongNoteExerciseProps {
@@ -97,6 +102,11 @@ const LongNoteExercise: Component<LongNoteExerciseProps> = (props) => {
   })
 
   const elapsed = () => base.state().elapsedMs / 1000
+  /** "Target: E3", over the setup and over the clock of a run. */
+  const target = () =>
+    withSlots(LONG_NOTE_PRACTICE.target(slots('note')), {
+      note: () => <strong>{targetNote()}</strong>,
+    })
 
   const fillClass = (value: number, thresholds: [number, number]) =>
     value >= thresholds[0] ? 'good' : value >= thresholds[1] ? 'ok' : 'poor'
@@ -104,7 +114,8 @@ const LongNoteExercise: Component<LongNoteExerciseProps> = (props) => {
   return (
     <ExerciseShell
       type={EXERCISE_LONG_NOTE}
-      title="Long Note Practice"
+      title={LONG_NOTE_PRACTICE.title}
+      takeTitle="Long Note Practice"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => base.result()?.score ?? null}
@@ -117,19 +128,17 @@ const LongNoteExercise: Component<LongNoteExerciseProps> = (props) => {
       demo={{
         play: () => demo.play([targetMidi()], { noteMs: 1600 }),
         stop: demo.stop,
-        line: () => `Listen: ${targetNote()}. Hold it as steady as that.`,
+        line: () => LONG_NOTE_PRACTICE.example({ note: targetNote() }),
       }}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
-          <p>Hold a steady pitch. The longer and steadier, the better.</p>
-          <p class="exercise-idle-target-note">
-            Target: <strong>{targetNote()}</strong>
-          </p>
+          <p>{LONG_NOTE_PRACTICE.brief}</p>
+          <p class="exercise-idle-target-note">{target()}</p>
         </div>
       }
       idleSettings={
         <NoteDial
-          label="Target"
+          label={TONE_WORDS.target}
           notes={getNoteOptions(vocalRangePreset())}
           selected={targetNote()}
           onChange={setTargetNote}
@@ -145,19 +154,21 @@ const LongNoteExercise: Component<LongNoteExerciseProps> = (props) => {
       }}
       activeContent={
         <>
-          <div class="long-note-target-display">
-            Target: <strong>{targetNote()}</strong>
+          <div class="long-note-target-display">{target()}</div>
+          <div class="long-note-timer">
+            {inSeconds(() => formatFixed(elapsed(), 1))}
           </div>
-          <div class="long-note-timer">{elapsed().toFixed(1)}s</div>
         </>
       }
       activeFooter={
         <div class="long-note-metrics">
           <div class="long-note-metric">
-            <span class="long-note-metric-label">Stability</span>
+            <span class="long-note-metric-label">
+              {LONG_NOTE_PRACTICE.stability}
+            </span>
             <span class="long-note-metric-value">
               {base.state().metrics.pitchStabilityCents != null
-                ? `${base.state().metrics.pitchStabilityCents}¢`
+                ? `${base.state().metrics.pitchStabilityCents}${centSign()}`
                 : '—'}
             </span>
             <div class="long-note-metric-bar">
@@ -168,10 +179,12 @@ const LongNoteExercise: Component<LongNoteExerciseProps> = (props) => {
             </div>
           </div>
           <div class="long-note-metric">
-            <span class="long-note-metric-label">Steady Zone</span>
+            <span class="long-note-metric-label">
+              {LONG_NOTE_PRACTICE.steadyZone}
+            </span>
             <span class="long-note-metric-value">
               {base.state().metrics.steadyZonePct != null
-                ? `${base.state().metrics.steadyZonePct}%`
+                ? formatHundredths(base.state().metrics.steadyZonePct)
                 : '—'}
             </span>
             <div class="long-note-metric-bar">
@@ -183,18 +196,22 @@ const LongNoteExercise: Component<LongNoteExerciseProps> = (props) => {
           </div>
         </div>
       }
-      resultSummary={
-        <>
-          Duration: {base.result()?.metrics.durationSec}s · Stability:{' '}
-          {base.result()?.metrics.pitchStabilityCents}¢
-        </>
-      }
+      resultSummary={withSlots(
+        LONG_NOTE_PRACTICE.summary(slots('seconds', 'cents')),
+        {
+          seconds: () => formatPlain(base.result()?.metrics.durationSec ?? 0),
+          cents: () => (
+            <>
+              {base.result()?.metrics.pitchStabilityCents}
+              {centSign()}
+            </>
+          ),
+        },
+      )}
       onTryAgain={() => {
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change Target"
     />
   )
 }

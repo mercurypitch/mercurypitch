@@ -7,14 +7,20 @@ import { updateDifficultyFromEma } from '@/features/practice-intelligence/diffic
 import { launchTargetNote } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
+import { percentSign } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { getComfortableMidiRange, getDefaultNote, getNoteOptions, } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
+import { roundsLine } from '../rounds-line'
 import { createNoteDemo } from '../stage/note-demo'
+import { TONE_WORDS } from '../tone-words.messages'
 import { EXERCISE_SIREN, runStoppedEarly } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
+import { SIREN } from './siren.messages'
 import { SIREN_PHASE_GLIDE, SIREN_PHASE_LISTEN, SIREN_PHASE_READY, sirenGuideMidi, useSirenController, } from './use-siren-controller'
 
 interface SirenExerciseProps {
@@ -112,6 +118,11 @@ const SirenExercise: Component<SirenExerciseProps> = (props) => {
 
   const startMidi = () => base.state().metrics.startMidi ?? 0
   const endMidi = () => base.state().metrics.endMidi ?? 0
+  /** The two notes of the round, where Merc's lines name them. */
+  const ends = {
+    from: () => <>{midiToNoteName(startMidi())}</>,
+    to: () => <>{midiToNoteName(endMidi())}</>,
+  }
 
   // While matching, show the end note as a target line and a guide dot that
   // glides start↔end so the singer can see the path to trace. The travel is
@@ -131,7 +142,8 @@ const SirenExercise: Component<SirenExerciseProps> = (props) => {
   return (
     <ExerciseShell
       type={EXERCISE_SIREN}
-      title="Siren"
+      title={SIREN.title}
+      takeTitle="Siren"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => base.result()?.score ?? null}
@@ -142,13 +154,8 @@ const SirenExercise: Component<SirenExerciseProps> = (props) => {
       icon={<IconSiren size={20} />}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
-          <p>
-            Hear two notes, then glide your voice smoothly between them. Develop
-            vocal flexibility and range control.
-          </p>
-          <span class="idle-hint">
-            6 rounds · Ascending and descending sirens
-          </span>
+          <p>{SIREN.brief}</p>
+          <span class="idle-hint">{SIREN.facts}</span>
         </div>
       }
       demo={{
@@ -156,19 +163,22 @@ const SirenExercise: Component<SirenExerciseProps> = (props) => {
         stop: demo.stop,
         line: () => {
           const [low, high] = exampleSiren()
-          return `Listen: ${midiToNoteName(low)}, then ${midiToNoteName(high)}. Your voice glides between them.`
+          return SIREN.example({
+            low: midiToNoteName(low),
+            high: midiToNoteName(high),
+          })
         },
       }}
       idleSettings={
         <NoteDial
-          label="Center Note"
+          label={TONE_WORDS.centerNote}
           notes={getNoteOptions(vocalRangePreset())}
           selected={startNote()}
           onChange={setStartNote}
         />
       }
       onStart={() => void handleStart()}
-      stopLabel="Stop"
+      stopLabel={EXERCISE_SHELL.stop}
       onStop={handleStop}
       tracker={{
         pitchHistory: base.pitchHistory,
@@ -186,17 +196,21 @@ const SirenExercise: Component<SirenExerciseProps> = (props) => {
           >
             <Switch>
               <Match when={phase() === SIREN_PHASE_LISTEN}>
-                <IconMusic size={16} /> Listen: {midiToNoteName(startMidi())} →{' '}
-                {midiToNoteName(endMidi())}
+                <IconMusic size={16} />
+                {withSlots(` ${SIREN.listen(slots('from', 'to'))}`, ends)}
               </Match>
               <Match when={phase() === SIREN_PHASE_READY}>
-                <IconMic size={16} /> Breathe. Start on{' '}
-                {midiToNoteName(startMidi())} in{' '}
-                <span class="mirror-melody-count">{readyIn()}</span>
+                <IconMic size={16} />
+                {withSlots(` ${SIREN.ready(slots('from', 'count'))}`, {
+                  ...ends,
+                  count: () => (
+                    <span class="mirror-melody-count">{readyIn()}</span>
+                  ),
+                })}
               </Match>
               <Match when={phase() === SIREN_PHASE_GLIDE}>
-                <IconMic size={16} /> Glide {midiToNoteName(startMidi())} →{' '}
-                {midiToNoteName(endMidi())}. Follow the dot!
+                <IconMic size={16} />
+                {withSlots(` ${SIREN.glide(slots('from', 'to'))}`, ends)}
               </Match>
             </Switch>
           </span>
@@ -246,24 +260,23 @@ const SirenExercise: Component<SirenExerciseProps> = (props) => {
 
           {roundsCompleted() > 0 && lastRoundScore() > 0 && (
             <div class="mirror-melody-note-feedback">
-              Last siren: <span>{lastRoundScore()}%</span>
+              {withSlots(SIREN.lastSiren(slots('score')), {
+                score: () => (
+                  <span>
+                    {lastRoundScore()}
+                    {percentSign()}
+                  </span>
+                ),
+              })}
             </div>
           )}
         </>
       }
-      resultSummary={
-        <>
-          Avg Accuracy: {base.result()?.metrics.avgAccuracy}% · Best Round:{' '}
-          {base.result()?.metrics.bestRound}% · Rounds:{' '}
-          {base.result()?.metrics.roundsCompleted}
-        </>
-      }
+      resultSummary={roundsLine(base.result)}
       onTryAgain={() => {
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change Note"
     />
   )
 }

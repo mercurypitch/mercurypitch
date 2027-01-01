@@ -13,9 +13,12 @@ export type VibratoStyleId = 'slow' | 'medium' | 'fast'
 
 export interface VibratoStyle {
   id: VibratoStyleId
+  /**
+   * The style's name as a take of it is stored, in English whatever the
+   * page's language is (exercise-voice-take.ts). The picker has its own in
+   * vibrato-practice.messages.ts, and a hint for each style.
+   */
   label: string
-  /** One-line coaching hint shown next to the picker. */
-  hint: string
   /** Accepted rate window (Hz) for scoring. */
   rateMin: number
   rateMax: number
@@ -32,7 +35,6 @@ export const VIBRATO_STYLES: Record<VibratoStyleId, VibratoStyle> = {
   slow: {
     id: 'slow',
     label: 'Slow & Wide',
-    hint: 'Deliberate, wide swing. Learn the motion first.',
     rateMin: 3,
     rateMax: 5,
     depthMin: 80,
@@ -43,7 +45,6 @@ export const VIBRATO_STYLES: Record<VibratoStyleId, VibratoStyle> = {
   medium: {
     id: 'medium',
     label: 'Natural',
-    hint: 'A balanced, singable vibrato.',
     rateMin: 4.5,
     rateMax: 6.5,
     depthMin: 40,
@@ -54,7 +55,6 @@ export const VIBRATO_STYLES: Record<VibratoStyleId, VibratoStyle> = {
   fast: {
     id: 'fast',
     label: 'Fine & Fast',
-    hint: 'Quick, subtle shimmer: the polished sound.',
     rateMin: 4,
     rateMax: 7,
     depthMin: 10,

@@ -32,6 +32,7 @@ import { getComfortableMidiRange, octaveShiftIntoRange, } from '@/lib/vocal-rang
 import type { VocalRangePreset } from '@/stores/settings-store'
 import type { Clef, KeySig, Letter, Spelled } from '../note-reading/staff-kit'
 import { diatonicOf, keyAlter, midiOf, placeOf, spelledAt, syllableOf, } from '../note-reading/staff-kit'
+import { SING_IN_TIME } from './sing-in-time.messages'
 
 /** Beats in a bar, and bars in a tune: two bars of 4/4. */
 export const BAR_BEATS = 4
@@ -163,26 +164,16 @@ export function levelFor(level: number): InTimeLevel {
   return IN_TIME_LEVELS[i]
 }
 
-/** A level's widest move, in words. */
-const LEAP_WORDS: Readonly<Record<number, string>> = {
-  1: 'steps',
-  2: 'steps and thirds',
-  3: 'leaps up to a fourth',
-  4: 'leaps up to a fifth',
-  5: 'leaps up to a sixth',
-  7: 'leaps up to an octave',
-}
+/** A level past the steps, by its widest move, as its words are filed. */
+const WIDEST: Readonly<
+  Record<number, 'thirds' | 'fourth' | 'fifth' | 'sixth' | 'octave' | undefined>
+> = { 2: 'thirds', 3: 'fourth', 4: 'fifth', 5: 'sixth', 7: 'octave' }
 
 /** What a level writes, for the brief: "quarters and halves, steps and thirds". */
-export function levelWords(lv: InTimeLevel): string {
-  const values =
-    lv.values.length === 1
-      ? 'quarters'
-      : lv.values.length === 2
-        ? 'quarters and halves'
-        : 'quarters, halves and eighths'
-  return `${values}, ${LEAP_WORDS[lv.leap] ?? 'wide leaps'}`
-}
+export const levelWords = (lv: InTimeLevel): string =>
+  SING_IN_TIME.notes(
+    WIDEST[lv.leap] ?? (lv.values.includes('half') ? 'halves' : 'steps'),
+  )
 
 /** A key a tune is in: its name, its do's letter and sign, and its signature. */
 export interface TuneKey {

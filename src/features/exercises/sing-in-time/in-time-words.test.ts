@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { BRIEF, coachLine, countLine, doLine, hintLine, noteLine, tuneLine, } from './in-time-words'
+import { coachLine, countLine, doLine, hintLine, noteLine, tuneLine, } from './in-time-words'
+import { SING_IN_TIME } from './sing-in-time.messages'
 import type { NoteVerdict } from './take-judge'
 import type { Tune, TuneNote } from './tune-plan'
 import { KEYS } from './tune-plan'
@@ -72,7 +73,7 @@ const tuneWith = (at: Readonly<Record<number, NoteVerdict>>): NoteVerdict[] =>
 
 describe('before a run', () => {
   it('Merc gives the brief, and the run under it', () => {
-    expect(BRIEF).toBe(
+    expect(SING_IN_TIME.brief).toBe(
       "I give you do, then the click counts one bar. Keep reading: the beat won't wait.",
     )
     expect(hintLine(5)).toBe(

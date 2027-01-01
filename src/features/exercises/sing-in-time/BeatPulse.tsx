@@ -14,6 +14,7 @@
 import type { JSX } from 'solid-js'
 import { For } from 'solid-js'
 import { angleAtBeats } from './in-time-kit'
+import { SING_IN_TIME } from './sing-in-time.messages'
 import styles from './SingInTime.module.css'
 import { BAR_BEATS } from './tune-plan'
 
@@ -22,12 +23,6 @@ export interface BeatPulseProps {
   beat: number | null
   /** What the dots stand for now: the count-in's clicks, the click under the singing, or the beat alone. */
   word: 'count' | 'click' | 'beat'
-}
-
-const WORDS: Readonly<Record<BeatPulseProps['word'], string>> = {
-  count: 'COUNT',
-  click: 'CLICK',
-  beat: 'BEAT',
 }
 
 export function BeatPulse(props: BeatPulseProps): JSX.Element {
@@ -51,7 +46,7 @@ export function BeatPulse(props: BeatPulseProps): JSX.Element {
   }
   return (
     <div class={styles.pulse} aria-hidden="true" data-testid="beat-pulse">
-      <span class={styles.pulseWord}>{WORDS[props.word]}</span>
+      <span class={styles.pulseWord}>{SING_IN_TIME.pulse(props.word)}</span>
       <div class={styles.dots}>
         <For each={[0, 1, 2, 3]}>
           {(k) => (

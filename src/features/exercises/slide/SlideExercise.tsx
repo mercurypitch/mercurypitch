@@ -5,15 +5,19 @@ import { NoteDial } from '@/components/NoteDial'
 import { updateDifficultyFromEma } from '@/features/practice-intelligence/difficulty-store'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
+import { formatHundredths, formatPlain } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import { vocalRangePreset } from '@/stores/settings-store'
 import { freqToExactMidi } from '../exercise-scoring-utils'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
 import { createNoteDemo } from '../stage/note-demo'
 import { EXERCISE_SLIDE } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
+import { SLIDE_PRACTICE } from './slide-practice.messages'
 import { useSlideController } from './use-slide-controller'
 
 interface SlideExerciseProps {
@@ -21,14 +25,6 @@ interface SlideExerciseProps {
   practiceEngine: PracticeEngine
   onBack: () => void
   autoStart?: boolean
-}
-
-const CLASSIFICATION_LABELS: Record<number, string> = {
-  '-1': 'No slide detected',
-  0: 'Wobble',
-  1: 'Scoop',
-  2: 'Overshoot',
-  3: 'Clean',
 }
 
 const SlideExercise: Component<SlideExerciseProps> = (props) => {
@@ -150,7 +146,8 @@ const SlideExercise: Component<SlideExerciseProps> = (props) => {
   return (
     <ExerciseShell
       type={EXERCISE_SLIDE}
-      title="Slide Practice"
+      title={SLIDE_PRACTICE.title}
+      takeTitle="Slide Practice"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => base.result()?.score ?? null}
@@ -164,14 +161,11 @@ const SlideExercise: Component<SlideExerciseProps> = (props) => {
             noteMs: 900,
           }),
         stop: demo.stop,
-        line: () =>
-          `Listen: ${fromNote()}, then ${toNote()}. You slide from one to the other.`,
+        line: () => SLIDE_PRACTICE.example({ from: fromNote(), to: toNote() }),
       }}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
-          <p>
-            Slide cleanly from one note to another. No scooping, no overshoot.
-          </p>
+          <p>{SLIDE_PRACTICE.brief}</p>
         </div>
       }
       idleSettings={
@@ -179,13 +173,13 @@ const SlideExercise: Component<SlideExerciseProps> = (props) => {
         // column taller than the panel. Wraps on narrow screens.
         <div class="exercise-dial-pair">
           <NoteDial
-            label="From"
+            label={SLIDE_PRACTICE.from}
             notes={getNoteOptions(vocalRangePreset())}
             selected={fromNote()}
             onChange={setFromNote}
           />
           <NoteDial
-            label="To"
+            label={SLIDE_PRACTICE.to}
             notes={getNoteOptions(vocalRangePreset())}
             selected={toNote()}
             onChange={setToNote}
@@ -194,7 +188,7 @@ const SlideExercise: Component<SlideExerciseProps> = (props) => {
         </div>
       }
       onStart={() => void handleStart()}
-      stopLabel="Stop & Score"
+      stopLabel={EXERCISE_SHELL.stopAndScore}
       onStop={handleStop}
       tracker={{
         pitchHistory: base.pitchHistory,
@@ -238,52 +232,52 @@ const SlideExercise: Component<SlideExerciseProps> = (props) => {
       activeFooter={
         <div class="slide-metrics">
           <div class="slide-metric">
-            <span class="slide-metric-label">Smoothness</span>
+            <span class="slide-metric-label">{SLIDE_PRACTICE.smoothness}</span>
             <span class="slide-metric-value">
               {base.state().metrics.smoothness != null
-                ? `${base.state().metrics.smoothness}%`
+                ? formatHundredths(base.state().metrics.smoothness)
                 : '—'}
             </span>
           </div>
           <div class="slide-metric">
-            <span class="slide-metric-label">Accuracy</span>
+            <span class="slide-metric-label">{SLIDE_PRACTICE.accuracy}</span>
             <span class="slide-metric-value">
               {base.state().metrics.arrivalAccuracy != null
-                ? `${base.state().metrics.arrivalAccuracy}%`
+                ? formatHundredths(base.state().metrics.arrivalAccuracy)
                 : '—'}
             </span>
           </div>
           <div class="slide-metric">
-            <span class="slide-metric-label">Time</span>
+            <span class="slide-metric-label">{SLIDE_PRACTICE.time}</span>
             <span class="slide-metric-value">
               {base.state().metrics.slideTimeMs != null
-                ? `${base.state().metrics.slideTimeMs}ms`
+                ? SLIDE_PRACTICE.milliseconds({
+                    n: formatPlain(base.state().metrics.slideTimeMs),
+                  })
                 : '—'}
             </span>
           </div>
           <div class="slide-metric">
-            <span class="slide-metric-label">Rating</span>
+            <span class="slide-metric-label">{SLIDE_PRACTICE.rating}</span>
+            {/* No run rates its slide while it goes on (use-slide-controller
+                does so once it is over), so this has always been a dash. */}
             <span class="slide-metric-value" style="font-size:0.78rem">
-              {base.state().metrics.classification != null
-                ? CLASSIFICATION_LABELS[base.state().metrics.classification] ||
-                  '...'
-                : '—'}
+              —
             </span>
           </div>
         </div>
       }
-      resultSummary={
-        <>
-          Smoothness: {base.result()?.metrics.smoothness}% · Accuracy:{' '}
-          {base.result()?.metrics.arrivalAccuracy}%
-        </>
-      }
+      resultSummary={withSlots(
+        SLIDE_PRACTICE.summary(slots('smoothness', 'accuracy')),
+        {
+          smoothness: () => base.result()?.metrics.smoothness,
+          accuracy: () => base.result()?.metrics.arrivalAccuracy,
+        },
+      )}
       onTryAgain={() => {
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change Notes"
     />
   )
 }
