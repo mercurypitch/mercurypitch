@@ -1,0 +1,17 @@
+# ============================================================
+# New code, and the word-times model, on top of a released image
+# ============================================================
+# A full build of ./Dockerfile fetches and resolves everything anew, and its
+# packages are not pinned. This one keeps a released image as it is and adds
+# what changed, so the separation runs on exactly the packages it runs on now:
+#   docker build -f runpod/Dockerfile.update \
+#     --build-arg BASE=<registry>/mercurypitch-uvr-runpod:<live tag> \
+#     -t <registry>/mercurypitch-uvr-runpod:<new tag> runpod/
+# ============================================================
+ARG BASE
+FROM ${BASE}
+
+COPY word_model.py bake_word_model.py ./
+RUN python bake_word_model.py
+
+COPY handler.py word_times.py ./

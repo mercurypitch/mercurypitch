@@ -190,6 +190,16 @@ one day's traffic (~50 MB per song-pair) instead of growing forever.
 
 ---
 
+## Word times (off by default)
+
+With `UVR_WORD_TIMES=1` on the endpoint, a job that brings `lyrics_lines` gets
+the time of every word back in `word_times`; see "Word times" in
+[`runpod/README.md`](../../runpod/README.md). The order of a release: the new
+image on the test endpoint, one song with the switch on, then the live one.
+Switching it off again needs no new image: remove the variable.
+
+---
+
 ## Security notes
 
 - `process` and `DELETE /session` stay behind the existing app-JWT edge gate in

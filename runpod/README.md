@@ -178,6 +178,51 @@ endpoint defaults never rebuild; an override rebuilds once (a few seconds).
 Each job's resolved settings are logged in the `Job <id> start:` line and
 echoed back as `quality` in the output.
 
+## Word times
+
+A job may bring the song's lyrics along: `lyrics_lines`, a list of lines, each
+a list of words. When the endpoint has `UVR_WORD_TIMES=1`, the worker finds out
+after the separation when each word is sung, on the voice it has just made, and
+the answer gets one more entry, in the order of the lines and words sent:
+
+```jsonc
+"word_times": {
+  "lines": [
+    // start and end of each word in seconds; score 0 to 1: how well the
+    // singing fits the line; sure: false under 0.30, often a wrong line
+    { "s": [12.34, 12.61], "e": [12.58, 13.1], "score": 0.83, "sure": true }
+  ]
+}
+// or, when it could not be done: "word_times": { "error": "<code>" }
+```
+
+- **It never costs the song.** It runs last, when the stems are uploaded, has a
+  time limit of its own and catches everything that can go wrong. Jobs without
+  `lyrics_lines`, second passes (no voice in them) and endpoints without the
+  switch run exactly as before.
+- **The lyrics go nowhere else.** They are not in the answer, in a log line or
+  in storage. RunPod keeps them as part of the job's input for as long as it
+  keeps the job.
+- **Codes:** `lyrics-refused` (another shape, or over 1,000 lines, 5,000 words
+  or 80 letters in a word), `no-voice`, `no-letters`, `lyrics-too-long`,
+  `song-too-long`, `took-too-long`, `failed`.
+
+| Env var | Default | Meaning |
+|---|---|---|
+| `UVR_WORD_TIMES` | `0` | `1`: on, on the graphics card only. `cpu`: on the processor too (about a quarter of the song's length on eight threads) |
+| `UVR_WORD_TIMES_MODEL` | `/models/omniasr-ctc-1b-v2.pt` | The baked model |
+| `UVR_WORD_TIMES_MAX_SECONDS` | `60` | The step's time limit |
+
+The model is Omnilingual CTC 1B by Meta (Apache 2.0, `hf-audio/omniasr-ctc-1b-v2`),
+fetched at one fixed revision and checked against its published sum. The network
+is built with torchaudio, which the image has anyway, so there is no new package.
+It is baked into the image in half precision (1.95 GB, 1.81 GB to pull) rather
+than read from a network volume: it is then on the worker's own disk, as the
+separation model is, and the endpoint isn't tied to the volume's data centre.
+With the switch off nothing of it is loaded.
+
+Tests: `python -m pytest runpod/test_word_times.py` (no card, no weights).
+
 ## Cost & cold-start tuning
 
 RunPod bills **per second from when a worker starts until it stops** — there is
@@ -202,6 +247,11 @@ recommendations (min/active/max workers, FlashBoot, timeouts, GPU tier) live in
 #    endpoint at `latest`; bumping the tag is the controlled release)
 docker build -t <registry>/mercurypitch-uvr-runpod:v0.2.1 runpod/
 docker push  <registry>/mercurypitch-uvr-runpod:v0.2.1
+
+# 1b. Or, for new code on a released image: same packages, only new layers
+docker build -f runpod/Dockerfile.update \
+  --build-arg BASE=<registry>/mercurypitch-uvr-runpod:<live tag> \
+  -t <registry>/mercurypitch-uvr-runpod:<new tag> runpod/
 
 # 2. RunPod console → Serverless → New Endpoint (type: Queue)
 #    - Container image: the pushed tag
