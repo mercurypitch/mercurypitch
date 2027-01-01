@@ -287,19 +287,37 @@
   text-align: center;
 }
 
-/* Both buttons stand clear of the tabs on a phone 568 px high too: there the
-   orb and the gaps are at their smallest, and from 768 px on at their full
-   size. */
+/* The page is as tall as what shows over the tabs, and the orb takes what the
+   words leave of it. So both buttons stand clear of the tabs on a phone
+   568 px high too, in the language with the longest words. Where even the
+   smallest orb leaves no room (very large text), the page scrolls. */
+.mp-prog__col:has(> .mp-prog-empty) {
+  box-sizing: border-box;
+  min-height: calc(100dvh - var(--tabbar-total, 72px) - 8px);
+  padding-bottom: 8px;
+}
+
+/* The gaps are at their smallest at 568 px, and at their full size from 768
+   on. */
 .mp-prog-empty {
   --spare: clamp(0px, 100dvh - 568px, 200px);
+  flex: 1 0 auto;
   padding-top: calc(0.24 * var(--spare));
+}
+
+.mp-prog-empty__art {
+  flex: 1 0 56px;
+  width: 160px;
+  max-height: 160px;
+  container-type: size;
 }
 
 /* An orb with three bars in it, drawn: the first run's place. 160 px wide
    where there is the height for it; --u is one of those. */
-.mp-prog-empty__art {
-  --u: calc(0.6px + 0.002 * var(--spare));
+.mp-prog-empty__orb {
+  --u: calc(100cqh / 160);
   position: relative;
+  margin: 0 auto;
   width: calc(160 * var(--u));
   height: calc(160 * var(--u));
   border: 1.5px solid var(--prog-chip-line);
@@ -312,7 +330,7 @@
   );
 }
 
-.mp-prog-empty__art::after {
+.mp-prog-empty__orb::after {
   content: '';
   position: absolute;
   left: calc(44 * var(--u));
@@ -323,7 +341,7 @@
   background: var(--prog-week-dot);
 }
 
-.mp-prog-empty__art i {
+.mp-prog-empty__orb i {
   position: absolute;
   bottom: calc(48 * var(--u));
   width: calc(12 * var(--u));
@@ -331,12 +349,12 @@
   background: var(--prog-week-dot);
 }
 
-.mp-prog-empty__art i:nth-child(1) {
+.mp-prog-empty__orb i:nth-child(1) {
   left: calc(52 * var(--u));
   height: calc(16 * var(--u));
 }
 
-.mp-prog-empty__art i:nth-child(2) {
+.mp-prog-empty__orb i:nth-child(2) {
   left: calc(74 * var(--u));
   height: calc(40 * var(--u));
   background: linear-gradient(
@@ -346,12 +364,12 @@
   );
 }
 
-.mp-prog-empty__art i:nth-child(3) {
+.mp-prog-empty__orb i:nth-child(3) {
   left: calc(96 * var(--u));
   height: calc(24 * var(--u));
 }
 
-.mp-prog-empty__art b {
+.mp-prog-empty__orb b {
   position: absolute;
   left: calc(75 * var(--u));
   top: calc(51 * var(--u));
@@ -395,6 +413,32 @@
   min-height: 52px;
   border-radius: 26px;
   font-size: 16px;
+}
+
+/* On its side a phone is 320 px high at the least and 440 at the most: height
+   for the words and one row of buttons. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .mp-prog-empty__art {
+    display: none;
+  }
+
+  .mp-prog-empty__title {
+    margin-top: 0;
+    font-size: 20px;
+  }
+
+  .mp-prog-empty__text {
+    max-width: none;
+  }
+
+  .mp-prog-empty__actions {
+    flex-direction: row;
+    max-width: none;
+  }
+
+  .mp-prog-empty__actions .mp-prog-button {
+    flex: 1 1 0;
+  }
 }
 
 .mp-prog-failure__icon {

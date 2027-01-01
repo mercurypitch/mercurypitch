@@ -518,32 +518,51 @@ test('a control gives way while a finger is on it', async ({
   await expect(byId(page, 'rooms-alley')).toBeVisible()
 })
 
-test('Progress with nothing in it shows both its buttons clear of the tabs, on small phones too', async ({
-  page,
-  errors: _errors,
-}) => {
-  await open(page, 'back')
-  await tab(page, 'progress')
-  await expect(byId(page, 'progress-empty')).toBeVisible()
-  for (const [width, height] of [
-    [320, 568],
-    [360, 640],
-    [375, 667],
-  ]) {
-    await page.setViewportSize({ width, height })
-    const tabs = await page.locator('.mp-rail').boundingBox()
-    if (tabs === null) throw new Error('The tabs have no box.')
-    const buttons = byId(page, 'progress-empty').locator('button')
-    await expect(buttons).toHaveCount(2)
-    for (const button of await buttons.all()) {
-      const at = await button.boundingBox()
-      expect(
-        (at?.y ?? 0) + (at?.height ?? 0),
-        `${await button.innerText()}, ${width} x ${height}`,
-      ).toBeLessThanOrEqual(tabs.y)
-    }
-  }
-})
+// French has the longest words for it: three rows of a title, and of the line
+// under it, where English has two of each.
+for (const locale of ['en-US', 'fr-FR']) {
+  test.describe(`Progress with nothing in it, ${locale}`, () => {
+    test.use({ locale })
+
+    test('shows both its buttons clear of the tabs, on a small phone and on a side', async ({
+      page,
+      errors: _errors,
+    }) => {
+      await open(page, 'back')
+      await expect(page.locator('html')).toHaveAttribute(
+        'lang',
+        locale.slice(0, 2),
+      )
+      await tab(page, 'progress')
+      await expect(byId(page, 'progress-empty')).toBeVisible()
+      // 320 x 568, 360 x 640, 375 x 667 and 844 x 390 without the phone's own
+      // bars, which this browser has not.
+      for (const [width, height] of [
+        [320, 548],
+        [360, 616],
+        [375, 647],
+        [844, 369],
+        [667, 375],
+        [568, 320],
+        // The largest phone there is, whose bar takes nothing off the rule.
+        [956, 440],
+      ]) {
+        await page.setViewportSize({ width, height })
+        const tabs = await page.locator('.mp-rail').boundingBox()
+        if (tabs === null) throw new Error('The tabs have no box.')
+        const buttons = byId(page, 'progress-empty').locator('button')
+        await expect(buttons).toHaveCount(2)
+        for (const button of await buttons.all()) {
+          const at = await button.boundingBox()
+          expect(
+            (at?.y ?? 0) + (at?.height ?? 0),
+            `${await button.innerText()}, ${width} x ${height}`,
+          ).toBeLessThanOrEqual(tabs.y)
+        }
+      }
+    })
+  })
+}
 
 test('Progress, More, Settings and About', async ({
   page,
