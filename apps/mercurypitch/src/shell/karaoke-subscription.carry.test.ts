@@ -256,6 +256,35 @@ describe('Subscribe, while the store holds the subscription', () => {
     )
   })
 
+  it('buys nothing for an account that has it already, from another phone or store', async () => {
+    const singer = phone({ owner: ACCOUNT })
+    await singer.signIn(ACCOUNT)
+
+    await expect(singer.subscription.subscribe()).resolves.toBe('moved')
+
+    expect(singer.store.calls.some((c) => c.startsWith('purchase'))).toBe(false)
+    expect(singer.store.owner()).toBe(ACCOUNT)
+  })
+
+  it('buys nothing for a phone that has it already, and keeps its note for a later sign-in', async () => {
+    const singer = phone({ owner: PHONE })
+
+    await expect(singer.subscription.subscribe()).resolves.toBe('moved')
+
+    expect(singer.store.calls.some((c) => c.startsWith('purchase'))).toBe(false)
+    expect(singer.note.held()).toBe(PHONE)
+  })
+
+  it('goes on to buy where the store cannot say whether it has it', async () => {
+    const singer = phone()
+    await singer.signIn(ACCOUNT)
+    singer.store.failNext('getCustomer', new Error('offline'))
+
+    await expect(singer.subscription.subscribe()).resolves.toBe('purchased')
+
+    expect(singer.store.owner()).toBe(ACCOUNT)
+  })
+
   it('says another account has it, where the store keeps it there', async () => {
     const singer = phone({ owner: OTHER, alreadyOwned: 'kept' })
     await singer.signIn(ACCOUNT)

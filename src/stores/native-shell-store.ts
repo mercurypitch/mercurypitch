@@ -305,8 +305,9 @@ export interface NativeShellApi {
 
 /**
  * How a Subscribe ended. `purchased` and `moved` give the account the songs.
- * `moved`: the store already held this phone's own purchase, made signed
- * out, and it went to the account instead of being bought again.
+ * `moved`: nothing was bought, because the store had it already: this
+ * phone's own purchase, made signed out, which went to the account, or the
+ * account's own from another phone or store.
  * `held-elsewhere`: the store account already pays for the subscription,
  * filed under another account, and it stays there (owner rule D2).
  * `sign-in`: the phone is signed out of an account, so there is nobody to

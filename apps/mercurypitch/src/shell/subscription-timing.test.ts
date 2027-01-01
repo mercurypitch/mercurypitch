@@ -243,6 +243,7 @@ describe('the subscription, timed', () => {
       'initialize',
       'identify',
       'logIn',
+      'getCustomer',
       'getOfferings',
       'purchase',
     ])

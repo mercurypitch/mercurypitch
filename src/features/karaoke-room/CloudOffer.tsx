@@ -10,8 +10,8 @@
 // from the first frame. The two-lights art across the top, the kicker and
 // the title, the three numbered steps (pick, split, sing: a real sequence,
 // so the numbers stay), the plan row with the store's own price in the
-// largest price type, one full-width Subscribe, the renewal terms, and
-// Restore purchase, Terms and Privacy. Above the plan, one sentence says
+// largest price type, one full-width Subscribe, the renewal terms, and the
+// small links (CloudOfferLinks.tsx). Above the plan, one sentence says
 // what is free without the subscription (`staysFree`): the owner put it
 // back for 1.0, so the offer itself says the app is there to use without
 // subscribing. The art gives up the two lines it takes.
@@ -45,6 +45,9 @@
 // confirmed yet, which is what the server's rule asks (getsFreeSong). After a
 // purchase on a phone without an account, Sign in opens the sign-in sheet
 // the shell names (`onSignIn`): the singer has paid, so it is no offer.
+// Sign in at the foot is for a singer whose account may have the plan
+// already, from another phone or store: buying comes first here, and without
+// it they could pay twice (owner, 1 Jan 2027, D-122).
 //
 // SUBSCRIBE WHEN THE STORE HAS IT (TestFlight build 919). A purchase this
 // phone made signed out goes to the account signed in now, and the sheet
@@ -77,7 +80,6 @@ import { isAppleTouchDevice } from '@/lib/device-tier'
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
 import { EXERCISE_WARM_UP_PATH } from '@/lib/domain/exercise-contracts'
 import { FREE_RUNS, ROOM_EVENTS } from '@/lib/free-taste'
-import { PRIVACY_URL, TERMS_URL } from '@/lib/legal-links'
 import { exerciseName } from '@/stores/exercise-names'
 import type { KaraokeOffer } from '@/stores/native-shell-store'
 import { nativeShellApi } from '@/stores/native-shell-store'
@@ -86,7 +88,8 @@ import { PURCHASE_EVENT } from './cloud-measure'
 import { CLOUD_OFFER } from './cloud-offer.cloud.messages'
 import styles from './cloud-offer.module.css'
 import type { CloudOfferTap } from './cloud-offer-store'
-import { askCloudPlan, closeCloudOffer, cloudOffer, cloudOfferGuest, cloudPlan, cloudPriceAskable, setCloudOfferAside, showCloudSubscribed, takeCloudOfferTap, } from './cloud-offer-store'
+import { askCloudPlan, closeCloudOffer, cloudOffer, cloudOfferGuest, cloudPlan, cloudPriceAskable, recheckCloudOffer, setCloudOfferAside, showCloudSubscribed, takeCloudOfferTap, } from './cloud-offer-store'
+import { CloudOfferLinks } from './CloudOfferLinks'
 import { awaitSubscription, CLOUD_NAME, confirmEmailForFreeSong, freeSongUsed, freeSongWithheld, KARAOKE_PLAN, karaokeSongs, nextFreeSongLine, refreshKaraokeSongs, restoreNote, songsOnTheWay, } from './karaoke-songs'
 import { KARAOKE_SONGS } from './karaoke-songs.cloud.messages'
 
@@ -294,9 +297,9 @@ export interface CloudOfferProps {
    */
   readonly onSignIn?: () => void
   /**
-   * Sign in first: Subscribe or Restore purchase on a phone signed out of an
-   * account. The offer is set aside meanwhile, and whoever opens the way in
-   * brings it back (returnToCloudOffer).
+   * Sign in first: the foot's Sign in, or Subscribe or Restore purchase on a
+   * phone signed out of an account. The offer is set aside meanwhile, and
+   * whoever opens the way in brings it back (returnToCloudOffer).
    */
   readonly onSignInFirst?: () => void
 }
@@ -346,8 +349,8 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
     props.onAccount()
   }
 
-  /** The phone is signed out of an account: the way in, then `tap` goes on. */
-  const signInFirst = (tap: CloudOfferTap, asked: number): void => {
+  /** The way in, then `tap` goes on, where a tap needed it. */
+  const signInFirst = (tap: CloudOfferTap | null, asked: number): void => {
     // Not now while the store was still starting: no sheet opens after it.
     if (asked !== opening || !offering()) return
     if (props.onSignInFirst === undefined) {
@@ -357,6 +360,12 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
     }
     setCloudOfferAside(tap)
     props.onSignInFirst()
+  }
+
+  /** The foot's Sign in: the offer comes back, or says who is subscribed. */
+  const signIn = (): void => {
+    setNote(isOffline() ? OFFLINE : null)
+    if (!isOffline()) signInFirst(null, opening)
   }
 
   const signInAfterPurchase = (): void => {
@@ -439,8 +448,12 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
       setNote(OFFLINE)
       return
     }
-    setBuying(true)
     if (!again) trackEvent('cloud_subscribe_tap')
+    if (cloudOffer()?.unanswered === true) {
+      void recheckCloudOffer('subscribe')
+      return
+    }
+    setBuying(true)
     const slowTimer = setTimeout(() => setSlow(true), SLOW_PURCHASE_MS)
     const outcome =
       api === undefined
@@ -532,9 +545,19 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
   // and a purchase waits for that, or for another tap.
   createEffect(
     on(
-      () => cloudOffer()?.unanswered === true,
+      () => cloudOffer()?.stopped === true,
       (stopped) => {
         if (stopped) setNote({ read: () => CLOUD_OFFER.noServer })
+      },
+    ),
+  )
+
+  // Its answer came after the offer was back: the account is subscribed.
+  createEffect(
+    on(
+      () => cloudOffer()?.unanswered === true && karaokeSongs().subscribed,
+      (late) => {
+        if (late) showCloudSubscribed(false)
       },
     ),
   )
@@ -708,26 +731,13 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
                   {CLOUD_OFFER.terms}
                 </p>
               </Show>
-              <p class={styles.footer}>
-                <button
-                  type="button"
-                  disabled={restoring() || buying() || checking()}
-                  aria-busy={restoring() ? 'true' : undefined}
-                  onClick={() => void restore()}
-                >
-                  {restoring()
-                    ? CLOUD_OFFER.restoring
-                    : CLOUD_OFFER.restorePurchase}
-                </button>
-                <span aria-hidden="true">·</span>
-                <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">
-                  {CLOUD_OFFER.termsLink}
-                </a>
-                <span aria-hidden="true">·</span>
-                <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
-                  {CLOUD_OFFER.privacyLink}
-                </a>
-              </p>
+              <CloudOfferLinks
+                signedOut={!accountHeld()}
+                busy={restoring() || buying() || checking()}
+                restoring={restoring()}
+                onSignIn={signIn}
+                onRestore={() => void restore()}
+              />
             </div>
           </div>
         </Match>

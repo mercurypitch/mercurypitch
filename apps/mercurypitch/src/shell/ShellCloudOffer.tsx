@@ -2,18 +2,18 @@
 // The Cloud offer, as the shell mounts it
 // ============================================================
 //
-// Paywall B v2 (plan S7b §4) asks for an account in three places, and each
-// goes somewhere different. Its free account, under Subscribe, opens Keep,
-// the account offer (S7b §3.5). Sign in after a purchase opens the sign-in
-// sheet: the singer has paid, so it is no offer. And a Subscribe or a
-// Restore purchase on a phone signed out of an account opens the sign-in
-// sheet first: the phone has an account, and there is nobody to buy for
-// until it is back.
+// Paywall B v2 (plan S7b §4) asks for an account in four places. Its free
+// account, under Subscribe, opens Keep, the account offer (S7b §3.5). Sign in
+// after a purchase opens the sign-in sheet: the singer has paid, so it is no
+// offer. Sign in at the offer's foot opens it too, for a singer whose account
+// may be subscribed already. And so does a Subscribe or a Restore purchase on
+// a phone signed out of an account: the phone has an account, and there is
+// nobody to buy for until it is back.
 //
-// THE OFFER COMES BACK from the first and the last (cloud-offer-store.ts
-// returnToCloudOffer), once that way in has ended, and after the voiceprint
-// ask, when signing in raises one: one sheet at a time. Going to measure the
-// range from Keep is the one way on that ends the offer.
+// THE OFFER COMES BACK from each of them but the one after a purchase
+// (cloud-offer-store.ts returnToCloudOffer), once that way in has ended, and
+// after the voiceprint ask, when signing in raises one: one sheet at a time.
+// Going to measure the range from Keep is the one way on that ends the offer.
 //
 // NativeShell mounts this behind KARAOKE_IMPORT, so a build without Cloud
 // folds it away with the offer.

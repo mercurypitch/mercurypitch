@@ -457,20 +457,43 @@
   text-wrap: balance;
 }
 
+/* The small links, in two pairs: one line where they fit, and otherwise a
+   line for each pair, 32 px apart. A link is 44 px tall; on two lines the
+   lower one has the 12 px they share. */
 .footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
   margin: 2px 0 0;
+  padding: 6px 0;
   color: var(--cloud-muted);
   font: 400 13px/18px var(--font-body, sans-serif);
+  text-align: center;
+}
+
+.pair {
+  display: inline-block;
+  margin: -6px 0;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+/* The dot between two links is drawn on a space. A line that ends there
+   drops the space, and the dot with it. Between the pairs it is as tall as
+   they are less their margins, so one line of links stays 44 px. */
+.dot {
+  background: radial-gradient(circle, currentcolor 1px, transparent 1.5px);
+  line-height: calc(var(--touch-target, 44px) - 12px);
+  vertical-align: top;
+  word-spacing: 4px;
+}
+
+.pair .dot {
+  line-height: var(--touch-target, 44px);
 }
 
 .footer button,
 .footer a {
   display: inline-flex;
   align-items: center;
+  vertical-align: top;
   min-height: var(--touch-target, 44px);
   padding: 0 8px;
   border: none;
@@ -915,8 +938,8 @@
   }
 
   .footer {
-    justify-content: flex-start;
     margin-left: -8px;
+    text-align: left;
   }
 
   .deal {

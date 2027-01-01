@@ -57,7 +57,10 @@
 // identity no longer has it.
 //
 // SUBSCRIBE WHEN THE STORE HAS IT. Subscribe carries this phone's own
-// purchase first, and buys nothing. Otherwise it buys; a store that answers
+// purchase first, and buys nothing. It buys nothing either for whoever has
+// the subscription already, bought on another phone or in the other store:
+// RevenueCat is asked before every purchase, since the offer can be up on no
+// word from our server. Otherwise it buys; a store that answers
 // without giving this user the subscription, or refuses it as owned, holds it
 // for another account: `held-elsewhere`, which the offer says, pointing to
 // Restore purchase.
@@ -348,6 +351,14 @@ export function createKaraokeSubscription(
     return 'moved'
   }
 
+  /** Whoever is named now has the subscription already. When RevenueCat cannot
+   *  say, the purchase goes on: refusing would stop every sale meanwhile. */
+  async function paidAlready(run: TimedRun): Promise<boolean> {
+    return run
+      .step('getCustomer', async () => purchases.getCustomer({ refresh: true }))
+      .then(holds, () => false)
+  }
+
   /** The current offering's monthly plan, if the store has one to sell. */
   async function monthlyPlan(): Promise<PurchasePlan | undefined> {
     const offerings = await purchases.getOfferings()
@@ -390,6 +401,10 @@ export function createKaraokeSubscription(
             // This phone bought it signed out: bring it here, buy nothing.
             const carried = await carry(run, anonymous, id)
             if (carried !== 'nothing') return carried
+          }
+          if (await paidAlready(run)) {
+            noteSignedOut(id)
+            return 'moved'
           }
           const monthly = await run.step('getOfferings', monthlyPlan)
           if (monthly === undefined) return 'unavailable'

@@ -22,10 +22,12 @@ const phone = vi.hoisted(() => ({
   /** Read with the session, so that the app hears of a new one. */
   heard: (): unknown => undefined,
 }))
-/** The fake server: who holds the songs, and whether it answers. */
+/** The fake server: who holds the songs, and whether it answers. After a call
+ *  it did not answer, only a person's own is sent (api-reachability.ts). */
 const server = vi.hoisted(() => ({
   entitled: new Set<string>(),
   answers: true,
+  outOfReach: false,
 }))
 
 vi.mock('@/db/services/auth-service', async (importOriginal) => ({
@@ -42,8 +44,12 @@ vi.mock('@/db/services/singer-identity', () => ({
 vi.mock('@/db/services/billing-service', () => ({
   fetchAppGift: async () => Promise.resolve(null),
   checkStoreSubscription: async () => Promise.resolve(),
-  fetchBillingMe: vi.fn(async () => {
+  fetchBillingMe: vi.fn(async (_base, _signal, options) => {
     const who = phone.session?.id
+    if (server.outOfReach && options?.userAction !== true) {
+      return Promise.resolve(null)
+    }
+    server.outOfReach = !server.answers
     if (!server.answers || who === undefined) return Promise.resolve(null)
     const subscribed = server.entitled.has(who)
     return Promise.resolve({
@@ -79,7 +85,7 @@ vi.mock('./settings/account-state', () => ({
 import { createSignal, Show } from 'solid-js'
 import type { AuthResponse } from '@/db/services/auth-service'
 import { closeCloudOffer, cloudOffer, cloudOfferHeld, openCloudOffer, resetCloudOfferForTests, } from '@/features/karaoke-room/cloud-offer-store'
-import { resetKaraokeSongsForTests } from '@/features/karaoke-room/karaoke-songs'
+import { refreshKaraokeSongs, resetKaraokeSongsForTests, } from '@/features/karaoke-room/karaoke-songs'
 import { registerShellApi } from '@/stores/native-shell-store'
 import type { FakeRevenueCatOptions } from './fake-revenuecat.test-fixtures'
 import { fakeRevenueCat } from './fake-revenuecat.test-fixtures'
@@ -210,6 +216,7 @@ beforeEach(() => {
   setInSettings(true)
   server.entitled = new Set()
   server.answers = true
+  server.outOfReach = false
   resetKaraokeSongsForTests()
   resetCloudOfferForTests()
   forgetAccountOffer()
@@ -471,6 +478,180 @@ describe('the free song under Subscribe', () => {
 
     await offer()
     expect(cloudOffer()?.source).toBe('import')
+  })
+})
+
+describe('Sign in, at the foot of the offer', () => {
+  const SIGN_IN = { name: 'Sign in' }
+
+  /** The offer's own Sign in, pressed: the sheet is up. */
+  async function toSignIn(): Promise<void> {
+    press(await offer(), 'Sign in')
+    await waitFor(() => {
+      expect(signInOpen()).toBe(true)
+    })
+  }
+
+  const subscribedSheet = async (): Promise<HTMLElement> =>
+    waitFor(() => screen.getByRole('dialog', { name: "You're subscribed" }))
+
+  /** A phone that never had an account, or one signed out of its own. */
+  const PHONES = [
+    ['a new phone', { id: DEVICE, account: false }, false],
+    ['a phone signed out of an account', null, true],
+  ] as const
+
+  it.each(PHONES)(
+    'has the offer back for an account without a plan, on %s',
+    async (_, session, signedOut) => {
+      phone.session = session
+      phone.signedOut = signedOut
+      const store = app()
+      openCloudOffer('onboarding')
+      await toSignIn()
+
+      signedIn()
+
+      const back = await offer()
+      expect(within(back).queryByRole('button', SIGN_IN)).toBeNull()
+      expect(cloudOffer()?.source).toBe('onboarding')
+      await settled()
+      expect(bought(store.calls)).toEqual([])
+    },
+  )
+
+  it.each(PHONES)(
+    'tells an account that has the plan, and asks it to buy nothing, on %s',
+    async (_, session, signedOut) => {
+      phone.session = session
+      phone.signedOut = signedOut
+      const store = app()
+      server.entitled.add(ACCOUNT)
+      openCloudOffer('settings')
+      await toSignIn()
+
+      signedIn()
+
+      await subscribedSheet()
+      expect(screen.queryByText('€4.99')).toBeNull()
+      expect(bought(store.calls)).toEqual([])
+    },
+  )
+
+  it.each([
+    ['its X', closeX],
+    ['Back', signInBack],
+  ])('is there again when the sign-in is closed by %s', async (_, close) => {
+    app()
+    openCloudOffer('import')
+    await toSignIn()
+
+    close()
+
+    expect(within(await offer()).getByRole('button', SIGN_IN)).toBeTruthy()
+    expect(cloudOffer()?.source).toBe('import')
+  })
+
+  it('says it is offline, and opens nothing', async () => {
+    app()
+    openCloudOffer('settings')
+    const sheet = await offer()
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    try {
+      press(sheet, 'Sign in')
+
+      expect(within(sheet).getByRole('status').textContent).toBe(
+        "You're offline. Connect to the internet, then try again.",
+      )
+      expect(signInOpen()).toBe(false)
+    } finally {
+      online.mockRestore()
+    }
+  })
+
+  describe('while our server does not say how the account stands', () => {
+    /** Signed in, and the offer back with no word from our server. */
+    async function backUnanswered() {
+      const store = app()
+      openCloudOffer('settings')
+      await toSignIn()
+      server.answers = false
+      signedIn()
+      const back = await offer()
+      await waitFor(() => {
+        expect(
+          within(back)
+            .getByRole('button', { name: 'Subscribe' })
+            .hasAttribute('disabled'),
+        ).toBe(false)
+      })
+      return { store, back }
+    }
+
+    it('says so once the answer comes, late', async () => {
+      await backUnanswered()
+      server.answers = true
+      server.entitled.add(ACCOUNT)
+
+      await refreshKaraokeSongs({ userAction: true })
+
+      await subscribedSheet()
+      expect(screen.queryByText('€4.99')).toBeNull()
+    })
+
+    it('asks again before Subscribe goes to the store', async () => {
+      const { store, back } = await backUnanswered()
+      server.answers = true
+      server.entitled.add(ACCOUNT)
+
+      press(back, 'Subscribe')
+
+      await subscribedSheet()
+      expect(bought(store.calls)).toEqual([])
+    })
+
+    it('buys nothing either once the offer was closed and opened again', async () => {
+      // The store can't say as the offer comes back, and can after it.
+      const hangs = new Error('no answer in time')
+      const store = app({ owner: ACCOUNT })
+      openCloudOffer('settings')
+      await toSignIn()
+      server.answers = false
+      store.failNext('getCustomer', hangs)
+      signedIn()
+      press(await offer(), 'Not now')
+      openCloudOffer('settings')
+
+      press(await offer(), 'Subscribe')
+
+      await subscribedSheet()
+      expect(bought(store.calls)).toEqual([])
+    })
+
+    it('buys on that Subscribe when the account has no plan', async () => {
+      const { store, back } = await backUnanswered()
+      server.answers = true
+
+      press(back, 'Subscribe')
+
+      await subscribedSheet()
+      expect(bought(store.calls)).toHaveLength(1)
+      expect(store.owner()).toBe(ACCOUNT)
+    })
+
+    it('buys nothing on it while there is still no answer, and says why', async () => {
+      const { store, back } = await backUnanswered()
+      expect(within(back).queryByText(NO_SERVER)).toBeNull()
+
+      press(back, 'Subscribe')
+
+      await waitFor(() => {
+        expect(screen.getByText(NO_SERVER)).toBeTruthy()
+      })
+      press(await offer(), 'Subscribe')
+      await settled()
+      expect(bought(store.calls)).toEqual([])
+    })
   })
 })
 
