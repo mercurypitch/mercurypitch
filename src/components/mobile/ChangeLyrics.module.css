@@ -1,0 +1,229 @@
+/* ChangeLyricsSheet and LyricsTrialBar, in the Karaoke stage's colours. Every
+   control is at least 44 px high: the touch rule. */
+
+.body {
+  --lyf-accent: #c9a2ff;
+  --lyf-accent-rgb: 201, 162, 255;
+  --fg-primary: #f4ecff;
+  --fg-secondary: rgba(244, 236, 255, 0.72);
+  --fg-tertiary: rgba(244, 236, 255, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 4px 8px;
+  color: #f4ecff;
+}
+
+/* On its side a tablet has room over the sheet and none to spare in it: four
+   results and the ways in below them stand there whole at 1280x680. */
+@media (orientation: landscape) and (min-height: 501px) {
+  .sheet {
+    --sheet-max-h: 86dvh;
+  }
+}
+
+/* The name and the way out stay in sight over a long list. What sticks is held
+   inside the sheet's padding, so both ends reach over it. */
+.head {
+  position: sticky;
+  z-index: 1;
+  top: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: -8px;
+  background: var(--sheet-bg);
+}
+
+.heading {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(244, 236, 255, 0.1);
+  color: #f4ecff;
+  cursor: pointer;
+}
+
+.close svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* The sheet scrolls, and not a list inside it. */
+.body :global(.sm-song-picker-list) {
+  flex: none;
+  max-height: none;
+}
+
+/* Read from a microphone's length away: nothing under 13 px. */
+.body :global(.sm-song-picker-row) {
+  font-size: 0.95rem;
+}
+
+.body :global(.sm-song-picker-count),
+.body :global(.sm-song-picker-told),
+.body :global(.lu-paste-title),
+.body :global(.lu-paste-read),
+.body :global(.lu-error) {
+  font-size: 0.85rem;
+}
+
+/* A pointer's row is a little lighter; the row in use is the lilac one. A
+   finger leaves no row lit behind it. */
+.body :global(.sm-song-picker-row:hover) {
+  background: transparent;
+}
+
+@media (hover: hover) {
+  .body :global(.sm-song-picker-row:hover) {
+    background: rgba(244, 236, 255, 0.07);
+  }
+}
+
+.body :global(.sm-song-picker-row[aria-current='true']) {
+  background: rgba(var(--lyf-accent-rgb), 0.14);
+  box-shadow: inset 3px 0 0 var(--lyf-accent);
+}
+
+.body :global(.sm-song-picker-told strong) {
+  color: var(--lyf-accent);
+  font-weight: 700;
+}
+
+.status {
+  margin: 0;
+  color: var(--fg-secondary);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.status:empty {
+  display: none;
+}
+
+/* ── A file or a paste of one's own ────────────────────── */
+
+.own {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Under a long list it stays whole at the sheet's foot, where that leaves the
+   results most of the sheet: not on a small phone, with the cookie question
+   under it, nor over an open paste box. */
+@media (min-height: 700px), (orientation: landscape) and (min-height: 501px) {
+  .own:not(:has(:global(.lu-paste-area))) {
+    position: sticky;
+    z-index: 1;
+    bottom: calc(-1 * var(--sheet-gutter-bottom));
+    margin-bottom: calc(-8px - var(--sheet-gutter-bottom));
+    padding-bottom: calc(8px + var(--sheet-gutter-bottom));
+    background: var(--sheet-bg);
+  }
+}
+
+.or {
+  color: var(--fg-tertiary);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* One row high: the results above are what most came for. */
+.body :global(.lu-drop) {
+  flex-direction: row;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.3rem 0.8rem;
+}
+
+.body :global(.lu-drop-icon) {
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.body :global(.lu-drop-hint) {
+  display: none;
+}
+
+@media (min-width: 720px) {
+  .body :global(.lu-root) {
+    flex-flow: row wrap;
+  }
+
+  .body :global(.lu-drop) {
+    flex: 1 1 15rem;
+  }
+
+  .body :global(.lu-actions) {
+    flex: 1 1 15rem;
+  }
+
+  .body :global(.lu-paste-area),
+  .body :global(.lu-error) {
+    flex: 1 1 100%;
+  }
+}
+
+/* ── While others are on the stage ─────────────────────── */
+
+.trial {
+  gap: 10px;
+}
+
+.old,
+.keep {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgba(201, 162, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(24, 12, 40, 0.6);
+  color: #f4ecff;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.keep {
+  border-color: transparent;
+  background: #c9a2ff;
+  color: #1c0f2e;
+}
+
+.tried {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  text-align: center;
+}
+
+.triedName,
+.triedAbout {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.triedName {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.triedAbout {
+  color: rgba(244, 236, 255, 0.72);
+  font-size: 0.85rem;
+}

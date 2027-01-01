@@ -25,6 +25,7 @@ import type { KeyShiftBinding } from '@/components/key-shift/KeyShiftControl'
 import { LyricsSongPicker } from '@/components/LyricsSongPicker'
 import type { LyricsUploadResult } from '@/components/LyricsUploader'
 import { LyricsUploader, LyricsUploaderStyles, } from '@/components/LyricsUploader'
+import { ChangeLyricsSheet } from '@/components/mobile/ChangeLyricsSheet'
 import type { OverTheWords } from '@/components/mobile/cut-lines'
 import { createFrameTask, markCutLines, scrollClearOfEdge, } from '@/components/mobile/cut-lines'
 import { GuideVocalMic } from '@/components/mobile/GuideVocalMic'
@@ -32,6 +33,7 @@ import { ChevronLeftIcon, EllipsisIcon, MicIcon, MusicLevelIcon, NextIcon, Pause
 import { KaraokeKey } from '@/components/mobile/KaraokeKey'
 import type { KaraokeMoreBinding, KaraokeMoreLyrics, } from '@/components/mobile/KaraokeMoreSheet'
 import { KaraokeMoreSheet } from '@/components/mobile/KaraokeMoreSheet'
+import { LyricsTrialBar } from '@/components/mobile/LyricsTrialBar'
 import { PillControl } from '@/components/mobile/PillControl'
 import { Scrubber } from '@/components/mobile/Scrubber'
 import { Sheet } from '@/components/mobile/Sheet'
@@ -60,6 +62,7 @@ import { PAGE_COLUMN_SPACE, PAGE_DOCK_SPACE, publishFootSpace, } from '@/lib/foo
 import { formatHundredths, percentSign } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { formatKeyShift } from '@/lib/key-shift/key-shift'
+import type { LyricsChange } from '@/lib/lyrics-change'
 import type { LyricsSearchMatch } from '@/lib/lyrics-service'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { DetectedPitch } from '@/lib/pitch-detector'
@@ -285,6 +288,9 @@ export interface KaraokeMobileStageProps {
   onSongPickerQuery?: (v: string) => void
   onSongPickerRefine?: () => void
   onSongPick?: (match: LyricsSearchMatch) => void
+  /** Other lyrics for the song, tried on the stage: a row in More, with the
+      search wiring above. Hosted there is no More, and no such row. */
+  lyricsChange?: LyricsChange
 
   /** Stem download progress, mirrored from the mixer's audio controller.
       Optional: a host that cannot measure the load still gets the overlay,
@@ -639,6 +645,14 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
   const [sheetOpen, setSheetOpen] = createSignal(false)
   const [keySheetOpen, setKeySheetOpen] = createSignal(false)
   const [moreOpen, setMoreOpen] = createSignal(false)
+  const [changeOpen, setChangeOpen] = createSignal(false)
+  let moreRef: HTMLButtonElement | undefined
+  const triedLyrics = () => props.lyricsChange?.tried() ?? null
+  const keepTried = async (): Promise<void> => {
+    await props.lyricsChange?.keep()
+    // Kept, the bar went with the button in focus, and the header is back.
+    if (moreRef?.isConnected === true) moreRef.focus({ preventScroll: true })
+  }
   const [pickerOpen, setPickerOpen] = createSignal(false)
   let plusRef: HTMLButtonElement | undefined
   let songsRef: HTMLButtonElement | undefined
@@ -698,6 +712,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
       (phase() === 'ready' || phase() === 'countdown'))
   const sheetUp = (): boolean =>
     moreOpen() ||
+    changeOpen() ||
     keySheetOpen() ||
     sheetOpen() ||
     tonightOpen() ||
@@ -705,7 +720,9 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
     pickerOpen() ||
     playlistCardUp() ||
     props.controlsHeld?.() === true
-  const stageBusy = (): boolean => finderShown() || sheetUp()
+  // Lyrics being tried are kept or not in the header: it stays.
+  const stageBusy = (): boolean =>
+    finderShown() || sheetUp() || triedLyrics() !== null
 
   const hider =
     hosting === undefined
@@ -884,6 +901,23 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
     },
     get wordTimes() {
       return props.wordTimes
+    },
+    get change() {
+      const change = props.lyricsChange
+      if (change === undefined) return undefined
+      return {
+        has: change.has,
+        open: () => {
+          setMoreOpen(false)
+          setChangeOpen(true)
+          change.search()
+        },
+        hasEarlier: change.hasEarlier,
+        bringBack: () => {
+          setMoreOpen(false)
+          change.bringBack()
+        },
+      }
     },
   }
   // The line the singer reads ahead to — the first lyric line after the
@@ -1073,6 +1107,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
         {/* Text size, the notes and autoplay are in More, with speed and
             the loop: the header keeps room for the song's title. */}
         <button
+          ref={moreRef}
           class={styles.autoplayBtn}
           onClick={() => setMoreOpen(true)}
           title="Lyrics and playing options"
@@ -1105,7 +1140,28 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
       </Show>
 
       {/* ── Header ─────────────────────────────────────────── */}
-      <Show when={hosting} fallback={webHeader()}>
+      <Show
+        when={hosting}
+        fallback={
+          <Show when={triedLyrics()} fallback={webHeader()}>
+            {(tried) => (
+              <LyricsTrialBar
+                ref={(el) => {
+                  headRef = el
+                }}
+                class={styles.header}
+                tried={tried()}
+                songSec={props.duration()}
+                onOld={() => {
+                  props.lyricsChange?.drop()
+                  setChangeOpen(true)
+                }}
+                onKeep={keepTried}
+              />
+            )}
+          </Show>
+        }
+      >
         {(host) => (
           <div
             ref={(el) => {
@@ -1844,6 +1900,25 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
               : undefined
           }
         />
+      </Show>
+
+      <Show when={props.lyricsChange}>
+        {(change) => (
+          <ChangeLyricsSheet
+            isOpen={changeOpen()}
+            close={() => setChangeOpen(false)}
+            change={change()}
+            songSec={props.duration()}
+            matches={props.songMatches?.() ?? []}
+            closest={props.songClosest?.() ?? null}
+            query={props.songPickerQuery?.() ?? ''}
+            onQuery={(query) => props.onSongPickerQuery?.(query)}
+            onSearch={() => props.onSongPickerRefine?.()}
+            searching={props.lyricsLoading()}
+            songTitle={props.lyricsSuggestion?.()}
+            lrclibUrl={props.lrclibSearchUrl?.()}
+          />
+        )}
       </Show>
 
       {/* ── Song sheet ─────────────────────────────────────── */}

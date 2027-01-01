@@ -142,7 +142,9 @@ describe('your own words', () => {
     expect(texts(root, '.lu-drop span')).toEqual(['Reading file…'])
     reading[0].result = '  '
     reading[0].onload?.()
-    expect(texts(root, '.lu-error')).toEqual(['That file looks empty.'])
+    expect(texts(root, '.lu-error')).toEqual([
+      'There are no words in that file. Choose another.',
+    ])
 
     chooseFile(root, 'words.lrc')
     reading[1].onerror?.()

@@ -42,7 +42,7 @@ export const MESSAGES = registerCatalog(
 
     // ── What went wrong, in red under them ──
     badType: 'Ese tipo de archivo no sirve. Elige un .txt o un .lrc.',
-    emptyFile: 'Ese archivo parece vacío.',
+    emptyFile: 'Ese archivo no tiene letra. Elige otro.',
     unreadableFile: 'No se ha podido leer ese archivo. Prueba con otro.',
     emptyBox: 'Antes, pega o escribe la letra.',
     noClipboard:

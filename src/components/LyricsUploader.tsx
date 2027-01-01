@@ -29,6 +29,10 @@ interface LyricsUploaderProps {
 const isLrcText = (text: string): boolean =>
   /^\[\d{1,3}:\d{2}/.test(text.trim())
 
+/** Words, and not only an .lrc's times and tags. */
+const hasWords = (text: string): boolean =>
+  /[\p{L}\p{N}]/u.test(text.replace(/\[[^\]\n]*\]|<[^>\n]*>/g, ''))
+
 const safeBase = (suggestion: string | undefined, fallback: string): string =>
   suggestion != null && suggestion.trim() !== ''
     ? suggestion.replace(/[^a-zA-Z0-9_-]/g, '_')
@@ -98,7 +102,7 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
     const reader = new FileReader()
     reader.onload = () => {
       const text = reader.result as string
-      if (!text.trim()) {
+      if (!hasWords(text)) {
         setError('emptyFile')
         setLoading(false)
         return

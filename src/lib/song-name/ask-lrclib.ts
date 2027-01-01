@@ -31,6 +31,10 @@ function recordOf(item: Record<string, unknown>): LyricsSearchMatch {
       typeof item.plainLyrics === 'string' ? item.plainLyrics : undefined,
     syncedLyrics:
       typeof item.syncedLyrics === 'string' ? item.syncedLyrics : undefined,
+    duration:
+      typeof item.duration === 'number' && item.duration > 0
+        ? item.duration
+        : undefined,
   }
 }
 

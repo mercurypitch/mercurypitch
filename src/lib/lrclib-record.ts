@@ -28,6 +28,8 @@ export interface LyricsSearchMatch {
   title: string
   plainLyrics?: string
   syncedLyrics?: string
+  /** How long the song is that these lyrics were written for, in seconds. */
+  duration?: number
   id: number
 }
 
