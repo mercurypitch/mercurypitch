@@ -13,7 +13,7 @@
 // subscription is (fake-revenuecat.test-fixtures.ts), and a phone that is
 // signed out, then signed in, exactly as auth-service would report it.
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { FakeRevenueCatOptions } from './fake-revenuecat.test-fixtures'
 import { fakeRevenueCat } from './fake-revenuecat.test-fixtures'
 import type { PhoneIdentity, SignedOutPurchaseNote, } from './karaoke-subscription'
@@ -60,18 +60,24 @@ function phone(options: FakeRevenueCatOptions = {}) {
     accountId: () => (session?.account === true ? session.id : null),
     anonymousId: () => PHONE,
   }
-  const subscription = createKaraokeSubscription(
-    store,
-    async () => Promise.resolve(session?.id ?? null),
-    {
-      phone: identity,
-      note,
-    },
-  )
+  const open = () =>
+    createKaraokeSubscription(
+      store,
+      async () => Promise.resolve(session?.id ?? null),
+      {
+        phone: identity,
+        note,
+      },
+    )
+  let subscription = open()
   return {
     store,
     note,
     subscription,
+    /** The app closed and opened again: nothing it waited for comes back. */
+    reopen() {
+      subscription = open()
+    },
     /** What every sign-in ends in: carry what this phone bought signed out. */
     async signIn(id: string) {
       session = { id, account: true }
@@ -138,6 +144,38 @@ describe('a purchase made signed out, then a sign-in', () => {
     await singer.signIn(OTHER)
 
     expect(singer.store.owner()).toBe(PHONE)
+  })
+
+  it('moves when the app closed under the store and never heard the yes', async () => {
+    const singer = phone()
+    const asked = vi.fn(async () => new Promise<never>(() => undefined))
+    singer.store.purchases.purchase = asked
+    void singer.subscription.subscribe()
+    await vi.waitFor(() => {
+      expect(asked).toHaveBeenCalled()
+    })
+    singer.store.grant(PHONE)
+    singer.reopen()
+
+    await singer.signIn(ACCOUNT)
+
+    expect(singer.store.owner()).toBe(ACCOUNT)
+  })
+
+  it('leaves no note of a purchase called off, and keeps the one before it', async () => {
+    const singer = phone()
+    const answer = vi.fn()
+    singer.store.purchases.purchase = answer
+    answer.mockResolvedValueOnce({ kind: 'cancelled' })
+    await singer.subscription.subscribe()
+    expect(singer.note.held()).toBeNull()
+
+    answer.mockResolvedValueOnce({ kind: 'pending' })
+    await singer.subscription.subscribe()
+    answer.mockResolvedValueOnce({ kind: 'cancelled' })
+    await singer.subscription.subscribe()
+
+    expect(singer.note.held()).toBe(PHONE)
   })
 
   it('moves when the purchase waited for approval first', async () => {
