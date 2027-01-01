@@ -114,10 +114,10 @@ export async function joinPhone(
   browser,
   code,
   name,
-  { width = 390, fails, prepare, old },
+  { width = 390, height = 800, fails, prepare, old },
 ) {
   const context = await browser.newContext({
-    viewport: { width, height: 800 },
+    viewport: { width, height },
     isMobile: true,
     hasTouch: true,
     deviceScaleFactor: 2,

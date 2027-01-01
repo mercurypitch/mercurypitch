@@ -177,6 +177,7 @@ With `pnpm dev:party` running:
 ```bash
 node workers/party-worker/scripts/tv-pills-check.mjs <out-dir> [width] [height] [noshots]
 node workers/party-worker/scripts/tv-played-check.mjs <out-dir>
+OUT=<out-dir> node workers/party-worker/scripts/scoreboard-check.mjs
 node workers/party-worker/scripts/tv-song-check.mjs <out-dir> [width] [height] [noshots]
 node workers/party-worker/scripts/layout-check.mjs [out-dir] [width] [height]
 node workers/party-worker/scripts/video-lyrics-check.mjs [out-dir] [width] [height]
