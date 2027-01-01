@@ -37,6 +37,11 @@
   padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
+/* And clear of the app's session pill, as the bench. */
+:global(:root[data-native-shell][data-shell-pill='on']) .report {
+  padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+}
+
 /* ── The bar: back, the title and its line, over the night ─────── */
 
 .bar {

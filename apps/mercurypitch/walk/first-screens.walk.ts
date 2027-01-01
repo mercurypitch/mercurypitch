@@ -245,6 +245,49 @@ test("the Ear Lab sets out today's three and opens the first", async ({
   await drawn(page, 'a drill')
 })
 
+// Every screen runs under the phone's two bars. A box that kept the Ear Lab
+// off both cut its cards at hard edges with another room's picture beyond
+// them, and left the notch its room twice over, above the title.
+test('the Ear Lab runs from edge to edge, its title right under a notch', async ({
+  page,
+  errors: _errors,
+}) => {
+  const phone = await page.context().newCDPSession(page)
+  await phone.send('Emulation.setSafeAreaInsetsOverride', {
+    insets: { top: 47, bottom: 34 },
+  })
+  await open(page, 'back')
+  await tab(page, 'ear')
+
+  /** The scroller a screen is drawn in, from its top to its bottom. */
+  const scroller = (screen: string) =>
+    byId(page, screen).evaluate((element) => {
+      let box: Element | null = element
+      while (box !== null && getComputedStyle(box).overflowY !== 'auto')
+        box = box.parentElement
+      const { top, bottom } = box!.getBoundingClientRect()
+      box!.scrollTop = box!.scrollHeight
+      return [Math.round(top), Math.round(bottom)]
+    })
+  const top = async (name: string) =>
+    (await page.getByRole('heading', { level: 1, name }).boundingBox())?.y
+
+  await expect(byId(page, 'merc-bench')).toBeVisible()
+  expect(await top('Ear Lab')).toBeGreaterThan(47)
+  expect(await top('Ear Lab')).toBeLessThan(47 + 30)
+  expect(await scroller('merc-bench')).toEqual([0, 844])
+
+  // At the end of the scroll the last card stands clear of the tabs.
+  const report = await byId(page, 'merc-report').boundingBox()
+  const tabs = await page.locator('.mp-rail').boundingBox()
+  expect(report!.y + report!.height).toBeLessThan(tabs!.y)
+
+  await byId(page, 'merc-report').tap()
+  await expect(byId(page, 'merc-report-screen')).toBeVisible()
+  expect(await top('Ear Report')).toBeLessThan(47 + 30)
+  expect(await scroller('merc-report-screen')).toEqual([0, 844])
+})
+
 test('Karaoke plays one of its three songs', async ({
   page,
   errors: _errors,

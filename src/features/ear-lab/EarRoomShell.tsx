@@ -196,6 +196,7 @@ export function EarRoomShell(props: EarRoomShellProps): JSX.Element {
     <EarRoomContext.Provider value={roomApi}>
       <div
         class={styles.shell}
+        classList={{ [styles.edgeToEdge]: EAR_LAB_WITH_MERC }}
         style={shellStyle()}
         data-room={background.resolved().id}
         data-room-treatment={background.resolved().treatment}
