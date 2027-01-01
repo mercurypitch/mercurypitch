@@ -160,7 +160,11 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
       return isReplay()
     },
   }
-  const oneSong = createOneSongPart({ replay: isReplay, leave: () => leave() })
+  const oneSong = createOneSongPart({
+    replay: isReplay,
+    settlePlan: () => markPlanShown('first-light'),
+    leave: () => leave(),
+  })
   /** What this visitor comes to after the voiceprint and the account. */
   const nextPart = (): NextPart => {
     if (oneSong.due()) return 'song'

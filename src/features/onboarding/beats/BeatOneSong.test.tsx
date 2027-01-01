@@ -114,13 +114,18 @@ describe('the way through the rooms', () => {
     expect(button('Karaoke Party').dataset.lit).toBe('')
   })
 
-  it('lights it while the example voice still sings', async () => {
+  it('lights it once the example was heard and stopped, not while it sings', async () => {
     await open()
+    const lit = (): string | undefined => button('Karaoke Night').dataset.lit
     fireEvent.click(button('Hear an example'))
     await settle(1000)
-    expect(button('Karaoke Night').dataset.lit).toBeUndefined()
-    await settle(1000)
-    expect(button('Karaoke Night').dataset.lit).toBe('')
+    fireEvent.click(button('Stop the example'))
+    expect(lit()).toBeUndefined()
+    fireEvent.click(button('Hear an example'))
+    await settle(4000)
+    expect(lit()).toBeUndefined()
+    fireEvent.click(button('Stop the example'))
+    expect(lit()).toBe('')
   })
 
   it('lets everything go on the way out', async () => {
@@ -140,6 +145,7 @@ describe('the cookie question', () => {
     openConsentSettings()
     await open()
     expect(screen.getByText(ASKED)).toBeTruthy()
+    expect(heard.held).toBe(true)
     press(screen.getByRole('heading'))
     fireEvent.click(button('Turn the sound on'))
     fireEvent.keyDown(screen.getByRole('heading'), { key: ' ' })
@@ -147,6 +153,7 @@ describe('the cookie question', () => {
 
     closeConsentSettings()
     expect(heard.starts).toBe(1)
+    expect(heard.held).toBe(false)
     expect(screen.queryByText(ASKED)).toBeNull()
     expect(button(ON)).toBeTruthy()
     expect(document.activeElement).toBe(screen.getByRole('heading'))
@@ -572,6 +579,21 @@ describe('the other rooms', () => {
     expect(heard.shots).toHaveLength(3)
     fireEvent.click(mila)
     expect(heard.shots).toHaveLength(4)
+  })
+
+  it('one guest cheers by itself where nobody touched them, and that lights nothing', async () => {
+    await open()
+    fireEvent.click(button('Party'))
+    await settle(2_000)
+    expect(heard.shots).toEqual([])
+    await settle(500)
+    expect(heard.shots).toEqual(['hat'])
+    expect(button('Mila cheers').dataset.lifted).toBe('')
+    await settle(6_000)
+    expect(heard.shots).toHaveLength(1)
+    expect(button('Mila cheers').dataset.lifted).toBeUndefined()
+    fireEvent.click(button('Luka cheers'))
+    expect(button('Go to Home').dataset.lit).toBeUndefined()
   })
 
   it('the first tap on the sign in the bar brings the song, and mutes nothing', async () => {

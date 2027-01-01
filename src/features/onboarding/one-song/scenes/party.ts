@@ -7,7 +7,8 @@
 
 import { clamp, drawGlow, drawVoiceLine, easeOut, mix, roundRect, setFont, } from '../canvas-ink'
 import type { Box } from '../geometry'
-import type { Spark } from '../play-state'
+import { SIGN_BOX } from '../guest-signs'
+import type { Cheer, Spark } from '../play-state'
 import { GUESTS } from '../play-state'
 import { barAt, examplePitch, loudness, NOTES, until, wrap } from '../song'
 import { PARTY_CODE } from './party-code'
@@ -18,6 +19,9 @@ import { drawLaneLines, lineSpan, placeOnLane, voicePoints } from './sing'
 const LINE = 0.62 * 0.75
 const SPARK_SEC = 0.75
 const ROOM_FOR_NAMES = 240
+/** A guest's sign: how long it flies, and when it has gone from the TV. */
+const CHEER_FLIES_SEC = 0.42
+const CHEER_SEC = 1.25
 
 const textSize = (d: Drawing): number =>
   ({ tall: 14, wide: 22, low: 12 })[d.layout.shape]
@@ -143,6 +147,38 @@ function drawSpark(d: Drawing, spark: Spark): void {
   ctx.stroke()
 }
 
+/** A guest's sign flies from their card onto the TV and stands there. */
+function drawCheer(d: Drawing, cheer: Cheer): void {
+  const since = d.clock - cheer.at
+  if (since < 0 || since > CHEER_SEC) return
+  const { ctx, layout } = d
+  const { tv } = layout
+  const { color, sign } = GUESTS[cheer.guest]
+  const flown = d.still ? 1 : easeOut(clamp(since / CHEER_FLIES_SEC))
+  const toX = tv.x + tv.w * (0.35 + cheer.guest * 0.17)
+  const size = (layout.shape === 'low' ? 24 : 34) * mix(0.7, 1, flown)
+  ctx.save()
+  ctx.globalAlpha = d.alpha * clamp((CHEER_SEC - since) * 4)
+  ctx.translate(
+    mix(cheer.fromX, toX, flown),
+    mix(cheer.fromY, tv.y + tv.h * 0.56, flown),
+  )
+  ctx.scale(size / SIGN_BOX, size / SIGN_BOX)
+  ctx.translate(-SIGN_BOX / 2, -SIGN_BOX / 2)
+  const path = new Path2D(sign.path)
+  if (sign.filled) {
+    ctx.fillStyle = color
+    ctx.fill(path)
+  } else {
+    ctx.strokeStyle = color
+    ctx.lineWidth = 2.4
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.stroke(path)
+  }
+  ctx.restore()
+}
+
 export const party: Scene = {
   place(note, at, layout, look) {
     placeOnLane(note, at, layout.tvLane, look)
@@ -190,6 +226,7 @@ export const party: Scene = {
     })
     ctx.restore()
     for (const spark of d.play.sparks) drawSpark(d, spark)
+    for (const cheer of d.play.cheers) drawCheer(d, cheer)
     ctx.globalAlpha = 1
   },
 }

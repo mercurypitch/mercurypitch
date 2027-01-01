@@ -28,9 +28,21 @@ const COLORS: Readonly<Record<Drum, string>> = {
 /** How early a ring starts to close, seconds. */
 const RING_SEC = 0.72
 const FLASH_SEC = 0.35
+/** And how early the drum itself says that it is next. */
+const NEXT_SEC = 0.2
 
 /** The melody has no notes here: they melt into the drums as rooms change. */
 const MELTS_INTO: readonly Drum[] = ['kick', 'snare', 'tomh', 'hat', 'toml']
+
+function fillSkin(d: Drawing, drum: Drum, alpha: number): void {
+  const { ctx } = d
+  const spot = drumSpot(d.layout, drum)
+  ctx.globalAlpha = d.alpha * alpha
+  ctx.fillStyle = COLORS[drum]
+  ctx.beginPath()
+  ctx.ellipse(spot.x, spot.y, spot.rx * 0.97, spot.ry * 0.97, 0, 0, Math.PI * 2)
+  ctx.fill()
+}
 
 function drawRings(d: Drawing): void {
   const { ctx } = d
@@ -54,28 +66,18 @@ function drawRings(d: Drawing): void {
       Math.PI * 2,
     )
     ctx.stroke()
+    // The hi-hat comes on every beat, and would say it all the time.
+    if (left >= NEXT_SEC || hit.drum === 'hat') continue
+    fillSkin(d, hit.drum, (1 - left / NEXT_SEC) * 0.5)
   }
 }
 
 function drawTap(d: Drawing, tap: DrumTap): void {
-  const { ctx } = d
   const since = d.clock - tap.at
   if (since > WORD_SEC) return
   const spot = drumSpot(d.layout, tap.drum)
   if (since < FLASH_SEC) {
-    ctx.globalAlpha = d.alpha * (1 - since / FLASH_SEC) * 0.85
-    ctx.fillStyle = COLORS[tap.drum]
-    ctx.beginPath()
-    ctx.ellipse(
-      spot.x,
-      spot.y,
-      spot.rx * 0.97,
-      spot.ry * 0.97,
-      0,
-      0,
-      Math.PI * 2,
-    )
-    ctx.fill()
+    fillSkin(d, tap.drum, (1 - since / FLASH_SEC) * 0.85)
   }
   drawTimingWord(d, tap.word, since, {
     x: spot.x,

@@ -86,6 +86,8 @@ export interface SongSound {
   /** How loud each part is from now on, and how fast it gets there. */
   setLevels: (levels: Levels, tauSec?: number) => void
   setMuted: (muted: boolean) => void
+  /** Stop the picture's clock where it is, before there is any sound. */
+  hold: (on: boolean) => void
   /** One sound of its own: a strum or a drum. */
   play: (shot: ShotName, gain: number, rate?: number) => void
   playKey: (midi: number) => void
@@ -145,7 +147,8 @@ interface Playing {
 export function createSongSound(
   onState: (state: SoundState) => void = () => undefined,
 ): SongSound {
-  const born = performance.now()
+  let born = performance.now()
+  let heldAt: number | null = null
   let files: Promise<ReadonlyMap<FileName, ArrayBuffer>> | null = null
   let ctx: AudioContext | null = null
   let out: GainNode | null = null
@@ -161,7 +164,15 @@ export function createSongSound(
   let uninstall: (() => void) | null = null
   let parkTimer: ReturnType<typeof setTimeout> | undefined
 
-  const wallClock = (): number => (performance.now() - born) / 1000
+  const wallClock = (): number => ((heldAt ?? performance.now()) - born) / 1000
+
+  const hold = (on: boolean): void => {
+    if (on) heldAt ??= performance.now()
+    else if (heldAt !== null) {
+      born += performance.now() - heldAt
+      heldAt = null
+    }
+  }
 
   const now = (): number => {
     if (playing === null || ctx === null) return wallClock()
@@ -375,6 +386,7 @@ export function createSongSound(
     load,
     start,
     now,
+    hold,
     setLevels,
     setMuted(next) {
       muted = next

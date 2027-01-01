@@ -248,7 +248,7 @@ export function BeatOneSong(props: BeatOneSongProps) {
               <SingerFader song={song} />
             </Match>
             <Match when={song.room() === 'party'}>
-              <Guests song={song} placeOf={placeOf} />
+              <Guests song={song} still={still} placeOf={placeOf} />
             </Match>
           </Switch>
         </div>

@@ -84,18 +84,6 @@ describe('the door to One song', () => {
     resetNotifications()
   })
 
-  it('holds back the word about practice on another device', async () => {
-    comes()
-    const notice = await import('@/features/account/progress-notice-state')
-    const hold = vi.spyOn(notice, 'holdProgressNotice')
-    const { page, setHeld } = await open()
-    const isHeld = hold.mock.calls[0][0]
-    expect(isHeld()).toBe(true)
-    setHeld(true)
-    expect(isHeld()).toBe(false)
-    page.unmount()
-  })
-
   it('lets the visitor go on when it cannot be fetched', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     fails()

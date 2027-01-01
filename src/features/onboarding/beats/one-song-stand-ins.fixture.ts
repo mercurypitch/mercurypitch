@@ -17,6 +17,8 @@ export const heard = {
   shots: [] as string[],
   left: 0,
   muted: false,
+  /** The picture's clock stands still. */
+  held: false,
   /** How often a tap asked for the song. */
   starts: 0,
   /** What the song says of itself from its first tap on. */
@@ -57,6 +59,9 @@ export const songSoundStandIn = () => ({
     },
     setMuted: (muted: boolean) => {
       heard.muted = muted
+    },
+    hold: (on: boolean) => {
+      heard.held = on
     },
     play: (shot: string) => heard.shots.push(shot),
     playKey: (midi: number) => heard.shots.push(`key ${midi}`),
