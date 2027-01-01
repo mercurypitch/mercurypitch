@@ -135,6 +135,21 @@ and the voiceprint the app keeps in that browser.
   moves the places too, and the boxes in `tv-cheers.test.ts`.
 - `client/tv-after.ts` decides when a song gets a card for its score or its
   cheers, and how long that stands.
+- Between two songs a host's phone, or the left arrow of the TV's remote, puts
+  the scoreboard on the TV: everybody who sang, by their best percentage
+  (`src/scoreboard.ts`). `client/tv-board.ts` fetches its script
+  (`client/board.ts`) and style sheet (`public/party/scoreboard.css`) when it
+  comes up first. It is drawn for 1920x1080, and `--u` is one of those pixels on
+  the screen it is on. Up to twelve singers fit on a page; a longer list turns
+  its pages by itself.
+- Behind the scoreboard up to three portraits turn into one another. One slides
+  over into the next along a net (`client/face-morph.ts`), with one draw call of
+  WebGL; a TV without it fades slowly. `client/board-rounds.ts` says who follows
+  whom and when, `client/board-places.ts` where they stand, clear of bubbles and
+  names. The winner's own portrait takes one of the places and stays, if this TV
+  page heard them sing. `scripts/morph-faces.py` made the nets; its first lines
+  say how. They lie with the portraits in `scripts/scoreboard-faces/`, and the
+  build only checks and copies them.
 - `stage/legend-faces.ts` picks the portraits: the singer's own first, if this
   phone's browser holds a voiceprint made in the app (`own-voiceprint.ts`).
   `scripts/melt-faces.mjs` gets them ready in every build, with two small files
@@ -178,6 +193,7 @@ With `pnpm dev:party` running:
 node workers/party-worker/scripts/tv-pills-check.mjs <out-dir> [width] [height] [noshots]
 node workers/party-worker/scripts/tv-played-check.mjs <out-dir>
 OUT=<out-dir> node workers/party-worker/scripts/scoreboard-check.mjs
+OUT=<out-dir> node workers/party-worker/scripts/scoreboard-tv-check.mjs
 node workers/party-worker/scripts/tv-song-check.mjs <out-dir> [width] [height] [noshots]
 node workers/party-worker/scripts/layout-check.mjs [out-dir] [width] [height]
 node workers/party-worker/scripts/video-lyrics-check.mjs [out-dir] [width] [height]

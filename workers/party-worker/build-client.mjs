@@ -16,6 +16,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertTvCompatible, copyBrandAssets, } from '../party-shared/build-tv-guard.mjs'
 import { meltFaces } from './scripts/melt-faces.mjs'
+import { copyBoardFaces } from './scripts/scoreboard-faces.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = join(here, '../..')
@@ -62,6 +63,13 @@ await Promise.all([
     minifySyntax: true,
     minifyWhitespace: true,
   }),
+  // The scoreboard: loaded by the TV page when a host puts it up first.
+  esbuild.build({
+    ...pages,
+    entryPoints: { scoreboard: 'client/board.ts' },
+    minifySyntax: true,
+    minifyWhitespace: true,
+  }),
   // Direct LRCLIB lookup and sync for YouTube videos: loaded lazily on the TV
   // and host phone only after the host switches video lyrics on.
   esbuild.build({
@@ -99,6 +107,7 @@ await Promise.all([
   }),
   writeExampleSongs(),
   meltFaces(join(repo, 'public/legends'), join(out, 'faces')),
+  copyBoardFaces(join(out, 'board')),
 ])
 
 /** Each example's notes and lyrics, worked out here so the TV only draws. */
@@ -149,5 +158,5 @@ async function writeExampleSongs() {
 
 // What the oldest TVs have none of, and no bundler lowers, plus the shared
 // brand fonts (Inter, Outfit, Plus Jakarta Sans, Gabarito) and favicon.
-assertTvCompatible(out, ['tv', 'stage', 'check'])
+assertTvCompatible(out, ['tv', 'stage', 'scoreboard', 'check'])
 copyBrandAssets(repo, out)

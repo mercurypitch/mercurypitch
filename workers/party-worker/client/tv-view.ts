@@ -34,6 +34,7 @@ export type Screen =
   | 'intro'
   | 'playing'
   | 'score'
+  | 'board'
   | 'ended'
   | 'moved'
   | 'error'
@@ -52,6 +53,8 @@ export interface TvView {
   after: AfterCard | null
   online: boolean
   wasOnline: boolean
+  /** The scoreboard can come up. */
+  hasBoard: boolean
   /** A song of ours is up, on our own stage. */
   song: boolean
   /** The picture takes the screen and the queue steps aside. */
@@ -693,6 +696,11 @@ function renderOriginal(original: OriginalView, playing: boolean): void {
 }
 
 function renderOkPill(view: TvView, lobby: boolean, playing: boolean): void {
+  if (view.screen === 'board') {
+    setText('pill-ok-label', 'Close scoreboard')
+    pill('pill-ok', true, ' shows-close')
+    return
+  }
   if (view.screen === 'waiting') {
     const isStuck = view.waiting !== null && view.waiting.isStuck
     setText('pill-ok-label', 'Try again')
@@ -712,11 +720,12 @@ function renderOkPill(view: TvView, lobby: boolean, playing: boolean): void {
 }
 
 function renderPills(view: TvView): void {
+  const isBoard = view.screen === 'board'
   const lobby = view.screen === 'welcome' || view.screen === 'idle'
   const playing = view.screen === 'playing'
   renderOkPill(view, lobby, playing)
   setText('pill-skip-label', view.skipArmed ? 'Press again to skip' : 'Skip')
-  pill('pill-skip', !lobby, view.skipArmed ? ' is-armed' : '')
+  pill('pill-skip', !lobby && !isBoard, view.skipArmed ? ' is-armed' : '')
   setText('pill-wide-label', view.wide ? 'Show queue' : 'Full screen')
   pill('pill-wide', playing, view.wide ? ' is-on' : '')
   renderOriginal(view.original, playing)
@@ -725,15 +734,26 @@ function renderPills(view: TvView): void {
   pill('pill-again', again !== null)
   setText('pill-host-label', view.hostCode ? 'Party code' : 'Host code')
   pill('pill-host', lobby || view.screen === 'waiting')
+  pill('pill-board', view.hasBoard && !isBoard)
 }
 
-/** A notice takes the row; the buttons come back when it clears. */
+/** The others say on the page itself what the remote does. */
+const PILL_SCREENS: readonly Screen[] = [
+  'welcome',
+  'idle',
+  'waiting',
+  'intro',
+  'playing',
+  'board',
+]
+
+/** A notice takes the row; the buttons come back when it clears. On the
+ * scoreboard the one that closes it stays. */
 function renderRow(view: TvView): void {
   setText('hint-text', view.notice)
   const pills =
-    view.notice === '' &&
-    ['welcome', 'idle', 'waiting', 'intro', 'playing'].indexOf(view.screen) !==
-      -1
+    (view.notice === '' || view.screen === 'board') &&
+    PILL_SCREENS.indexOf(view.screen) !== -1
   byId('hint').className =
     `hint${view.notice === '' ? '' : ' is-alert'}${pills ? ' has-controls' : ''}`
   if (pills) renderPills(view)
@@ -762,5 +782,6 @@ export function renderTv(view: TvView): void {
   renderScore(view)
   renderSide(view)
   renderRow(view)
+  pill('score-board', view.hasBoard)
   renderEnd(view)
 }

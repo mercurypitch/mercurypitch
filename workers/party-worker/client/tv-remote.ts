@@ -20,6 +20,8 @@ export type RemoteAction =
   | 'play'
   | 'pause'
   | 'toggle'
+  /** The scoreboard between two songs. Its key is the left arrow. */
+  | 'scoreboard'
   /** The original singer on or off, and its slider with a remote's arrows. */
   | 'original'
   | 'slide'

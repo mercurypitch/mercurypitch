@@ -33,11 +33,15 @@ describe('taking turns', () => {
   const always = (): boolean => true
 
   /** Every change in so many seconds: when it began, and where. */
-  function changes(places: number, seconds: number): [number, number][] {
+  function changes(
+    places: number,
+    seconds: number,
+    ready: (place: number) => boolean = always,
+  ): [number, number][] {
     const turns = createTurns(places)
     const seen: [number, number][] = []
     for (let tick = 1; tick <= seconds * 10; tick += 1) {
-      const place = turns.after(0.1, always)
+      const place = turns.after(0.1, ready)
       if (place !== null) seen.push([tick / 10, place])
     }
     return seen
@@ -60,12 +64,20 @@ describe('taking turns', () => {
     }
   })
 
-  it('a portrait that isn’t there yet is waited for', () => {
-    const turns = createTurns(3)
+  it('a portrait that isn’t there misses its turn, and the others keep their time', () => {
+    const all = changes(3, 40)
+    const isThere = (place: number): boolean => place !== 1
+    expect(changes(3, 40, isThere)).toEqual(
+      all.filter(([, place]) => isThere(place)),
+    )
+  })
+
+  it('where only one changes, it is waited for', () => {
+    const turns = createTurns(1)
     let isReady = false
     expect(turns.after(30, () => isReady)).toBe(null)
     isReady = true
-    expect(turns.after(0.1, () => isReady)).toBe(2)
+    expect(turns.after(0.1, () => isReady)).toBe(0)
   })
 
   it('with nothing that changes there are no turns', () => {
