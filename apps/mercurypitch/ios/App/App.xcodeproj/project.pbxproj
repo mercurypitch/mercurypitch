@@ -52,6 +52,7 @@
 		C7A1D5E00000000000000007 /* TVStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVStage.swift; sourceTree = "<group>"; };
 		C7A1D5E00000000000003000 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		C7A1D5E00000000000004002 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		C7A1D5E00000000000004003 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		C7A1D5E00000000000004004 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		C7A1D5E00000000000004005 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -169,6 +170,7 @@
 				en,
 				Base,
 				es,
+				de,
 				fr,
 				it,
 			);
@@ -245,6 +247,7 @@
 			isa = PBXVariantGroup;
 			children = (
 				C7A1D5E00000000000004002 /* es */,
+				C7A1D5E00000000000004003 /* de */,
 				C7A1D5E00000000000004004 /* fr */,
 				C7A1D5E00000000000004005 /* it */,
 			);

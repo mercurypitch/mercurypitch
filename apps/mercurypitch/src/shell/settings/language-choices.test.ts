@@ -47,32 +47,37 @@ describe('the Language row', () => {
 })
 
 describe('the rows of the Language screen', () => {
-  it('are English, Spanish, French and Italian in the store build, with nothing to mark', () => {
+  it('are English, Spanish, German, French and Italian in the store build, with nothing to mark', () => {
     const rows = languageRows('en', shipped('store', false), complete())
 
     expect(rows.map((row) => [row.id, row.label, row.sub])).toEqual([
       ['device', 'Match this phone (English)', undefined],
       ['en', 'English', undefined],
       ['es', 'Español', undefined],
+      ['de', 'Deutsch', undefined],
       ['fr', 'Français', undefined],
       ['it', 'Italiano', undefined],
     ])
   })
 
-  it('mark the language of the column being translated as in progress', () => {
-    const rows = languageRows('en', shipped('all', false), complete())
+  // A made-up column: the table may have no language in the works.
+  it('mark a language that is still being translated as in progress', () => {
+    const rows = languageRows(
+      'en',
+      ['en', 'es', 'fr', 'hr'],
+      ['en', 'es', 'fr'],
+    )
 
     expect(rows.map((row) => [row.id, row.label, row.sub])).toEqual([
       ['device', 'Match this phone (English)', undefined],
       ['en', 'English', undefined],
       ['es', 'Español', undefined],
+      ['fr', 'Français', undefined],
       [
-        'de',
-        'Deutsch',
+        'hr',
+        'Hrvatski',
         'Translation in progress. Some screens are still in English.',
       ],
-      ['fr', 'Français', undefined],
-      ['it', 'Italiano', undefined],
     ])
   })
 
