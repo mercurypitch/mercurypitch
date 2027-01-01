@@ -1,0 +1,126 @@
+{
+  "faces": {
+    "freddie": {
+      "x": 0.4922,
+      "eyes": 0.4388,
+      "size": 0.3786
+    },
+    "prince": {
+      "x": 0.4851,
+      "eyes": 0.5065,
+      "size": 0.3148
+    },
+    "amy-winehouse": {
+      "x": 0.4874,
+      "eyes": 0.5697,
+      "size": 0.2827
+    },
+    "lady-gaga": {
+      "x": 0.4594,
+      "eyes": 0.5025,
+      "size": 0.3545
+    },
+    "david-bowie": {
+      "x": 0.4903,
+      "eyes": 0.5216,
+      "size": 0.2943
+    },
+    "elvis": {
+      "x": 0.484,
+      "eyes": 0.5037,
+      "size": 0.2941
+    },
+    "sinatra": {
+      "x": 0.5054,
+      "eyes": 0.515,
+      "size": 0.33
+    },
+    "adele": {
+      "x": 0.5369,
+      "eyes": 0.5264,
+      "size": 0.3146
+    },
+    "miriam-makeba": {
+      "x": 0.5548,
+      "eyes": 0.4467,
+      "size": 0.3641
+    },
+    "nina-simone": {
+      "x": 0.5351,
+      "eyes": 0.5205,
+      "size": 0.3061
+    },
+    "aretha-franklin": {
+      "x": 0.5337,
+      "eyes": 0.5416,
+      "size": 0.293
+    },
+    "whitney-houston": {
+      "x": 0.5721,
+      "eyes": 0.5405,
+      "size": 0.28
+    },
+    "celine-dion": {
+      "x": 0.5188,
+      "eyes": 0.4513,
+      "size": 0.3351
+    },
+    "edith-piaf": {
+      "x": 0.5433,
+      "eyes": 0.5018,
+      "size": 0.3948
+    },
+    "paul-robeson": {
+      "x": 0.4953,
+      "eyes": 0.4092,
+      "size": 0.3872
+    },
+    "barry-white": {
+      "x": 0.5352,
+      "eyes": 0.4577,
+      "size": 0.3613
+    },
+    "nusrat-fateh-ali-khan": {
+      "x": 0.5701,
+      "eyes": 0.4293,
+      "size": 0.3507
+    },
+    "umm-kulthum": {
+      "x": 0.557,
+      "eyes": 0.478,
+      "size": 0.3401
+    },
+    "billie-holiday": {
+      "x": 0.5889,
+      "eyes": 0.4832,
+      "size": 0.3964
+    }
+  },
+  "rounds": {
+    "left": [
+      "freddie",
+      "prince",
+      "amy-winehouse",
+      "lady-gaga",
+      "david-bowie",
+      "elvis",
+      "sinatra"
+    ],
+    "middle": [
+      "adele",
+      "miriam-makeba",
+      "nina-simone",
+      "aretha-franklin",
+      "whitney-houston",
+      "celine-dion"
+    ],
+    "right": [
+      "edith-piaf",
+      "paul-robeson",
+      "barry-white",
+      "nusrat-fateh-ali-khan",
+      "umm-kulthum",
+      "billie-holiday"
+    ]
+  }
+}
