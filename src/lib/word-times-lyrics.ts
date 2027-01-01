@@ -16,7 +16,7 @@
 //
 // Pure. Tests: src/tests/word-times-lyrics.test.ts
 
-import type { WordTimingsMap } from '@/features/stem-mixer/types'
+import type { WordTimingsMap } from '@/lib/word-timings'
 import { buildCanonicalEntries } from './canonical-lrc'
 import { formatTimeLrc, stampedLrcLine } from './lrc-generator'
 import { pastedLines } from './lyrics-automap'

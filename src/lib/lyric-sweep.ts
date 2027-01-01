@@ -2,7 +2,7 @@
 // Lyric sweep timing — pure helpers for marker-authored karaoke curves
 // ============================================================
 
-import type { LyricsTimingExtension, WordSweepPoint, WordSweepTimingsMap, } from '@/features/stem-mixer/types'
+import type { LyricsTimingExtension, WordSweepPoint, WordSweepTimingsMap, } from '@/lib/word-timings'
 import { sameProgress } from './word-letters'
 
 const roundMillis = (value: number): number => Math.round(value * 1000) / 1000

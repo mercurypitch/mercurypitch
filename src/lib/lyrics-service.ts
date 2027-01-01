@@ -1,6 +1,6 @@
 // ============================================================
 // Lyrics Service — fetch, parse, and sync lyrics
-import type { WordSweepPoint } from '@/features/stem-mixer/types'
+import type { WordSweepPoint } from '@/lib/word-timings'
 import { stripAudioExtension } from './audio-file-name'
 import type { LyricsSearchResult } from './lrclib-record'
 import { fetchLyricsByIdOutcome } from './lrclib-record'

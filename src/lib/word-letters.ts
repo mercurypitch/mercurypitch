@@ -21,7 +21,7 @@
 //
 // Plan: docs/plans/lrc-mapper-studio-plan.md (Phase 4).
 
-import type { WordSweepPoint } from '@/features/stem-mixer/types'
+import type { WordSweepPoint } from '@/lib/word-timings'
 
 /** Progresses within this of each other name the same boundary. */
 const PROGRESS_EPSILON = 1e-6
