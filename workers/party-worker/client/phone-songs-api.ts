@@ -94,6 +94,9 @@ export interface PhoneSongsModule {
   take(songId: string, onProgress: (ratio: number) => void): Promise<OpenedSong>
   /** Drops cached songs outside `keepIds` once memory holds more than needed. */
   prune(keepIds: readonly string[]): void
+  /** Drops all of them, and what is still being read: for a page that goes on
+   * after its party, so that the next party hears nothing of this one's. */
+  forget(): void
   songIds(): string[]
   /** Sends a song it has kept, or null for one it hasn't. */
   send(

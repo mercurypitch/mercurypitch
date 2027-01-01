@@ -41,6 +41,9 @@ vi.mock('../../../../../workers/party-worker/stage/phone-songs', () => ({
       reader.take(id, onProgress),
     songIds: () => reader.held,
     prune: () => undefined,
+    forget: () => {
+      reader.held = []
+    },
     send: (
       songId: string,
       events: SendingEvents,
@@ -134,6 +137,46 @@ describe('joining', () => {
 
     expect(second.heard('hello')[0]).toEqual(first.heard('hello')[0])
     expect(lastCode()).toBe('ABCD2345')
+  })
+
+  it('tells the next party nothing of the songs the last one had', async () => {
+    const first = await inside()
+    await addSong(SONG)
+    expect(first.heard('addPhone')).toHaveLength(1)
+    leaveParty()
+
+    const second = await inside(state({ code: 'WXYZ6789' }))
+    expect(second.heard('hello')[0]?.songIds).toEqual([])
+  })
+
+  it('reads no song for a party left while the reader was loading', async () => {
+    let loaded = (): void => undefined
+    const loading = new Promise<void>((resolve) => {
+      loaded = resolve
+    })
+    const take = vi.fn(reader.take)
+    vi.resetModules()
+    vi.doMock(
+      '../../../../../workers/party-worker/stage/phone-songs',
+      async () => {
+        await loading
+        return { phoneSongs: { take, songIds: () => [], forget: vi.fn() } }
+      },
+    )
+    const session = await import('./party-session')
+    const songs = await import('./party-songs')
+    await session.joinParty('abcd-2345', 'Ana')
+    const socket = FakeSocket.last
+    socket.open()
+    socket.says({ t: 'welcome', role: 'guest', guestId: ME, api: '' })
+    socket.says({ t: 'state', s: state() })
+    const adding = songs.addSong(SONG)
+    await settle()
+    session.leaveParty()
+    loaded()
+    await adding
+    await settle()
+    expect(take).not.toHaveBeenCalled()
   })
 
   it.each([

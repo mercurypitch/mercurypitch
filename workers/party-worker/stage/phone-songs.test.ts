@@ -127,6 +127,32 @@ describe('a song a phone sends', () => {
     expect(heard.onVoice.mock.calls).toEqual([[true], [false]])
   })
 
+  it('is forgotten with its party, and so is one still being read', async () => {
+    await sending()
+    expect(songs.songIds()).toHaveLength(1)
+    songs.forget()
+    expect(songs.songIds()).toEqual([])
+
+    let read = (_file: unknown): void => undefined
+    library.read.mockReturnValueOnce(
+      new Promise((resolve) => {
+        read = resolve
+      }),
+    )
+    const late = songs.take('late', () => undefined)
+    songs.forget()
+    read({
+      id: 'late',
+      title: 'Late',
+      stage: {},
+      audio: new ArrayBuffer(8),
+      mime: 'audio/mp4',
+      voice: null,
+    })
+    expect((await late).ok).toBe(false)
+    expect(songs.songIds()).toEqual([])
+  })
+
   it('packs no further for a TV that has hung up', async () => {
     const voice = vi.fn(
       (_signal: { aborted: boolean }) => new Promise<never>(() => undefined),
