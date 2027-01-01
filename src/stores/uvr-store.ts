@@ -29,6 +29,8 @@ import { IS_DEV } from '@/lib/defaults'
 import { isExampleSession } from '@/lib/example-session'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { AudioTags } from '@/lib/song-name/audio-tags'
+import type { UvrDeleteNotice } from '@/lib/uvr-session-sync'
+import { broadcastUvrDeleteNotice, onUvrDeleteNotice, } from '@/lib/uvr-session-sync'
 import { balanceVersion } from '@/stores/billing-store'
 import { showNotification } from '@/stores/notifications-store'
 
@@ -458,7 +460,7 @@ export async function deleteGroup(groupId: string): Promise<void> {
       sessionsToUngroup.map((session) => session.sessionId),
       false,
     )
-    if (!deleted) {
+    if (deleted === null) {
       deletedGroupIds.delete(groupId)
       throw new Error('Could not delete the session group')
     }
@@ -488,7 +490,7 @@ export async function deleteGroupWithSessions(groupId: string): Promise<void> {
     await waitForSessionWrites(sessionIds)
 
     const deleted = await deleteSessionGroupFromDb(groupId, sessionIds, true)
-    if (!deleted) {
+    if (deleted === null) {
       deletedGroupIds.delete(groupId)
       for (const sessionId of sessionIds) deletedSessionIds.delete(sessionId)
       throw new Error('Could not delete the session group and its songs')
@@ -505,6 +507,7 @@ export async function deleteGroupWithSessions(groupId: string): Promise<void> {
     }
     bumpSessions()
     bumpGroups()
+    broadcastUvrDeleteNotice({ sessionIds: deleted, groupId })
   })
 }
 
@@ -700,6 +703,7 @@ async function reconcileGroupMembershipIfReady(): Promise<void> {
 
 /** Load groups from IndexedDB into the in-memory cache. Call once at startup. */
 export async function initGroupStore(): Promise<void> {
+  ensureCrossTabDeleteSync()
   if (_groupStoreReady) return
   try {
     const db = await getDb()
@@ -858,6 +862,8 @@ async function upsertSessionRecord(
     record.groupId !== undefined && deletedGroupIds.has(record.groupId)
       ? { ...record, groupId: undefined }
       : record
+  // Deleted while the rows were read, here or in another tab.
+  if (deletedSessionIds.has(record.appSessionId)) return
   if (existing.length === 0) {
     await repo.create(durableRecord)
   } else {
@@ -955,6 +961,7 @@ function updateCacheAndPersist(sessions: UvrSession[]): void {
 
 /** Update just the in-memory cache + reactive signal (no DB write). */
 function updateSessionCache(session: UvrSession): void {
+  ensureCrossTabDeleteSync()
   _setSessionsCache((prev) => {
     const idx = prev.findIndex((s) => s.sessionId === session.sessionId)
     if (idx >= 0) {
@@ -972,8 +979,13 @@ function upsertSessionInCache(session: UvrSession): void {
   persistSessionToDb(session)
 }
 
-/** Remove a session from the in-memory cache after its DB rows were deleted. */
-export function removeUvrSessionFromCache(sessionId: string): void {
+/** Remove a session from the in-memory cache after its DB rows were deleted.
+ *  Pass `{ clearCurrent: false }` when another tab deleted the song so a view
+ *  currently playing it in this tab is not cut off. */
+export function removeUvrSessionFromCache(
+  sessionId: string,
+  options: { clearCurrent?: boolean } = {},
+): void {
   _setSessionsCache((prev) => prev.filter((s) => s.sessionId !== sessionId))
   bumpSessions()
   const groups = _groupsCache()
@@ -987,9 +999,44 @@ export function removeUvrSessionFromCache(sessionId: string): void {
     _setGroupsCache(nextGroups)
     bumpGroups()
   }
-  if (currentUvrSession()?.sessionId === sessionId) {
+  if (
+    options.clearCurrent !== false &&
+    currentUvrSession()?.sessionId === sessionId
+  ) {
     setCurrentUvrSession(null)
   }
+}
+
+let crossTabDeleteSyncInstalled = false
+
+/**
+ * Drop songs deleted in another tab from this tab's lists without writing to
+ * IndexedDB. A finished song stays `currentUvrSession`, so one that plays here
+ * keeps playing. One still being separated is let go: its run ends without a
+ * word, and the page would wait for it forever. The tombstones keep this tab's queued background writes from
+ * putting a deleted row back on disk.
+ */
+function applyCrossTabDelete({ sessionIds, groupId }: UvrDeleteNotice): void {
+  batch(() => {
+    for (const sessionId of sessionIds) {
+      deletedSessionIds.add(sessionId)
+      removeUvrSessionFromCache(sessionId, {
+        clearCurrent: currentUvrSession()?.status !== 'completed',
+      })
+    }
+    if (groupId === undefined) return
+    deletedGroupIds.add(groupId)
+    _setGroupsCache((prev) => prev.filter((group) => group.id !== groupId))
+    bumpGroups()
+  })
+}
+
+function ensureCrossTabDeleteSync(): void {
+  if (crossTabDeleteSyncInstalled) return
+  crossTabDeleteSyncInstalled = true
+  onUvrDeleteNotice((notice, source) => {
+    if (source === 'other-tab') applyCrossTabDelete(notice)
+  })
 }
 
 const [sessionStoreReady, setSessionStoreReady] = createSignal(false)
@@ -1024,6 +1071,7 @@ export function whenSessionStoreReady(): Promise<void> {
  * before any UVR panel renders).
  */
 export function initSessionStore(): Promise<void> {
+  ensureCrossTabDeleteSync()
   // App boot and song preparation can ask together. Sharing the pending read
   // prevents a late empty snapshot from erasing songs added by a ready caller.
   sessionStoreInitialization ??= loadSessionStore()
@@ -1707,6 +1755,7 @@ export function deleteUvrSession(sessionId: string): Promise<boolean> {
     await waitForSessionWrites([sessionId])
     try {
       await deleteImportedUvrSessionDataStrict(sessionId)
+      broadcastUvrDeleteNotice({ sessionIds: [sessionId] })
       return true
     } catch (error) {
       console.error('[SessionStore] durable session delete failed:', error)
@@ -1743,7 +1792,8 @@ export function deleteAllUvrSessions(): void {
   // Fire-and-forget: wipe all session-scoped data from IndexedDB.
   // deleteAllUvrSessionsFromDb also empties each group's sessionIds in the DB.
   lastSessionWipe = enqueueSessionListWrite(async () => {
-    await deleteAllUvrSessionsFromDb()
+    const sessionIds = await deleteAllUvrSessionsFromDb()
+    if (sessionIds.length > 0) broadcastUvrDeleteNotice({ sessionIds })
     await deleteAllLyricsFromDb()
     await deleteAllTranscriptionsFromDb()
   })

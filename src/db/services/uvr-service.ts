@@ -707,17 +707,18 @@ export async function deleteImportedUvrSessionDataStrict(
  * database transaction. Keeping the group record, sessions, blobs,
  * fingerprints, and lyrics in the same boundary prevents a reload from
  * exposing a partially deleted group after a storage failure.
+ * Returns the ids of the songs it deleted, or null when nothing was.
  */
 export async function deleteSessionGroupFromDb(
   groupId: string,
   sessionIds: string[],
   deleteSessions: boolean,
-): Promise<boolean> {
+): Promise<string[] | null> {
   try {
     const db = await getDb()
     const deleteRecords = async (
       transactionDb: DatabaseAdapter,
-    ): Promise<void> => {
+    ): Promise<string[]> => {
       const groupRepo =
         transactionDb.getRepository<SessionGroupRecord>('sessionGroups')
       const sessionRepo =
@@ -731,7 +732,7 @@ export async function deleteSessionGroupFromDb(
           await sessionRepo.update(record.id, { groupId: undefined })
         }
         await groupRepo.delete(groupId)
-        return
+        return []
       }
 
       const blobRepo = transactionDb.getRepository<UvrStemBlob>('uvrStemBlobs')
@@ -776,67 +777,83 @@ export async function deleteSessionGroupFromDb(
       }
 
       await groupRepo.delete(groupId)
+      return [...canonicalSessionIds]
     }
 
-    if (supportsLocalTransactions(db)) {
-      await db.transactionLocal(deleteRecords)
-    } else {
-      await db.transaction(deleteRecords)
-    }
-    return true
+    return supportsLocalTransactions(db)
+      ? await db.transactionLocal(deleteRecords)
+      : await db.transaction(deleteRecords)
   } catch (err) {
     console.error('[UvrService] deleteSessionGroupFromDb failed:', err)
-    return false
+    return null
   }
 }
 
-export async function deleteAllUvrSessionsFromDb(): Promise<void> {
+/**
+ * Delete every song of the library with what belongs to it, and empty the
+ * groups, in one transaction: a split that saves a part meanwhile is either
+ * seen or waits. Returns the ids of the songs that are gone, none when the
+ * database refused.
+ */
+export async function deleteAllUvrSessionsFromDb(): Promise<string[]> {
   try {
     const db = await getDb()
-
-    // Delete all stem blobs
-    const blobRepo = db.getRepository<UvrStemBlob>('uvrStemBlobs')
-    const blobs = await blobRepo.findAll({})
-    for (const blob of blobs) {
-      await blobRepo.delete(blob.id)
-    }
-
-    // Delete all stem fingerprints
-    const fpRepo = db.getRepository<UvrStemFingerprint>('uvrStemFingerprints')
-    const fpEntries = await fpRepo.findAll({})
-    for (const entry of fpEntries) {
-      await fpRepo.delete(entry.id)
-    }
-
-    // Delete each song's notes, with the edits made to them. A file analyzed
-    // on its own keeps its rows in the same table (pitch-analysis-service.ts).
-    const pitchRepo = db.getRepository<OfflinePitchAnalysisRecord>(
-      'offlinePitchAnalysis',
-    )
-    const analyses = await pitchRepo.findAll({})
-    for (const entry of analyses) {
-      if (entry.fileHash.startsWith('session:')) {
-        await pitchRepo.delete(entry.id)
+    const wipeAll = async (
+      transactionDb: DatabaseAdapter,
+    ): Promise<string[]> => {
+      // Delete all stem blobs
+      const blobRepo = transactionDb.getRepository<UvrStemBlob>('uvrStemBlobs')
+      const blobs = await blobRepo.findAll({})
+      for (const blob of blobs) {
+        await blobRepo.delete(blob.id)
       }
+
+      // Delete all stem fingerprints
+      const fpRepo = transactionDb.getRepository<UvrStemFingerprint>(
+        'uvrStemFingerprints',
+      )
+      const fpEntries = await fpRepo.findAll({})
+      for (const entry of fpEntries) {
+        await fpRepo.delete(entry.id)
+      }
+
+      // Delete each song's notes, with the edits made to them. A file analyzed
+      // on its own keeps its rows in the same table (pitch-analysis-service.ts).
+      const pitchRepo = transactionDb.getRepository<OfflinePitchAnalysisRecord>(
+        'offlinePitchAnalysis',
+      )
+      const analyses = await pitchRepo.findAll({})
+      for (const entry of analyses) {
+        if (entry.fileHash.startsWith('session:')) {
+          await pitchRepo.delete(entry.id)
+        }
+      }
+
+      // Delete all session records
+      const repo = transactionDb.getRepository<UvrSessionRecord>('uvrSessions')
+      const existing = await repo.findAll({})
+      for (const rec of existing) {
+        await repo.delete(rec.id)
+      }
+
+      // Clear sessionIds from all groups
+      const groupRepo =
+        transactionDb.getRepository<SessionGroupRecord>('sessionGroups')
+      const groups = await groupRepo.findAll({})
+      for (const g of groups) {
+        await groupRepo.update(g.id, {
+          sessionIds: [],
+        } as Partial<SessionGroupRecord>)
+      }
+      return [...new Set(existing.map((session) => session.appSessionId))]
     }
 
-    // Delete all session records
-    const repo = db.getRepository<UvrSessionRecord>('uvrSessions')
-    const existing = await repo.findAll({})
-    for (const rec of existing) {
-      await repo.delete(rec.id)
-    }
-
-    // Clear sessionIds from all groups
-    const groupRepo = db.getRepository<SessionGroupRecord>('sessionGroups')
-    const groups = await groupRepo.findAll({})
-    for (const g of groups) {
-      await groupRepo.update(g.id, {
-        sessionIds: [],
-      } as Partial<SessionGroupRecord>)
-    }
+    return supportsLocalTransactions(db)
+      ? await db.transactionLocal(wipeAll)
+      : await db.transaction(wipeAll)
   } catch (err) {
     if (IS_DEV)
       console.warn('[UvrService] deleteAllUvrSessionsFromDb failed:', err)
+    return []
   }
 }

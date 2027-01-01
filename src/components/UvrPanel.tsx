@@ -879,6 +879,19 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     }
   })
 
+  // The song being separated here was deleted in another tab: there is
+  // nothing left to wait for.
+  createEffect(
+    on(session, (now, before) => {
+      if (
+        now == null &&
+        before != null &&
+        untrack(currentView) === 'processing'
+      )
+        setCurrentView('upload')
+    }),
+  )
+
   // Sync active session and view to parent (for URL hash)
   createEffect(() => {
     const view = currentView()
@@ -2366,7 +2379,8 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
           href={
             mixerSessionId() !== ''
               ? karaokeNightSessionUrl(mixerSessionId())
-              : currentUvrSession()?.sessionId !== undefined
+              : currentUvrSession()?.sessionId !== undefined &&
+                  getUvrSession(currentUvrSession()!.sessionId) !== undefined
                 ? karaokeNightSessionUrl(currentUvrSession()!.sessionId)
                 : KARAOKE_NIGHT_PATH
           }

@@ -204,6 +204,8 @@ export interface PlayAlongSongCatalogPort<
     sessionId: string,
     signal: AbortSignal,
   ): Promise<PlayAlongOpenResult<TBacking>>
+  /** Stop listening for deleted songs: the room is closing. */
+  dispose?(): void
 }
 
 export type PlayAlongSongPort<

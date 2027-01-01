@@ -1,8 +1,10 @@
 // Shared UVR song sources keep catalog selection metadata-only and hydrate durable audio only on explicit load.
 // ============================================================
 
+import { createSignal, untrack } from 'solid-js'
 import type { UvrSessionRecord } from '@/db/entities'
 import { readUvrSessionRecords, readUvrStemManifest, readUvrStemSelectionWithinBudget, } from '@/db/services/uvr-read-service'
+import { onUvrDeleteNotice } from '@/lib/uvr-session-sync'
 import { openUvrStemLease } from '@/lib/uvr-stem-lease'
 import type { PlayAlongBackingLease, PlayAlongBackingLoadOptions, PlayAlongBackingLoadResult, PlayAlongBackingSource, PlayAlongDefaultMix, PlayAlongSongSourcePort, PlayAlongStemAsset, PlayAlongStemKind, PlayAlongTargetPolicy, PlayAlongTargetStemKind, } from './song-port'
 import { defaultPlayAlongEncodedByteBudget, hasUsablePlayAlongParts, isPlayAlongStemKind, planPlayAlongBacking, resolvePlayAlongDefaultMix, } from './song-port'
@@ -350,20 +352,38 @@ function createBackingSource<TTarget extends PlayAlongTargetStemKind>(
 export function createUvrPlayAlongSongPort<
   TTarget extends PlayAlongTargetStemKind,
 >(policy: PlayAlongTargetPolicy<TTarget>): PlayAlongSongSourcePort<TTarget> {
-  let sessions: readonly UvrSessionRecord[] = []
+  const [sessions, setSessions] = createSignal<readonly UvrSessionRecord[]>([])
   let refreshGeneration = 0
+  // Songs deleted while this room is open, in this tab or another. Kept apart
+  // from the list: a read that began before the delete still returns them.
+  const gone = new Set<string>()
+  let stopListening: (() => void) | undefined
+  const listOnly = (records: readonly UvrSessionRecord[]): void => {
+    setSessions(records.filter((record) => !gone.has(record.appSessionId)))
+  }
 
   return {
     initialize: async () => {
       const generation = ++refreshGeneration
-      const records = await readUvrSessionRecords()
-      if (generation === refreshGeneration) {
-        sessions = latestSessionRecords(records)
+      const opening = stopListening === undefined
+      stopListening ??= onUvrDeleteNotice(({ sessionIds }) => {
+        for (const sessionId of sessionIds) gone.add(sessionId)
+        listOnly(untrack(sessions))
+      })
+      try {
+        const records = await readUvrSessionRecords()
+        if (generation === refreshGeneration) {
+          listOnly(latestSessionRecords(records))
+        }
+      } catch (error) {
+        // The room drops a port that could not open and asks for a new one.
+        if (opening) stopListening()
+        throw error
       }
     },
 
     completedSongs: () =>
-      sessions
+      sessions()
         .filter((session) => session.status === 'completed')
         .map((session) => ({
           sessionId: session.appSessionId,
@@ -375,7 +395,7 @@ export function createUvrPlayAlongSongPort<
     openSession: async (sessionId, signal) => {
       if (signal.aborted) return { ok: false, code: 'aborted' }
 
-      const session = sessions.find(
+      const session = untrack(sessions).find(
         (candidate) => candidate.appSessionId === sessionId,
       )
       if (session === undefined) return { ok: false, code: 'not-found' }
@@ -393,5 +413,7 @@ export function createUvrPlayAlongSongPort<
         ? { ok: false, code: 'missing-local-audio' }
         : { ok: true, lease: source }
     },
+
+    dispose: () => stopListening?.(),
   }
 }
