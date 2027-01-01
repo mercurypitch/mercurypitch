@@ -12,7 +12,8 @@
 #     separated song, so the answer then says why and nothing else changes.
 #   * The answer holds times and scores, never a word of the lyrics, and no
 #     log line holds one either.
-#   * Time and memory have a limit, checked inside the long loops.
+#   * Time and memory have a limit, checked inside the long loops. What hangs
+#     where no check is, on the card for one, is left behind (`for_job`).
 #
 # The measure behind the numbers in here is runpod/lyrics_bench (22 songs,
 # 7,421 words): 37 ms median error, 97 % of the words within 300 ms.
@@ -24,6 +25,7 @@ import logging
 import os
 import re
 import subprocess
+import threading
 import time
 import unicodedata
 from typing import Any, Optional
@@ -38,6 +40,8 @@ logger = logging.getLogger("runpod-uvr")
 SWITCH = os.getenv("UVR_WORD_TIMES", "0").strip().lower()
 # The step gives up after this long, whatever it is doing.
 MAX_SECONDS = float(os.getenv("UVR_WORD_TIMES_MAX_SECONDS", "60"))
+# How much later the job goes on without a step that didn't.
+GRACE_SECONDS = 5.0
 
 SAMPLE_RATE = 16_000
 FRAME = 320  # samples the model turns into one answer
@@ -67,6 +71,14 @@ TWINS = dict(zip("абвгдђежзијклмнопрстћуфхцчш", "abvg
 
 class Refused(Exception):
     """The step can't be done for this song; the text is a fixed code."""
+
+
+# A step that was left behind. While it hangs, no other one starts.
+_hanging: Optional[threading.Thread] = None
+
+
+def hangs() -> bool:
+    return _hanging is not None and _hanging.is_alive()
 
 
 def enabled(device: str) -> bool:
@@ -104,10 +116,25 @@ def _plain(word: str) -> str:
     )
 
 
+def _sung(word: str) -> str:
+    """The word without what nobody sings. The model knows brackets, quotes and
+    digits too: a word spelled with its "(" would start where the sign fits
+    best, seconds before it is sung. An apostrophe stays inside a word."""
+    word = re.sub("[\u2019\u02bc]", "'", unicodedata.normalize("NFC", word))
+    kept = "".join(c for c in word if c == "'" or unicodedata.category(c)[0] in "LM")
+    return kept.strip("'")
+
+
+def _forms(word: str) -> tuple[str, str, str, str]:
+    """The spellings to try, the closest first."""
+    sung, plain = _sung(word), _sung(_plain(word))
+    return sung.lower(), sung.upper(), plain, plain.upper()
+
+
 def spell(word: str, letters: dict[str, int]) -> list[int]:
     """The model's numbers for a word's letters, or none for "77" and the like."""
     enough = max(1, len(_plain(word)) - 1)
-    for form in (word.lower(), word.upper(), _plain(word), _plain(word).upper()):
+    for form in _forms(word):
         ids = [letters[c] for c in form if c in letters]
         if len(ids) >= enough:
             return ids
@@ -309,7 +336,7 @@ def time_words(voice: Any, lines: list[list[str]], deadline: float) -> list[dict
     """Starts and ends of every word and one score per line, in seconds."""
     import numpy as np
 
-    wanted = sorted({c for line in lines for w in line for c in _forms(w)})
+    wanted = sorted({c for line in lines for w in line for c in "".join(_forms(w))})
     wanted = [c for c in wanted if c in _letters]
     at = {c: i for i, c in enumerate(wanted)}
     ids: list[int] = []
@@ -359,10 +386,6 @@ def time_words(voice: Any, lines: list[list[str]], deadline: float) -> list[dict
     return out
 
 
-def _forms(word: str) -> str:
-    return word.lower() + word.upper() + _plain(word) + _plain(word).upper()
-
-
 def read_voice(path: str, deadline: float) -> Any:
     """The voice stem as 16 kHz mono."""
     import numpy as np
@@ -380,8 +403,34 @@ def read_voice(path: str, deadline: float) -> Any:
 def for_job(voice_path: Optional[str], raw_lines: Any, device: str) -> dict[str, Any]:
     """The answer's `word_times`: {"lines": [...]} or {"error": code}.
 
-    Never raises: by the time this runs the song is separated and paid for.
+    Never raises and never waits for ever: by the time this runs the song is
+    separated and paid for. So the step has a thread of its own.
     """
+    global _hanging
+    if hangs():
+        return {"error": "took-too-long"}
+    answer: dict[str, Any] = {}
+
+    def step() -> None:
+        answer.update(_answer(voice_path, raw_lines, device))
+
+    try:
+        thread = threading.Thread(target=step, name="word-times", daemon=True)
+        thread.start()
+        thread.join(MAX_SECONDS + GRACE_SECONDS)
+    except Exception as exc:
+        logger.error("Words not timed: %s", type(exc).__name__)
+        return {"error": "failed"}
+    if thread.is_alive():
+        _hanging = thread
+        logger.error("Words not timed: the step hangs and is left behind")
+        return {"error": "took-too-long"}
+    return answer or {"error": "failed"}
+
+
+def _answer(
+    voice_path: Optional[str], raw_lines: Any, device: str
+) -> dict[str, Any]:
     t0 = time.time()
     try:
         if voice_path is None:
@@ -401,8 +450,9 @@ def for_job(voice_path: Optional[str], raw_lines: Any, device: str) -> dict[str,
     except Refused as exc:
         logger.warning("Words not timed: %s", exc)
         return {"error": str(exc)}
-    except Exception as exc:
-        # The type alone: a message could quote the lyrics.
+    except BaseException as exc:
+        # The type alone: a message could quote the lyrics, and a thread prints
+        # the one of anything that gets past here.
         logger.error("Words not timed: %s", type(exc).__name__)
         _free_memory()
         return {"error": "failed"}

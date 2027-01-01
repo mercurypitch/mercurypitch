@@ -208,9 +208,14 @@ the answer gets one more entry, in the order of the lines and words sent:
 ```
 
 - **It never costs the song.** It runs last, when the stems are uploaded, has a
-  time limit of its own and catches everything that can go wrong. Jobs without
-  `lyrics_lines`, second passes (no voice in them) and endpoints without the
-  switch run exactly as before.
+  time limit of its own and catches everything that can go wrong. A step that
+  hangs on the card is left behind five seconds after the limit; RunPod then
+  replaces the worker once the song is delivered (`refresh_worker`). Jobs without `lyrics_lines`, second passes (no voice
+  in them) and endpoints without the switch answer exactly as before.
+- **The model is loaded as the worker starts**, when the switch is on, and stays
+  on the card beside the separation model.
+- **Only letters are looked for in the singing.** Brackets, quotes, hyphens and
+  digits are left out; a word without letters gets a time between its neighbours.
 - **The lyrics go nowhere else.** They are not in the answer, in a log line or
   in storage. RunPod keeps them as part of the job's input for as long as it
   keeps the job.

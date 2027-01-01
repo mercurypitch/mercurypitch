@@ -1121,6 +1121,10 @@ def handler(job: dict) -> dict:
         )
         return {
             **({"word_times": timed_words} if timed_words is not None else {}),
+            # RunPod takes this out of the answer and replaces the worker once
+            # the song is delivered: the next one must not wait for a card
+            # that no longer answers.
+            **({"refresh_worker": True} if word_times.hangs() else {}),
             "stems": stems,
             "model": model_key,
             "model_files": model_spec["files"],
