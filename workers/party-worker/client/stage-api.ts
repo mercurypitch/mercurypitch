@@ -76,6 +76,8 @@ export interface PartyStage {
   describe(): string
   /** Only on a stage that was started to measure. */
   pace?(): StagePace
+  /** The same: the page was just busy with this for so long, in milliseconds. */
+  spent?(part: string, ms: number): void
 }
 
 /** How much of the lyrics' width the line that comes next may take: the lights

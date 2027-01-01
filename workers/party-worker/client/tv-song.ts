@@ -161,7 +161,11 @@ export function createSongPlayer(
     )
     const began = performance.now()
     original.tick(voiceOf())
-    measure?.singer(original, performance.now() - began)
+    measure?.follow(original, {
+      took: performance.now() - began,
+      isPaused: sound.isPaused(),
+      position: running ? sound.position() : null,
+    })
   }
 
   function begin(): void {

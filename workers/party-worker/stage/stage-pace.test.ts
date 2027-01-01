@@ -72,6 +72,18 @@ describe('what a picture costs', () => {
     })
   })
 
+  it('nor is what somebody else has timed there', () => {
+    const meter = meterNow()
+    meter.begin()
+    meter.shown(0)
+    clock += 30
+    meter.spent('singer', 30)
+    clock += 5
+    goOn()
+    meter.spent('singer', 2)
+    expect(meter.read().parts).toEqual({ singer: 32, browser: 5 })
+  })
+
   it('a picture that begins before the message is read ends the one before', () => {
     const meter = meterNow()
     meter.begin()
