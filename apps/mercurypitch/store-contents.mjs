@@ -131,9 +131,11 @@ export const SWITCHES = Object.freeze([
     store: false,
     all: true,
   }),
-  // A karaoke party on a TV, joined and hosted from the Karaoke room. The
-  // store binary joins the live site's parties, so that site has to let the
-  // app in first (APP_ORIGINS in workers/party-worker/wrangler.jsonc).
+  // A karaoke party on a TV, opened from Rooms or the Karaoke room. Two
+  // things come before a binary with it goes to a store: the live site lets
+  // the app into its parties (APP_ORIGINS in
+  // workers/party-worker/wrangler.jsonc), and somebody has tried one on a
+  // real iPhone and a real Android phone with a real TV.
   Object.freeze({
     name: 'PARTY_HOST',
     what: 'the party on a TV',

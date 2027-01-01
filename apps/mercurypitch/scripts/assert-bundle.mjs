@@ -855,7 +855,9 @@ export const KARAOKE_STAGE_2 = [
   ['party-screen', "the party's screen"],
   ['PartyPhoneSongs', "the party's sending of a song"],
   ['PartyPhoneMic', "the party's microphone"],
-  ['i18n:party', "the party's words"],
+  // A sentence, not the list's own mark: `i18n:party` is a part of the next
+  // one, so it would be found without its words.
+  ['A party code has 8 letters and digits', "the party's words"],
   ['i18n:party-way', "the words of the party's row and title"],
   // The Piano and Guitar rooms (PIANO_GUITAR), which App.tsx folds out of a
   // build without them. What they play on stays in

@@ -276,6 +276,44 @@ describe('the switch checks on a bundle', () => {
     ])
   })
 
+  it('hold a build without the party to none of its five pieces, and any other to each', () => {
+    const pieces = markersBySwitch(KARAOKE_STAGE_2)
+      .filter(({ carriedWith }) => carriedWith.all?.includes('PARTY_HOST'))
+      .map(({ needle }) => needle)
+    const held = (PARTY_HOST) => ({ ...column('store'), PARTY_HOST })
+    const checked = (PARTY_HOST, carriedIn) =>
+      failed(
+        switchChecks({
+          root: 'dist',
+          contents: 'store',
+          switches: held(PARTY_HOST),
+          platform: '',
+          carriedIn,
+          synced: false,
+        }),
+      )
+
+    expect(pieces).toHaveLength(5)
+    // A piece inside another is found wherever that one is.
+    expect(
+      pieces.filter((piece) =>
+        pieces.some((other) => other !== piece && other.includes(piece)),
+      ),
+    ).toEqual([])
+    expect(checked(false, carryingFor(held(false)))).toEqual([])
+    expect(checked(true, carryingFor(held(true)))).toEqual([])
+    expect(
+      checked(false, carryingFor(held(true))).map(({ label }) => label),
+    ).toEqual([
+      'dist: the store build carries the party on a TV, which PARTY_HOST=off holds back',
+    ])
+    expect(
+      checked(true, carryingFor(held(false))).map(({ label }) => label),
+    ).toEqual([
+      'dist: the store build is missing pieces of the party on a TV, which PARTY_HOST=on compiles in',
+    ])
+  })
+
   it("hold an iOS build to none of Play's review access, and any other to all of it", () => {
     expect(
       failed(check('store', carrying(isCommunity), 'ios', ALL_BUT_COMMUNITY)),

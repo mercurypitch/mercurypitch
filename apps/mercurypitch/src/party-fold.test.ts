@@ -1,10 +1,10 @@
 // ============================================================
-// The party on a TV folds out of a store build: a source guard
+// The party on a TV folds out of a build without it: a source guard
 // ============================================================
 //
 // As community-fold.test.ts holds Community, for the party's switch
-// (PARTY_HOST). PR Gate builds both columns, and assert-bundle.mjs holds each
-// to the switch; this asks the sources on every run: the screen is reached
+// (PARTY_HOST). PR Gate builds with the party and without it, and
+// assert-bundle.mjs holds each build to the switch; this asks the sources on every run: the screen is reached
 // by one lazy import behind the switch, its folder by nothing else but the
 // words of the way in, which are free of side effects, and pushScreen
 // refuses it on a build without it.

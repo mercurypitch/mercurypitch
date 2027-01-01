@@ -1,6 +1,6 @@
 # Karaoke party: where it stands and what to build next
 
-> Written on 19 Dec, before the 23 Dec build. Ranks 1 to 5 are done or answered in the [master plan](karaoke-party.md). The native app's part and the TV stores' rules below still stand.
+> Written on 19 Dec, before the 23 Dec build. Ranks 1 to 5 are done or answered in the [master plan](karaoke-party.md). The TV stores' rules below still stand. The native app's part is done another way: the app joins a party by its code and sends the TV its songs (`PARTY_HOST` in `apps/mercurypitch/store-contents.mjs`, #1917 and after), and 1.0 has it.
 
 19 Dec 2026. Sources: today's tests on the LG C2, three audits (the repo's TV stack, the TV stores' rules, the native app sending to a TV), spot checks of their key claims in the repo, and the YouTube and Samsung rules quoted below. Paths are in the mercurypitch repo.
 
@@ -74,6 +74,8 @@ This is a recommendation. Nothing past item 1 is approved to build.
   - Autoplay of `<audio>` after the first OK is untested.
 
 ## Follow-up task: the native app sends songs to the TV
+
+> Replaced by the party in the app (`PARTY_HOST`), see the note at the top. Kept for what it found out on 19 Dec.
 
 Verdict: L overall, M without the QR scanner. Plan it after native 1.0, behind a `store: false` row in `apps/mercurypitch/store-contents.mjs`. Spot-checked on 19 Dec: the gate, the MP3 output, the jam worker's `ALLOWED_ORIGINS` and the import queue deleting the original.
 
