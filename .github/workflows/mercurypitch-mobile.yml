@@ -285,10 +285,10 @@ jobs:
       testflight-purchase-mode: store
       # A release that goes to a store leaves two builds of one version: the
       # one the tag's push makes, on the dev worker, and the store binary
-      # dispatched on it. App
-      # Store Connect lists both, a build number apart, so every upload but
-      # the store binary is marked for internal testing and cannot be
-      # submitted. Play takes its bundle by hand; there the name says it.
+      # dispatched on it. App Store Connect lists both, a build number apart,
+      # so every upload but the store binary is marked for internal testing and
+      # cannot be submitted. Play takes its bundle by hand; there the name says
+      # it.
       testflight-internal-only: ${{ inputs.api-target != 'production' }}
       release-artifact-suffix: ${{ inputs.api-target != 'production' && '-dev-server' || '' }}
       # Version 1.0 ships for the iPhone alone (maff, Dec 2026), and a
