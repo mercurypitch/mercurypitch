@@ -37,6 +37,7 @@
     "test:e2e": "playwright test",
     "test:e2e:devices": "playwright test -c playwright.devices.config.ts",
     "test:e2e:cloud": "playwright test -c playwright.cloud.config.ts",
+    "test:safari": "playwright test -c playwright.safari.config.ts",
     "indexnow": "node scripts/indexnow.mjs",
     "sitemap:check": "node scripts/sitemap-lastmod.mjs dist",
     "sitemap:lastmod": "pnpm run build && node scripts/sitemap-lastmod.mjs --update dist",

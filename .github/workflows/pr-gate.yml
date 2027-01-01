@@ -507,6 +507,28 @@ jobs:
       - name: Test MercuryPitch browser paths
         run: pnpm run test:e2e --shard=${{ matrix.shard }}/4
 
+      # Safari's engine, on the first shard only: one song split under the
+      # site's own security rules, which `serve dist` does not send
+      # (playwright.safari.config.ts).
+      # A store of its own: the one above was saved without WebKit, and an
+      # entry is never written twice.
+      - name: Cache WebKit
+        if: matrix.shard == 1
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright/webkit-*
+          key: pw-webkit-${{ runner.os }}-${{ steps.pw.outputs.version }}
+
+      - name: Install WebKit
+        if: matrix.shard == 1
+        uses: ./.github/actions/install-browser
+        with:
+          browser: webkit
+
+      - name: Test a first song in Safari's engine
+        if: matrix.shard == 1
+        run: pnpm run test:safari
+
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -560,6 +582,28 @@ jobs:
 
       - name: Test MercuryPitch smoke paths
         run: pnpm run test:e2e --grep @smoke --shard=${{ matrix.shard }}/2
+
+      # Safari's engine, on the first shard only: one song split under the
+      # site's own security rules, which `serve dist` does not send
+      # (playwright.safari.config.ts).
+      # A store of its own: the one above was saved without WebKit, and an
+      # entry is never written twice.
+      - name: Cache WebKit
+        if: matrix.shard == 1
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright/webkit-*
+          key: pw-webkit-${{ runner.os }}-${{ steps.pw.outputs.version }}
+
+      - name: Install WebKit
+        if: matrix.shard == 1
+        uses: ./.github/actions/install-browser
+        with:
+          browser: webkit
+
+      - name: Test a first song in Safari's engine
+        if: matrix.shard == 1
+        run: pnpm run test:safari
 
       - name: Upload Playwright report
         if: failure()
