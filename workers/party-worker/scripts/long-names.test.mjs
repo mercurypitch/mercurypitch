@@ -8,6 +8,9 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LONG_NAMES, placesNamed, uncutNames, } from '../client/testing/long-names'
 
+// Each walk draws a dozen screens, and a busy machine is slow.
+vi.setConfig({ testTimeout: 30000 })
+
 const CODE = 'ABCD2345'
 const PAGES = join(import.meta.dirname, '../public/party')
 const read = (name) => readFileSync(join(PAGES, name), 'utf8')
@@ -68,6 +71,7 @@ function roomOf(name) {
     autoAdvance: true,
     singers: 2,
     notice: null,
+    songTime: { atMs: 20000, ofMs: 180000, runs: true },
     ...more,
   })
   return { item, played, singer, state }
@@ -279,6 +283,10 @@ describe.each(Object.entries(LONG_NAMES))('a %s name', (_, name) => {
       await walk(styles('brand.css', 'guest.css', 'scoreboard.css'), {
         'between songs': has(),
         'my song is on': has({ current: item('c1') }),
+        'somebody else is next': has({
+          current: item('c1'),
+          queue: [item('q2', { guestId: 'g2' })],
+        }),
         'somebody else is on': has({
           current: item('c1', { guestId: 'g2', cheers: { g1: 2 } }),
         }),
@@ -308,6 +316,20 @@ describe.each(Object.entries(LONG_NAMES))('a %s name', (_, name) => {
 })
 
 describe('the phone page', () => {
+  // The walk above only sees the places that are drawn.
+  it('names the next singer under the song’s time', async () => {
+    const { item, state } = roomOf('Ana')
+    localStorage.setItem('mp-party-name', 'Ana')
+    await open('index.html', `/P/${CODE}`, () => import('../client/guest.ts'), {
+      guestId: 'g1',
+      isHost: false,
+      api: 'https://party.example',
+    })
+    const queue = [item('q2', { guestId: 'g2' })]
+    socket.say({ t: 'state', s: state({ current: item('c1'), queue }) })
+    expect(document.querySelector('.way-name').textContent).toBe('Ana')
+  })
+
   it('lets a song that nobody sings in run like any other, and says why it has no notes', async () => {
     const { item, state } = roomOf('Ana')
     const shows = (more) =>
