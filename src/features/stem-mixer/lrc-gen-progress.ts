@@ -40,6 +40,11 @@ export interface LrcGenProgressPayload {
   /** Absent in sessions saved before the pass split — see `normalizePass`. */
   pass?: LrcGenPass
   touchedLines: number[]
+  /** The lines whose start, and those of whose words any, the singer timed
+   *  by tap or marker. A shift of the whole song and a copied block touch
+   *  lines too. Absent in older sessions. */
+  startsByHand?: number[]
+  wordsByHand?: number[]
   lyricsIdentity: string
   timestamp: number
 }
@@ -56,6 +61,9 @@ export interface SavedGenProgress {
   wordEndTimings: WordTimingsMap
   wordSweepTimings: WordSweepTimingsMap
   touchedLines: Set<number>
+  /** Empty for a blob without them: a repeat then keeps the times it has. */
+  startsByHand: Set<number>
+  wordsByHand: Set<number>
   lineIdx: number
   wordIdx: number
   pass: LrcGenPass
@@ -129,6 +137,12 @@ export function moveSavedGenProgress(
         touchedLines: data.touchedLines
           ?.map(rowAfter)
           .filter((row) => row !== undefined),
+        startsByHand: data.startsByHand
+          ?.map(rowAfter)
+          .filter((row) => row !== undefined),
+        wordsByHand: data.wordsByHand
+          ?.map(rowAfter)
+          .filter((row) => row !== undefined),
         lineIdx: rowAfter(data.lineIdx ?? 0) ?? count,
         lyricsIdentity: lyricsIdentity(to),
       }),
@@ -176,6 +190,12 @@ export function parseSavedGenProgress(params: {
       data.wordIdx >= 0
         ? data.wordIdx
         : 0
+    const rows = (value: unknown): Set<number> =>
+      new Set(
+        Array.isArray(value)
+          ? value.filter((row: unknown) => lines[row as number] !== undefined)
+          : [],
+      )
     return {
       lineTimes: restoreLineTimes(data.lineTimes, lines.length),
       wordTimings: restoreWordTimingsMap(data.wordTimings, lines.length),
@@ -190,6 +210,8 @@ export function parseSavedGenProgress(params: {
         lineIdx,
         wordIdx,
       }),
+      startsByHand: rows(data.startsByHand),
+      wordsByHand: rows(data.wordsByHand),
       lineIdx,
       wordIdx,
       pass: normalizePass(data.pass),

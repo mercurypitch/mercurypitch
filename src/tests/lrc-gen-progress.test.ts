@@ -9,7 +9,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LrcGenProgressPayload } from '@/features/stem-mixer/lrc-gen-progress'
-import { createGenProgressStore, genProgressKey, parseSavedGenProgress, } from '@/features/stem-mixer/lrc-gen-progress'
+import { createGenProgressStore, genProgressKey, lyricsIdentity, moveSavedGenProgress, parseSavedGenProgress, } from '@/features/stem-mixer/lrc-gen-progress'
 
 const LINES = ['hold on', 'soul mate', 'come home']
 const IDENTITY = '27:12345'
@@ -52,6 +52,22 @@ describe('parseSavedGenProgress', () => {
     expect(saved?.lineIdx).toBe(1)
     expect(saved?.inputMode).toBe('tap')
     expect([...(saved?.touchedLines ?? [])]).toEqual([0])
+  })
+
+  it('knows what was timed by hand from what a shift touched', () => {
+    const saved = parse(
+      payload({
+        touchedLines: [0, 1, 2],
+        startsByHand: [1],
+        // Rows these lyrics do not have.
+        wordsByHand: [2, 3, -1],
+      }),
+    )
+    expect([...(saved?.startsByHand ?? [])]).toEqual([1])
+    expect([...(saved?.wordsByHand ?? [])]).toEqual([2])
+    // A session saved before the fields: none, so a repeat keeps its times.
+    expect(parse(payload())?.startsByHand.size).toBe(0)
+    expect(parse(payload())?.wordsByHand.size).toBe(0)
   })
 
   it('refuses a blob saved against different lyrics', () => {
@@ -174,5 +190,31 @@ describe('createGenProgressStore', () => {
     session = 'b'
     expect(store.read()).toBeNull()
     vi.useRealTimers()
+  })
+})
+
+describe('moveSavedGenProgress', () => {
+  it('takes what was timed by hand along to the row where it stands now', () => {
+    const from = LINES.join('\n')
+    localStorage.setItem(
+      genProgressKey('moved'),
+      JSON.stringify(
+        payload({
+          touchedLines: [0, 2],
+          startsByHand: [0, 2],
+          wordsByHand: [1, 2],
+          lyricsIdentity: lyricsIdentity(from),
+        }),
+      ),
+    )
+    // A rest goes in before the second line, and the first one is gone.
+    moveSavedGenProgress('moved', from, 'new', {
+      rowAfter: (row) => (row === 0 ? undefined : row + 1),
+      count: 4,
+    })
+    const moved = JSON.parse(localStorage.getItem(genProgressKey('moved'))!)
+    expect(moved.touchedLines).toEqual([3])
+    expect(moved.startsByHand).toEqual([3])
+    expect(moved.wordsByHand).toEqual([2, 3])
   })
 })

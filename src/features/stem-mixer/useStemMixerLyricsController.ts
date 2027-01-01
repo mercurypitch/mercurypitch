@@ -2149,10 +2149,20 @@ export function useStemMixerLyricsController(
       const words = getGenWords(line)
       const entry = canonical?.[i]
       const blockForLine = getBlockForLine(i)
+      const instance = blockForLine
+        ? blockInstances()[blockForLine.blockId]?.[blockForLine.instanceIdx]
+        : undefined
+      // A repeat folds into one row, and opens while its words or a later line
+      // of it are being tapped: the singer has to see them.
       const isPlaceholder =
         blockForLine !== null &&
         !blockForLine.isTemplate &&
-        isTemplateMappedInGen(blockForLine.blockId)
+        isTemplateMappedInGen(blockForLine.blockId) &&
+        !(
+          instance !== undefined &&
+          (curLine > instance[0] || (curLine === instance[0] && curWord > 0)) &&
+          curLine < instance[1]
+        )
       const block = blockForLine
         ? getBlockById(blockForLine.blockId)
         : undefined
@@ -2180,12 +2190,7 @@ export function useStemMixerLyricsController(
         blockInfo: blockForLine,
         blockLabel: block?.label,
         isPlaceholder,
-        isPlaceholderStart:
-          isPlaceholder &&
-          i ===
-            (blockInstances()[blockForLine!.blockId]?.[
-              blockForLine!.instanceIdx
-            ]?.[0] ?? -1),
+        isPlaceholderStart: isPlaceholder && i === instance?.[0],
       }
     })
   })
