@@ -518,10 +518,11 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
   // starts inside the new beat. Without it the button that was just
   // pressed unmounted with its beat, focus fell to the page, and the
   // trap's fallback handed the next Tab to the first control in the
-  // overlay, which was the way out.
+  // overlay, which was the way out. The twin in words may come late, in the
+  // place of a card that did not.
   createEffect(
     on(
-      currentBeat,
+      [currentBeat, staged],
       () => {
         const frame = frameRef
         if (frame === undefined) return

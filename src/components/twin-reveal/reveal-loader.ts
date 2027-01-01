@@ -11,6 +11,7 @@
 import { onCleanup } from 'solid-js'
 import type { RangeResult } from '@/lib/mirror/metrics'
 import { singerForRange } from '@/lib/mirror/singer-match'
+import { loadOptional } from '@/lib/optional-load'
 import type { PreparedReveal } from './prepare-reveal'
 import type { TwinMatch } from './twin-card'
 import type { SingerArt } from './twin-picture'
@@ -32,13 +33,10 @@ export interface RevealAhead {
   readonly prepare: (range: RangeResult | null) => void
   /**
    * The card for this match, made now if nobody asked before. Whoever takes
-   * it lets go of it. Null when it cannot be had, or not in time.
+   * it lets go of it. Null when it cannot be had.
    */
   readonly take: (match: TwinMatch) => Promise<ReadyReveal | null>
 }
-
-/** Nobody looks at an empty sky for longer than this. */
-export const LONGEST_WAIT_MS = 6000
 
 /** The range with the twin it leads to, or null: no twin, nothing to reveal. */
 export function twinMatch(range: RangeResult | null): TwinMatch | null {
@@ -60,6 +58,10 @@ const letGo = (made: ReadyReveal | null): void => {
   made?.prepared.reveal.dispose()
 }
 
+/** The surface has its own view, so its page is not loaded again for this. */
+const code = async (): Promise<typeof RevealModule> =>
+  loadOptional(async () => import('./TwinReveal'))
+
 /**
  * Made in a component; what nobody took goes with it. `artOf` draws a singer:
  * the surface has them, and a component does not reach into a feature.
@@ -76,7 +78,7 @@ export function createRevealAhead(
   const make = async (match: TwinMatch): Promise<ReadyReveal | null> => {
     if (!canDrawReveal()) return null
     try {
-      const { TwinReveal, prepareReveal } = await import('./TwinReveal')
+      const { TwinReveal, prepareReveal } = await code()
       const prepared = gone ? null : prepareReveal(match, artOf(match.twin))
       return prepared === null ? null : { View: TwinReveal, prepared }
     } catch {
@@ -104,26 +106,17 @@ export function createRevealAhead(
 
   return {
     fetch: () => {
-      if (canDrawReveal()) void import('./TwinReveal').catch(() => undefined)
+      if (canDrawReveal()) code().catch(() => undefined)
     },
     prepare: (range) => {
       const match = twinMatch(range)
       if (match !== null) keepFor(match)
     },
-    take: (match) => {
+    take: async (match) => {
       keepFor(match)
       const made = waiting?.made ?? Promise.resolve(null)
       waiting = null
-      return new Promise((resolve) => {
-        const late = setTimeout(() => {
-          resolve(null)
-          void made.then(letGo)
-        }, LONGEST_WAIT_MS)
-        void made.then((reveal) => {
-          clearTimeout(late)
-          resolve(reveal)
-        })
-      })
+      return made
     },
   }
 }

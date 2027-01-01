@@ -3,9 +3,12 @@
 // ============================================================
 
 import type { JSX } from 'solid-js'
-import { Show } from 'solid-js'
+import { createEffect, createSignal, onCleanup, Show } from 'solid-js'
 import { AgainIcon, ShareUpIcon } from './reveal-icons'
 import styles from './RevealStage.module.css'
+
+/** A passing word is there for this long: it lies over the card on a low phone. */
+export const NOTE_MS = 5000
 
 export interface RevealButtonsProps {
   /** The one way on, named for what it does. */
@@ -13,8 +16,10 @@ export interface RevealButtonsProps {
   onGo: () => void
   share: string
   onShare?: () => void
-  /** A word on what was just tapped: a link copied, a mic that is shut. */
+  /** A word on what was just tapped, gone again after a moment: a link copied. */
   note?: string | null
+  /** What keeps the way on shut, there for as long as it does. */
+  trouble?: string | null
   again: string
   /** Missing where there is nothing to play. */
   onAgain?: () => void
@@ -23,6 +28,15 @@ export interface RevealButtonsProps {
 }
 
 export function RevealButtons(props: RevealButtonsProps): JSX.Element {
+  const [passing, setPassing] = createSignal<string | null>(null)
+  createEffect(() => {
+    const note = props.note ?? null
+    setPassing(note)
+    if (note === null) return
+    const over = setTimeout(() => setPassing(null), NOTE_MS)
+    onCleanup(() => clearTimeout(over))
+  })
+
   return (
     <>
       <button
@@ -59,7 +73,9 @@ export function RevealButtons(props: RevealButtonsProps): JSX.Element {
       {/* In the tree before there is anything to say, or the line is never
           announced: a link reaching the clipboard is silent. */}
       <p class={styles.note} role="status" data-testid="twin-reveal-note">
-        <Show when={props.note}>{(note) => <span>{note()}</span>}</Show>
+        <Show when={props.trouble ?? passing()}>
+          {(note) => <span>{note()}</span>}
+        </Show>
       </p>
     </>
   )

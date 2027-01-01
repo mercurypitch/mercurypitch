@@ -9,12 +9,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { frameQueue } from '@/lib/merc/fake-gl.test-fixtures'
 import type { RevealCard } from './card-print'
 import type { CardRenderer } from './card-renderer'
+import { lookAt, REVEAL_DONE, REVEAL_END, REVEAL_LAND } from './reveal-clock'
 import type { RevealStage, TwinReveal, TwinRevealOptions } from './twin-reveal'
 import { createTwinReveal } from './twin-reveal'
 
 const world = vi.hoisted(() => ({
   /** What the browser offers. */
   gl: true,
+  shaders: true,
   paper: true,
   linked: true,
   renderers: [] as {
@@ -34,7 +36,9 @@ vi.mock('./card-renderer', () => ({
   ): CardRenderer | null => {
     if (!world.gl) return null
     const made = {
-      start: vi.fn(),
+      start: vi.fn(() => {
+        if (!world.shaders) throw new Error('No shader object')
+      }),
       upload: vi.fn(),
       draw: vi.fn(),
       resize: vi.fn(),
@@ -88,21 +92,34 @@ function make(over: Partial<TwinRevealOptions> = {}): TwinReveal {
   return reveal
 }
 
+const measure = (host: HTMLElement, width: number, height: number): void => {
+  for (const [name, value] of Object.entries({
+    clientWidth: width,
+    clientHeight: height,
+  })) {
+    Object.defineProperty(host, name, { value, configurable: true })
+  }
+}
+
 function stageOf(over: Partial<RevealStage> = {}) {
   const host = document.createElement('div')
-  Object.defineProperty(host, 'clientWidth', { value: 390 })
-  Object.defineProperty(host, 'clientHeight', { value: 844 })
+  measure(host, 390, 844)
   const done: boolean[] = []
+  /** What the stage was told about playing, and when the card landed. */
+  const plays: boolean[] = []
+  const landed: number[] = []
   const stage: RevealStage = {
     host,
     pool: document.createElement('div'),
     ring: document.createElement('div'),
     needs: () => ({ top: 0, bottom: 0, foot: 106 }),
     onLayout: vi.fn(),
+    onLand: () => landed.push(clock),
     onDone: (now) => done.push(now),
+    onCanPlay: (can) => plays.push(can),
     ...over,
   }
-  return { stage, host, done }
+  return { stage, host, done, plays, landed }
 }
 
 /** Animation frames of `ms` each, until nothing asks for one or `most`. */
@@ -120,8 +137,43 @@ const tap = (host: HTMLElement): void => {
   host.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
 }
 
+/** A finger on the card: down, the way it goes, a tenth of a second for each
+ *  stretch of it, and up again. */
+const drag = (host: HTMLElement, way: readonly number[]): void => {
+  const send = (type: string, x: number): void => {
+    const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 400 })
+    Object.defineProperty(e, 'timeStamp', { value: clock })
+    host.dispatchEvent(Object.assign(e, { pointerId: 1, pointerType: 'touch' }))
+  }
+  send('pointerdown', way[0])
+  for (const x of way.slice(1)) {
+    clock += 100
+    send('pointermove', x)
+    frames.run(clock)
+  }
+  send('pointerup', way[way.length - 1])
+}
+
+/** How far round the card was drawn last, in degrees from the twin's side. */
+const turned = (): number => {
+  const { calls } = world.renderers[0].draw.mock
+  const frame = calls[calls.length - 1][0] as { yaw: number }
+  return Math.round(frame.yaw - lookAt(REVEAL_END).angle)
+}
+
+const tabIs = (state: 'visible' | 'hidden'): void => {
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+
 beforeEach(() => {
-  Object.assign(world, { gl: true, paper: true, linked: true, renderers: [] })
+  Object.assign(world, {
+    gl: true,
+    shaders: true,
+    paper: true,
+    linked: true,
+    renderers: [],
+  })
   vi.useFakeTimers({
     toFake: ['setTimeout', 'clearTimeout', 'performance'],
   })
@@ -134,6 +186,7 @@ afterEach(() => {
   reveal = null
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 /** Lets the preparation run out. */
@@ -147,12 +200,14 @@ describe('the live card', () => {
     const made = make()
     expect(await settled(made)).toBe('live')
     const [renderer] = world.renderers
+    expect(renderer.start).toHaveBeenCalledTimes(1)
     expect(renderer.upload).toHaveBeenCalledTimes(5)
 
-    const { stage, done, host } = stageOf()
+    const { stage, done, host, plays } = stageOf()
     made.mount(stage)
     expect(host.querySelector('canvas')).not.toBeNull()
     expect(done).toEqual([])
+    expect(plays).toEqual([true])
 
     const ran = play(16.7)
 
@@ -163,6 +218,19 @@ describe('the live card', () => {
     expect(frames.pending).toBe(0)
   })
 
+  it('says that it landed as it stands still, and then that it rests', async () => {
+    const made = make()
+    await settled(made)
+    let restedAt = 0
+    const { stage, landed } = stageOf({ onDone: () => (restedAt = clock) })
+    made.mount(stage)
+    const start = clock
+    play(10)
+    expect(landed).toHaveLength(1)
+    expect((landed[0] - start) / 1000).toBeCloseTo(REVEAL_LAND, 1)
+    expect((restedAt - start) / 1000).toBeCloseTo(REVEAL_DONE, 1)
+  })
+
   it('plays as soon as it is ready where the stage was there first', async () => {
     const made = make()
     const { stage, done } = stageOf()
@@ -171,6 +239,35 @@ describe('the live card', () => {
     await settled(made)
     play(16.7)
     expect(done).toEqual([true])
+  })
+
+  it('draws nothing on the stage while the driver is at work: that would wait for it', async () => {
+    world.linked = false
+    const made = make()
+    await vi.advanceTimersByTimeAsync(500)
+    const { stage } = stageOf()
+    made.mount(stage)
+    expect(world.renderers[0].upload).toHaveBeenCalledTimes(5)
+    expect(world.renderers[0].draw).not.toHaveBeenCalled()
+    world.linked = true
+    await settled(made)
+    play(16.7, 3)
+    expect(world.renderers[0].draw).toHaveBeenCalled()
+  })
+
+  it('opens on its end for a tap that came before the card did', async () => {
+    const made = make()
+    const { stage, host, done } = stageOf()
+    made.mount(stage)
+    tap(host)
+    expect(done).toEqual([])
+    await settled(made)
+    expect(done).toEqual([true])
+    expect(frames.pending).toBe(0)
+    // And plays from the start when asked to.
+    made.play()
+    play(16.7)
+    expect(done).toEqual([true, false, true])
   })
 
   it('comes to its end in half a second when somebody taps', async () => {
@@ -191,33 +288,79 @@ describe('the live card', () => {
     const { stage, done } = stageOf()
     made.mount(stage)
     play(16.7)
-    expect(made.canPlay()).toBe(true)
     made.play()
     expect(done).toEqual([true, false])
     play(16.7)
     expect(done).toEqual([true, false, true])
   })
 
+  it('goes round with the finger, and swings on to the nearer side', async () => {
+    const made = make()
+    await settled(made)
+    const { stage, host, done } = stageOf()
+    made.mount(stage)
+    play(16.7)
+    expect(turned()).toBe(0)
+    drag(host, [100, 140, 180])
+    expect(turned()).toBeGreaterThan(30)
+    play(16.7)
+    expect(turned()).toBe(180)
+    // A tap turns it over.
+    drag(host, [100])
+    play(16.7)
+    expect(turned()).toBe(360)
+    expect(done).toEqual([true])
+  })
+
+  it('takes the new measures of a stage that changes its size', async () => {
+    const { stage, host } = stageOf()
+    let resized = (): void => undefined
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private readonly call: () => void) {}
+        observe = (watched: Element): void => {
+          if (watched === host) resized = this.call
+        }
+        disconnect = vi.fn()
+      },
+    )
+    const made = make()
+    await settled(made)
+    made.mount(stage)
+    play(16.7)
+    const { draw, resize } = world.renderers[0]
+    draw.mockClear()
+    measure(host, 844, 390)
+    resized()
+    expect(stage.onLayout).toHaveBeenLastCalledWith(
+      expect.objectContaining({ width: 844, height: 390, wide: true }),
+    )
+    expect(resize).toHaveBeenLastCalledWith(844, 390, expect.any(Number))
+    expect(draw).toHaveBeenCalledTimes(1)
+  })
+
   it('opens on its end when it was seen before, and can still be played', async () => {
     const made = make()
     await settled(made)
-    const { stage, done } = stageOf({ seen: true })
+    const { stage, done, plays, landed } = stageOf({ seen: true })
     made.mount(stage)
     expect(done).toEqual([true])
+    expect(landed).toEqual([])
     expect(frames.pending).toBe(0)
-    expect(made.canPlay()).toBe(true)
+    expect(plays).toEqual([true])
   })
 
   it('keeps time when frames are late, and gives up movement only when it is hopeless', async () => {
     const made = make()
     await settled(made)
-    const { stage, done } = stageOf()
+    const { stage, done, plays } = stageOf()
     made.mount(stage)
     const ran = play(400)
     expect(ran).toBeLessThan(12)
     expect(done).toEqual([true])
     // Nothing to play on a device that cannot.
-    expect(made.canPlay()).toBe(false)
+    expect(plays).toEqual([true, false])
   })
 })
 
@@ -225,11 +368,32 @@ describe('motion switched off', () => {
   it('shows the end at once, and nothing to play', async () => {
     const made = make({ still: true })
     await settled(made)
-    const { stage, done } = stageOf()
+    const { stage, done, plays } = stageOf()
     made.mount(stage)
     expect(done).toEqual([true])
     expect(frames.pending).toBe(0)
-    expect(made.canPlay()).toBe(false)
+    expect(plays).toEqual([false])
+  })
+
+  it('does so too when it was switched off after the printing', async () => {
+    const made = make()
+    await settled(made)
+    const { stage, done } = stageOf()
+    made.setStill(true)
+    made.mount(stage)
+    expect(done).toEqual([true])
+    expect(frames.pending).toBe(0)
+  })
+
+  it('takes "Play it again" away at rest, and gives it back with the motion', async () => {
+    const made = make()
+    await settled(made)
+    const { stage, plays } = stageOf()
+    made.mount(stage)
+    play(16.7)
+    made.setStill(true)
+    made.setStill(false)
+    expect(plays).toEqual([true, false, true])
   })
 
   it('ends a card that is turning as it is switched off', async () => {
@@ -248,11 +412,18 @@ describe('a browser that cannot', () => {
     world.gl = false
     const made = make()
     expect(await settled(made)).toBe('flat')
-    const { stage, done, host } = stageOf()
+    const { stage, done, host, plays } = stageOf()
     made.mount(stage)
     expect(host.children).toHaveLength(1)
     expect(done).toEqual([true])
-    expect(made.canPlay()).toBe(false)
+    expect(plays).toEqual([false])
+  })
+
+  it('has it as well where the browser has no shader to give', async () => {
+    world.shaders = false
+    const made = make()
+    expect(await settled(made)).toBe('flat')
+    expect(world.renderers[0].dispose).toHaveBeenCalledTimes(1)
   })
 
   it('has the flat end picture for a program that never links', async () => {
@@ -276,13 +447,24 @@ describe('a browser that cannot', () => {
   it('puts the flat picture in the place of a card whose context is lost', async () => {
     const made = make()
     await settled(made)
-    const { stage, done, host } = stageOf()
+    const { stage, done, host, plays } = stageOf()
     made.mount(stage)
     play(16.7, 60)
     world.renderers[0].lose()
     expect(done).toEqual([true])
     expect(host.querySelector('div > canvas')).not.toBeNull()
-    expect(made.canPlay()).toBe(false)
+    expect(plays).toEqual([true, false])
+  })
+
+  it('has nothing to play again once the context is lost at rest', async () => {
+    const made = make()
+    await settled(made)
+    const { stage, done, plays } = stageOf()
+    made.mount(stage)
+    play(16.7)
+    world.renderers[0].lose()
+    expect(done).toEqual([true])
+    expect(plays).toEqual([true, false])
   })
 })
 
@@ -295,6 +477,49 @@ describe('nobody waits for it', () => {
     expect(done).toEqual([])
     await vi.advanceTimersByTimeAsync(200)
     expect(done).toEqual([true])
+  })
+
+  it('does not start turning on somebody who has the end before them', async () => {
+    let bring = (): void => undefined
+    const made = make({
+      materials: async () =>
+        new Promise((resolve) => {
+          bring = () => resolve(() => undefined)
+        }),
+    })
+    const { stage, done } = stageOf()
+    made.mount(stage)
+    await vi.advanceTimersByTimeAsync(16_100)
+    bring()
+    expect(await settled(made)).toBe('live')
+    expect(done).toEqual([true])
+    expect(frames.pending).toBe(0)
+  })
+
+  it('goes on where it was after another tab, however long that took', async () => {
+    const made = make()
+    await settled(made)
+    const { stage, done } = stageOf()
+    made.mount(stage)
+    play(16.7, 180)
+    tabIs('hidden')
+    await vi.advanceTimersByTimeAsync(40_000)
+    tabIs('visible')
+    await vi.advanceTimersByTimeAsync(15_000)
+    expect(done).toEqual([])
+    play(16.7)
+    expect(done).toEqual([true])
+  })
+
+  it('has an end for a card played again on a page that draws no frame', async () => {
+    const made = make()
+    await settled(made)
+    const { stage, done } = stageOf({ seen: true })
+    made.mount(stage)
+    made.play()
+    expect(done).toEqual([true, false])
+    await vi.advanceTimersByTimeAsync(16_100)
+    expect(done).toEqual([true, false, true])
   })
 
   it('settles when the materials fail', async () => {

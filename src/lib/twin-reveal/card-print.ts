@@ -50,7 +50,7 @@ export interface RevealCard {
   readonly words: CardWords
 }
 
-/** The font the card is printed in; CARD_FONT_FACES loads it. */
+/** The font the card is printed in. Its `materials` have to bring it. */
 export const CARD_FONT = "'Inter Variable', Inter, sans-serif"
 const font = (weight: number, size: number): string =>
   `${weight} ${size}px ${CARD_FONT}`

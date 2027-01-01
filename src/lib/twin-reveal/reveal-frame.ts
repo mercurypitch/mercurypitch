@@ -55,6 +55,16 @@ const FOOT = 124
 /** Between the card and what must stay free of it. */
 const CLEAR = 8
 
+/**
+ * Where a wide stage's words begin, from its middle. Two lines of heading; a
+ * longer one grows both ways. Up, not under what the page keeps at the foot.
+ */
+function wordsTop(height: number, ceiling: number, needs: StageNeeds): number {
+  const top = height / 2 - Math.max(150, needs.foot / 2)
+  const lowest = height - needs.bottom - CLEAR - needs.foot
+  return Math.min(top, Math.max(ceiling, lowest)) - height / 2
+}
+
 export function stageLayout(
   width: number,
   height: number,
@@ -69,10 +79,11 @@ export function stageLayout(
   const ceiling = needs.top > 0 ? needs.top + CLEAR : 0
   if (wide) {
     const full = Math.min(height * 0.8, 720)
-    const crowded = height / 2 - full / 2 < ceiling
-    const tall = crowded
-      ? Math.min(full, height - ceiling - Math.max(16, needs.bottom + CLEAR))
-      : full
+    const roof = Math.max(16, ceiling)
+    const floor = height - Math.max(16, needs.bottom + CLEAR)
+    const crowded =
+      height / 2 - full / 2 < ceiling || height / 2 + full / 2 > floor
+    const tall = crowded ? Math.min(full, floor - roof) : full
     return {
       width,
       height,
@@ -80,7 +91,7 @@ export function stageLayout(
       middle,
       rest: {
         x: width * 0.5 - tall * CARD_WIDTH * 0.5 - Math.min(70, width * 0.04),
-        y: crowded ? ceiling + tall / 2 : height / 2,
+        y: clamp(height / 2, roof + tall / 2, floor - tall / 2),
         height: tall,
       },
       end: {
@@ -89,8 +100,7 @@ export function stageLayout(
         top: '50%',
         bottom: 'auto',
         width: `${Math.min(460, width * 0.44)}px`,
-        // Two lines of heading; a longer one grows both ways.
-        'margin-top': `${-Math.max(150, Math.round(needs.foot / 2))}px`,
+        'margin-top': `${Math.round(wordsTop(height, ceiling, needs))}px`,
       },
     }
   }

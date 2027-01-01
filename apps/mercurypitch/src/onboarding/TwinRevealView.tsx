@@ -69,6 +69,7 @@ export function TwinRevealView(props: TwinRevealViewProps): JSX.Element {
           }
           insets={props.insets}
           seen={props.controller.seen()}
+          onLand={() => props.controller.landed()}
           onState={(state) => props.controller.stage(state)}
           fallback={cards()}
         />

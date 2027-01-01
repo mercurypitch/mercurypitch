@@ -60,6 +60,8 @@ describe('the resting card', () => {
     { top: 0, bottom: 0, foot: 106 },
     { top: 50, bottom: 0, foot: 106 },
     { top: 95, bottom: 34, foot: 150 },
+    // The cookie banner, before it is answered.
+    { top: 0, bottom: 156, foot: 106 },
   ]
 
   it.each(screens)(
@@ -83,6 +85,24 @@ describe('the resting card', () => {
       }
     },
   )
+})
+
+describe('the words beside the card', () => {
+  const BARE = { top: 0, bottom: 0, foot: 240 }
+  const from = (w: number, h: number, need: typeof BARE): number =>
+    h / 2 + px(stageLayout(w, h, need).end['margin-top'])
+
+  it('begin where the mockup has them, a long name growing both ways', () => {
+    expect(from(1440, 900, BARE)).toBe(300)
+    expect(from(1440, 900, { ...BARE, foot: 340 })).toBe(280)
+  })
+
+  it('go up for a banner that would cover their buttons, and only then', () => {
+    expect(from(1440, 900, { ...BARE, bottom: 110 })).toBe(300)
+    const low = { ...BARE, bottom: 130 }
+    expect(from(844, 390, low)).toBeLessThan(from(844, 390, BARE))
+    expect(from(844, 390, low) + low.foot).toBeLessThanOrEqual(390 - 130)
+  })
 })
 
 describe('one frame', () => {

@@ -120,6 +120,11 @@ describe('everything else pinned to the foot stands on the banner', () => {
       '.widgetContainer',
     ],
     ["Merc's dock", 'components/MascotDock.module.css', '.bl,\n.br'],
+    [
+      "the voice twin's buttons",
+      'components/twin-reveal/RevealStage.module.css',
+      '.stage',
+    ],
     ['the bottom sheet', 'components/mobile/Sheet.module.css', '.backdrop'],
   ])('%s', (_name, path, selector) => {
     expect(rule(css(path), selector)).toMatch(/--consent-banner-space/)

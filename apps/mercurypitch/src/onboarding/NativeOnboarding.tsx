@@ -657,6 +657,7 @@ export function NativeOnboarding(): JSX.Element {
       state={() => active().mercState()}
       voice={() => active().mercVoice()}
       still={() => active().still()}
+      paused={reveal.staged}
       rings={false}
       class={`${styles.mercView} ${MERC_CLASS}`}
       testId="onboarding-merc"

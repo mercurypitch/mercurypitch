@@ -28,7 +28,7 @@ import type { PaintSheet } from './flat-card'
 import { placeFlatCard, printFlatCard, printFloor } from './flat-card'
 import { createFrameLadder } from './frame-ladder'
 import type { RevealLook } from './reveal-clock'
-import { clamp, lookAt, mix, REVEAL_DONE, REVEAL_END, SKIP_SECONDS, skipFrom, skipLook, } from './reveal-clock'
+import { clamp, lookAt, mix, REVEAL_DONE, REVEAL_END, REVEAL_LAND, SKIP_SECONDS, skipFrom, skipLook, } from './reveal-clock'
 import type { StageLayout, StageNeeds } from './reveal-frame'
 import { cardFrame, poolOpacity, poolScale, ringAt, stageLayout, } from './reveal-frame'
 
@@ -64,8 +64,12 @@ export interface RevealStage {
   readonly needs: () => StageNeeds
   /** New measures: put the words and the buttons where they belong. */
   readonly onLayout: (layout: StageLayout) => void
+  /** The turning card stands still on the twin: a tap in the hand, a sound. */
+  readonly onLand?: () => void
   /** True as the card comes to rest, false as it starts again. */
   readonly onDone: (done: boolean) => void
+  /** Whether there is a sequence to play here: once known, and as it changes. */
+  readonly onCanPlay: (can: boolean) => void
 }
 
 export interface TwinReveal {
@@ -75,12 +79,11 @@ export interface TwinReveal {
   readonly mount: (stage: RevealStage) => void
   /** From the start, or the end picture at once where nothing can move. */
   readonly play: () => void
-  /** Brings the card to its end, the short way round. */
+  /** Brings the card to its end, the short way round. One that is still on
+   *  its way opens there. */
   readonly skip: () => void
   /** Holds one moment, in seconds. */
   readonly seek: (t: number) => void
-  /** Whether there is a sequence to play here. */
-  readonly canPlay: () => boolean
   readonly setStill: (still: boolean) => void
   /** Measures the stage again: its needs changed. */
   readonly relayout: () => void
@@ -115,6 +118,8 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
     null
   // The ladder's last word: this device gets the end picture only.
   let tooSlow = false
+  // Somebody tapped before there was a card.
+  let hurried = false
 
   // ── Preparing ─────────────────────────────────────────────
 
@@ -148,6 +153,15 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
     renderer = null
     canvas?.remove()
     canvas = null
+  }
+
+  const startRenderer = (): void => {
+    try {
+      renderer?.start()
+    } catch {
+      // No shader to be had: the flat picture, as without a context.
+      dropRenderer()
+    }
   }
 
   /** Prints and sends the five sheets, a slice at a time. */
@@ -222,7 +236,7 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
     const coming = options.materials()
     // Awaited below; until then a failure is nobody's news.
     coming.catch(() => undefined)
-    for (const step of [openRenderer, () => renderer?.start()]) {
+    for (const step of [openRenderer, startRenderer]) {
       await breath()
       if (gone) return 'none'
       step()
@@ -246,7 +260,11 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
   let t = 0
   let playing = false
   let skipping: { from: RevealLook; k: number } | null = null
+  let landed = false
   let done = false
+  /** The timer that shows the end when nothing else does. */
+  let watch = 0
+  let playable: boolean | null = null
 
   // The hand on the resting card: dragged to `yaw`, springing to `to`.
   const hand = { yaw: 0, pitch: 0, speed: 0, to: null as number | null }
@@ -280,10 +298,24 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
   const setDone = (now: boolean): void => {
     if (done === now) return
     done = now
+    if (now) window.clearTimeout(watch)
     stage?.onDone(now)
   }
 
+  const land = (): void => {
+    if (landed) return
+    landed = true
+    stage?.onLand?.()
+  }
+
   const canPlay = (): boolean => kind === 'live' && !still && !tooSlow
+
+  const tellPlayable = (): void => {
+    const now = canPlay()
+    if (stage === null || kind === null || now === playable) return
+    playable = now
+    stage.onCanPlay(now)
+  }
 
   // ── Drawing ───────────────────────────────────────────────
 
@@ -309,7 +341,8 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
       hoverX: hover.x,
       hoverY: hover.y,
     })
-    if (renderer !== null) {
+    // Not before the card is ready: the first draw waits for the driver.
+    if (renderer !== null && kind === 'live') {
       sharpen()
       renderer.draw(
         ladder.step().mirror || !moving() ? frame : { ...frame, mirror: 0 },
@@ -350,9 +383,13 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
   const advance = (dt: number): void => {
     if (skipping !== null) {
       skipping.k += dt / SKIP_SECONDS
-      if (skipping.k >= 1) finish()
+      if (skipping.k >= 1) {
+        land()
+        finish()
+      }
     } else if (playing) {
       t = Math.min(REVEAL_END, t + dt)
+      if (t >= REVEAL_LAND) land()
       if (t >= REVEAL_DONE) setDone(true)
       if (t >= REVEAL_END) playing = false
     }
@@ -388,6 +425,7 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
       const verdict = ladder.feed(ms)
       if (verdict === 'flat') {
         tooSlow = true
+        tellPlayable()
         if (playing || skipping !== null) finish()
       }
     }
@@ -414,12 +452,15 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
     }
     t = 0
     playing = true
+    landed = false
     setDone(false)
+    armWatch()
     draw()
     wake()
   }
 
   const skip = (): void => {
+    if (kind === null) hurried = true
     if (!playing || skipping !== null || t >= REVEAL_END - 0.15) return
     skipping = { from: skipFrom(t), k: 0 }
     playing = false
@@ -493,7 +534,6 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
   // ── The stage ─────────────────────────────────────────────
 
   let sizes: ResizeObserver | null = null
-  let watch = 0
 
   const relayout = (): void => {
     if (gone || stage === null) return
@@ -524,17 +564,24 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
     const picture = canvas ?? flat?.holder
     if (picture != null) stage.host.append(picture)
     relayout()
-    if (stage.seen === true) finish()
+    tellPlayable()
+    // Nor does it start on somebody who already has the end before them.
+    if (stage.seen === true || hurried || done) finish()
     else play()
   }
 
-  const armWatch = (): void => {
+  function armWatch(): void {
     window.clearTimeout(watch)
     watch = window.setTimeout(() => {
       if (gone || done) return
       if (document.visibilityState === 'hidden') armWatch()
       else finish()
     }, WATCH_MS)
+  }
+
+  /** Back from another tab, where no frame was drawn: the watch starts anew. */
+  const onShown = (): void => {
+    if (!done && document.visibilityState !== 'hidden') armWatch()
   }
 
   const mount = (next: RevealStage): void => {
@@ -550,6 +597,7 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
       sizes = new ResizeObserver(relayout)
       sizes.observe(host)
     }
+    document.addEventListener('visibilitychange', onShown)
     relayout()
     armWatch()
     if (kind !== null) begin()
@@ -571,6 +619,7 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
     gone = true
     window.cancelAnimationFrame(frameId)
     window.clearTimeout(watch)
+    document.removeEventListener('visibilitychange', onShown)
     sizes?.disconnect()
     if (stage !== null) {
       const { host } = stage
@@ -612,9 +661,9 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
       draw()
       setDone(t >= REVEAL_DONE)
     },
-    canPlay,
     setStill(next) {
       still = next
+      tellPlayable()
       if (next && (playing || skipping !== null)) finish()
     },
     relayout,
