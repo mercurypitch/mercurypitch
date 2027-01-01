@@ -351,6 +351,32 @@ export function inTurn(state: PartyState): QueueItem[] {
   ]
 }
 
+/** The song leaving the stage goes to the top of the Played list, and one
+ * sung to its end to its singer's tally (scoreboard.ts). */
+function toHistory(
+  state: PartyState,
+  leaving: QueueItem,
+  ended: SongEnd,
+  score: number | null,
+  voice?: AfterVoice,
+): void {
+  if (ended === 'sung') tallySung(state, leaving, score)
+  const played: PlayedItem = {
+    ...leaving,
+    ended,
+    score,
+    ...(score === null && voice !== undefined ? { voice } : {}),
+  }
+  state.history = [
+    played,
+    ...state.history.filter(
+      (item) =>
+        item.guestId !== leaving.guestId ||
+        !sameMedia(item.media, leaving.media),
+    ),
+  ].slice(0, PARTY_LIMITS.maxHistory)
+}
+
 /** Moves the song on stage into history and clears per-song overrides. */
 function leaveStage(
   state: PartyState,
@@ -359,22 +385,8 @@ function leaveStage(
   voice?: AfterVoice,
 ): void {
   const leaving = state.current
-  if (leaving !== null && ended === 'sung') tallySung(state, leaving, score)
   if (leaving !== null && ended !== undefined) {
-    const played: PlayedItem = {
-      ...leaving,
-      ended,
-      score,
-      ...(score === null && voice !== undefined ? { voice } : {}),
-    }
-    state.history = [
-      played,
-      ...state.history.filter(
-        (item) =>
-          item.guestId !== leaving.guestId ||
-          !sameMedia(item.media, leaving.media),
-      ),
-    ].slice(0, PARTY_LIMITS.maxHistory)
+    toHistory(state, leaving, ended, score, voice)
   }
   // A video leaves the stage, so the first in line is next, as the screens say.
   if (isVideo(leaving) && !state.noVideos) {
