@@ -975,8 +975,8 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
     await settle(300)
     await measure('sing-take', '[data-testid="sing-take-sheet"]', { end: true })
     // Kept, so Keep, the account offer, rises over the room a beat later
-    // (S6 2a, S7b §3.5): on its side it sits in the middle, 560 wide, the
-    // room at both ends.
+    // (S6 2a, S7b §3.5): on its side it sits in the middle, two columns and
+    // 720 wide at most, the room at both ends where there is any.
     await page.locator('[data-testid="sing-take-keep"]').click()
     await hidden('[data-testid="sing-take-sheet"]')
     at = 'on the way to Keep'
@@ -996,7 +996,7 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
     }, offer)
     if (
       placed === null ||
-      placed.width > 560.5 ||
+      placed.width > 720.5 ||
       Math.abs(placed.left - placed.right) > 1
     ) {
       failures.push(`account offer on its side: ${JSON.stringify(placed)}`)
@@ -1105,6 +1105,19 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
     await visible('[data-testid="account-screen"]')
     await settle()
     await measure('account', pushed)
+    // The way in is whole as the screen opens: it stood under the three
+    // promises, sliced by the screen's edge with the dock over it.
+    const wayIn = await page.evaluate(() => {
+      const button = document.querySelector('[data-testid="account-sign-in"]')
+      const box = button?.getBoundingClientRect()
+      if (button == null || box === undefined) return 'missing'
+      const x = box.left + box.width / 2
+      const reached = [box.top + 2, box.bottom - 2].every((y) =>
+        button.contains(document.elementFromPoint(x, y)),
+      )
+      return reached ? null : `covered or cut, ends at ${box.bottom}`
+    })
+    if (wayIn !== null) failures.push(`account's way in: ${wayIn}`)
     // Its one button opens the sign-in sheet over it (S6 step 3), measured
     // the way the web dialog it replaced was.
     at = 'on the way to the sign-in sheet'
