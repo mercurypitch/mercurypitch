@@ -64,4 +64,22 @@ describe('VocalSeparator lifecycle', () => {
 
     await expect(separation).rejects.toMatchObject({ name: 'AbortError' })
   })
+
+  it('sets up a fresh worker after a setup that failed', async () => {
+    const separator = new VocalSeparator()
+    const failed = MockWorker.instances[0]
+    const initialization = separator.initialize('/models/vocals.onnx')
+    failed.onmessage?.({
+      data: { type: 'error', requestId: -1, message: 'no connection' },
+    } as MessageEvent)
+    await expect(initialization).rejects.toThrow('no connection')
+    expect(failed.terminate).toHaveBeenCalledTimes(1)
+
+    const again = separator.initialize('/models/vocals.onnx')
+    expect(failed.postMessage).toHaveBeenCalledTimes(1)
+    MockWorker.instances[1].onmessage?.({
+      data: { type: 'ready', provider: 'wasm' },
+    } as MessageEvent)
+    await expect(again).resolves.toBeUndefined()
+  })
 })
