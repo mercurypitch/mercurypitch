@@ -20,7 +20,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Env } from '../src/auth'
 import worker from '../src/index'
-import { applyMigrations, heldUntil, interleaved, justBefore, SqliteD1Database, } from './sqlite-d1'
+import { applyMigrations, interleaved, justAfter, justBefore, SqliteD1Database, } from './sqlite-d1'
 
 const NOW = '2026-10-13T12:00:00.000Z'
 
@@ -746,45 +746,37 @@ describe('the row returned after an authorized write', () => {
         )
       ).status,
     ).toBe(201)
-    let reachedRead = (): void => {}
-    const reading = new Promise<void>((resolve) => {
-      reachedRead = resolve
-    })
-    justBefore(d1, /UPDATE "userSettings"/, async () => {
-      const held = heldUntil(
-        d1,
-        /SELECT \* FROM "userSettings" WHERE id = \?/,
-        /INSERT INTO "userSettings"/,
+    let replacement: unknown
+    justAfter(d1, /UPDATE "userSettings"/, async () => {
+      const path = `/api/userSettings/${id}`
+      expect((await call('DELETE', path, undefined, singer.token)).status).toBe(
+        204,
       )
-      env.DB = held.d1
-      void held.arrived.then(reachedRead)
+      const created = await call(
+        'POST',
+        '/api/userSettings',
+        { id, key: 'theme', value: '"other private setting"' },
+        other.token,
+      )
+      expect(created.status).toBe(201)
+      replacement = created.body
     })
 
-    const pending = call(
+    const response = await call(
       'PATCH',
       `/api/userSettings/${id}`,
       { value: '"edited"' },
       singer.token,
     )
-    await reading
-    expect(
-      (await call('DELETE', `/api/userSettings/${id}`, undefined, singer.token))
-        .status,
-    ).toBe(204)
-    const replacement = await call(
-      'POST',
-      '/api/userSettings',
-      { id, key: 'theme', value: '"other private setting"' },
-      other.token,
-    )
-    expect(replacement.status).toBe(201)
-    const response = await pending
 
-    expect(response).toEqual({ status: 404, body: { error: 'Not found' } })
+    expect(response).toMatchObject({
+      status: 200,
+      body: { userId: singer.userId, value: '"edited"' },
+    })
     expect(
       (await call('GET', `/api/userSettings/${id}`, undefined, other.token))
         .body,
-    ).toEqual(replacement.body)
+    ).toEqual(replacement)
   })
 })
 

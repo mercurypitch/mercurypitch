@@ -85,9 +85,9 @@ const CORS: Record<string, string> = {
   // this list, and the prod worker can never be rolled back to a version from
   // before it: every request from that build would fail its preflight, and
   // the app would look offline. app-version-cors.test.ts pins it.
-  'Access-Control-Allow-Headers': `Authorization, Content-Type, If-None-Match, Range, X-Admin-Key, ${APP_VERSION_HEADER}, X-Jam-Background-Capability, X-Jam-Room-Id, X-Testing-Provision-Key`,
+  'Access-Control-Allow-Headers': `Authorization, Content-Type, If-Match, If-None-Match, Range, X-Admin-Key, ${APP_VERSION_HEADER}, X-Jam-Background-Capability, X-Jam-Room-Id, X-Testing-Provision-Key`,
   'Access-Control-Expose-Headers':
-    'Accept-Ranges, Content-Length, Content-Range, ETag',
+    'Accept-Ranges, Content-Length, Content-Range, ETag, Retry-After',
 }
 
 /**
@@ -1064,6 +1064,47 @@ async function handleCreate(
   return respond(fromSql(def, row), { status: created ? 201 : 200 })
 }
 
+/**
+ * The version a write was made from, its `updatedAt` in `If-Match`, or null for
+ * a write that doesn't care. Anything that can't be a version is refused, never
+ * taken for none.
+ */
+function writtenFrom(request: Request): string | null {
+  return request.headers.get('If-Match')?.replace(/^"|"$/g, '') ?? null
+}
+
+function isVersion(stamp: string): boolean {
+  const isStamp = /^\d{4}-[\d:.TZ-]{6,30}$/.test(stamp)
+  return isStamp && Number.isFinite(Date.parse(stamp))
+}
+
+/**
+ * Now, or just after the row's own stamp when the clock stands still or runs
+ * behind it: every write is a version of its own. Takes the time twice.
+ */
+const NEXT_STAMP = `COALESCE(CASE WHEN "updatedAt" >= ? THEN strftime('%Y-%m-%dT%H:%M:%fZ', "updatedAt", '+0.001 seconds') END, ?)`
+
+/** Nothing was written: the row is gone, or it has moved on and is sent along. */
+async function notWritten(
+  entity: string,
+  def: TableDef,
+  id: string,
+  from: string | null,
+  auth: AuthUser | null,
+  env: Env,
+): Promise<Response> {
+  const current = from === null ? null : await fetchRow(entity, id, env)
+  const shown =
+    def.access === 'owner' || (auth !== null && current?.userId === auth.userId)
+  if (current === null || !shown) {
+    return respond({ error: 'Not found' }, { status: 404 })
+  }
+  return respond(
+    { error: 'Changed meanwhile', current: fromSql(def, current) },
+    { status: 412 },
+  )
+}
+
 async function handleUpdate(
   entity: string,
   def: TableDef,
@@ -1084,6 +1125,11 @@ async function handleUpdate(
   // re-word one that is still listed.
   if (blockedForAnonymous(def, auth)) {
     return respond({ error: ACCOUNT_REQUIRED }, { status: 403 })
+  }
+
+  const from = writtenFrom(request)
+  if (from !== null && !isVersion(from)) {
+    return respond({ error: 'Invalid If-Match' }, { status: 400 })
   }
 
   const parsed = await readWriteBody(request)
@@ -1110,8 +1156,9 @@ async function handleUpdate(
   for (const col of def.serverCols ?? []) delete body[col]
   if (entity === 'userProfiles') clampStreakHighWater(body, row)
 
-  const sets: string[] = ['"updatedAt" = ?']
-  const binds: SqlValue[] = [new Date().toISOString()]
+  const now = new Date().toISOString()
+  const sets: string[] = [`"updatedAt" = ${NEXT_STAMP}`]
+  const binds: SqlValue[] = [now, now]
   for (const [col, val] of Object.entries(body)) {
     if (val === undefined) continue
     if (!IDENT.test(col))
@@ -1131,16 +1178,18 @@ async function handleUpdate(
   // predicate as well as the earlier authorization read.
   const ownerScope = def.access !== 'admin' && def.access !== 'owner'
   if (ownerScope) binds.push((auth as AuthUser).userId)
+  // In the write itself: another one can land after the read above.
+  if (from !== null) binds.push(from)
 
+  let updated: Row | null
   try {
-    const result = await env.DB.prepare(
-      `UPDATE "${entity}" SET ${sets.join(', ')} WHERE id = ?${ownerScope ? ' AND userId = ?' : ''}`,
+    // RETURNING, so that the answer is this write. Read on its own, the row
+    // could be somebody's next one, and pass for the version just written.
+    updated = await env.DB.prepare(
+      `UPDATE "${entity}" SET ${sets.join(', ')} WHERE id = ?${ownerScope ? ' AND userId = ?' : ''}${from === null ? '' : ' AND updatedAt = ?'} RETURNING *`,
     )
       .bind(...binds)
-      .run()
-    if (result.meta.changes === 0) {
-      return respond({ error: 'Not found' }, { status: 404 })
-    }
+      .first<Row>()
   } catch (err) {
     if (String(err).includes('UNIQUE constraint failed')) {
       return respond({ error: 'Already exists' }, { status: 409 })
@@ -1149,10 +1198,7 @@ async function handleUpdate(
     return respond({ error: 'Could not update record' }, { status: 400 })
   }
 
-  const updated = await fetchRow(entity, id, env)
-  if (updated === null || (ownerScope && updated.userId !== auth?.userId)) {
-    return respond({ error: 'Not found' }, { status: 404 })
-  }
+  if (updated === null) return notWritten(entity, def, id, from, auth, env)
 
   // The streak lives on the profile; a raise is the league's "showed up
   // today" signal. Both bonuses are deduped server-side to once per UTC day
@@ -1181,14 +1227,22 @@ async function handleDelete(
   if (!canWriteRow(def, row, auth, adminAllowed)) {
     return respond({ error: 'Forbidden' }, { status: 403 })
   }
+  const from = writtenFrom(request)
+  if (from !== null && !isVersion(from)) {
+    return respond({ error: 'Invalid If-Match' }, { status: 400 })
+  }
   const ownerScope = def.access !== 'admin' && def.access !== 'owner'
   const result = await env.DB.prepare(
-    `DELETE FROM "${entity}" WHERE id = ?${ownerScope ? ' AND userId = ?' : ''}`,
+    `DELETE FROM "${entity}" WHERE id = ?${ownerScope ? ' AND userId = ?' : ''}${from === null ? '' : ' AND updatedAt = ?'}`,
   )
-    .bind(id, ...(ownerScope ? [(auth as AuthUser).userId] : []))
+    .bind(
+      id,
+      ...(ownerScope ? [(auth as AuthUser).userId] : []),
+      ...(from === null ? [] : [from]),
+    )
     .run()
   if (result.meta.changes === 0) {
-    return respond({ error: 'Not found' }, { status: 404 })
+    return await notWritten(entity, def, id, from, auth, env)
   }
   return respond(null, { status: 204 })
 }
