@@ -2,24 +2,21 @@
 // The Room Hall's card on the website's Home, the messages
 // ============================================================
 //
-// TRANSLATOR NOTE. A wide picture of the Room Hall, a marble hall with six
-// arches and a room of the website behind each. It is wider than the card: a
-// finger or a mouse drags it sideways. The rooms' names are in
-// museum-rooms.messages.ts.
+// TRANSLATOR NOTE. The Room Hall, a marble hall with six arches and a room of
+// the website behind each. One arch stands in the middle of the card, and a
+// swipe brings the next one there. The rooms' names, and what the two halls
+// say of an arch, are in museum-rooms.messages.ts.
 
 import { defineCopy, select } from '@/lib/i18n/copy'
 
 const EN = {
-  // At the top left, in small capitals on a pill.
+  // At the top left, on a pill.
   badge: 'Room Hall',
   // To a screen reader: the card's name, the six arches together, and the
   // three buttons at the foot together.
   card: 'MercuryPitch Room Hall',
   arches: 'Practice rooms',
   moreRooms: 'More rooms',
-  // One arch, to a screen reader: `{room}` is its room's name and `{venue}`
-  // the place behind it, "Enter Piano, Afterglow Studio".
-  enter: 'Enter {room}, {venue}',
 
   // At the top right, a round button with a sun or a moon, which turns the
   // sky over the hall. Each has the sky it turns to: `day` or `night`. The
@@ -34,9 +31,9 @@ const EN = {
   fullHall: 'Full hall',
   openFullHall: 'Open full-screen room hall',
 
-  // An arrow at each edge of the picture, by its name to a screen reader: it
-  // moves the hall that way.
-  pan: select({ left: 'Pan hall left', right: 'Pan hall right' }),
+  // The two arrows beside the dots under the arches, by their names to a
+  // screen reader: each brings the next arch on that side to the middle.
+  beside: select({ left: 'Room to the left', right: 'Room to the right' }),
 } as const
 
 export type HomeMuseumCardMessages = typeof EN
@@ -44,14 +41,12 @@ export type HomeMuseumCardMessages = typeof EN
 /**
  * The longest text each tight slot holds, measured in the web build at 320 px.
  * The pill and the two buttons stand over the picture, each at its corner, and
- * neither wraps: past 22 characters for the two they run into each other.
- *
- *   badge      Outfit 600 at 11 px in capitals (7.15 px a character)
- *   fullHall   Outfit 600 at 11.5 px (5.17)
+ * neither wraps: past 25 characters for the two they run into each other. Both
+ * are Outfit 600 at 12 px (5.9 px a character).
  */
 const BUDGETS = {
-  badge: 11,
-  fullHall: 11,
+  badge: 12,
+  fullHall: 13,
 } as const
 
 export const HOME_MUSEUM_CARD = /* @__PURE__ */ defineCopy(

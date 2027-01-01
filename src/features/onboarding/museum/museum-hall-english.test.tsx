@@ -119,6 +119,8 @@ const hallWith = (card: string[], leave: string): string[] => [
   'Auto',
   'Day',
   'Night',
+  'name: Door sounds',
+  'tip: Door sounds',
   'name: Skip the intro',
   leave,
 ]

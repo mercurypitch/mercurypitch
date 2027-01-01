@@ -1,137 +1,172 @@
 /* ============================================================
-   HomeMuseumCard — Draggable panoramic white-marble cloister card
-   ============================================================ */
+   HomeMuseumCard — the Room Hall on Home, door by door
+   ============================================================
+
+   What moves with the doors is placed by hall-card-view.ts. The card says how
+   high it is, the same as `.museumPlaceholder` in HomePage.module.css, and
+   the doors take what is left of it: `--base` is where they stand, px from
+   the top. `data-wide` is a card with room for the dots beside the buttons. */
 
 .card {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-spring: cubic-bezier(0.22, 1.24, 0.36, 1);
   --font-display: 'Outfit', 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  /* The stone floor's color at the card's foot, and what is written on it. */
+  --ground: 11, 18, 34;
+  --ink: 244, 247, 252;
+  --ink-soft: #b9c6d8;
+  --gold-line: #ffdf9a;
+  --dot-light: var(--accent);
+  --plate: rgba(14, 21, 34, 0.72);
+  --plate-ink: #eef3fa;
+  --dock: rgba(244, 247, 252, 0.09);
+  --dock-shadow: none;
+  --switch-off: rgba(244, 247, 252, 0.26);
+  --switch-ring: #f4f7fc;
 
   position: relative;
   width: 100%;
-  max-width: 100%;
   min-width: 0;
+  height: 386px;
   margin-top: 22px;
   border-radius: 22px;
   overflow: hidden;
-  border: 1px solid rgba(216, 196, 138, 0.28);
-  background: #0b1222;
-  box-shadow:
-    0 20px 56px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  transition:
-    border-color 280ms var(--ease-out),
-    box-shadow 280ms var(--ease-out);
+  isolation: isolate;
+  background: rgb(var(--ground));
+  color: rgb(var(--ink));
+  font-family: var(--font-display);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.28);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: background-color 700ms var(--ease-out);
 }
 
 .card[data-atmosphere='day'] {
-  border-color: rgba(178, 139, 67, 0.44);
-  background: #f5efe0;
-  box-shadow:
-    0 16px 44px rgba(24, 52, 48, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --ground: 245, 239, 224;
+  --ink: 22, 34, 46;
+  --ink-soft: #2f3d4a;
+  --gold-line: #fff1c9;
+  --dot-light: #a8691a;
+  --plate: rgba(255, 251, 239, 0.92);
+  --plate-ink: #1f423c;
+  --dock: #fffdf6;
+  --dock-shadow: 0 1px 5px rgba(24, 52, 48, 0.18);
+  --switch-off: rgba(22, 34, 46, 0.26);
+  --switch-ring: #16222e;
+
+  box-shadow: 0 16px 44px rgba(24, 52, 48, 0.16);
 }
 
-/* ── Panoramic Stage Viewport ───────────────────────────────── */
-.viewportWrap {
-  position: relative;
-  height: 326px;
+@media (max-width: 640px) {
+  .card {
+    height: min(350px, 53.1vw + 142px);
+  }
+}
+
+.card button {
+  font: inherit;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── The hall, which a finger moves sideways ────────────────── */
+.stage {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.skyCanvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.scroller {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  touch-action: manipulation;
-  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y pinch-zoom;
   cursor: grab;
 }
 
-.scroller::-webkit-scrollbar {
-  display: none;
+/* What only hides, a name that gets the focus still scrolls. Two lines in one
+   rule would leave an old browser neither: the build keeps the last alone. */
+@supports (overflow: clip) {
+  .stage {
+    overflow: clip;
+  }
 }
 
-.scroller[data-dragging='true'] {
+.stage[data-over-door='true'] {
+  cursor: pointer;
+}
+
+.stage[data-held='true'] {
   cursor: grabbing;
 }
 
-/* Exact 16:9 cloister world cropped vertically to frame domes, all 6 arches,
-   balustrade crystals and floor light spills inside the 312px card window. */
-.panorama {
-  position: relative;
-  width: 1184px;
-  height: 666px;
-  margin-top: -156px;
+/* Half a card wider than the card, for the sky goes along at half the pace. */
+.sky {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -20px;
+  width: calc(150% + 40px);
+  pointer-events: none;
+  will-change: transform;
 }
 
-.cloisterPlate {
+.skyCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.marble,
+.crystals,
+.rims,
+.edges {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  pointer-events: none;
+}
+
+.marble {
+  opacity: 0;
+  transition: opacity 500ms var(--ease-out);
+}
+
+.marble canvas {
   display: block;
-  pointer-events: none;
-  transition: opacity 720ms var(--ease-out);
+  width: 100%;
+  height: 100%;
 }
 
-.plateNight {
+.card[data-drawn='true'] .marble {
   opacity: 1;
 }
 
-.plateDay {
+.card[data-drawn='false'] .crystals,
+.card[data-drawn='false'] .rims {
   opacity: 0;
 }
 
-.card[data-atmosphere='day'] .plateNight {
-  opacity: 0;
-}
-
-.card[data-atmosphere='day'] .plateDay {
-  opacity: 1;
-}
-
-/* ── Subtle Balustrade Crystal Glow ─────────────────────────── */
-.crystalCluster {
+/* ── Crystals on the railings ───────────────────────────────── */
+.crystal {
   position: absolute;
-  width: 56px;
-  height: 56px;
-  transform: translate(-50%, -50%) scale(var(--crystal-scale, 0.8));
-  pointer-events: none;
-  z-index: 2;
+  top: 0;
+  left: 0;
 }
 
 .crystalAura {
   position: absolute;
-  inset: 4px;
+  top: -28px;
+  left: -28px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(92, 240, 232, 0.4) 0%,
+    rgba(92, 240, 232, 0.4),
     rgba(45, 212, 191, 0.1) 50%,
-    transparent 74%
+    transparent 72%
   );
   mix-blend-mode: screen;
   animation: crystalBreath 4.2s ease-in-out infinite;
 }
 
-.card[data-atmosphere='day'] .crystalAura {
+.card[data-atmosphere='day'] .crystal {
   opacity: 0.4;
 }
 
@@ -147,628 +182,458 @@
   }
 }
 
-/* ── Interactive Perspective-Locked Arches ──────────────────── */
-.baysLayer {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
+/* ── The gold line around the door that opens ───────────────── */
+.rims {
+  overflow: visible;
 }
 
-.bay {
+.rims path {
+  fill: none;
+  stroke-dasharray: 1 1;
+  stroke-linecap: butt;
+}
+
+.line {
+  stroke: var(--gold-line);
+  stroke-width: 1.7;
+}
+
+.halo {
+  stroke: var(--accent);
+  stroke-width: 6;
+  opacity: 0.3;
+}
+
+.glint {
   position: absolute;
-  pointer-events: auto;
-  appearance: none;
-  border: 0;
+  width: 64px;
+  height: 64px;
+  margin: -32px;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    #fffdf2 0 4%,
+    rgba(255, 231, 174, 0.55) 16%,
+    rgba(255, 211, 122, 0.18) 42%,
+    transparent 68%
+  );
+}
+
+/* ── The card's edges and the floor go into its ground ──────── */
+.edges {
+  background: linear-gradient(
+    90deg,
+    rgba(var(--ground), 0.94),
+    rgba(var(--ground), 0.5) 4%,
+    rgba(var(--ground), 0) 9%,
+    rgba(var(--ground), 0) 91%,
+    rgba(var(--ground), 0.5) 96%,
+    rgba(var(--ground), 0.94)
+  );
+  transition: opacity 700ms;
+}
+
+.card[data-atmosphere='day'] .edges {
+  opacity: 0.45;
+}
+
+.floor {
+  position: absolute;
+  top: calc(var(--base) - 2px);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    rgba(var(--ground), 0),
+    rgba(var(--ground), 0.2) 18px,
+    rgba(var(--ground), 0.56) 46px,
+    rgba(var(--ground), 0.9) 74px,
+    rgb(var(--ground)) 94px
+  );
+}
+
+.card[data-atmosphere='day'] .floor {
+  background: linear-gradient(
+    rgba(var(--ground), 0),
+    rgba(var(--ground), 0.16) 20px,
+    rgba(var(--ground), 0.3) 60px,
+    rgba(var(--ground), 0.42)
+  );
+}
+
+/* ── The rooms' names ───────────────────────────────────────── */
+.names {
+  position: absolute;
+  top: calc(var(--base) + 3px);
+  right: 0;
+  left: 0;
+  height: 52px;
+}
+
+.card .name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
   padding: 0;
-  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: center;
+  white-space: nowrap;
+  transform-origin: 50% 22px;
+  will-change: transform;
   cursor: pointer;
+}
+
+.name:focus-visible {
+  outline: 2px solid rgb(var(--ink));
+  outline-offset: 5px;
+}
+
+/* After a press the focus is there as well, and the ring isn't. */
+.card[data-by-key='false'] .name {
   outline: none;
 }
 
-.scroller[data-dragging='true'] .bay {
-  cursor: grabbing;
+.nameRoom {
+  display: block;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 30px;
+  letter-spacing: -0.01em;
+  text-shadow:
+    0 1px 12px rgba(var(--ground), 0.9),
+    0 0 3px rgba(var(--ground), 0.6);
 }
 
-.bayWarmth {
+.nameLine {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 17px;
+  text-shadow: 0 0 8px rgb(var(--ground));
+}
+
+/* ── Which door this is ─────────────────────────────────────── */
+.dots {
   position: absolute;
-  inset: 4% 5% 2%;
-  border-radius: 50% 50% 4px 4px / 28% 28% 4px 4px;
-  background: radial-gradient(
-    ellipse 80% 72% at 50% 58%,
-    rgba(var(--spill-rgb), 0.28) 0%,
-    rgba(var(--spill-rgb), 0.08) 56%,
-    transparent 82%
-  );
-  mix-blend-mode: screen;
-  opacity: 0;
-  transition: opacity 220ms var(--ease-out);
-  pointer-events: none;
-}
-
-.bay:hover .bayWarmth,
-.bay:focus-visible .bayWarmth,
-.bay[data-active='true'] .bayWarmth {
-  opacity: 0.88;
-}
-
-.baySpill {
-  position: absolute;
-  left: -24%;
-  right: -24%;
-  bottom: -14%;
-  height: 22%;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse 62% 52% at 50% 24%,
-    rgba(var(--spill-rgb), 0.42) 0%,
-    rgba(var(--spill-rgb), 0.14) 52%,
-    transparent 80%
-  );
-  mix-blend-mode: screen;
-  opacity: 0;
-  transform: scale(0.88);
-  transition:
-    opacity 260ms var(--ease-out),
-    transform 300ms var(--ease-out);
-  pointer-events: none;
-}
-
-.bay:hover .baySpill,
-.bay:focus-visible .baySpill,
-.bay[data-active='true'] .baySpill {
-  opacity: 0.92;
-  transform: scale(1.04);
-}
-
-.card[data-atmosphere='day'] .baySpill {
-  mix-blend-mode: soft-light;
-}
-
-.bayRim {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.bayRimHalo {
-  fill: none;
-  stroke: var(--bay-accent);
-  stroke-width: 5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0;
-  filter: blur(4px);
-  transition: opacity 220ms var(--ease-out);
-}
-
-.bayRimLine {
-  fill: none;
-  stroke: rgba(255, 250, 236, 0.72);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0;
-  transition:
-    opacity 200ms var(--ease-out),
-    stroke 200ms var(--ease-out);
-}
-
-.bayRimGleam {
-  fill: none;
-  stroke: #fffdf5;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-dasharray: 14 86;
-  stroke-dashoffset: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.bay[data-active='true'] .bayRimHalo {
-  opacity: 0.62;
-}
-
-.bay[data-active='true'] .bayRimLine {
-  opacity: 0.95;
-  stroke: var(--bay-accent);
-  stroke-width: 2;
-}
-
-.bay[data-active='true'] .bayRimGleam {
-  opacity: 0.85;
-  animation: archGleam 4.6s linear infinite;
-}
-
-.bay:hover .bayRimHalo,
-.bay:focus-visible .bayRimHalo {
-  opacity: 0.82;
-}
-
-.bay:hover .bayRimLine,
-.bay:focus-visible .bayRimLine {
-  opacity: 1;
-  stroke: var(--bay-accent);
-  stroke-width: 2.2;
-}
-
-@keyframes archGleam {
-  from {
-    stroke-dashoffset: 100;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.bayTag {
-  position: absolute;
+  top: calc(var(--base) + 57px);
   left: 50%;
-  bottom: 10px;
+  display: flex;
+  gap: 8px;
   transform: translateX(-50%);
-  white-space: nowrap;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: rgba(14, 21, 34, 0.86);
-  border: 1px solid rgba(216, 196, 138, 0.32);
-  backdrop-filter: blur(10px);
-  color: #e6edf3;
-  font: 600 11px/1 var(--font-display);
-  letter-spacing: 0.015em;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
-  transition:
-    transform 180ms var(--ease-spring),
-    background-color 180ms var(--ease-out),
-    border-color 180ms var(--ease-out),
-    color 180ms var(--ease-out);
+  pointer-events: none;
 }
 
-.bay:hover .bayTag,
-.bay:focus-visible .bayTag,
-.bay[data-active='true'] .bayTag {
-  transform: translateX(-50%) translateY(-3px) scale(1.04);
-  background: rgba(18, 28, 44, 0.96);
-  border-color: var(--bay-accent);
-  color: #ffffff;
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(var(--ink), 0.3);
 }
 
-.bay:active .bayTag {
-  transform: translateX(-50%) translateY(-1px) scale(0.96);
-}
-
-/* Unmistakable two-tone focus indicator on the arch label so focusing an
-   already-active bay still produces a clear WCAG 2.4.7 focus ring. */
-.bay:focus-visible .bayTag {
-  outline: 2px solid #ffffff;
-  outline-offset: 2px;
-  box-shadow:
-    0 0 0 4px #58a6ff,
-    0 6px 16px rgba(0, 0, 0, 0.48);
-}
-
-.card[data-atmosphere='day'] .bay:focus-visible .bayTag {
-  outline: 2px solid #fffbef;
-  outline-offset: 2px;
-  box-shadow:
-    0 0 0 4px #16302c,
-    0 5px 14px rgba(24, 52, 48, 0.28);
-}
-
-.card[data-atmosphere='day'] .bayTag {
-  background: rgba(255, 251, 239, 0.94);
-  border-color: rgba(178, 139, 67, 0.52);
-  color: #1f423c;
-  box-shadow: 0 5px 14px rgba(24, 52, 48, 0.2);
-}
-
-.card[data-atmosphere='day'] .bay:hover .bayTag,
-.card[data-atmosphere='day'] .bay:focus-visible .bayTag,
-.card[data-atmosphere='day'] .bay[data-active='true'] .bayTag {
-  background: #244943;
-  border-color: #d8c48a;
-  color: #fff9e8;
-}
-
-/* ── Edge Fades, Top Controls & Desktop Nudge Arrows ────────── */
-.edgeFadeLeft,
-.edgeFadeRight {
+.light {
   position: absolute;
   top: 0;
-  bottom: 0;
-  width: 52px;
-  z-index: 4;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 220ms var(--ease-out);
+  left: -5px;
+  width: 16px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--dot-light);
+  transition: background-color 200ms;
 }
 
-.edgeFadeLeft {
-  left: 0;
-  background: linear-gradient(90deg, rgba(8, 13, 24, 0.72), transparent);
-}
-
-.edgeFadeRight {
-  right: 0;
-  background: linear-gradient(270deg, rgba(8, 13, 24, 0.72), transparent);
-}
-
-.card[data-atmosphere='day'] .edgeFadeLeft {
-  background: linear-gradient(90deg, rgba(24, 48, 44, 0.28), transparent);
-}
-
-.card[data-atmosphere='day'] .edgeFadeRight {
-  background: linear-gradient(270deg, rgba(24, 48, 44, 0.28), transparent);
-}
-
-.edgeFadeLeft[data-visible='true'],
-.edgeFadeRight[data-visible='true'] {
-  opacity: 1;
-}
-
-.topBadge {
+/* A mouse has two arrows, beside the dots, where no door stands. */
+.card .nudge {
   position: absolute;
-  top: 12px;
-  left: 14px;
-  z-index: 6;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 11px;
-  border-radius: 999px;
-  background: rgba(13, 19, 30, 0.76);
-  border: 1px solid rgba(216, 196, 138, 0.3);
-  backdrop-filter: blur(12px);
-  color: #eef4fa;
-  font: 600 11px/1 var(--font-display);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  pointer-events: none;
-}
-
-.badgeDot {
-  width: 7px;
-  height: 7px;
+  top: calc(var(--base) + 51px);
+  left: 50%;
+  display: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  background: #2dd4bf;
-  box-shadow: 0 0 10px #2dd4bf;
+  background: var(--dock);
+  box-shadow: var(--dock-shadow);
+  cursor: pointer;
+  transition:
+    opacity 200ms,
+    background-color 200ms,
+    transform 160ms var(--ease-out);
 }
 
-.card[data-atmosphere='day'] .topBadge {
-  background: rgba(255, 251, 239, 0.88);
-  border-color: rgba(178, 139, 67, 0.48);
-  color: #244943;
+.card .nudgeLeft {
+  margin-left: -82px;
 }
 
-.card[data-atmosphere='day'] .badgeDot {
-  background: #244943;
-  box-shadow: 0 0 0 2px rgba(178, 139, 67, 0.35);
+.card .nudgeRight {
+  margin-left: 48px;
 }
 
-.topActions {
+.nudge::after {
+  content: '';
   position: absolute;
-  top: 12px;
-  right: 14px;
-  z-index: 6;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+  inset: -5px;
 }
 
-.iconBtn,
-.expandBtn {
-  appearance: none;
+.nudge:active {
+  transform: scale(0.95);
+}
+
+.card .nudge:disabled {
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+/* ── Into a room ────────────────────────────────────────────── */
+.inside {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      75% 70% at 50% 42%,
+      rgba(var(--light), 0.34),
+      transparent 75%
+    ),
+    rgba(9, 13, 24, 0.8);
+  transition: opacity 260ms var(--ease-out);
+}
+
+.insideName {
+  color: #fff;
+  font-size: 38px;
+  font-weight: 700;
+  transform: scale(0.95);
+  transition: transform 500ms var(--ease-out);
+}
+
+.card[data-opening='true'] .inside {
+  opacity: 1;
+  transition-delay: 200ms;
+}
+
+.card[data-opening='true'] .insideName {
+  transform: none;
+  transition-delay: 200ms;
+}
+
+/* ── What stands over the hall ──────────────────────────────── */
+.top,
+.foot {
+  position: absolute;
+  right: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  transition: opacity 200ms;
+}
+
+.top > button,
+.foot > * {
+  pointer-events: auto;
+}
+
+.card[data-opening='true'] .top,
+.card[data-opening='true'] .foot,
+.card[data-opening='true'] .nudge {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.top {
+  top: 10px;
+}
+
+.badge,
+.card .pill,
+.card .round {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   height: 32px;
-  border-radius: 999px;
-  border: 1px solid rgba(216, 196, 138, 0.28);
-  background: rgba(13, 19, 30, 0.76);
-  backdrop-filter: blur(12px);
-  color: #e6edf3;
-  font: 600 11.5px/1 var(--font-display);
-  cursor: pointer;
-  transition:
-    border-color 160ms var(--ease-out),
-    background-color 160ms var(--ease-out),
-    color 160ms var(--ease-out),
-    transform 120ms var(--ease-out);
+  margin: 0;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--plate);
+  color: var(--plate-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.iconBtn {
+.badge {
+  margin-right: auto;
+}
+
+.card .round {
   width: 32px;
   padding: 0;
 }
 
-.expandBtn {
-  padding: 0 12px;
+.card .pill,
+.card .round,
+.card .dockRoom {
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
 }
 
-.iconBtn:hover,
-.expandBtn:hover {
-  border-color: rgba(216, 196, 138, 0.65);
-  color: #ffffff;
+.card .pill:active,
+.card .round:active,
+.card .dockRoom:active {
+  transform: scale(0.97);
 }
 
-.iconBtn:active,
-.expandBtn:active {
-  transform: scale(0.96);
-}
-
-.card[data-atmosphere='day'] .iconBtn,
-.card[data-atmosphere='day'] .expandBtn {
-  background: rgba(255, 251, 239, 0.9);
-  border-color: rgba(178, 139, 67, 0.48);
-  color: #244943;
-}
-
-.card[data-atmosphere='day'] .iconBtn:hover,
-.card[data-atmosphere='day'] .expandBtn:hover {
-  background: #fffbef;
-  border-color: #b28b43;
-  color: #16302c;
-}
-
-.nudgeBtn {
+/* A finger finds more than it sees. */
+.pill::after,
+.round::after,
+.dockRoom::after {
+  content: '';
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 6;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid rgba(216, 196, 138, 0.34);
-  background: rgba(13, 19, 30, 0.8);
-  backdrop-filter: blur(12px);
-  color: #f0f6fc;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  opacity: 0.78;
-  transition:
-    opacity 160ms var(--ease-out),
-    transform 140ms var(--ease-out),
-    border-color 160ms var(--ease-out);
+  inset: -6px -3px;
 }
 
-.nudgeLeft {
-  left: 12px;
+.pill:focus-visible,
+.round:focus-visible,
+.dockRoom:focus-visible {
+  outline: 2px solid rgb(var(--ink));
+  outline-offset: 3px;
 }
 
-.nudgeRight {
-  right: 12px;
-}
-
-.nudgeBtn:hover {
-  opacity: 1;
-  border-color: #d8c48a;
-}
-
-.nudgeBtn:active {
-  transform: translateY(-50%) scale(0.94);
-}
-
-.nudgeBtn[aria-disabled='true'] {
-  opacity: 0;
-  pointer-events: none;
-  cursor: default;
-}
-
-.nudgeBtn[aria-disabled='true']:focus-visible {
-  opacity: 0.65;
-}
-
-.card[data-atmosphere='day'] .nudgeBtn {
-  background: rgba(255, 251, 239, 0.92);
-  border-color: rgba(178, 139, 67, 0.52);
-  color: #244943;
-}
-
-/* ── Slim Integrated Footer Rail ────────────────────────────── */
-.footer {
-  display: flex;
-  align-items: center;
+.foot {
+  bottom: 10px;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px;
-  background: rgba(13, 19, 30, 0.94);
-  border-top: 1px solid rgba(216, 196, 138, 0.18);
 }
 
-.card[data-atmosphere='day'] .footer {
-  background: #fbf6e8;
-  border-top-color: rgba(178, 139, 67, 0.34);
-}
-
-.activeReadout {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  padding: 4px 2px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+.dock {
+  display: flex;
+  gap: 6px;
   min-width: 0;
-  cursor: pointer;
-  color: #f4f8fd;
-  text-align: left;
 }
 
-.card[data-atmosphere='day'] .activeReadout {
-  color: #1c3d37;
+/* A long name gives way, and the card stays as wide as the window. */
+.card .dockRoom {
+  position: relative;
+  min-width: 0;
+  height: 32px;
+  margin: 0;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--dock);
+  box-shadow: var(--dock-shadow);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
-.activeDot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--active-accent, #58a6ff);
-  box-shadow: 0 0 10px var(--active-accent, #58a6ff);
-}
-
-.activeName {
-  font: 700 13.5px/1 var(--font-display);
-  white-space: nowrap;
-}
-
-.activeVenue {
-  font: 400 12.5px/1 var(--font-display);
-  color: #96a5b5;
-  white-space: nowrap;
+.dockName {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.card[data-atmosphere='day'] .activeVenue {
-  color: #546b62;
-}
-
-.footerRight {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.dockPills {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.dockPill {
-  appearance: none;
-  border: 1px solid rgba(230, 237, 243, 0.16);
-  background: rgba(255, 255, 255, 0.05);
-  color: #dbe4ee;
-  padding: 6px 11px;
-  border-radius: 999px;
-  font: 500 12px/1 var(--font-display);
   white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 150ms var(--ease-out),
-    border-color 150ms var(--ease-out),
-    color 150ms var(--ease-out);
 }
 
-.dockPill:hover {
-  background: rgba(88, 166, 255, 0.18);
-  border-color: rgba(88, 166, 255, 0.56);
-  color: #ffffff;
-}
-
-.card[data-atmosphere='day'] .dockPill {
-  border-color: rgba(156, 174, 146, 0.62);
-  background: rgba(244, 239, 223, 0.8);
-  color: #244943;
-}
-
-.card[data-atmosphere='day'] .dockPill:hover {
-  background: #244943;
-  border-color: #d8c48a;
-  color: #fff9e8;
-}
-
-.progressTrack {
-  position: relative;
-  width: 56px;
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(230, 237, 243, 0.16);
-  overflow: hidden;
-  flex: none;
-}
-
-.progressThumb {
+.spoken {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 40%;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #58a6ff, #2dd4bf);
-  transform: translateX(calc(var(--scroll-ratio, 0) * 150%));
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
-.card[data-atmosphere='day'] .progressTrack {
-  background: rgba(36, 73, 67, 0.16);
-}
-
-.card[data-atmosphere='day'] .progressThumb {
-  background: #244943;
-}
-
-/* ── Focus Rings ────────────────────────────────────────────── */
-.iconBtn:focus-visible,
-.expandBtn:focus-visible,
-.nudgeBtn:focus-visible,
-.activeReadout:focus-visible,
-.dockPill:focus-visible {
-  outline: 2px solid #58a6ff;
-  outline-offset: 2px;
-}
-
-.card[data-atmosphere='day'] .iconBtn:focus-visible,
-.card[data-atmosphere='day'] .expandBtn:focus-visible,
-.card[data-atmosphere='day'] .nudgeBtn:focus-visible,
-.card[data-atmosphere='day'] .activeReadout:focus-visible,
-.card[data-atmosphere='day'] .dockPill:focus-visible {
-  outline-color: #16302c;
-}
-
-/* ── Responsive Phone Layout (<= 640px) ─────────────────────── */
-@media (max-width: 640px) {
-  .viewportWrap {
-    height: 262px;
+/* ── A narrow phone, and a wide card ────────────────────────── */
+/* Up to here the three rooms at the foot and the switch need the space. */
+@media (max-width: 365px) {
+  .top,
+  .foot {
+    right: 9px;
+    left: 9px;
+    gap: 6px;
   }
 
-  .panorama {
-    width: 928px;
-    height: 522px;
-    margin-top: -120px;
+  .badge,
+  .card .pill {
+    padding: 0 9px 0 8px;
+    font-size: 12px;
   }
 
-  .nudgeBtn {
-    display: none;
+  .dock {
+    gap: 4px;
   }
 
-  .footer {
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 9px 12px;
-  }
-
-  .footerRight {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  /* In a row that only scrolls, the three set how wide Home's own column is:
-     27 px more than a phone of 320 px has. */
-  .dockPills {
-    flex-wrap: wrap;
-  }
-
-  .dockPill {
-    padding: 6px 10px;
+  .card .dockRoom {
+    padding: 0 8px;
     font-size: 11.5px;
   }
 
-  .progressTrack {
-    width: 42px;
+  .nameRoom {
+    font-size: 22px;
+  }
+}
+
+.card[data-wide='true'] .nameRoom {
+  font-size: 28px;
+}
+
+.card[data-wide='true'] .names {
+  top: calc(var(--base) + 5px);
+}
+
+.card[data-wide='true'] .dots {
+  top: calc(var(--base) + 65px);
+}
+
+.card[data-wide='true'] .top {
+  top: 12px;
+  right: 14px;
+  left: 14px;
+}
+
+.card[data-wide='true'] .foot {
+  right: 14px;
+  bottom: 12px;
+  left: 14px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card .nudge {
+    display: grid;
+  }
+
+  .card .nudge:hover {
+    background: rgba(var(--ink), 0.24);
+  }
+
+  .card[data-atmosphere='day'] .nudge:hover {
+    background: #fff;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .crystalAura,
-  .bayRimGleam {
-    animation: none !important;
+  .crystalAura {
+    animation: none;
+  }
+
+  /* None at all, and not the thousandth of a millisecond that app.css gives
+     everything: what goes with the hall would be a frame behind its painting. */
+  .card,
+  .card * {
+    transition: none !important;
   }
 }

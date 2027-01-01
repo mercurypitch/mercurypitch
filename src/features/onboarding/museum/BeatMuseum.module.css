@@ -49,19 +49,42 @@
 }
 
 /* ── Layer 1: Cover-Fitted Pixel-Locked Architecture Stage ───── */
+/* A finger pushes the hall along sideways where it is wider than the window. */
 .stageViewport {
   position: absolute;
   inset: 0;
   z-index: 1;
   overflow: hidden;
-  pointer-events: none;
+  touch-action: pan-y pinch-zoom;
+}
+
+@supports (overflow: clip) {
+  .stageViewport {
+    overflow: clip;
+  }
+}
+
+.stageViewport[data-moves='true'] {
+  cursor: grab;
+}
+
+.stageViewport[data-held='true'],
+.stageViewport[data-held='true'] .bay {
+  cursor: grabbing;
+}
+
+/* Goes with the finger from frame to frame, so it has no transition. */
+.stagePan {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
 }
 
 .stageBox {
   position: absolute;
   left: 50%;
   top: 50%;
-  /* Subtle foreground parallax on desktop + smooth horizontal bay panning on mobile */
+  /* Subtle foreground parallax on desktop */
   transform: translate(
     calc(-50% + var(--fg-px, 0px)),
     calc(-50% + var(--fg-py, 0px))
@@ -416,7 +439,7 @@
   }
 }
 
-.bay:focus-visible .bayRimLine {
+.root[data-by-key='true'] .bay:focus-visible .bayRimLine {
   opacity: 1;
   stroke: #ffffff;
   stroke-width: 2.4;
@@ -736,6 +759,26 @@
   align-items: center;
   gap: 10px;
   animation: riseIn 500ms var(--ease-expo) 140ms both;
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+
+.root[data-atmosphere='day'] .topControls {
+  --switch-off: rgba(22, 48, 44, 0.42);
+  --switch-ring: #16302c;
+}
+
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .atmoSwitch {
@@ -1301,8 +1344,15 @@
     justify-content: space-between;
     gap: 4px;
     overflow-x: auto;
+    scroll-behavior: smooth;
     scrollbar-width: none;
     padding: 4px 1px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mobileRoomBar {
+      scroll-behavior: auto;
+    }
   }
 
   .mobileRoomBar::-webkit-scrollbar {

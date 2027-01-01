@@ -95,12 +95,6 @@ const EVERY_NOTICE = Object.keys(NOTICES) as (keyof typeof NOTICES)[]
 const NAMED = [
   NAMES.first,
   'Karaoke Night',
-  'Chronometer Workshop',
-  'Afterglow Studio',
-  'Tracking Room',
-  'Mercury Theater',
-  'Vocal Sanctuary',
-  'Rehearsal Hall',
   'Wednesday, October 14',
   '6 October',
   '19 September',
