@@ -136,6 +136,7 @@ beforeEach(() => {
     output_format: 'WAV',
   })
   vi.mocked(getOutputFile).mockResolvedValue({
+    ok: true,
     blob: () => Promise.resolve(new Blob(['x'])),
   } as unknown as Response)
   vi.mocked(askLrclib).mockReset()

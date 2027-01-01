@@ -21,6 +21,10 @@ const adapter = new InMemoryAdapter()
 const server = vi.hoisted(() => ({
   files: [] as OutputFile[],
   broken: new Set<string>(),
+  /** Downloads that break off before the connection holds again. */
+  breaks: 0,
+  /** What it answers instead of a stem it no longer has. */
+  refuses: 0,
   fetched: [] as string[],
   /** What the singer does while the server works on the song. */
   whileSeparating: async (): Promise<void> => Promise.resolve(),
@@ -45,6 +49,12 @@ vi.mock('@/lib/uvr-api', async (importOriginal) => ({
   getOutputFile: async (_id: string, path: string) => {
     server.fetched.push(path)
     if (server.broken.has(path)) throw new TypeError('Failed to fetch')
+    if (server.breaks > 0) {
+      server.breaks -= 1
+      throw new TypeError('Load failed')
+    }
+    if (server.refuses > 0)
+      return new Response('Not found', { status: server.refuses })
     await server.whileArriving()
     return new Response(new Blob([`audio of ${path}`]))
   },
@@ -65,6 +75,8 @@ beforeEach(async () => {
   localStorage.clear()
   server.files = [stem('vocal'), stem('instrumental')]
   server.broken.clear()
+  server.breaks = 0
+  server.refuses = 0
   server.fetched = []
   server.whileSeparating = async () => Promise.resolve()
   server.whileArriving = async () => Promise.resolve()
@@ -106,7 +118,13 @@ async function songOnTheServer() {
 
 async function collect() {
   const song = await songOnTheServer()
-  await song.collectIt()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    // Past the pauses before a second and a third download.
+    await Promise.all([song.collectIt(), vi.advanceTimersByTimeAsync(5_000)])
+  } finally {
+    vi.useRealTimers()
+  }
   return song.callbacks
 }
 
@@ -126,6 +144,16 @@ describe('collecting a separated song', () => {
     expect(callbacks.onComplete).toHaveBeenCalledTimes(1)
   })
 
+  it('asks again for a stem whose download broke off', async () => {
+    server.breaks = 2
+
+    const callbacks = await collect()
+
+    expect(callbacks.onError).not.toHaveBeenCalled()
+    expect(callbacks.onComplete).toHaveBeenCalledTimes(1)
+    expect(server.fetched).toHaveLength(4)
+  })
+
   it('fails to save when one stem did not download', async () => {
     server.broken.add('/out/instrumental.mp3')
 
@@ -133,9 +161,24 @@ describe('collecting a separated song', () => {
 
     expect(callbacks.onComplete).not.toHaveBeenCalled()
     expect(callbacks.onError).toHaveBeenCalledWith(
-      'Could not save the separated stems locally. Please try again.',
+      'Your song is ready, but its download stopped. Try again: it uses no second credit.',
     )
   })
+
+  // A 404 comes while the server's storage is away for a moment, too. Thrown,
+  // the error would take the job's id with it, and the song a second credit.
+  it.each([404, 410, 503])(
+    'keeps the paid job, and no error page as a song (%i)',
+    async (status) => {
+      server.refuses = status
+
+      const callbacks = await collect()
+
+      expect(callbacks.onComplete).not.toHaveBeenCalled()
+      expect(callbacks.onError).toHaveBeenCalledTimes(1)
+      expect(await storedStems()).toEqual([])
+    },
+  )
 
   it('fails to save when the server sent one stem', async () => {
     server.files = [stem('vocal')]
