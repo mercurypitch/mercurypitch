@@ -10,6 +10,7 @@ import { SignUpLegalLine } from '@/components/LegalLinks'
 import Turnstile, { resetTurnstile, turnstileEnabled, turnstileUnavailable, } from '@/components/shared/Turnstile'
 import { loginWithPassword, registerWithPassword, takeGoogleRedirectResult, } from '@/db/services/auth-service'
 import type { SignupContext } from '@/db/services/signup-context'
+import { googleReturnLine } from '@/lib/google-return-line'
 import { googleSignInLine, googleSignInPending, startGoogleSignIn, } from '@/lib/google-sign-in'
 import { failureLine } from '@/lib/no-answer-copy'
 import { isPasswordValid } from '@/lib/password-policy'
@@ -31,7 +32,7 @@ export function KaraokeAccount() {
     // signal with whatever token is now stored.
     const g = takeGoogleRedirectResult()
     if (g !== null && !g.ok) {
-      showNotification(`Google sign-in failed: ${g.error}`, 'error')
+      showNotification(googleReturnLine(g), 'error')
     }
     void refreshAccount()
   })

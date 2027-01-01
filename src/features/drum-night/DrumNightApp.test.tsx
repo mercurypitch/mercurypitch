@@ -3740,7 +3740,7 @@ describe('DrumNightApp', () => {
       expect(prepareBand).not.toHaveBeenCalled()
     })
 
-    it('says a failed Google return failed, and starts nothing', async () => {
+    it('says that a Google sign-in was canceled, and starts nothing', async () => {
       const catalog = twoStemSong()
       await leaveForGoogle(catalog)
       expect(storedIntent()).toMatchObject({ sessionId: 'google-return-song' })
@@ -3754,7 +3754,7 @@ describe('DrumNightApp', () => {
       })
 
       expect(
-        await screen.findByText('Google sign-in failed: access_denied'),
+        await screen.findByText('Google sign-in was canceled.'),
       ).toBeInTheDocument()
       // Spent even though it failed, so no later sign-in can replay it.
       expect(storedIntent()).toBeNull()

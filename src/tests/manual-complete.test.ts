@@ -49,11 +49,11 @@ describe('segmentSelfReports', () => {
 })
 
 describe('manualCompletePrompt', () => {
-  it('names the drill it is about to mark done', () => {
+  it('names the drill it is about to mark done, as its row does', () => {
     const { message } = manualCompletePrompt(
-      seg({ config: { exercise: 'siren' } as never }),
+      seg({ config: { exercise: 'long-note' } as never }),
     )
-    expect(message).toContain('siren')
+    expect(message).toMatch(/^Long Note records its own score /)
   })
 
   it('says what the tick actually costs', () => {

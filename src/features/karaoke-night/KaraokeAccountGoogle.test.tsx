@@ -21,11 +21,14 @@
 
 import { fireEvent, render, screen, waitFor } from '@solidjs/testing-library'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { GoogleRedirectResult } from '@/db/services/auth-service'
 import { resetGoogleSignInPending } from '@/lib/google-sign-in'
 
 const mocks = vi.hoisted(() => ({
   googleSignInUrl: vi.fn(async () => 'https://accounts.google.com/consent?x=1'),
   assign: vi.fn(),
+  landed: vi.fn<() => GoogleRedirectResult | null>(() => null),
+  say: vi.fn(),
 }))
 
 // Partial: VerifyEmailBanner renders inside this component and reaches for
@@ -33,7 +36,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/db/services/auth-service', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   googleSignInUrl: mocks.googleSignInUrl,
-  takeGoogleRedirectResult: () => null,
+  takeGoogleRedirectResult: mocks.landed,
 }))
 
 vi.mock('@/lib/standalone-account', () => ({
@@ -44,7 +47,9 @@ vi.mock('@/lib/standalone-account', () => ({
   signOutStandalone: () => {},
 }))
 
-vi.mock('@/stores/notifications-store', () => ({ showNotification: vi.fn() }))
+vi.mock('@/stores/notifications-store', () => ({
+  showNotification: mocks.say,
+}))
 
 import { KaraokeAccount } from '@/features/karaoke-night/KaraokeAccount'
 
@@ -74,6 +79,21 @@ async function googleButton(): Promise<HTMLElement> {
   fireEvent.click(screen.getByText('Sign in'))
   return await waitFor(() => screen.getByText('Continue with Google'))
 }
+
+describe('the way back from Google', () => {
+  it('says that a sign-in was canceled, and not a code', () => {
+    mocks.landed.mockReturnValueOnce({
+      ok: false,
+      code: 'access_denied',
+      error: 'access_denied',
+    })
+    render(() => <KaraokeAccount />)
+    expect(mocks.say).toHaveBeenCalledWith(
+      'Google sign-in was canceled.',
+      'error',
+    )
+  })
+})
 
 describe('Continue with Google', () => {
   it('navigates to the consent url the worker handed back', async () => {

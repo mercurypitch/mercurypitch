@@ -68,7 +68,7 @@ const EN = {
   // span in semitones and the scores it has, a comma between two of them.
   // Without a range, `voiceprint` alone.
   voiceprintSays: 'Your voiceprint: {readings}',
-  semitones: plural({ other: '{n} semitones' }),
+  semitones: plural({ one: '{n} semitone', other: '{n} semitones' }),
   score: select({
     accuracy: 'accuracy {score}',
     steadiness: 'steadiness {score}',
@@ -143,6 +143,7 @@ const EN = {
   // How long they sang on one breath, in the middle and at the longest, then
   // one of two sentences about it.
   phrases: plural({
+    one: '{n} phrase: median {median} s, longest {longest} s.',
     other: '{n} phrases: median {median} s, longest {longest} s.',
   }),
   breathSays: select({

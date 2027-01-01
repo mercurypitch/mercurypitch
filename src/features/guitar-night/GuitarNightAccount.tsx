@@ -9,6 +9,7 @@ import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { UserRound } from '@/components/icons'
 import type { GoogleRedirectResult } from '@/db/services/auth-service'
 import { accountHeld, takeGoogleRedirectResult, } from '@/db/services/auth-service'
+import { googleReturnLine } from '@/lib/google-return-line'
 import { account, credits, refreshAccount, signOutStandalone, } from '@/lib/standalone-account'
 import type { GiftSpendLine } from '@/stores/launch-gift-store'
 import { syncPromoClaims } from '@/stores/launch-gift-store'
@@ -47,10 +48,7 @@ export function GuitarNightAccount(props: GuitarNightAccountProps) {
     if (googleResult !== null) {
       props.onGoogleRedirectResult?.(googleResult)
       if (!googleResult.ok) {
-        showNotification(
-          `Google sign-in failed: ${googleResult.error}`,
-          'error',
-        )
+        showNotification(googleReturnLine(googleResult), 'error')
       }
     }
     void refreshAccount()
