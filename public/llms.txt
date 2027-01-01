@@ -119,13 +119,13 @@ episode where the lesson has one. Each episode also has a page of its own.
 - In a current browser on phones, tablets and computers, with nothing to
   install. It can also be added to a home screen and opened like an app.
 - Apps for iPhone and Android are in development and not yet in the stores.
-- On a TV, at mercurypitch.com/tv in the TV's own browser. Guests scan a code
-  and add songs from their phones, and the phone of whoever sings is the
-  microphone for the score. It sends the pitch to the TV, not the sound, so the
-  TV doesn't play the voice. The example songs are scored, and so is a song
-  separated in MercuryPitch once it has been sung there with the microphone on,
-  in Zen or on a phone. YouTube videos play without a score. In beta, free for
-  now.
+- [On a TV](https://mercurypitch.com/karaoke-on-tv), at mercurypitch.com/tv in
+  the TV's own browser. Friends scan a code, add songs from their phones and use
+  the phone as the mic. The phone sends the pitch to the TV, not the sound, so
+  the TV doesn't play the voice. The example songs get a score, and so does a
+  song of your own with vocals, once you have sung it in Karaoke Night with the
+  microphone on, in Zen or on a phone. YouTube videos don't get a score. In
+  beta, free for now.
 
 ## About the project
 

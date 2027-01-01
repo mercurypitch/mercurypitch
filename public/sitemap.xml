@@ -102,6 +102,10 @@
     <loc>https://mercurypitch.com/karaoke-app</loc>
     <lastmod>2027-01-01</lastmod>
   </url>
+  <url>
+    <loc>https://mercurypitch.com/karaoke-on-tv</loc>
+    <lastmod>2027-01-01</lastmod>
+  </url>
   <!-- Find Your Pitch: the series' hub, then each released lesson. The site
        worker adds a draft while it is published and takes out a lesson held
        back (src/lesson-gate.ts); the hub stays whatever the state. -->

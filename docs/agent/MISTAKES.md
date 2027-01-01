@@ -2807,6 +2807,18 @@ before it is saved.
 **Rule:** where code keeps a component's element and moves or measures it, look at it with `vite --mode production` or in the built app before calling it broken, or fixed.
 **See:** `apps/mercurypitch/src/onboarding/NativeOnboarding.tsx` (`merc`), `apps/mercurypitch/src/onboarding/beat-swap.ts`
 
+### A film on our asset server needs a second way for Safari
+
+**Symptom:** a `<video>` from `public/` or `src/assets/` plays in every browser
+here, Playwright's WebKit included. Safari on an iPhone or a Mac refuses it
+(what WebKit's bug tracker says; found with `curl`, not seen on a device).
+**Cause:** our asset server answers a `Range` request with 200 and the whole
+file. Safari wants a 206; the WebKit for Linux has another player.
+**Rule:** a long film goes to `media.mercurypitch.com`. A short one plays from
+its address, and from a `blob:` only when that fails: a TV with Chrome 112
+refused a sound from one. Check with `curl -s -o /dev/null -D - -r 0-1 <url>`.
+**See:** `src/karaoke-on-tv/films.ts`
+
 ## Process
 
 ### Validate native notation, not just the exporter importing its own bytes

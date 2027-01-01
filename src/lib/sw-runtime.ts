@@ -263,6 +263,9 @@ export const STANDALONE_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
   // place would be the studio where somebody came to delete their account.
   '/delete-account',
   '/delete-account.html',
+  // The karaoke party's page for search: a document, never the studio.
+  '/karaoke-on-tv',
+  '/karaoke-on-tv.html',
   // The Cast receiver, the stage on a Cast device: the shell in its place
   // would be the whole studio on a TV with no way to use it.
   '/cast-receiver',

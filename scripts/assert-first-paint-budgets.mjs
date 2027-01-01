@@ -68,6 +68,10 @@ export const FIRST_PAINT_BUDGETS_KB = {
   // weighed here.
   'cast-receiver.html': 50,
 
+  // The karaoke party's page for search. Measured 2: the script that plays
+  // its films. Nothing of the app belongs here.
+  'karaoke-on-tv.html': 10,
+
   // The Voice Mirror and the three pages that open it. Measured 315 on
   // 2026-12-31, and 3149 before the broad manualChunks rules were deleted,
   // which is the regression this table exists to catch. It was 448 until the
@@ -793,6 +797,10 @@ export const FIRST_PAINT_CSS_BUDGETS_KB = {
   // The Cast receiver. Measured 1: its own sheet, which lays the canvas over
   // the whole screen on the stage's ground. The floor.
   'cast-receiver.html': 40,
+
+  // The karaoke party's page for search. Measured 9: its own sheet and the
+  // shared Inter and Outfit @font-face rules. The floor.
+  'karaoke-on-tv.html': 40,
 
   // The Voice Mirror and its three doors, and the glass room. Measured 26,
   // 26, 26, 26 and 24 -- nearly all of it one page-scoped sheet.

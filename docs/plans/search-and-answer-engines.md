@@ -232,7 +232,7 @@ _(verified)_. So the rule is:
 | vocal remover, remove vocals from a song                            | `/vocal-remover`       | **[shipped]**   |
 | sing karaoke with friends online, online karaoke party              | `/jam` (FAQ)           | **[shipped]**   |
 | change a song's key, karaoke in my key                              | `/karaoke-night` (FAQ) | **[shipped]**   |
-| karaoke on smart TV, phone as karaoke microphone                    | `/karaoke-on-tv`       | **[open]** §7.3 |
+| karaoke on smart TV, phone as karaoke microphone                    | `/karaoke-on-tv`       | **[shipped]**   |
 | free alternative to the paid karaoke apps                           | one comparison page    | **[open]** §4.4 |
 | vocal range, voice type, pitch practice, singer match, ear training | existing pages         | **[shipped]**   |
 
@@ -518,24 +518,20 @@ The order stays:
 3. Samsung (US only without a partner contract).
 4. A native Apple TV app last.
 
-### 7.3 The TV page **[open]**
+### 7.3 The TV page **[shipped]**
 
-A "karaoke on your TV" page should go live the day the phone works as the
-microphone (tv-apps-and-phone-mic.md §4), and not before, because that is the
-page's whole promise. The mainstream phone-mic options are tied to hardware:
+`/karaoke-on-tv` (karaoke-on-tv.html) is the page for "karaoke on TV" and "phone
+as karaoke microphone". The mainstream phone-mic options are tied to hardware:
 Stingray on recent Samsungs, or Apple Music Sing on an Apple TV 4K. Let's Sing
-needs a console. AllKaraoke.Party is the one browser rival. Until then the
-karaoke page's FAQ says what a TV browser does today. Draft head, counted:
+needs a console. AllKaraoke.Party is the one browser rival.
 
-- Title: `Karaoke on Your TV, Phone as the Mic | MercuryPitch` (51).
-- Description:
-  `Sing karaoke on your TV with your phone as the microphone: lyrics on the big screen, live pitch scoring, and a room for your friends to join.`
-  (141).
-- FAQs:
-  - Which TVs work?
-  - How does the phone connect, and what about delay?
-  - Do I need an app on the TV?
-  - Can several phones sing at once?
+- It is a plain document, not an entry of the model: there is no room to boot.
+  The party itself (`/tv`, `/party`) stays out of search.
+- The films carry it. A step is a film with at most five words, and a
+  question gets one or two short sentences.
+- One command takes all films and pictures at a real party:
+  `workers/party-worker/scripts/page-films.mjs`. Run it after a change to the
+  party's look; names and sizes stay, so the page needs no change.
 
 ---
 

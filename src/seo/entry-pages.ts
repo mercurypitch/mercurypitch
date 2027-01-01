@@ -132,6 +132,15 @@ export const LEARN_HUB_LINK = {
 } as const
 
 /**
+ * The karaoke party's page (karaoke-on-tv.html): a plain document, so not an
+ * entry of the model below. The documents that open Karaoke Night link it.
+ */
+export const KARAOKE_ON_TV_LINK = {
+  href: '/karaoke-on-tv',
+  label: 'Karaoke on your TV',
+} as const
+
+/**
  * The organization's account on X, as the organization's `sameAs` in
  * index.html names it (https://x.com/mercurypitch7). Every document's
  * `twitter:site`.
@@ -235,7 +244,7 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
       },
       {
         q: 'Can I see how my voice changes over time?',
-        a: 'Yes. A week after your last voice check, MercuryPitch offers the same check again as a Check-up. It sets then beside now for your range, accuracy and steadiness, and says “About the same” when a change is too small to count. Check-ups are kept in this browser, and a free account keeps them on every device.',
+        a: 'Yes. A week after your last voice check, MercuryPitch offers the same check again as a Check-up. You see your range, accuracy and steadiness then and now, and “About the same” when a change is too small to count. Check-ups are kept in this browser, and a free account keeps them on every device.',
       },
       {
         q: 'How accurate is a browser pitch test?',
@@ -802,7 +811,7 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
       },
       {
         q: 'Does the separation happen on my device?',
-        a: 'It depends on your account. Signed out, or without credits, the song is separated in your browser, for free, and isn’t uploaded. An iPhone or iPad doesn’t give a web page enough memory for that, so there every song goes to our servers. Signed in with credits, the ones you got for signing up included, it is uploaded and separated on our servers, which gives the cleanest result and uses credits. You can switch: once you are signed in, the button above Add a song goes between On this device and Studio quality. Separation in Settings, under Karaoke, has the same choice. Your choice is kept for the next songs.',
+        a: 'It depends on your account. Signed out, or without credits, the song is separated in your browser, for free, and isn’t uploaded. An iPhone or iPad doesn’t give a web page enough memory for that, so there every song goes to our servers. Signed in with credits, the ones you got for signing up included, it is uploaded and separated on our servers, which gives the cleanest result and uses credits. Once you are signed in, you can switch with the button above Add a song: On this device or Studio quality. Separation in Settings, under Karaoke, has the same choice. Your choice is kept for the next songs.',
       },
       {
         q: 'How big can the file be?',
@@ -904,11 +913,11 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
       },
       {
         q: 'Can friends sing with me?',
-        a: 'Yes, in three ways. Around one TV: open mercurypitch.com/tv on it, scan the code, and everybody adds songs from their own phone. In a playlist each song can have its own singer, and the night steps from one song to the next with a score after each. Jam Rooms put up to twelve singers, each on their own device, in one room with a live pitch lane apiece.',
+        a: 'Yes. For a party around the TV, open mercurypitch.com/tv on it, and everybody scans the code and adds songs. On one device, make a playlist and say who sings which song. With friends somewhere else, open a Jam Room: up to twelve of you can sing, each on your own device.',
       },
       {
         q: 'Does it work on a TV?',
-        a: "Yes. Open mercurypitch.com/tv in the TV's browser and scan the code with your phone. The lyrics are on the TV, and the phone of whoever sings is the microphone for the score: the TV draws their pitch as they sing and shows the score after the song. It doesn’t play the voice itself, so you hear each other in the room. Scoring works for the example songs, and for a song you separated in MercuryPitch once you have sung it there with the microphone on, in Zen or on a phone. YouTube videos play there too, without a score. The TV party is in beta and free for now.",
+        a: "Yes. Open mercurypitch.com/tv in the TV's browser and scan the code with your phone. The lyrics are on the TV and your phone is the mic. The TV doesn’t play your voice, people just hear you in the room, and you get a score at the end. That works with the example songs, and with your own songs that have vocals, once you have sung them in Karaoke Night with the microphone on, in Zen or on a phone. YouTube videos don’t get a score. It’s in beta and free for now.",
       },
       {
         q: 'Is there a MercuryPitch app for iPhone or Android?',
@@ -950,6 +959,9 @@ export function navLinksFor(
     { href: '/', label: 'Home' },
     { ...LEARN_HUB_LINK },
     ...lessons,
+    ...(page?.boot === '/src/features/karaoke-night/main.tsx'
+      ? [{ ...KARAOKE_ON_TV_LINK }]
+      : []),
     ...ENTRY_PAGES.filter(
       (other) => other.slug !== page?.slug && !unlisted.includes(other.slug),
     ).map((other) => ({
