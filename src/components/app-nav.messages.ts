@@ -81,6 +81,12 @@ const BUDGETS = {
 export const APP_NAV = /* @__PURE__ */ defineCopy(
   'i18n:app-nav',
   EN,
-  {},
+  {
+    es: () => import('./app-nav.messages.es'),
+    de: () => import('./app-nav.messages.de'),
+    fr: () => import('./app-nav.messages.fr'),
+    it: () => import('./app-nav.messages.it'),
+    hr: () => import('./app-nav.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

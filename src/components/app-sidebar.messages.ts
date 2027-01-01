@@ -110,6 +110,12 @@ const BUDGETS = {
 export const APP_SIDEBAR = /* @__PURE__ */ defineCopy(
   'i18n:app-sidebar',
   EN,
-  {},
+  {
+    es: () => import('./app-sidebar.messages.es'),
+    de: () => import('./app-sidebar.messages.de'),
+    fr: () => import('./app-sidebar.messages.fr'),
+    it: () => import('./app-sidebar.messages.it'),
+    hr: () => import('./app-sidebar.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

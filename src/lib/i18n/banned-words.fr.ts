@@ -26,7 +26,12 @@ export const FR: BannedList = [
   { entry: 'déblocage*', except: BLOCKED_FR },
   'déverrouill*',
   'voyage*',
-  'parcours*',
+  // The website has one page of this name, its guided course of seven weeks.
+  {
+    entry: 'parcours*',
+    unless: ['page Parcours', 'Ouvrir Parcours', 'parcours guidé'],
+    except: ['i18n:tab-names.fr'],
+  },
   'aventure*',
   'IA',
   'intelligence* artificielle*',

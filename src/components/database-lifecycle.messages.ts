@@ -41,6 +41,12 @@ const BUDGETS = {
 export const DATABASE_LIFECYCLE = /* @__PURE__ */ defineCopy(
   'i18n:database-lifecycle',
   EN,
-  {},
+  {
+    es: () => import('./database-lifecycle.messages.es'),
+    de: () => import('./database-lifecycle.messages.de'),
+    fr: () => import('./database-lifecycle.messages.fr'),
+    it: () => import('./database-lifecycle.messages.it'),
+    hr: () => import('./database-lifecycle.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

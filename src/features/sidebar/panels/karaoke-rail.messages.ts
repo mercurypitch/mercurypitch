@@ -81,6 +81,12 @@ const BUDGETS = {
 export const KARAOKE_RAIL = /* @__PURE__ */ defineCopy(
   'i18n:karaoke-rail',
   EN,
-  {},
+  {
+    es: () => import('./karaoke-rail.messages.es'),
+    de: () => import('./karaoke-rail.messages.de'),
+    fr: () => import('./karaoke-rail.messages.fr'),
+    it: () => import('./karaoke-rail.messages.it'),
+    hr: () => import('./karaoke-rail.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

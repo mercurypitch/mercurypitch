@@ -52,6 +52,12 @@ const BUDGETS = {
 export const APP_HEADER = /* @__PURE__ */ defineCopy(
   'i18n:app-header',
   EN,
-  {},
+  {
+    es: () => import('./app-header.messages.es'),
+    de: () => import('./app-header.messages.de'),
+    fr: () => import('./app-header.messages.fr'),
+    it: () => import('./app-header.messages.it'),
+    hr: () => import('./app-header.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

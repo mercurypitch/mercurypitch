@@ -35,6 +35,12 @@ const BUDGETS = {
 export const DESKTOP_HINT = /* @__PURE__ */ defineCopy(
   'i18n:desktop-hint',
   EN,
-  {},
+  {
+    es: () => import('./desktop-hint.messages.es'),
+    de: () => import('./desktop-hint.messages.de'),
+    fr: () => import('./desktop-hint.messages.fr'),
+    it: () => import('./desktop-hint.messages.it'),
+    hr: () => import('./desktop-hint.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

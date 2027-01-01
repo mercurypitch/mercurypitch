@@ -71,6 +71,12 @@ const BUDGETS = {
 export const STUDIO_RAIL = /* @__PURE__ */ defineCopy(
   'i18n:studio-rail',
   EN,
-  {},
+  {
+    es: () => import('./studio-rail.messages.es'),
+    de: () => import('./studio-rail.messages.de'),
+    fr: () => import('./studio-rail.messages.fr'),
+    it: () => import('./studio-rail.messages.it'),
+    hr: () => import('./studio-rail.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

@@ -23,7 +23,12 @@ const BLOCKED_IT: readonly CatalogId[] = [
 export const IT: BannedList = [
   // Say what opens. The one sense that passes is unblocking a singer.
   { entry: 'sblocc*', except: BLOCKED_IT },
-  'percors*',
+  // The website has one page of this name, its guided course of seven weeks.
+  {
+    entry: 'percors*',
+    unless: ['pagina Percorso', 'Apri Percorso', 'percorso guidato'],
+    except: ['i18n:tab-names.it'],
+  },
   'viagg*',
   'avventur*',
   'IA',
@@ -213,7 +218,8 @@ export const IT: BannedList = [
   'nessun’altro',
 
   // A word the glossary weighed and left for a better one.
-  { entry: 'pitch', unless: ['Mercury Pitch'] },
+  // Find Your Pitch is a course, called by its English name.
+  { entry: 'pitch', unless: ['Mercury Pitch', 'Find Your Pitch'] },
   // A take is a line and its numbers, with no sound to play back.
   { entry: 'registrazione', only: TAKES_IT },
   { entry: 'registrazioni', only: TAKES_IT },
@@ -366,7 +372,8 @@ export const IT: BannedList = [
   'pigia*',
   'bottone',
   'bottoni',
-  'schermat*',
+  // Safari's own entry on an iPhone, quoted by its name.
+  { entry: 'schermat*', unless: ['schermata Home'] },
   'commut*',
   'silenzia',
   'contatta*',

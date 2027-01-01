@@ -258,6 +258,16 @@ describe('the French banned words', () => {
     ])
   })
 
+  it('let the page of the seven weeks have its name, and nothing else', () => {
+    expect([
+      bannedWordsIn('Parcours', 'fr', 'i18n:tab-names.fr'),
+      bannedWordsIn('Ouvrir Parcours', 'fr'),
+      bannedWordsIn('Retrouve-le sur la page Parcours.', 'fr'),
+      bannedWordsIn('Commence ton parcours guidé', 'fr'),
+      bannedWordsIn('Commence ton parcours vocal', 'fr'),
+    ]).toEqual([[], [], [], [], ['parcours']])
+  })
+
   it('let the phone have its audio session', () => {
     expect([
       bannedWordsIn('Session audio', 'fr', 'i18n:this-phone.fr'),
@@ -332,6 +342,16 @@ describe('the Italian banned words', () => {
       bannedWordsIn('Il tuo nome utente', 'it'),
       bannedWordsIn('Utilizza il pitch di un altro utente', 'it'),
     ]).toEqual([[], [], [], ['utente', 'Utilizza', 'pitch']])
+  })
+
+  it('let the page of the seven weeks have its name, and nothing else', () => {
+    expect([
+      bannedWordsIn('Percorso', 'it', 'i18n:tab-names.it'),
+      bannedWordsIn('Apri Percorso', 'it'),
+      bannedWordsIn('Lo ritrovi nella pagina Percorso.', 'it'),
+      bannedWordsIn('Inizia il tuo percorso guidato', 'it'),
+      bannedWordsIn('Inizia il tuo percorso vocale', 'it'),
+    ]).toEqual([[], [], [], [], ['percorso']])
   })
 
   it('read a wrong accent, and an apostrophe in the place of one', () => {
