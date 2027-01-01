@@ -822,6 +822,27 @@ test('all that Xcode builds of Mercury Pitch is archived when it changes on main
   )
 })
 
+// Node takes at most about 2 GB for itself on a machine with less than 15 GB
+// of memory and about 4 GB on a larger one, and GitHub's Macs have 7. The
+// phone app's test build (contents: all) needs about 2 GB: on 1 Jan 2027 the
+// Mac died twice while it wrote the chunks, and Linux built the same commit.
+// GITHUB_ENV refuses NODE_OPTIONS, so it stands in each step's own env.
+test('the shared workflow gives Node as much memory on a Mac as it has on Linux', () => {
+  const builds = Object.entries(readYaml(CAPACITOR).jobs)
+    .filter(([, job]) => job['runs-on'] === '${{ inputs.ios-runner }}')
+    .flatMap(([id, { steps }]) =>
+      steps
+        .filter((step) => /\bvite build\b|\s--build\b/u.test(step.run ?? ''))
+        .map((step) => [id, step.name, step.env?.NODE_OPTIONS]),
+    )
+  const room = '--max-old-space-size=4096'
+  assert.deepEqual(builds, [
+    ['ios-testflight', 'Build web assets', room],
+    ['ios', 'Build web assets for the simulator', room],
+    ['ios', 'Rebuild web assets for release', room],
+  ])
+})
+
 test('each app keeps a Gradle cache of its own, under a new key when its libraries change', () => {
   const { with: java } = readYaml(CAPACITOR).jobs.android.steps.find((step) =>
     step.uses?.startsWith('actions/setup-java@'),
