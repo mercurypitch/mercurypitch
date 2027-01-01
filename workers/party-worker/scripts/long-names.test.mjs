@@ -352,6 +352,29 @@ describe('the phone page', () => {
     expect(looksPaused()).toBe(true)
   })
 
+  it('cuts only the singer’s name in a row, not the mark and the note behind it', async () => {
+    const { state } = roomOf(LONG_NAMES.spaced)
+    localStorage.setItem('mp-party-name', 'Ana')
+    await open('index.html', `/P/${CODE}`, () => import('../client/guest.ts'), {
+      guestId: 'g1',
+      isHost: false,
+      api: 'https://party.example',
+    })
+    const style = document.createElement('style')
+    style.textContent = styles('guest.css')
+    document.head.append(style)
+    socket.say({ t: 'state', s: state() })
+    const marks = [...document.querySelectorAll('.item .who .src-icon')]
+    expect(marks.length).toBeGreaterThan(3)
+    for (const mark of marks) {
+      const row = mark.closest('.who')
+      expect(getComputedStyle(row).overflow).not.toBe('hidden')
+      const name = row.querySelector('.name')
+      expect(getComputedStyle(name).overflow).toBe('hidden')
+    }
+    style.remove()
+  })
+
   it('says “You’re next” again when a song was moved in front and back', async () => {
     const { item, state } = roomOf('Ana')
     const shows = (...queue) => socket.say({ t: 'state', s: state({ queue }) })

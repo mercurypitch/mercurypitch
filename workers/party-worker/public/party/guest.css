@@ -1757,11 +1757,25 @@ button.row:active {
   -webkit-line-clamp: 2;
 }
 .item .who {
-  display: -webkit-box;
-  overflow: hidden;
+  display: block;
   font-size: 0.875rem;
   color: var(--ink-3);
+}
+/* Only the name is cut: what stands behind it is never pushed out. */
+.item .who .name,
+.item .who .singers {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  vertical-align: bottom;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Up to three names. */
+.item .who .singers {
+  display: -webkit-inline-box;
   overflow-wrap: anywhere;
+  white-space: normal;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
