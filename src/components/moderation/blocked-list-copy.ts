@@ -8,22 +8,10 @@
 // undone, on either. The words themselves are blocked-list.messages.ts.
 
 import type { ModerationProblem } from '@/db/services/moderation-service'
-import { BLOCKED_LIST, BLOCKED_LIST_ENGLISH } from './blocked-list.messages'
+import { BLOCKED_LIST } from './blocked-list.messages'
 import { suspendedContactUrl } from './singer-sheet-copy'
 
 export { suspendedContactUrl }
-
-// The three lines over the list, in English, for the website's list until
-// its own words move. The phone's screen reads `BLOCKED_LIST`.
-
-/** What a block does, over the list. */
-export const BLOCKED_ABOUT = BLOCKED_LIST_ENGLISH.about
-
-/** The list with nobody on it. */
-export const BLOCKED_EMPTY = BLOCKED_LIST_ENGLISH.empty
-
-/** While the list is read. */
-export const BLOCKED_LOADING = BLOCKED_LIST_ENGLISH.loading
 
 /**
  * What stands in for the list: why it could not be read, or that nobody is

@@ -17,7 +17,9 @@ import { authVersion } from '@/db/services/user-service'
 import { API_BASE_URL } from '@/lib/defaults'
 import { failureLine } from '@/lib/no-answer-copy'
 import { showNotification } from '@/stores/notifications-store'
+import { CONFIRM_DIALOG } from '../confirm-dialog.messages'
 import styles from '../SettingsPanel.module.css'
+import { DELETE_ACCOUNT_ROW } from './delete-account-row.messages'
 
 export const DeleteAccountRow: Component = () => {
   const cloudConfigured = API_BASE_URL != null && API_BASE_URL !== ''
@@ -43,7 +45,7 @@ export const DeleteAccountRow: Component = () => {
       await deleteAccount()
       setMe(null)
       setConfirmDelete(false)
-      showNotification('Account deleted', 'info')
+      showNotification(DELETE_ACCOUNT_ROW.deleted, 'info')
       // Reload rather than carry on in a page still holding the deleted
       // account's state: stores keep its streak/profile in memory, and a
       // debounced settings push landing after the delete would provision a
@@ -56,7 +58,7 @@ export const DeleteAccountRow: Component = () => {
       // Close the dialog but surface the failure loudly — silently
       // "succeeding" would tell someone their data is gone when it is
       // still there.
-      showNotification(failureLine(err, 'Could not delete account'), 'error')
+      showNotification(failureLine(err, DELETE_ACCOUNT_ROW.notDeleted), 'error')
       setConfirmDelete(false)
     } finally {
       setBusy(false)
@@ -70,12 +72,8 @@ export const DeleteAccountRow: Component = () => {
     <Show when={me() != null}>
       <div class={[styles.settingsRow, styles.dangerRow].join(' ')}>
         <div class={styles.dangerContent}>
-          <label class={styles.dangerLabel}>Delete Account</label>
-          <small class={styles.dangerDesc}>
-            Permanently erase your profile, scores, streaks, badges and settings
-            from our servers. Unspent credits are lost. Files on this device are
-            not affected.
-          </small>
+          <label class={styles.dangerLabel}>{DELETE_ACCOUNT_ROW.label}</label>
+          <small class={styles.dangerDesc}>{DELETE_ACCOUNT_ROW.what}</small>
         </div>
         <button
           class={styles.dangerBtn}
@@ -83,20 +81,19 @@ export const DeleteAccountRow: Component = () => {
           disabled={busy()}
           onClick={() => setConfirmDelete(true)}
         >
-          Delete
+          {CONFIRM_DIALOG.delete}
         </button>
       </div>
       <ConfirmDialog
         open={confirmDelete()}
-        title="Delete account"
+        title={DELETE_ACCOUNT_ROW.title}
         message={
           <>
-            This permanently erases your profile, scores, streaks, badges,
-            settings and any unspent credits from our servers.{' '}
-            <strong>It cannot be undone.</strong>
+            {DELETE_ACCOUNT_ROW.question}{' '}
+            <strong>{DELETE_ACCOUNT_ROW.final}</strong>
           </>
         }
-        confirmLabel="Delete forever"
+        confirmLabel={DELETE_ACCOUNT_ROW.confirm}
         confirmPhrase="delete"
         busy={busy()}
         onConfirm={() => void handleDeleteAccount()}

@@ -11,6 +11,7 @@
 // the caller has to ask for both.
 
 import { fetchWithDeadline } from '@/db/api-fetch'
+import { accountError, notSignedIn } from '@/lib/account-error'
 import { API_BASE_URL } from '@/lib/defaults'
 import { rememberSignInMethod } from '@/lib/last-sign-in'
 import { createCredential, getCredential } from '@/lib/webauthn'
@@ -57,17 +58,8 @@ function requireBaseUrl(): string {
 
 function requireToken(): string {
   const token = getAuthToken()
-  if (token == null || token === '') throw new Error('Not signed in')
+  if (token == null || token === '') throw notSignedIn()
   return token
-}
-
-async function messageOf(res: Response, fallback: string): Promise<string> {
-  try {
-    const body = (await res.json()) as { error?: string }
-    return body.error ?? fallback
-  } catch {
-    return fallback
-  }
 }
 
 /** Every POST here follows a person's press (add, remove, or the passkey
@@ -114,7 +106,7 @@ export async function fetchPasskeys(): Promise<Passkey[]> {
     `${requireBaseUrl()}/api/auth/passkey/list`,
     { headers: { Authorization: `Bearer ${requireToken()}` } },
   )
-  if (!res.ok) throw new Error(await messageOf(res, 'Could not list passkeys'))
+  if (!res.ok) throw await accountError(res, 'Could not list passkeys')
   return ((await res.json()) as { passkeys: Passkey[] }).passkeys
 }
 
@@ -130,7 +122,10 @@ export async function fetchPasskeys(): Promise<Passkey[]> {
 export async function addPasskey(proof = ''): Promise<Passkey[]> {
   const start = await post('/api/auth/passkey/register/options', { proof })
   if (start.status === 403) {
-    const body = (await start.json().catch(() => ({}))) as {
+    const body = (await start
+      .clone()
+      .json()
+      .catch(() => ({}))) as {
       error?: string
       accepts?: PasskeyProof[]
       reauth?: boolean
@@ -141,10 +136,9 @@ export async function addPasskey(proof = ''): Promise<Passkey[]> {
         body.accepts ?? [],
       )
     }
-    throw new Error(body.error ?? 'Could not start passkey setup')
   }
   if (!start.ok) {
-    throw new Error(await messageOf(start, 'Could not start passkey setup'))
+    throw await accountError(start, 'Could not start passkey setup')
   }
   const { options, ceremony } = (await start.json()) as CeremonyOptions
 
@@ -154,9 +148,7 @@ export async function addPasskey(proof = ''): Promise<Passkey[]> {
     ceremony,
     response,
   })
-  if (!finish.ok) {
-    throw new Error(await messageOf(finish, 'Could not add that passkey'))
-  }
+  if (!finish.ok) throw await accountError(finish, 'Could not add that passkey')
   return ((await finish.json()) as { passkeys: Passkey[] }).passkeys
 }
 
@@ -169,7 +161,10 @@ export async function removePasskey(
     proof === '' ? { id } : { id, proof },
   )
   if (res.status === 403) {
-    const body = (await res.json().catch(() => ({}))) as {
+    const body = (await res
+      .clone()
+      .json()
+      .catch(() => ({}))) as {
       error?: string
       accepts?: PasskeyProof[]
       reauth?: boolean
@@ -180,9 +175,8 @@ export async function removePasskey(
         body.accepts ?? [],
       )
     }
-    throw new Error(body.error ?? 'Could not remove it')
   }
-  if (!res.ok) throw new Error(await messageOf(res, 'Could not remove it'))
+  if (!res.ok) throw await accountError(res, 'Could not remove it')
   return ((await res.json()) as { passkeys: Passkey[] }).passkeys
 }
 
@@ -217,7 +211,7 @@ export async function signInWithPasskey(
     { userAction: opts.conditional !== true },
   )
   if (!start.ok) {
-    throw new Error(await messageOf(start, 'Passkey sign-in is unavailable'))
+    throw await accountError(start, 'Passkey sign-in is unavailable')
   }
   const { options, ceremony } = (await start.json()) as CeremonyOptions
 
@@ -231,7 +225,7 @@ export async function signInWithPasskey(
     false,
   )
   if (!finish.ok) {
-    throw new Error(await messageOf(finish, 'That passkey was not accepted'))
+    throw await accountError(finish, 'That passkey was not accepted')
   }
   const auth = (await finish.json()) as AuthResponse
   rememberSignInMethod('passkey')

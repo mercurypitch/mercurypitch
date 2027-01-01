@@ -79,13 +79,6 @@ const EN = {
 export type BlockedListMessages = typeof EN
 
 /**
- * The English as written, for the website's list, which shows the words
- * over it as strings of its own until its own words move
- * (blocked-list-copy.ts).
- */
-export const BLOCKED_LIST_ENGLISH: BlockedListMessages = EN
-
-/**
  * The longest text each tight slot holds on the phone's screen at 390 px,
  * measured in a store-contents build with its group, row and buttons drawn
  * from their own classes in a Settings screen: a slot's width over the

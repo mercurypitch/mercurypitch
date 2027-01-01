@@ -16,9 +16,10 @@ import { SupporterBadge } from '@/components/billing/SupporterBadge'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { CheckSmall, Pencil, X } from '@/components/icons'
 import { MercuryCheckbox } from '@/components/MercuryCheckbox'
+import { BLOCKED_LIST } from '@/components/moderation/blocked-list.messages'
 import { BlockedSingersList } from '@/components/moderation/BlockedSingersList'
 import { getDb } from '@/db'
-import { CloudRequestError } from '@/db/adapters/server-adapter'
+import { CloudRequestError, NoIdentityError, } from '@/db/adapters/server-adapter'
 import type { UserProfile } from '@/db/entities'
 import type { MeResponse } from '@/db/services/auth-service'
 import { fetchMe, isRegisteredProvider, logout, restoreAuth, } from '@/db/services/auth-service'
@@ -26,15 +27,20 @@ import { fetchBillingMe, supporterEntitlement, supporterPlanId, } from '@/db/ser
 import { setNewsletterOptIn } from '@/db/services/newsletter-service'
 import { refusedPublicTextField } from '@/db/services/public-text-refusal'
 import { authVersion, getUserId } from '@/db/services/user-service'
+import { ACCOUNT_ERRORS } from '@/lib/account-errors.messages'
 import { CONTACT_FORM_URL, GITHUB_NEW_ISSUE_URL } from '@/lib/contact-links'
 import { API_BASE_URL } from '@/lib/defaults'
+import { formatDate } from '@/lib/i18n/format'
 import { failureLine } from '@/lib/no-answer-copy'
 import { useSupporterFeatures } from '@/lib/use-supporter-features'
 import { showNotification } from '@/stores/notifications-store'
 import { openAuthModal, openFeedbackSurvey } from '@/stores/ui-store'
 import { isApplePrivateRelayAddress } from '../../../workers/db-worker/src/apple-relay'
+import { CONFIRM_DIALOG } from '../confirm-dialog.messages'
+import { ACCOUNT_SECTION } from './account-section.messages'
 import styles from './AccountSection.module.css'
 import { EmailVerificationRow } from './EmailVerificationRow'
+import { HEADER_ACCOUNT } from './header-account.messages'
 import { PasskeySettings } from './PasskeySettings'
 import { SessionList } from './SessionList'
 import { TwoFactorSettings } from './TwoFactorSettings'
@@ -43,6 +49,29 @@ import { VoiceSection } from './VoiceSection'
 // ── Component ───────────────────────────────────────────────────
 
 type SupporterGrant = NonNullable<ReturnType<typeof supporterEntitlement>>
+
+/** Another account came to hold this browser while a name was on its way. */
+class AccountChangedError extends Error {}
+
+/** What did not go through, kept as it was thrown. */
+interface Failure {
+  readonly what: 'name' | 'listing' | 'news'
+  readonly error: unknown
+}
+
+/** Its line, in the language of the moment. */
+function lineOf({ what, error }: Failure): string {
+  if (error instanceof AccountChangedError) {
+    return ACCOUNT_SECTION.accountChanged
+  }
+  if (what === 'name' && refusedPublicTextField(error) !== null) {
+    return ACCOUNT_ERRORS.nameNotAllowed
+  }
+  if (what === 'listing' && error instanceof NoIdentityError) {
+    return ACCOUNT_SECTION.boardSignIn
+  }
+  return failureLine(error, ACCOUNT_SECTION.notSaved)
+}
 
 export const AccountSection: Component = () => {
   const cloudConfigured = API_BASE_URL != null && API_BASE_URL !== ''
@@ -54,7 +83,11 @@ export const AccountSection: Component = () => {
   // shows a probe spinner instead of asserting "signed out" and then
   // flipping (owner report, 2026-08-17).
   const [authResolved, setAuthResolved] = createSignal(false)
-  const [error, setError] = createSignal('')
+  const [failure, setFailure] = createSignal<Failure | null>(null)
+  const error = (): string => {
+    const failed = failure()
+    return failed === null ? '' : lineOf(failed)
+  }
   const [busy, setBusy] = createSignal(false)
   const [nameDraft, setNameDraft] = createSignal('')
   // The name is a pill first and a field second: it is only an input while
@@ -87,11 +120,7 @@ export const AccountSection: Component = () => {
   })
 
   function assertProfileIdentity(userId: string): void {
-    if (getUserId() !== userId) {
-      throw new Error(
-        'Your account changed. Check the current profile before saving a name.',
-      )
-    }
+    if (getUserId() !== userId) throw new AccountChangedError()
   }
 
   /**
@@ -102,7 +131,7 @@ export const AccountSection: Component = () => {
   async function saveDisplayName(): Promise<boolean> {
     const name = nameDraft().trim()
     if (name === '' || name === profileName()) return false
-    setError('')
+    setFailure(null)
     setBusy(true)
     try {
       const userId = getUserId()
@@ -141,16 +170,10 @@ export const AccountSection: Component = () => {
       assertProfileIdentity(userId)
       await refreshMe()
       assertProfileIdentity(userId)
-      showNotification('Display name updated', 'info')
+      showNotification(ACCOUNT_SECTION.nameSaved, 'info')
       return true
     } catch (err) {
-      // The native app says a refused name with the same words, from a message
-      // (`nameNotAllowed`, src/lib/account-errors.messages.ts): reword both.
-      setError(
-        refusedPublicTextField(err) !== null
-          ? "That name uses a word we don't allow. Try another."
-          : failureLine(err),
-      )
+      setFailure({ what: 'name', error: err })
       return false
     } finally {
       setBusy(false)
@@ -185,7 +208,7 @@ export const AccountSection: Component = () => {
 
   function beginEditName(): void {
     setNameDraft(profileName())
-    setError('')
+    setFailure(null)
     setEditingName(true)
   }
 
@@ -195,7 +218,7 @@ export const AccountSection: Component = () => {
   }
 
   function cancelEditName(): void {
-    setError('')
+    setFailure(null)
     endEditName()
   }
 
@@ -233,7 +256,7 @@ export const AccountSection: Component = () => {
 
   /** Persist public-board consent. Writes straight to the owned profile row. */
   async function setLeaderboardOptIn(next: boolean): Promise<void> {
-    setError('')
+    setFailure(null)
     setBusy(true)
     try {
       const db = await getDb()
@@ -249,9 +272,7 @@ export const AccountSection: Component = () => {
       )
       await refreshMe()
       showNotification(
-        next
-          ? 'You’re on the public leaderboard'
-          : 'Removed from the public leaderboard',
+        next ? ACCOUNT_SECTION.boardOn : ACCOUNT_SECTION.boardOff,
         'info',
       )
     } catch (err) {
@@ -260,12 +281,7 @@ export const AccountSection: Component = () => {
       // and a checkbox lying about consent is the one state this section
       // must never show.
       await refreshMe().catch(() => undefined)
-      const raw = failureLine(err)
-      setError(
-        raw.includes('no cloud identity')
-          ? 'Sign in to change your leaderboard listing.'
-          : raw,
-      )
+      setFailure({ what: 'listing', error: err })
     } finally {
       setBusy(false)
     }
@@ -281,15 +297,13 @@ export const AccountSection: Component = () => {
    * cloud table registry and reachable only through named endpoints.
    */
   async function setWantsUpdates(next: boolean): Promise<void> {
-    setError('')
+    setFailure(null)
     setBusy(true)
     try {
       await setNewsletterOptIn(next)
       await refreshMe()
       showNotification(
-        next
-          ? 'You’ll hear from us when something big ships'
-          : 'You’re off the product updates list',
+        next ? ACCOUNT_SECTION.newsOn : ACCOUNT_SECTION.newsOff,
         'info',
       )
     } catch (err) {
@@ -297,7 +311,7 @@ export const AccountSection: Component = () => {
       // checkbox that shows consent the server never accepted is worse than
       // one that shows an error.
       await refreshMe().catch(() => undefined)
-      setError(failureLine(err))
+      setFailure({ what: 'news', error: err })
     } finally {
       setBusy(false)
     }
@@ -328,21 +342,15 @@ export const AccountSection: Component = () => {
     logout()
     setMe(null)
     setSupporter(null)
-    showNotification('Signed out', 'info')
+    showNotification(HEADER_ACCOUNT.signedOut, 'info')
   }
 
   const provider = (): string => me()?.user.authProvider ?? 'anonymous'
   const isUpgraded = (): boolean => isRegisteredProvider(provider())
   /** How the card names the way in. A password account says "email". */
-  const providerName = (): string => {
-    switch (provider()) {
-      case 'google':
-        return 'Google'
-      case 'apple':
-        return 'Apple'
-      default:
-        return 'email'
-    }
+  const wayIn = (): 'google' | 'apple' | 'email' => {
+    const way = provider()
+    return way === 'google' || way === 'apple' ? way : 'email'
   }
   const isTestAccount = (): boolean => me()?.user.isTestAccount === true
   const testAccountExpiry = (): string => {
@@ -350,29 +358,21 @@ export const AccountSection: Component = () => {
     if (value == null) return ''
     const parsed = new Date(value)
     if (!Number.isFinite(parsed.getTime())) return ''
-    return new Intl.DateTimeFormat(undefined, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(parsed)
+    return formatDate(parsed, { dateStyle: 'medium', timeStyle: 'short' })
   }
 
   return (
     <div class={styles.accountSection} data-testid="account-section">
       <Show
         when={cloudConfigured}
-        fallback={
-          <p class={styles.mutedNote}>
-            Cloud accounts are not available in this build (no API configured).
-            Your data is stored on this device.
-          </p>
-        }
+        fallback={<p class={styles.mutedNote}>{ACCOUNT_SECTION.noServer}</p>}
       >
         <Switch>
           {/* Auth state not yet known — neither card would be honest. */}
           <Match when={!authResolved()}>
             <div class={styles.authProbe} role="status">
               <span class={styles.authProbeSpinner} aria-hidden="true" />
-              Checking your sign-in status…
+              {ACCOUNT_SECTION.checking}
             </div>
           </Match>
           {/* Signed in with a real account */}
@@ -380,8 +380,8 @@ export const AccountSection: Component = () => {
             <div class={styles.accountCard}>
               <span class={styles.accountType}>
                 {isTestAccount()
-                  ? 'Managed test account'
-                  : `Signed in with ${providerName()}`}
+                  ? ACCOUNT_SECTION.managedTestAccount
+                  : ACCOUNT_SECTION.signedInWith(wayIn())}
               </span>
               <div class={styles.accountIdentity}>
                 <Show
@@ -392,14 +392,16 @@ export const AccountSection: Component = () => {
                         class={styles.displayNamePill}
                         data-testid="account-display-name"
                       >
-                        {profileName() !== '' ? profileName() : 'Signed in'}
+                        {profileName() !== ''
+                          ? profileName()
+                          : ACCOUNT_SECTION.signedIn}
                       </span>
                       <button
                         ref={editNameButtonRef}
                         class={styles.ghostIconButton}
                         onClick={beginEditName}
-                        aria-label="Edit display name"
-                        title="Edit display name"
+                        aria-label={ACCOUNT_SECTION.editName}
+                        title={ACCOUNT_SECTION.editName}
                         data-testid="display-name-edit"
                       >
                         <Pencil size={13} />
@@ -415,7 +417,7 @@ export const AccountSection: Component = () => {
                       class={`${styles.displayNamePill} ${styles.displayNameInput}`}
                       classList={{ [styles.pillInvalid]: nameEmpty() }}
                       type="text"
-                      aria-label="Display name"
+                      aria-label={ACCOUNT_SECTION.displayName}
                       aria-invalid={nameEmpty() ? 'true' : undefined}
                       aria-describedby="account-display-name-hint"
                       autocomplete="nickname"
@@ -430,8 +432,8 @@ export const AccountSection: Component = () => {
                       class={styles.ghostIconButton}
                       onClick={() => void confirmEditName()}
                       disabled={!canConfirmName()}
-                      aria-label="Save display name"
-                      title="Save display name"
+                      aria-label={ACCOUNT_SECTION.saveName}
+                      title={ACCOUNT_SECTION.saveName}
                       data-testid="display-name-save"
                     >
                       <CheckSmall size={14} />
@@ -439,8 +441,8 @@ export const AccountSection: Component = () => {
                     <button
                       class={styles.ghostIconButton}
                       onClick={cancelEditName}
-                      aria-label="Cancel"
-                      title="Cancel"
+                      aria-label={CONFIRM_DIALOG.cancel}
+                      title={CONFIRM_DIALOG.cancel}
                       data-testid="display-name-cancel"
                     >
                       <span class={styles.smallGlyph}>
@@ -454,7 +456,7 @@ export const AccountSection: Component = () => {
                     class={styles.testAccountPill}
                     data-testid="test-account-pill"
                   >
-                    Test account
+                    {ACCOUNT_SECTION.testAccount}
                   </span>
                 </Show>
                 <Show when={supporter()}>
@@ -476,8 +478,8 @@ export const AccountSection: Component = () => {
                     class={styles.iconButton}
                     onClick={() => setConfirmingSignOut(true)}
                     data-testid="logout-button"
-                    aria-label="Sign out"
-                    title="Sign out"
+                    aria-label={HEADER_ACCOUNT.signOut}
+                    title={HEADER_ACCOUNT.signOut}
                   >
                     <svg
                       viewBox="0 0 24 24"
@@ -498,14 +500,14 @@ export const AccountSection: Component = () => {
                   where there is no Apple sheet. */}
               <Show when={isApplePrivateRelayAddress(me()?.user.email)}>
                 <p class={styles.relayNote} data-testid="account-relay-note">
-                  Your private Apple address. Keep a note of it: it signs you in
-                  with an email code on the web or Android.
+                  {ACCOUNT_SECTION.privateAddress}
                 </p>
               </Show>
               <Show when={isTestAccount() && testAccountExpiry() !== ''}>
                 <p class={styles.testAccountNote}>
-                  Campaign access expires {testAccountExpiry()}. Purchases are
-                  disabled for this account.
+                  {ACCOUNT_SECTION.testAccountEnds({
+                    date: testAccountExpiry(),
+                  })}
                 </p>
               </Show>
 
@@ -518,8 +520,8 @@ export const AccountSection: Component = () => {
                   data-testid="display-name-hint"
                 >
                   {nameEmpty()
-                    ? 'A display name cannot be empty.'
-                    : 'Shown on leaderboards and shared content.'}
+                    ? ACCOUNT_SECTION.nameEmpty
+                    : ACCOUNT_SECTION.nameHint}
                 </p>
               </Show>
 
@@ -528,25 +530,22 @@ export const AccountSection: Component = () => {
                   studio itself still asks for the admin key. */}
               <Show when={features.hasFeature('admin-console')}>
                 <div class={styles.accountField}>
-                  <span class={styles.fieldLabel}>Founder tools</span>
+                  <span class={styles.fieldLabel}>
+                    {ACCOUNT_SECTION.founderTools}
+                  </span>
                   <a
                     class={styles.adminConsoleLink}
                     href="#/admin"
                     data-testid="admin-console-link"
                   >
                     <Pencil size={15} />
-                    Open the admin console
+                    {ACCOUNT_SECTION.adminConsole}
                   </a>
-                  <p class={styles.fieldHint}>
-                    The Content Studio unlocks with the admin key.
-                  </p>
+                  <p class={styles.fieldHint}>{ACCOUNT_SECTION.adminKey}</p>
                 </div>
               </Show>
             </div>
-            <p class={styles.mutedNote}>
-              Challenges, scores and leaderboard entries sync with this account.
-              Karaoke audio stays on this device.
-            </p>
+            <p class={styles.mutedNote}>{ACCOUNT_SECTION.syncs}</p>
             <Show when={error() !== ''}>
               <p class={styles.errorNote} data-testid="auth-error">
                 {error()}
@@ -559,13 +558,10 @@ export const AccountSection: Component = () => {
             <div class={styles.signedOutCard}>
               <p class={styles.signedOutLead}>
                 {me() != null
-                  ? 'You are practicing on an anonymous account.'
-                  : 'You are signed out.'}
+                  ? ACCOUNT_SECTION.anonymous
+                  : ACCOUNT_SECTION.signedOut}
               </p>
-              <p class={styles.mutedNote}>
-                Create a free account to keep your progress, scores and credits
-                across devices.
-              </p>
+              <p class={styles.mutedNote}>{ACCOUNT_SECTION.whyAccount}</p>
               {/* One door, not three. The modal behind it already carries
                   Google, the passkey button and the register toggle, so the
                   old row was a copy of its contents that could drift from it
@@ -576,7 +572,7 @@ export const AccountSection: Component = () => {
                   onClick={() => openAuthModal('login')}
                   data-testid="show-login"
                 >
-                  Sign in or create account
+                  {ACCOUNT_SECTION.signInOrCreate}
                 </button>
               </div>
             </div>
@@ -593,13 +589,9 @@ export const AccountSection: Component = () => {
               testId="leaderboard-optin"
               onChange={(next) => void setLeaderboardOptIn(next)}
             >
-              Show me on the public leaderboard
+              {ACCOUNT_SECTION.onBoard}
             </MercuryCheckbox>
-            <p class={styles.fieldHint}>
-              Off by default. Exercise and challenge results rank once you've
-              practiced a few days running; free practice and your streak are
-              never published. Friends you add see more.
-            </p>
+            <p class={styles.fieldHint}>{ACCOUNT_SECTION.onBoardNote}</p>
           </div>
         </Show>
 
@@ -615,13 +607,9 @@ export const AccountSection: Component = () => {
               testId="newsletter-optin"
               onChange={(next) => void setWantsUpdates(next)}
             >
-              Email me product updates
+              {ACCOUNT_SECTION.news}
             </MercuryCheckbox>
-            <p class={styles.fieldHint}>
-              Off by default, and never your practice data. Unsubscribe anytime:
-              every email has a link, and turning this off here stops them
-              immediately.
-            </p>
+            <p class={styles.fieldHint}>{ACCOUNT_SECTION.newsNote}</p>
           </div>
         </Show>
 
@@ -683,10 +671,8 @@ export const AccountSection: Component = () => {
       {/* Say hello — outside the cloud-configured gate on purpose: reaching a
           human never depended on having an account. */}
       <div class={styles.helloBlock} data-testid="say-hello">
-        <span class={styles.helloTitle}>Say hello</span>
-        <p class={styles.helloText}>
-          Questions, ideas, or something broken? We read everything.
-        </p>
+        <span class={styles.helloTitle}>{ACCOUNT_SECTION.hello}</span>
+        <p class={styles.helloText}>{ACCOUNT_SECTION.helloNote}</p>
         <div class={styles.helloLinks}>
           {/* First, because it is the only one that costs nothing to use:
               anonymous, no account, no email address revealed. */}
@@ -702,7 +688,7 @@ export const AccountSection: Component = () => {
                 d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM7 9h10v2H7V9zm6 5H7v-2h6v2zm4-6H7V6h10v2z"
               />
             </svg>
-            Share feedback
+            {ACCOUNT_SECTION.feedback}
           </button>
           <a
             class={styles.helloLink}
@@ -717,7 +703,7 @@ export const AccountSection: Component = () => {
                 d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"
               />
             </svg>
-            Contact us
+            {BLOCKED_LIST.contactUs}
           </a>
           <a
             class={styles.helloLink}
@@ -732,7 +718,7 @@ export const AccountSection: Component = () => {
                 d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"
               />
             </svg>
-            Report a bug
+            {ACCOUNT_SECTION.bug}
           </a>
           <a
             class={styles.helloLink}
@@ -745,7 +731,7 @@ export const AccountSection: Component = () => {
                 d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
               />
             </svg>
-            Support the project
+            {ACCOUNT_SECTION.support}
           </a>
         </div>
       </div>
@@ -755,9 +741,9 @@ export const AccountSection: Component = () => {
           before doing it; this asks in the same words. */}
       <ConfirmDialog
         open={confirmingSignOut()}
-        title="Sign out?"
-        message="Your practice stays on this device. While signed out you keep practicing with the device's own history; sign in again any time to see your account's history and sync."
-        confirmLabel="Sign out"
+        title={HEADER_ACCOUNT.question}
+        message={HEADER_ACCOUNT.questionText}
+        confirmLabel={HEADER_ACCOUNT.signOut}
         onConfirm={handleLogout}
         onCancel={() => setConfirmingSignOut(false)}
       />

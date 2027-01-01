@@ -50,6 +50,7 @@ const SWEPT: readonly (readonly [string, string])[] = [
   ['Voice Mirror', 'src/lib/voiceprint.messages.ts'],
   ['Voice Mirror and Break a glass', 'src/lib/mic-panel.messages.ts'],
   ['Voice Mirror', 'src/features/community/ProfileView.tsx'],
+  ['Voice Mirror', 'src/features/community/profile-view.messages.ts'],
   ['Break a glass', 'src/features/glass'],
   ['Break a glass', 'src/lib/glass'],
   ['Break a glass', 'src/lib/voice-fx.messages.ts'],

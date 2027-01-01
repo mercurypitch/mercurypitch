@@ -22,11 +22,34 @@ import { AlertTriangle, CheckCircle, Copy, Download, Lock, } from '@/components/
 import { QrCode } from '@/components/QrCode'
 import type { TwofaProof, TwofaSetup } from '@/db/services/auth-mfa-service'
 import { disableTwofa, enableTwofa, fetchTwofaStatus, startTwofaSetup, TwofaReauthRequired, } from '@/db/services/auth-mfa-service'
+import { ACCOUNT_ERRORS } from '@/lib/account-errors.messages'
 import { failureLine } from '@/lib/no-answer-copy'
 import { showNotification } from '@/stores/notifications-store'
+import { CONFIRM_DIALOG } from '../confirm-dialog.messages'
+import { AUTH_MODAL } from './auth-modal.messages'
+import { TWO_FACTOR } from './two-factor.messages'
 import styles from './TwoFactorSettings.module.css'
 
 type Stage = 'loading' | 'absent' | 'off' | 'enrolling' | 'codes' | 'on'
+
+/** What did not go through, kept as it was thrown. */
+interface Failure {
+  /** The way in to the setup, or a code that was sent. */
+  readonly what: 'setup' | 'code'
+  readonly error: unknown
+}
+
+/** Its line, in the language of the moment. */
+function lineOf({ what, error }: Failure): string {
+  if (what === 'code') return failureLine(error, ACCOUNT_ERRORS.codeNotMatched)
+  if (error instanceof TwofaReauthRequired) {
+    return failureLine(
+      error,
+      error.accepts.length === 0 ? TWO_FACTOR.signInAgain : TWO_FACTOR.confirm,
+    )
+  }
+  return failureLine(error, TWO_FACTOR.notStarted)
+}
 
 /** Break the base32 into groups, the way authenticator apps print it. */
 function grouped(secret: string): string {
@@ -52,7 +75,11 @@ export const TwoFactorSettings: Component = () => {
   const [code, setCode] = createSignal('')
   const [disarming, setDisarming] = createSignal(false)
   const [busy, setBusy] = createSignal(false)
-  const [error, setError] = createSignal('')
+  const [failure, setFailure] = createSignal<Failure | null>(null)
+  const error = (): string => {
+    const failed = failure()
+    return failed === null ? '' : lineOf(failed)
+  }
   const [copied, setCopied] = createSignal('')
   const [needsProof, setNeedsProof] = createSignal<TwofaProof[] | null>(null)
   const [proof, setProof] = createSignal('')
@@ -84,7 +111,7 @@ export const TwoFactorSettings: Component = () => {
 
   async function beginSetup(): Promise<void> {
     setBusy(true)
-    setError('')
+    setFailure(null)
     try {
       const trimmedProof = proof().trim()
       setSetup(
@@ -97,12 +124,8 @@ export const TwoFactorSettings: Component = () => {
       setCode('')
       setStage('enrolling')
     } catch (err) {
-      if (err instanceof TwofaReauthRequired) {
-        setNeedsProof(err.accepts)
-        setError(err.message)
-      } else {
-        setError(failureLine(err, 'Could not start setup'))
-      }
+      if (err instanceof TwofaReauthRequired) setNeedsProof(err.accepts)
+      setFailure({ what: 'setup', error: err })
     } finally {
       setBusy(false)
     }
@@ -110,7 +133,7 @@ export const TwoFactorSettings: Component = () => {
 
   async function turnOn(): Promise<void> {
     setBusy(true)
-    setError('')
+    setFailure(null)
     try {
       const trimmedCode = code().trim()
       const enrollCeremony = setup()?.ceremony ?? ''
@@ -122,7 +145,7 @@ export const TwoFactorSettings: Component = () => {
       setCode('')
       setStage('codes')
     } catch (err) {
-      setError(failureLine(err, 'That code did not match'))
+      setFailure({ what: 'code', error: err })
     } finally {
       setBusy(false)
     }
@@ -130,15 +153,15 @@ export const TwoFactorSettings: Component = () => {
 
   async function turnOff(): Promise<void> {
     setBusy(true)
-    setError('')
+    setFailure(null)
     try {
       await disableTwofa(code().trim())
       setCode('')
       setDisarming(false)
-      showNotification('Two-step verification is off.', 'success')
+      showNotification(TWO_FACTOR.isOff, 'success')
       await load()
     } catch (err) {
-      setError(failureLine(err, 'That code did not match'))
+      setFailure({ what: 'code', error: err })
     } finally {
       setBusy(false)
     }
@@ -146,10 +169,10 @@ export const TwoFactorSettings: Component = () => {
 
   function downloadCodes(): void {
     const body = [
-      'Mercury Pitch recovery codes',
+      TWO_FACTOR.fileTitle,
       '',
-      'Each code works once, in place of your authenticator app.',
-      'Keep them somewhere you can reach without your phone.',
+      TWO_FACTOR.fileOnce,
+      TWO_FACTOR.fileKeep,
       '',
       ...recoveryCodes(),
       '',
@@ -191,11 +214,11 @@ export const TwoFactorSettings: Component = () => {
     <Show when={stage() !== 'loading' && stage() !== 'absent'}>
       <div class={styles.block} data-testid="twofa-settings">
         <div class={styles.headerRow}>
-          <span class={styles.label}>Two-step verification</span>
+          <span class={styles.label}>{TWO_FACTOR.title}</span>
           <Show when={stage() === 'on'}>
             <span class={styles.onPill} data-testid="twofa-on-pill">
               <CheckCircle />
-              On
+              {TWO_FACTOR.on}
             </span>
           </Show>
         </div>
@@ -209,18 +232,15 @@ export const TwoFactorSettings: Component = () => {
         <Switch>
           {/* ── Off ─────────────────────────────────────────── */}
           <Match when={stage() === 'off'}>
-            <p class={styles.hint}>
-              Ask for a six-digit code from an authenticator app whenever you
-              sign in. A stolen password stops being enough on its own.
-            </p>
+            <p class={styles.hint}>{TWO_FACTOR.what}</p>
             <Show when={needsProof()?.includes('password') === true}>
               <input
                 class={styles.codeInput}
                 data-testid="twofa-proof"
                 type="password"
                 autocomplete="current-password"
-                placeholder="Your password"
-                aria-label="Your password"
+                placeholder={TWO_FACTOR.password}
+                aria-label={TWO_FACTOR.password}
                 value={proof()}
                 disabled={busy()}
                 onInput={(e) => setProof(e.currentTarget.value)}
@@ -228,8 +248,7 @@ export const TwoFactorSettings: Component = () => {
             </Show>
             <Show when={needsProof()?.length === 0}>
               <p class={styles.subHint} data-testid="twofa-reauth-only">
-                Sign out and back in, then set up two-step verification within
-                ten minutes.
+                {TWO_FACTOR.signOutAndIn}
               </p>
             </Show>
             <button
@@ -245,21 +264,18 @@ export const TwoFactorSettings: Component = () => {
               onClick={() => void beginSetup()}
             >
               <Lock />
-              {busy() ? 'Starting…' : 'Set up'}
+              {busy() ? TWO_FACTOR.starting : TWO_FACTOR.setUp}
             </button>
           </Match>
 
           {/* ── Enrolling ───────────────────────────────────── */}
           <Match when={stage() === 'enrolling' && setup() != null}>
-            <p class={styles.hint}>
-              Scan this with your authenticator app, then type the code it
-              shows. Nothing changes until that code matches.
-            </p>
+            <p class={styles.hint}>{TWO_FACTOR.scan}</p>
             <div class={styles.qrWrap}>
               <QrCode
                 value={setup()?.otpauthUri ?? ''}
                 size={168}
-                label="Authenticator setup code"
+                label={TWO_FACTOR.square}
               />
             </div>
             <div class={styles.secretRow}>
@@ -277,12 +293,10 @@ export const TwoFactorSettings: Component = () => {
                 }}
               >
                 <Copy />
-                {copied() === 'secret' ? 'Copied' : 'Copy'}
+                {copied() === 'secret' ? TWO_FACTOR.copied : TWO_FACTOR.copy}
               </button>
             </div>
-            <p class={styles.subHint}>
-              No camera? Type that key into the app by hand instead.
-            </p>
+            <p class={styles.subHint}>{TWO_FACTOR.noCamera}</p>
             <div class={styles.actionRow}>
               {codeField('twofa-code', () => void turnOn())}
               <button
@@ -292,7 +306,7 @@ export const TwoFactorSettings: Component = () => {
                 disabled={busy() || code().trim().length < 6}
                 onClick={() => void turnOn()}
               >
-                {busy() ? 'Checking…' : 'Turn on'}
+                {busy() ? AUTH_MODAL.checking : TWO_FACTOR.turnOn}
               </button>
               <button
                 type="button"
@@ -302,11 +316,11 @@ export const TwoFactorSettings: Component = () => {
                 onClick={() => {
                   setSetup(null)
                   setCode('')
-                  setError('')
+                  setFailure(null)
                   setStage('off')
                 }}
               >
-                Cancel
+                {CONFIRM_DIALOG.cancel}
               </button>
             </div>
           </Match>
@@ -315,6 +329,8 @@ export const TwoFactorSettings: Component = () => {
           <Match when={stage() === 'codes'}>
             <p class={styles.warnLine}>
               <AlertTriangle />
+              {/* In English, as the last line under the codes: no message may
+                  hold a dash (lib/i18n/catalog-rules.ts). */}
               Save these now — this is the only time they are shown.
             </p>
             <ul class={styles.codeSheet} data-testid="twofa-recovery-codes">
@@ -336,7 +352,7 @@ export const TwoFactorSettings: Component = () => {
                 }}
               >
                 <Copy />
-                {copied() === 'codes' ? 'Copied' : 'Copy'}
+                {copied() === 'codes' ? TWO_FACTOR.copied : TWO_FACTOR.copy}
               </button>
               <button
                 type="button"
@@ -345,7 +361,7 @@ export const TwoFactorSettings: Component = () => {
                 onClick={downloadCodes}
               >
                 <Download />
-                Download
+                {TWO_FACTOR.download}
               </button>
               <button
                 type="button"
@@ -353,25 +369,24 @@ export const TwoFactorSettings: Component = () => {
                 data-testid="twofa-codes-done"
                 onClick={() => void finishCodes()}
               >
-                I've saved them
+                {TWO_FACTOR.saved}
               </button>
             </div>
             <p class={styles.subHint}>
-              Each one works once, in place of the app. Your other devices have
-              been signed out — they got in on a password alone.
+              {TWO_FACTOR.eachOnce} Your other devices have been signed out —
+              they got in on a password alone.
             </p>
           </Match>
 
           {/* ── On ──────────────────────────────────────────── */}
           <Match when={stage() === 'on'}>
             <p class={styles.hint}>
-              Sign-in asks for a code from your authenticator app.{' '}
+              {TWO_FACTOR.asks}{' '}
               <span
                 class={codesLeft() <= 2 ? styles.codesLow : undefined}
                 data-testid="twofa-codes-left"
               >
-                {codesLeft()} recovery {codesLeft() === 1 ? 'code' : 'codes'}{' '}
-                left.
+                {TWO_FACTOR.left(codesLeft())}
               </span>
             </p>
             <Show
@@ -382,18 +397,16 @@ export const TwoFactorSettings: Component = () => {
                   class={styles.danger}
                   data-testid="twofa-disable-start"
                   onClick={() => {
-                    setError('')
+                    setFailure(null)
                     setCode('')
                     setDisarming(true)
                   }}
                 >
-                  Turn off
+                  {TWO_FACTOR.turnOff}
                 </button>
               }
             >
-              <p class={styles.subHint}>
-                Enter a code from the app, or one recovery code.
-              </p>
+              <p class={styles.subHint}>{TWO_FACTOR.enterCode}</p>
               <div class={styles.actionRow}>
                 {codeField('twofa-disable-code', () => void turnOff())}
                 <button
@@ -403,7 +416,7 @@ export const TwoFactorSettings: Component = () => {
                   disabled={busy() || code().trim() === ''}
                   onClick={() => void turnOff()}
                 >
-                  {busy() ? 'Checking…' : 'Turn off'}
+                  {busy() ? AUTH_MODAL.checking : TWO_FACTOR.turnOff}
                 </button>
                 <button
                   type="button"
@@ -413,10 +426,10 @@ export const TwoFactorSettings: Component = () => {
                   onClick={() => {
                     setDisarming(false)
                     setCode('')
-                    setError('')
+                    setFailure(null)
                   }}
                 >
-                  Cancel
+                  {CONFIRM_DIALOG.cancel}
                 </button>
               </div>
             </Show>

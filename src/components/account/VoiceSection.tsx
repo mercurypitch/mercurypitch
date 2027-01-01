@@ -21,29 +21,50 @@ import { authVersion } from '@/db/services/user-service'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import { adoptDeviceVoiceprints, adoptionNoticeDue, declineAdoption, listAdoptableVoiceprints, listVoiceprints, } from '@/db/services/voiceprint-service'
 import { LegendCaricature, legendThumbSrc, legendTierSrc, } from '@/features/mirror/LegendCaricature'
-import { copyVoiceprintRecordLink, renderVoiceprintCard, shareVoiceprintRecord, } from '@/features/mirror/voiceprint-share'
+import { copyVoiceprintRecordLink, linkCopyStatus, renderVoiceprintCard, shareVoiceprintRecord, } from '@/features/mirror/voiceprint-share'
 import { openVoiceConstellation } from '@/features/voice-constellation/navigation'
 import { trackEvent } from '@/lib/analytics'
+import { formatDate, formatPlain, formatSigned } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
+import type { MirrorDelta } from '@/lib/mirror/metrics'
 import { computeDelta } from '@/lib/mirror/metrics'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { VOICEPRINT } from '@/lib/voiceprint.messages'
 import { showNotification } from '@/stores/notifications-store'
+import { VOICE_SECTION } from './voice-section.messages'
 import styles from './VoiceSection.module.css'
 
-function formatDate(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString(undefined, {
+/** A day in short, "Aug 1, 2026"; nothing for one that cannot be read. */
+function dayOf(
+  iso: string,
+  options: Intl.DateTimeFormatOptions = {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
-  })
+  },
+): string {
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime()) ? '' : formatDate(date, options)
 }
 
-/** "+3 semitones", "−2 steadiness" — sign always shown, zero omitted. */
-function formatDelta(value: number | null, unit: string): string | null {
-  if (value === null || Math.round(value) === 0) return null
-  const rounded = Math.round(value)
-  return `${rounded > 0 ? '+' : '−'}${Math.abs(rounded)} ${unit}`
+/** What moved, "+3 semitones" and "−2 steadiness"; nothing for the rest. */
+function changesIn(moved: MirrorDelta | null): string[] {
+  const span = Math.round(moved?.semitones ?? 0)
+  const steadiness = Math.round(moved?.steadiness ?? 0)
+  const accuracy = Math.round(moved?.accuracy ?? 0)
+  const lines: string[] = []
+  if (span !== 0) {
+    lines.push(
+      VOICE_SECTION.semitones(Math.abs(span), { n: formatSigned(span) }),
+    )
+  }
+  if (steadiness !== 0) {
+    lines.push(VOICE_SECTION.steadiness({ score: formatSigned(steadiness) }))
+  }
+  if (accuracy !== 0) {
+    lines.push(VOICE_SECTION.accuracy({ score: formatSigned(accuracy) }))
+  }
+  return lines
 }
 
 export interface VoiceSectionProps {
@@ -83,9 +104,7 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
       const count = await adoptDeviceVoiceprints()
       if (count > 0) {
         showNotification(
-          count === 1
-            ? 'Voiceprint saved to your account.'
-            : `${count} voiceprints saved to your account.`,
+          count === 1 ? VOICE_SECTION.keptOne : VOICE_SECTION.kept(count),
           'success',
         )
       }
@@ -122,17 +141,15 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
       )
         trackEvent('voice_share')
       if (outcome === 'unavailable')
-        showNotification('This voiceprint has no twin card to share.', 'info')
+        showNotification(VOICE_SECTION.noCard, 'info')
       // No share sheet here (a desktop): the picture was saved and the link
       // went to the clipboard. Say so, or the link is there and unknown.
       if (outcome === 'downloaded-link-copied')
-        showNotification(
-          'Card saved, and the link is copied. Paste it beside the picture.',
-          'success',
-        )
+        showNotification(VOICE_SECTION.cardSaved, 'success')
       // Firefox and Safari refuse a clipboard write that did not start in
       // the tap, and drawing the card takes longer than that. Point at the
       // button that always works rather than leaving the link unmentioned.
+      // In English: no message may hold a dash (lib/i18n/catalog-rules.ts).
       if (outcome === 'downloaded')
         showNotification(
           'Card saved. The link did not copy here — use Copy link for that.',
@@ -155,9 +172,7 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
       const outcome = await copyVoiceprintRecordLink(record)
       if (outcome === 'copied') trackEvent('voice_link_copied')
       showNotification(
-        outcome === 'copied'
-          ? 'Link copied. Paste it anywhere and it shows your card.'
-          : 'The link could not be copied here.',
+        linkCopyStatus(outcome, 'card').text,
         outcome === 'copied' ? 'success' : 'error',
       )
     } finally {
@@ -280,17 +295,27 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
     return computeDelta(from.summary, to.summary)
   }
 
+  /** The newest record's twin, and the notes it reaches from and to. */
+  const twin = (): string => latest()?.twin ?? ''
+  const notes = (): string => {
+    const low = midiToNoteNameOctave(latest()?.summary.lowMidi ?? 0)
+    return `${low}–${midiToNoteNameOctave(latest()?.summary.highMidi ?? 0)}`
+  }
+  const steadiness = (): string =>
+    formatPlain(latest()?.summary.steadiness ?? 0)
+  const accuracy = (): string =>
+    formatPlain(Math.round(latest()?.summary.accuracy ?? 0))
+
   return (
     <div class={styles.section} data-tour="settings.voice-constellation">
-      <h3 class={styles.heading}>Your voice</h3>
+      <h3 class={styles.heading}>{VOICE_SECTION.title}</h3>
 
       <Show when={showAdoption()}>
         <div class={styles.adoptNotice} data-testid="voiceprint-adopt-notice">
           <p class={styles.adoptText}>
             {adoptableCount() === 1
-              ? 'A voiceprint made on this device before signing in is not part of this account yet.'
-              : `${adoptableCount()} voiceprints made on this device before signing in are not part of this account yet.`}{' '}
-            Keep {adoptableCount() === 1 ? 'it' : 'them'} here?
+              ? VOICE_SECTION.foundOne
+              : VOICE_SECTION.found(adoptableCount())}
           </p>
           <div class={styles.adoptActions}>
             <button
@@ -299,7 +324,7 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
               disabled={adopting()}
               onClick={() => void acceptAdoption()}
             >
-              {adopting() ? 'Saving…' : 'Keep on this account'}
+              {adopting() ? VOICE_SECTION.saving : VOICE_SECTION.keep}
             </button>
             <button
               type="button"
@@ -307,7 +332,7 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
               disabled={adopting()}
               onClick={dismissAdoption}
             >
-              Not now
+              {VOICE_SECTION.notNow}
             </button>
           </div>
         </div>
@@ -317,9 +342,7 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
         when={latest() !== null}
         fallback={
           <p class={styles.empty}>
-            {prints.loading
-              ? 'Checking your saved voiceprints…'
-              : 'No voiceprint yet. Take the guided voice map from the home screen and your range, steadiness and twin will show up here.'}
+            {prints.loading ? VOICE_SECTION.looking : VOICE_SECTION.none}
           </p>
         }
       >
@@ -342,8 +365,8 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
                 type="button"
                 class={styles.twinBtn}
                 onClick={openPortrait}
-                title={`See ${latest()?.twin ?? ''} full size`}
-                aria-label={`See ${latest()?.twin ?? ''} full size`}
+                title={VOICE_SECTION.fullSize({ singer: twin() })}
+                aria-label={VOICE_SECTION.fullSize({ singer: twin() })}
               >
                 <img
                   class={styles.twinImg}
@@ -368,9 +391,9 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
                     class={styles.shareBtn}
                     disabled={sharing()}
                     onClick={() => void shareLatest('stats')}
-                    title="Share this voiceprint card (twin + your numbers)"
+                    title={VOICE_SECTION.shareHint}
                   >
-                    Share
+                    {VOICE_SECTION.share}
                   </button>
                 </Show>
                 {/* The link on its own: a desktop has no share sheet, and a
@@ -382,61 +405,70 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
                   data-testid="voiceprint-copy-link"
                   disabled={copyingLink()}
                   onClick={() => void copyLatestLink()}
-                  title="Copy a link that opens this voiceprint"
+                  title={VOICE_SECTION.copyLinkHint}
                 >
-                  Copy link
+                  {VOICE_SECTION.copyLink}
                 </button>
                 <button
                   type="button"
                   class={styles.exploreBtn}
                   onClick={openVoiceConstellation}
                 >
-                  Explore constellation
+                  {VOICE_SECTION.explore}
                 </button>
               </div>
             </div>
             <div class={styles.stats}>
               <Show when={latest()?.summary.lowMidi != null}>
                 <span>
-                  <b>
-                    {midiToNoteNameOctave(latest()?.summary.lowMidi ?? 0)}–
-                    {midiToNoteNameOctave(latest()?.summary.highMidi ?? 0)}
-                  </b>{' '}
-                  range
+                  {withSlots(VOICE_SECTION.range(slots('notes')), {
+                    notes: () => <b>{notes()}</b>,
+                  })}
                 </span>
               </Show>
               <Show when={latest()?.summary.steadiness != null}>
                 <span>
-                  <b>{latest()?.summary.steadiness}</b> steadiness
+                  {withSlots(VOICE_SECTION.steadiness(slots('score')), {
+                    score: () => <b>{steadiness()}</b>,
+                  })}
                 </span>
               </Show>
               <Show when={latest()?.summary.accuracy != null}>
                 <span>
-                  <b>{Math.round(latest()?.summary.accuracy ?? 0)}</b> accuracy
+                  {withSlots(VOICE_SECTION.accuracy(slots('score')), {
+                    score: () => <b>{accuracy()}</b>,
+                  })}
                 </span>
               </Show>
             </div>
 
             <Show when={growth() !== null && first() !== null}>
               <p class={styles.growth}>
-                Since {formatDate(first()?.takenAt ?? '')}:{' '}
-                <For
-                  each={[
-                    formatDelta(growth()?.semitones ?? null, 'semitones'),
-                    formatDelta(growth()?.steadiness ?? null, 'steadiness'),
-                    formatDelta(growth()?.accuracy ?? null, 'accuracy'),
-                  ].filter((line): line is string => line !== null)}
-                  fallback={
-                    <span class={styles.growthFlat}>holding steady</span>
-                  }
-                >
-                  {(line, i) => (
-                    <>
-                      {i() > 0 ? ', ' : ''}
-                      <b>{line}</b>
-                    </>
-                  )}
-                </For>
+                {withSlots(
+                  VOICEPRINT.since({
+                    date: dayOf(first()?.takenAt ?? ''),
+                    ...slots('changes'),
+                  }),
+                  {
+                    changes: () => (
+                      <For
+                        each={changesIn(growth())}
+                        fallback={
+                          <span class={styles.growthFlat}>
+                            {VOICE_SECTION.steady}
+                          </span>
+                        }
+                      >
+                        {(line, i) => (
+                          <>
+                            {i() > 0 ? ', ' : ''}
+                            <b>{line}</b>
+                          </>
+                        )}
+                      </For>
+                    ),
+                  },
+                )}
               </p>
             </Show>
           </div>
@@ -460,11 +492,11 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
                   </Show>
                   <span class={styles.historyBody}>
                     <span class={styles.historyDate}>
-                      {formatDate(print.takenAt)}
+                      {dayOf(print.takenAt)}
                     </span>
                     <span class={styles.historyMeta}>
                       <Show when={print.summary.semitones != null}>
-                        {print.summary.semitones} semitones
+                        {VOICE_SECTION.semitones(print.summary.semitones ?? 0)}
                       </Show>
                     </span>
                   </span>
@@ -475,16 +507,9 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
         </Show>
 
         <p class={styles.note}>
-          <Show
-            when={props.signedIn}
-            fallback={
-              <>
-                These are saved on this device. Create an account above to make
-                as many as you like, keep them all, and have them follow you to
-                any device you sing on.
-              </>
-            }
-          >
+          <Show when={props.signedIn} fallback={<>{VOICE_SECTION.onDevice}</>}>
+            {/* In English: no message may hold a dash
+                (lib/i18n/catalog-rules.ts). */}
             Kept on your account — every one, on every device you sing on.
           </Show>
         </p>
@@ -498,7 +523,7 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
           class={styles.zoomOverlay}
           role="dialog"
           aria-modal="true"
-          aria-label={`${latest()?.twin ?? ''} portrait`}
+          aria-label={VOICE_SECTION.portrait({ singer: twin() })}
           onClick={() => {
             setZoomed(false)
             setFlipped(false)
@@ -523,17 +548,18 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
                   fallback={
                     <div class={styles.zoomBack}>
                       <p class={styles.zoomBackTwin}>{latest()?.twin}</p>
-                      <p class={styles.zoomBackRange}>
-                        {midiToNoteNameOctave(latest()?.summary.lowMidi ?? 0)}–
-                        {midiToNoteNameOctave(latest()?.summary.highMidi ?? 0)}
-                      </p>
+                      <p class={styles.zoomBackRange}>{notes()}</p>
                       <p class={styles.zoomBackMeta}>
-                        {latest()?.summary.semitones ?? 0} semitones ·{' '}
-                        {latest()?.summary.steadiness ?? 0} steadiness ·{' '}
-                        {Math.round(latest()?.summary.accuracy ?? 0)} accuracy
+                        {[
+                          VOICE_SECTION.semitones(
+                            latest()?.summary.semitones ?? 0,
+                          ),
+                          VOICE_SECTION.steadiness({ score: steadiness() }),
+                          VOICE_SECTION.accuracy({ score: accuracy() }),
+                        ].join(' · ')}
                       </p>
                       <p class={styles.zoomBackDate}>
-                        {new Date(latest()?.takenAt ?? '').toLocaleDateString()}
+                        {dayOf(latest()?.takenAt ?? '', {})}
                       </p>
                     </div>
                   }
@@ -545,7 +571,7 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
                     <img
                       class={styles.zoomImg}
                       src={src()}
-                      alt={`${latest()?.twin ?? ''} — your voiceprint card`}
+                      alt={`${twin()} — ${VOICE_SECTION.card}`}
                     />
                   )}
                 </Show>
@@ -556,16 +582,14 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
                 src={portraitSrc()}
                 width="928"
                 height="1152"
-                alt={`${latest()?.twin ?? ''} — your voice twin`}
+                alt={`${twin()} — ${VOICEPRINT.yourTwin}`}
               />
             </Show>
             <figcaption class={styles.zoomCaption}>
               <span class={styles.zoomCaptionText}>
                 {latest()?.twin}
                 <span class={styles.zoomHint}>
-                  {flipRequested()
-                    ? ' — preparing card…'
-                    : ' — click card to flip'}
+                  {` — ${flipRequested() ? VOICE_SECTION.drawing : VOICE_SECTION.flip}`}
                 </span>
               </span>
               {/* Shares the side being looked at: portrait card on the
@@ -576,15 +600,15 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
                 disabled={sharing()}
                 title={
                   flipped()
-                    ? 'Share this card (twin + your numbers)'
-                    : 'Share your twin portrait card'
+                    ? VOICE_SECTION.shareCard
+                    : VOICE_SECTION.sharePortrait
                 }
                 onClick={(event) => {
                   event.stopPropagation()
                   void shareLatest(flipped() ? 'stats' : 'face')
                 }}
               >
-                Share
+                {VOICE_SECTION.share}
               </button>
             </figcaption>
           </figure>

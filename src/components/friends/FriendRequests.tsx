@@ -20,8 +20,10 @@ import { createSignal, For, Show } from 'solid-js'
 import { CheckCircle } from '@/components/icons'
 import { SingerMoreButton } from '@/components/moderation/SingerMoreButton'
 import type { FriendRequest } from '@/db/services/follow-service'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { IconCloseSimple } from '../hidden-features-icons'
 import styles from './FriendRequests.module.css'
+import { FRIENDS } from './friends.messages'
 
 export interface FriendRequestsProps {
   requests: FriendRequest[]
@@ -32,7 +34,7 @@ export interface FriendRequestsProps {
   onBlocked?: () => void
 }
 
-export const FriendRequests: Component<FriendRequestsProps> = (props) => {
+const WebFriendRequests: Component<FriendRequestsProps> = (props) => {
   // Which row is mid-answer. Held per singer rather than as one flag: two
   // requests answered quickly are independent, and a shared flag would freeze
   // the second one behind the first.
@@ -70,7 +72,7 @@ export const FriendRequests: Component<FriendRequestsProps> = (props) => {
         class={styles.panel}
         data-testid="friend-requests"
         data-singer-board="friend-requests"
-        aria-label="Friend requests"
+        aria-label={FRIENDS.requests}
       >
         <h3
           class={styles.title}
@@ -78,13 +80,10 @@ export const FriendRequests: Component<FriendRequestsProps> = (props) => {
           data-singer-board-heading="friend-requests"
         >
           {props.requests.length === 1
-            ? 'One singer wants to be friends'
-            : `${props.requests.length} singers want to be friends`}
+            ? FRIENDS.askedOne
+            : FRIENDS.asked(props.requests.length)}
         </h3>
-        <p class={styles.note}>
-          Accepting shares your streak and scores with them, and theirs with
-          you.
-        </p>
+        <p class={styles.note}>{FRIENDS.accepting}</p>
         <ul class={styles.list}>
           <For each={props.requests}>
             {(request) => (
@@ -95,19 +94,23 @@ export const FriendRequests: Component<FriendRequestsProps> = (props) => {
                     type="button"
                     class={styles.accept}
                     disabled={isBusy(request.userId)}
-                    aria-label={`Accept ${request.displayName}`}
+                    aria-label={FRIENDS.acceptName({
+                      name: request.displayName,
+                    })}
                     onClick={() => void answer(request.userId, props.onAccept)}
                   >
-                    <CheckCircle /> Accept
+                    <CheckCircle /> {FRIENDS.accept}
                   </button>
                   <button
                     type="button"
                     class={styles.button}
                     disabled={isBusy(request.userId)}
-                    aria-label={`Decline ${request.displayName}`}
+                    aria-label={FRIENDS.declineName({
+                      name: request.displayName,
+                    })}
                     onClick={() => void answer(request.userId, props.onDecline)}
                   >
-                    <IconCloseSimple /> Decline
+                    <IconCloseSimple /> {FRIENDS.decline}
                   </button>
                   <SingerMoreButton
                     subject={{
@@ -125,3 +128,8 @@ export const FriendRequests: Component<FriendRequestsProps> = (props) => {
     </Show>
   )
 }
+
+/** The website's alone, and out of a native build (FriendCodePanel.tsx). */
+export const FriendRequests: Component<FriendRequestsProps> = IS_NATIVE_BUILD
+  ? () => null
+  : WebFriendRequests
