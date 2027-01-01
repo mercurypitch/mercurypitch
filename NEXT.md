@@ -11659,3 +11659,15 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Five pages: 0 answers on all five. #1902, #1871, #1827 clean on main 4f6a79d26. Limit allowed. Disk 13 GB. Main's full run on 198ffcf03 ended green (23:48); the one on 4f6a79d26 is in progress.
 - **#1908** "fix(web): Three small lines that said the wrong thing", head a6684fd0d764d756fdbfd26a873d9e89beae16d3 on 4f6a79d26, subscribed. Gates on the same tree: tsc, related 1,080 in 75 files, the app's check, validate, i18n, store build, appcat, 13 files linted, suite 4,338 of 4,341: green. Lane c (seven specs) runs, log `$S/web-gates/finds5/specs/spec.log`; then add a line about it to `$S/finds-5/PR-BODY.md` and PATCH. Merge message `$S/finds-5/merge-message.txt`.
 - **Part 3** (7d5708963) and **part 5** (77c6a0452): hand-backs written, 0 open marks, their agents end with a message any minute. Order of merges: #1908, part 3, part 5. Part 3: drop the raise 623 to 624 in code-metrics.baseline.json.
+
+## Fri 01 Jan 2027, 00:05 UTC: part 5 handed back and in its gates; part 9 started
+
+- **Part 5 (the account)** is done: kept ref refs/keep/web-5-tested = 77c6a0452 (on 3e8b2a6aa); now **e6bd510cedf7ec311e8c57ce91c5aeec357d5ced** on the small finds' commit a6684fd0d (same patch). Lanes a, then b run in `$S/web-gates/account`; lane c's specs in `specs.txt` there. Text `$S/web-5/PR-BODY-post.md` (unwrapped, scanned), message `$S/web-5/merge-message.txt`, title "feat(i18n): The account in Settings reads its English from messages". After #1908 is merged: `rebase-onto.sh /home/user/wt/web-5 <main> a6684fd0d764d756fdbfd26a873d9e89beae16d3` (same tree), push, pull request.
+- **Part 9 (the exercises' frame) started 00:03** in /home/user/wt/web-9 on 4f6a79d26, message `sent-web-9.txt`. Three writers: 3 (last checks), 6, 9.
+- **#1908**: 29 of 29 browser tests, first paint exit 0; its text is final; merge when GitHub is green.
+- Batch 2 of the small finds: see 31 Dec 23:10; part 3's hand-back (section 5) says the Legend's question and the hall's three buttons would break in other languages too: both mends (a wrap) serve them as well.
+
+## 01 Jan 00:26 UTC
+- #1908 (small finds 5) MERGED 00:21 as 8c87f7fdec94b4f310b293bd80c3162e3d36de2a, tree as tested; worktree finds removed.
+- finds2 (/home/user/wt/finds2, feat/web-small-finds-2, on part 5's e6bd510ce): eight mends written and tested one by one (question's three answers wrap; Home fits 320 px: hall's pills wrap + Ascent's title two rows; password fields 240 px; setlist song without .mp3; character's own name; account section keeps its last answer, NO_ANSWER line at a first load; failureLine gives the screen's line for a CloudRequestError; describeWebAuthnError = failureLine). WIP commit. Left: (c) the line of the freezes keeps its place while the streak loads, on top of part 3's HomePage. Look tools: finds-6/{serve,question,home,min,cards,fields}.mjs (https://127.0.0.1:5588).
+- Part 5: tsc 0, related 0 (1049 s); app check then lane b run in bq0iq116v.
