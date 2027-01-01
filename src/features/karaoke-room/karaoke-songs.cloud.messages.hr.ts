@@ -109,6 +109,8 @@ export const MESSAGES = registerCatalog('i18n:karaoke-songs-cloud.hr', {
     other:
       'Sve pjesme za ovaj mjesec su iskorištene. {day} stiže {n}\u00a0novih.',
   }),
+  usedUpEnds:
+    'Sve pjesme za ovaj mjesec su iskorištene. Pretplata traje do {day}.',
   // MONEY.
   nextFree: 'Sljedeća besplatna pjesma stiže\u00a0{day}.',
   // MONEY.
@@ -117,10 +119,12 @@ export const MESSAGES = registerCatalog('i18n:karaoke-songs-cloud.hr', {
 
   // ── How the subscription stands, in Settings ──
   notSubscribed: 'Bez pretplate',
+  notChecked: 'Još nije provjereno',
   subscribed: 'Pretplata je aktivna',
   // A subscription that renews is active: with both words the row is too
   // long.
   renews: 'Pretplata se obnavlja {day}',
+  runsUntil: 'Pretplata traje do {day}',
 
   // ── What the store answered to "Restore purchase" ──
   restored:

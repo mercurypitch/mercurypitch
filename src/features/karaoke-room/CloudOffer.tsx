@@ -476,7 +476,12 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
       case 'held-elsewhere':
         // It never moves by itself, since a phone can be shared (owner rule
         // D2): Restore purchase, in this sheet's footer, moves it.
-        setNote({ read: () => CLOUD_OFFER.heldElsewhere })
+        setNote({
+          read: () =>
+            accountHeld()
+              ? CLOUD_OFFER.heldElsewhere
+              : CLOUD_OFFER.heldElsewhereSignIn,
+        })
         return
       case 'pending':
         setNote({ read: () => CLOUD_OFFER.pending })
@@ -517,15 +522,16 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
       signInFirst('restore', asked)
       return
     }
-    setNote({ read: () => restoreNote(outcome) })
-    if (outcome !== 'restored') return
-    const songs = await awaitSubscription(async () =>
-      refreshKaraokeSongs({ identify: true }),
-    )
     // The singer may have closed the offer meanwhile; nothing opens by itself.
-    if (!offering()) return
-    if (songs.subscribed) closeCloudOffer('done')
-    else showCloudSubscribed(false)
+    if (outcome === 'restored') {
+      if (asked === opening && offering()) showCloudSubscribed()
+      else
+        void awaitSubscription(async () =>
+          refreshKaraokeSongs({ identify: true }),
+        )
+      return
+    }
+    setNote({ read: () => restoreNote(outcome) })
   }
 
   // Back from the sign-in a tap needed: the tap goes on by itself.

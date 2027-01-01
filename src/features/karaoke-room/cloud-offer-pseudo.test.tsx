@@ -326,9 +326,20 @@ const STATES: readonly [string, string, number, () => Promise<void>][] = [
   ],
   [
     'after a purchase another account holds',
-    "You're already subscribed, on another account. Tap Restore purchase to move it here.",
+    "You're already subscribed, on another account. Sign in to it to use your songs, or tap Restore purchase to move the subscription here.",
     26,
     async () => subscribe('held-elsewhere'),
+  ],
+  [
+    'after a purchase another account holds, to an account',
+    "You're already subscribed, on another account. Tap Restore purchase to move it here.",
+    25,
+    async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-16T12:00:00.000Z'))
+      auth.account = true
+      return subscribe('held-elsewhere')
+    },
   ],
   [
     'after a purchase of nothing on sale',

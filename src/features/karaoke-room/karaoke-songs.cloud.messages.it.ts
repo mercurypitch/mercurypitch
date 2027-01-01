@@ -107,6 +107,8 @@ export const MESSAGES = registerCatalog('i18n:karaoke-songs-cloud.it', {
     other:
       'Hai usato tutte le canzoni del mese. Le prossime {n}\u00a0canzoni: {day}.',
   }),
+  usedUpEnds:
+    'Hai usato tutte le canzoni del mese. Ultimo giorno dell’abbonamento: {day}.',
   // MONEY. The day is always the 1st of a month, so `il` is always right.
   nextFree: 'La tua prossima canzone gratuita arriva il\u00a0{day}.',
   // MONEY.
@@ -115,10 +117,13 @@ export const MESSAGES = registerCatalog('i18n:karaoke-songs-cloud.it', {
 
   // ── How the subscription stands, in Settings ──
   notSubscribed: 'Nessun abbonamento',
+  notChecked: 'Non ancora verificato',
   subscribed: 'Abbonamento attivo',
   // A subscription that renews is active: with both words the row is too
   // long.
   renews: 'Prossimo rinnovo: {day}',
+  // `fino al` would need another form before 8 and 11.
+  runsUntil: 'Ultimo giorno: {day}',
 
   // ── What the store answered to "Restore purchase" ──
   restored:

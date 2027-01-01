@@ -156,15 +156,15 @@ describe('Manage subscription on the Delete account screen', () => {
     expect(said(root)).toBeNull()
   })
 
-  it("says so when the store's page could not be opened", async () => {
-    withStore(async () => Promise.resolve('failed' as const))
+  it("says the way by hand once the store's own page was asked for", async () => {
+    withStore(async () => Promise.resolve('store-page' as const))
     const root = open()
 
     row(root, 'delete-cloud-manage')?.click()
     await settle()
 
     expect(said(root)).toBe(
-      'The subscription page could not be opened. Try again in a moment.',
+      "If Google Play didn't open: your picture there, Payments & subscriptions.",
     )
   })
 

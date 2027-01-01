@@ -348,8 +348,12 @@ export type KaraokeRestoreOutcome =
   | 'unavailable'
   | 'failed'
 
-/** How Manage subscription ended: the store's page opened, or it did not. */
-export type KaraokeManageOutcome = 'opened' | 'failed'
+/**
+ * How Manage subscription ended: `opened`, a page over the app;
+ * `store-page`, the store's own page was asked for, outside the app, which
+ * the app cannot see open or not; `failed`, there is no page to open.
+ */
+export type KaraokeManageOutcome = 'opened' | 'store-page' | 'failed'
 
 /** The plan the paywall offers, as the store states it. */
 export interface KaraokeOffer {
@@ -371,6 +375,9 @@ export interface KaraokeSubscriptionApi {
    *  a purchase before the server does. False without a store, or when it
    *  cannot say. */
   storeSubscribed?: () => Promise<boolean>
+  /** Whether the month paid is the last one: canceled in the store, and
+   *  running on to its end. Null when the store cannot say. */
+  runsOut?: () => Promise<boolean | null>
   /**
    * After a sign-in: a subscription this phone bought while signed out goes
    * to the account now signed in, through the store, so its renewals follow

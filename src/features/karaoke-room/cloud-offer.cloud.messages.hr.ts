@@ -82,6 +82,8 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.hr', {
   offline: 'Nema interneta. Poveži se pa pokušaj\u00a0ponovo.',
   heldElsewhere:
     'Već imaš pretplatu, ali na drugom računu. Dodirni „Obnovi\u00a0kupnje” da je prebaciš\u00a0ovamo.',
+  heldElsewhereSignIn:
+    'Već imaš pretplatu, ali na drugom računu. Prijavi se na taj račun da koristiš svoje pjesme ili dodirni „Obnovi\u00a0kupnje” da pretplatu prebaciš\u00a0ovamo.',
   pending: 'Kupnja čeka odobrenje. Pjesme stižu kad kupnja bude\u00a0odobrena.',
   purchaseFailed:
     'Trgovina nije dovršila kupnju. Pokušaj ponovo za koji\u00a0trenutak.',

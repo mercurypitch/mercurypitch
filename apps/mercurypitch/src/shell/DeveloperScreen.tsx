@@ -33,6 +33,7 @@ import { accountHeld, needsSignIn } from '@/db/services/auth-service'
 import { authVersion } from '@/db/services/user-service'
 import { forgetUnaskedOffers } from '@/features/karaoke-room/cloud-offer-store'
 import { karaokeSongs } from '@/features/karaoke-room/karaoke-songs'
+import { planSignedOut } from '@/features/karaoke-room/plan-note'
 import { TAB_HOME } from '@/features/tabs/constants'
 import { developerSections } from '@/lib/developer-sections'
 import { KARAOKE_IMPORT, NATIVE_ONBOARDING } from '@/lib/native-build'
@@ -40,6 +41,7 @@ import { resetWelcome, WELCOME_SEEN_KEY } from '../alley/alley-welcome'
 import { ONBOARDING_KEY, resetOnboarding } from '../onboarding/onboarding-flag'
 import { replayOnboardingOffer } from '../onboarding/onboarding-offer'
 import { LanguagePreview } from './LanguagePreview'
+import { startAsNewPerson } from './new-person'
 import { goToTab } from './shell-navigation'
 
 /**
@@ -79,6 +81,9 @@ const replayOnboarding = (): void => {
  */
 function replayDiffers(): string {
   authVersion()
+  if (planSignedOut()) {
+    return ' Not as on a new install: this phone is signed out of an account that is subscribed, so the account page says so and the offer stays away.'
+  }
   if (needsSignIn()) {
     return ' Not as on a new install: this phone is signed out of an account, so Subscribe asks for the sign-in first.'
   }
@@ -123,6 +128,24 @@ export const DeveloperScreen: Component = () => (
         >
           <span class="mp-dev__row-title">Replay the onboarding</span>
           <span class="mp-dev__row-sub">{replayOnboardingSays()}</span>
+        </button>
+      ) : null}
+      {NATIVE_ONBOARDING ? (
+        <button
+          type="button"
+          class="mp-dev__row"
+          data-testid="dev-new-person"
+          onClick={() => {
+            startAsNewPerson()
+          }}
+        >
+          <span class="mp-dev__row-title">Start as a new person</span>
+          <span class="mp-dev__row-sub">
+            Signs out, gives this phone a new identity and starts the app again
+            with the first visit due. Songs and settings stay. A subscription
+            stays with the phone's Apple or Google account, so Subscribe answers
+            as it does after a new install.
+          </span>
         </button>
       ) : null}
     </section>

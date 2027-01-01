@@ -6,15 +6,25 @@
 // The words and the rules are the glossary's (docs/i18n/glossary-fr.md).
 
 import type { Translation } from '@/lib/i18n/copy'
-import { registerCatalog } from '@/lib/i18n/copy'
+import { registerCatalog, select } from '@/lib/i18n/copy'
 import type { CloudGroupMessages } from './cloud-group.cloud.messages'
 
 export const MESSAGES = registerCatalog('i18n:cloud-group.fr', {
   // ── Rows in Settings ──
   seePlan: 'Voir l’abonnement',
   manage: 'Gérer l’abonnement',
-  manageFailed:
-    'La page de l’abonnement n’a pas pu s’ouvrir. Réessaie dans un instant.',
+  managePath: select({
+    appStore:
+      'Si l’App Store ne s’est pas ouvert\u00a0: Réglages, ton nom, Abonnements.',
+    googlePlay:
+      'Si Google Play ne s’est pas ouvert\u00a0: ta photo dans l’appli, Paiements et abonnements.',
+  }),
+
+  // ── The first row while the device is signed out of an account ──
+  onAccount: 'Abonnement sur ton compte',
+  onAccountLine: 'Connecte-toi pour utiliser tes chansons',
+  signedOut: 'Compte déconnecté',
+  signedOutLine: 'Connecte-toi pour voir ton abonnement',
 
   // ── On the Delete account screen ──
   // Money: each of these says it as the English does.

@@ -1571,3 +1571,29 @@ describe('handleCloudSessionRejected', () => {
     }
   })
 })
+
+// A screen that stays up while somebody signs in over it read the session's
+// signal, which moves before the flag does, and went on saying "Signed out".
+describe('needsSignIn, read by a screen that stays up', () => {
+  it('follows a sign-out and the next sign-in', async () => {
+    const signIn = async (): Promise<void> => {
+      mockFetchOnce(200, {
+        token: makeToken(7200, 'password'),
+        user: { id: 'user-1' },
+      })
+      await loginWithPassword('singer@example.com', 'a long password')
+    }
+    await signIn()
+    const seen: boolean[] = []
+    const dispose = createRoot((end) => {
+      createEffect(() => seen.push(needsSignIn()))
+      return end
+    })
+
+    logout()
+    await signIn()
+    dispose()
+
+    expect(seen).toEqual([false, true, false])
+  })
+})

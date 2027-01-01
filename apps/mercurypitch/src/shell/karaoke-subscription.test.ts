@@ -10,13 +10,14 @@
 // the server's own user, which is how the webhook finds whom to give the
 // songs to (db-worker revenuecat.ts).
 
-import type { CustomerSnapshot, PaywallPort, PurchaseOfferings, PurchasePlan, PurchasePlanHandle, PurchasesPort, } from '@irchiinnuss/mobile-runtime'
+import type { CustomerSnapshot, EntitlementStatus, PaywallPort, PurchaseOfferings, PurchasePlan, PurchasePlanHandle, PurchasesPort, } from '@irchiinnuss/mobile-runtime'
 import { PurchasesFailure } from '@irchiinnuss/mobile-runtime'
 import type { MobileRuntimeProbeOptions } from '@irchiinnuss/mobile-runtime/testing'
 import { createCustomerSnapshot, createMobileRuntimeProbe, } from '@irchiinnuss/mobile-runtime/testing'
 import { describe, expect, it, vi } from 'vitest'
 import { createNativeRuntime } from '../infrastructure/mobile-runtime'
-import { createKaraokeSubscription, KARAOKE_ENTITLEMENT, } from './karaoke-subscription'
+import type { PhoneIdentity } from './karaoke-subscription'
+import { createKaraokeSubscription, KARAOKE_ENTITLEMENT, MANAGE_WAIT_MS, } from './karaoke-subscription'
 
 const plan = (kind: PurchasePlan['kind'], id: string): PurchasePlan => ({
   id,
@@ -298,6 +299,17 @@ describe('Restore purchases, with a store', () => {
   })
 })
 
+/** Who is on the phone: an account, or nobody since its sign-out. */
+const session = (on: {
+  account?: string
+  signedOut?: boolean
+}): PhoneIdentity => ({
+  accountHeld: () => on.account !== undefined,
+  accountId: () => on.account ?? null,
+  anonymousId: () => 'device-1',
+  signedOut: () => on.signedOut === true,
+})
+
 describe('Manage subscription, with a store', () => {
   it("opens the store's own subscription page", async () => {
     const shop = store()
@@ -323,25 +335,136 @@ describe('Manage subscription, with a store', () => {
     ])
   })
 
-  it('opens nothing for a phone the server cannot name', async () => {
+  // maff's iPhone, 1 Jan 2027: signed out, the row said that the page could
+  // not be opened, every time. It had asked our server who this is first.
+  it("opens the store's own page on a phone signed out of its account", async () => {
     const shop = store()
+    const identify = vi.fn(async () => Promise.resolve('user-7f3a'))
+    const openStorePage = vi.fn()
 
-    const outcome = await createKaraokeSubscription(shop, async () =>
+    const outcome = await createKaraokeSubscription(shop, identify, {
+      phone: session({ signedOut: true }),
+      openStorePage,
+    }).manage?.()
+
+    expect(outcome).toBe('store-page')
+    expect(openStorePage).toHaveBeenCalledTimes(1)
+    expect(identify).not.toHaveBeenCalled()
+    expect(shop.steps).toEqual([])
+  })
+
+  it('names the account by its own session, so it opens while our server is away', async () => {
+    const shop = store()
+    const nobody = vi.fn(async () => Promise.resolve(null))
+
+    const outcome = await createKaraokeSubscription(shop, nobody, {
+      phone: session({ account: 'singer-a' }),
+      openStorePage: vi.fn(),
+    }).manage?.()
+
+    expect(outcome).toBe('opened')
+    expect(nobody).not.toHaveBeenCalled()
+    expect(shop.steps).toEqual([
+      'initialize',
+      'logIn singer-a',
+      'customer center',
+    ])
+  })
+
+  it("falls back on the store's own page where the server names nobody, and where RevenueCat's page does not open", async () => {
+    const openStorePage = vi.fn()
+    const unnamed = createKaraokeSubscription(
+      store(),
+      async () => Promise.resolve(null),
+      { openStorePage },
+    )
+    await expect(unnamed.manage?.()).resolves.toBe('store-page')
+
+    const shop = store()
+    shop.paywall.presentCustomerCenter = async () =>
+      Promise.reject(new PurchasesFailure('unknown', 'no page'))
+    const closed = createKaraokeSubscription(shop, asUser, { openStorePage })
+    await expect(closed.manage?.()).resolves.toBe('store-page')
+
+    expect(openStorePage).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not wait on a store that is not answering, and never opens both pages', async () => {
+    vi.useFakeTimers()
+    try {
+      const shop = store()
+      let answer: () => void = () => undefined
+      shop.purchases.logIn = async () =>
+        new Promise((resolve) => {
+          answer = () => {
+            resolve(createCustomerSnapshot([]))
+          }
+        })
+      const openStorePage = vi.fn()
+      const managing = createKaraokeSubscription(shop, asUser, {
+        phone: session({ account: 'singer-a' }),
+        openStorePage,
+      }).manage?.()
+
+      await vi.advanceTimersByTimeAsync(MANAGE_WAIT_MS)
+      await expect(managing).resolves.toBe('store-page')
+      answer()
+      await vi.advanceTimersByTimeAsync(1)
+
+      expect(openStorePage).toHaveBeenCalledTimes(1)
+      expect(shop.probe.calls.customerCenterOpens).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('says it failed where there is no page of the store to fall back on', async () => {
+    const outcome = await createKaraokeSubscription(store(), async () =>
       Promise.resolve(null),
     ).manage?.()
 
     expect(outcome).toBe('failed')
-    expect(shop.probe.calls.customerCenterOpens).toBe(0)
+  })
+})
+
+describe('whether the subscription runs out', () => {
+  const held = (renews: Partial<EntitlementStatus>): CustomerSnapshot => {
+    const customer = createCustomerSnapshot([KARAOKE_ENTITLEMENT])
+    return {
+      ...customer,
+      entitlements: {
+        [KARAOKE_ENTITLEMENT]: {
+          ...customer.entitlements[KARAOKE_ENTITLEMENT],
+          ...renews,
+        },
+      },
+    }
+  }
+  const asks = async (customer: CustomerSnapshot) =>
+    createKaraokeSubscription(store({ customer }), asUser).runsOut?.()
+
+  it('is the store\u2019s to say: canceled, it runs out; not canceled, it renews', async () => {
+    await expect(
+      asks(held({ willRenew: false, unsubscribeDetectedAt: new Date() })),
+    ).resolves.toBe(true)
+    await expect(asks(held({ willRenew: true }))).resolves.toBe(false)
   })
 
-  it('says it failed when the store cannot open its page', async () => {
-    const shop = store()
-    shop.paywall.presentCustomerCenter = async () =>
-      Promise.reject(new PurchasesFailure('unknown', 'no page'))
-
+  it('is not said of a month the store could not charge yet', async () => {
     await expect(
-      createKaraokeSubscription(shop, asUser).manage?.(),
-    ).resolves.toBe('failed')
+      asks(held({ willRenew: false, billingIssueDetectedAt: new Date() })),
+    ).resolves.toBe(false)
+  })
+
+  it('is unknown where the store holds none, or does not answer', async () => {
+    await expect(asks(createCustomerSnapshot([]))).resolves.toBeNull()
+
+    const silent = store()
+    silent.purchases.getCustomer = async () =>
+      Promise.reject(new PurchasesFailure('network', 'offline'))
+    await expect(
+      createKaraokeSubscription(silent, asUser).runsOut?.(),
+    ).resolves.toBeNull()
   })
 })
 

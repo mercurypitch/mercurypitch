@@ -83,6 +83,11 @@ export const KEEP = {
   get everywhere(): string {
     return KEEP_COPY.everywhere
   },
+  /** Keep's row in the free song's place, signed out of an account that has
+   *  the subscription. Folded as `freeSong` is. */
+  get onAccount(): string {
+    return IS_NATIVE_BUILD && !KARAOKE_IMPORT ? '' : KEEP_CLOUD.onAccount
+  },
   /** Only in a build that splits songs (D5 and 15.1). A plain conditional
    *  on the constants, which a native build without Cloud folds to nothing,
    *  leaving Cloud's words (keep.cloud.messages.ts) out of it. */

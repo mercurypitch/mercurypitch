@@ -18,14 +18,16 @@
 // reads its own as it is called, so it follows the app's language where it
 // is drawn. The days are written by the language layer too (formatDay).
 
-import { createSignal } from 'solid-js'
+import { createSignal, untrack } from 'solid-js'
 import { fetchBillingMe } from '@/db/services/billing-service'
 import { ensureSingerIdentity } from '@/db/services/singer-identity'
 import { checkStoreSubscription } from '@/db/services/store-subscription-check'
+import { authVersion, getAuthToken, getUserId, } from '@/db/services/user-service'
 import { deviceNoun } from '@/lib/device-noun'
 import { formatDay } from '@/lib/i18n/format'
 import type { KaraokeRestoreOutcome } from '@/stores/native-shell-store'
 import { KARAOKE_SONGS } from './karaoke-songs.cloud.messages'
+import { forgetPlanOfOthers, notePlan, planNoted } from './plan-note'
 
 /**
  * The songs a month the subscription grants, until the server says (owner,
@@ -86,10 +88,43 @@ const UNKNOWN: KaraokeSongs = Object.freeze({
   perPeriod: KARAOKE_PLAN.songsPerMonth,
 })
 
-const [songs, setSongs] = createSignal<KaraokeSongs>(UNKNOWN)
+/**
+ * What the server said, and whose session it was asked with. Signing out does
+ * not restart the app, so what is known must not outlive that session.
+ */
+interface Known {
+  readonly who: string | null
+  readonly songs: KaraokeSongs
+}
 
-/** What is known of the songs, as a signal. */
-export const karaokeSongs = songs
+/** Whose session is on this phone: null signed out, where the server names
+ *  nobody. An account made of the phone's own identity has the same id, so
+ *  the id alone would not tell. */
+export function songsOwner(): string | null {
+  const token = getAuthToken()
+  return token === null || token === '' ? null : getUserId()
+}
+
+const [known, setKnown] = createSignal<Known>({ who: null, songs: UNKNOWN })
+
+/** Whether the server has said anything of whoever is on this phone now.
+ *  Nobody signed in has nothing to be said about. Reactive, on the session
+ *  too. */
+export function songsHeard(): boolean {
+  authVersion()
+  return known().who === songsOwner()
+}
+
+/** What is known of the songs of whoever is on this phone now. Reactive,
+ *  like songsHeard. Until the server has said, a plan it named before the
+ *  app last stopped still stands, with no count of the songs. */
+export function karaokeSongs(): KaraokeSongs {
+  if (songsHeard()) return known().songs
+  const noted = planNoted(songsOwner())
+  return noted === null
+    ? UNKNOWN
+    : { ...UNKNOWN, subscribed: true, renewsAt: noted.renewsAt }
+}
 
 /** How many times the server has answered, this session. */
 let answers = 0
@@ -115,10 +150,15 @@ export async function refreshKaraokeSongs(
   options: { identify?: boolean; userAction?: boolean } = {},
 ): Promise<KaraokeSongs> {
   if (options.identify === true) await ensureSingerIdentity()
+  const who = songsOwner()
+  forgetPlanOfOthers(who)
   const me = await fetchBillingMe(undefined, undefined, {
     userAction: options.userAction === true,
   })
-  if (me === null) return songs()
+  // No answer, or one about somebody who has signed out meanwhile.
+  if (me === null || who !== songsOwner()) {
+    return untrack(karaokeSongs)
+  }
   answers += 1
   const next: KaraokeSongs =
     me.songs === undefined
@@ -134,7 +174,8 @@ export async function refreshKaraokeSongs(
             ? {}
             : { monthly: me.songs.monthly }),
         }
-  setSongs(next)
+  setKnown({ who, songs: next })
+  notePlan(next, who)
   return next
 }
 
@@ -192,7 +233,7 @@ export async function awaitSubscription(
 }
 
 export function resetKaraokeSongsForTests(next: KaraokeSongs = UNKNOWN): void {
-  setSongs(next)
+  setKnown({ who: songsOwner(), songs: next })
 }
 
 /** Within this month's grant, where "18 of 20" reads true. */
@@ -269,14 +310,22 @@ export function formatRenewal(iso: string | null): string | null {
   return formatDay(when, { day: 'numeric', month: 'long' })
 }
 
+/** What the date of a subscription is: the next month's, its last day, or
+ *  not known (plan-runs-out.ts). */
+export type PlanDate = 'renews' | 'ends' | 'unknown'
+
 /**
  * What a subscriber with none left is told instead of the offer (S7b
  * §4.3): the month is used, and when the next songs come. "Used" rather
  * than the plan's "sung all 20": an imported song counts whether or not it
  * was sung, and songs carried over make the month more than 20.
  */
-export function noSongsLeftLine(state: KaraokeSongs): string {
+export function noSongsLeftLine(
+  state: KaraokeSongs,
+  date: PlanDate = 'renews',
+): string {
   const day = formatRenewal(state.renewsAt)
+  if (day !== null && date === 'ends') return KARAOKE_SONGS.usedUpEnds({ day })
   return day === null
     ? KARAOKE_SONGS.usedUp(state.perPeriod)
     : KARAOKE_SONGS.usedUpUntil(state.perPeriod, { day })
@@ -348,11 +397,22 @@ export function confirmEmailForFreeSong(user: FreeSongAccount): boolean {
   )
 }
 
-/** Settings, Karaoke: the subscription's status line (plan §9). */
-export function subscriptionStatusLine(state: KaraokeSongs): string {
-  if (!state.subscribed) return KARAOKE_SONGS.notSubscribed
+/** Settings, Karaoke: the subscription's status line (plan §9). `date` is
+ *  what its date means (plan-runs-out.ts); not known, no day is named.
+ *  `heard`: whether the server has said (songsHeard). */
+export function subscriptionStatusLine(
+  state: KaraokeSongs,
+  date: PlanDate = 'renews',
+  heard = true,
+): string {
+  if (!state.subscribed) {
+    return heard ? KARAOKE_SONGS.notSubscribed : KARAOKE_SONGS.notChecked
+  }
   const day = formatRenewal(state.renewsAt)
-  return day === null ? KARAOKE_SONGS.subscribed : KARAOKE_SONGS.renews({ day })
+  if (day === null || date === 'unknown') return KARAOKE_SONGS.subscribed
+  return date === 'ends'
+    ? KARAOKE_SONGS.runsUntil({ day })
+    : KARAOKE_SONGS.renews({ day })
 }
 
 /**

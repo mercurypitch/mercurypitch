@@ -10,6 +10,8 @@ import type { KeepCloudMessages } from './keep.cloud.messages'
 
 export const MESSAGES = registerCatalog('i18n:keep-cloud.fr', {
   freeSong: '1 chanson de karaoké gratuite chaque mois',
+  onAccount:
+    'Ton abonnement est sur ton compte. Connecte-toi pour utiliser tes chansons.',
   freeSongEmail:
     'La chanson gratuite est à toi dès que ton adresse e-\u2060mail est confirmée.',
   gift: 'Cadeau de lancement pour les nouveaux comptes\u00a0: {songs}',

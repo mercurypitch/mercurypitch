@@ -81,6 +81,8 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.fr', {
   offline: 'Tu es hors ligne. Connecte-toi à internet, puis\u00a0réessaie.',
   heldElsewhere:
     'Tu as déjà un abonnement, sur un autre compte. Appuie sur «\u00a0Restaurer les achats\u00a0» pour transférer l’abonnement\u00a0ici.',
+  heldElsewhereSignIn:
+    'Tu as déjà un abonnement, sur un autre compte. Connecte-toi à ce compte pour utiliser tes chansons, ou appuie sur «\u00a0Restaurer les achats\u00a0» pour transférer l’abonnement\u00a0ici.',
   pending:
     'L’achat est en attente d’approbation. Les chansons arrivent dès qu’il est\u00a0approuvé.',
   purchaseFailed:

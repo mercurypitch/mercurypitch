@@ -445,6 +445,9 @@ async function postSignIn(
 
 const REQUIRES_LOGIN_KEY = 'mp:requiresLogin'
 let quotaFallbackRequiresLogin = false
+/** Storage tells nobody that the flag moved, and the session's own signal
+ *  moves before it. */
+const [requiresLoginStamp, bumpRequiresLogin] = createSignal(0)
 
 function requiresLogin(): boolean {
   try {
@@ -469,7 +472,15 @@ function requiresLogin(): boolean {
  * wrong".
  */
 export function needsSignIn(): boolean {
+  requiresLoginStamp()
   return requiresLogin()
+}
+
+/** As if this phone had never had an account: the Developer screen's "Start
+ *  as a new person". Nobody else may lose the way back to theirs. */
+export function forgetSignedOutAccount(): void {
+  setRequiresLogin(false)
+  setAuthToken(null)
 }
 
 function setRequiresLogin(value: boolean): void {
@@ -488,6 +499,7 @@ function setRequiresLogin(value: boolean): void {
       // Storage unavailable
     }
   }
+  bumpRequiresLogin((n) => n + 1)
 }
 
 // ── Public API ──────────────────────────────────────────────────

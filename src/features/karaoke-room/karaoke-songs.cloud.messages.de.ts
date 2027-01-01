@@ -81,14 +81,18 @@ export const MESSAGES = registerCatalog(
       other:
         'Du hast diesen Monat alle deine Songs verbraucht. Am {day} kommen {n} neue.',
     }),
+    usedUpEnds:
+      'Du hast diesen Monat alle deine Songs verbraucht. Dein Abo läuft bis zum {day}.',
     nextFree: 'Am {day} kommt dein nächster kostenloser Song.',
     confirmEmail:
       'Bestätige deine E-\u2060Mail-Adresse, um 1 kostenlosen Song im Monat zu bekommen.',
 
     // ── How the subscription stands, in Settings ──
     notSubscribed: 'Kein Abo',
+    notChecked: 'Noch nicht geprüft',
     subscribed: 'Abo aktiv',
     renews: 'Verlängert sich am {day}',
+    runsUntil: 'Läuft bis zum {day}',
 
     // ── What the store answered to "Restore purchase" ──
     restored: 'Dein Abo von Mercury Pitch Cloud ist wiederhergestellt.',

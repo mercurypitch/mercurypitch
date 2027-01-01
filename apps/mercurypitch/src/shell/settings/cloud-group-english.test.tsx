@@ -157,14 +157,14 @@ describe('Mercury Pitch Cloud in Settings, line by line', () => {
     expect(statusLine(root)).toBe(line)
   })
 
-  it("says the store's page did not open", async () => {
+  it("says the way to the store's page by hand", async () => {
     withStore({ manage: async () => Promise.reject(new Error('gone')) })
     const root = await group(subscriber)
 
     await press(root, 'cloud-manage')
 
     expect(statusLine(root)).toBe(
-      'The subscription page could not be opened. Try again in a moment.',
+      "If Google Play didn't open: your picture there, Payments & subscriptions.",
     )
   })
 })
@@ -187,7 +187,7 @@ describe('the subscription on Delete account, line by line', () => {
     expect(saidIn(view.container)).toEqual([...WARNING, 'Manage subscription'])
   })
 
-  it("says the store's page did not open", async () => {
+  it("says the way to the store's page by hand", async () => {
     withStore({ manage: async () => Promise.resolve('failed') })
     resetKaraokeSongsForTests(subscriber)
     view = renderShell(() => <DeleteAccountCloud />)
@@ -195,7 +195,7 @@ describe('the subscription on Delete account, line by line', () => {
     await press(view.container, 'delete-cloud-manage')
 
     expect(statusLine(view.container)).toBe(
-      'The subscription page could not be opened. Try again in a moment.',
+      "If Google Play didn't open: your picture there, Payments & subscriptions.",
     )
   })
 })

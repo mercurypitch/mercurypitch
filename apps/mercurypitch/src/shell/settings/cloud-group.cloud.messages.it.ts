@@ -6,7 +6,7 @@
 // The words and the rules are the glossary's (docs/i18n/glossary-it.md).
 
 import type { Translation } from '@/lib/i18n/copy'
-import { registerCatalog } from '@/lib/i18n/copy'
+import { registerCatalog, select } from '@/lib/i18n/copy'
 import type { CloudGroupMessages } from './cloud-group.cloud.messages'
 
 export const MESSAGES = registerCatalog('i18n:cloud-group.it', {
@@ -14,8 +14,18 @@ export const MESSAGES = registerCatalog('i18n:cloud-group.it', {
   // `Mostra l’abbonamento` would show one to a singer who has none.
   seePlan: 'Scopri l’abbonamento',
   manage: 'Gestisci abbonamento',
-  manageFailed:
-    'La pagina dell’abbonamento non si è aperta. Riprova tra un momento.',
+  managePath: select({
+    appStore:
+      'Se l’App Store non si è aperto: Impostazioni, il tuo nome, Abbonamenti.',
+    googlePlay:
+      'Se Google Play non si è aperto: la tua foto nell’app, Pagamenti e abbonamenti.',
+  }),
+
+  // ── The first row while the device is signed out of an account ──
+  onAccount: 'Abbonamento sul tuo account',
+  onAccountLine: 'Accedi per usare le tue canzoni',
+  signedOut: 'Account scollegato',
+  signedOutLine: 'Accedi per vedere l’abbonamento',
 
   // ── On the Delete account screen ──
   // LEGAL. Money: each of these says it as the English does. The subscription

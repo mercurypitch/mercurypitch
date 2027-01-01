@@ -28,6 +28,7 @@ import { CardIcon, ExternalIcon } from '../icons'
 import { CLOUD_GROUP } from './cloud-group.cloud.messages'
 import type { GroupNote, ManagePage } from './cloud-manage'
 import { managePage, openManagePage } from './cloud-manage'
+import { GroupStatus } from './GroupStatus'
 import { SettingsGroup, SettingsRow } from './SettingsList'
 
 /** The web page's words (delete-account.html, its first section). */
@@ -45,6 +46,7 @@ export const DELETE_ACCOUNT_CLOUD = {
 
 export function DeleteAccountCloud(): JSX.Element {
   const [note, setNote] = createSignal<GroupNote | null>(null)
+  const [opening, setOpening] = createSignal(false)
   let live = true
   onCleanup(() => {
     live = false
@@ -52,8 +54,10 @@ export function DeleteAccountCloud(): JSX.Element {
 
   const openManage = async (open: ManagePage): Promise<void> => {
     setNote(null)
-    const failed = await openManagePage(open)
-    if (live && failed !== null) setNote(failed)
+    setOpening(true)
+    const said = await openManagePage(open)
+    setOpening(false)
+    if (live && said !== null) setNote(said)
   }
 
   return (
@@ -71,17 +75,16 @@ export function DeleteAccountCloud(): JSX.Element {
               id="delete-cloud-manage"
               icon={<ExternalIcon />}
               label={CLOUD_GROUP.manage}
-              onPress={() => void openManage(open())}
+              busy={opening()}
+              onPress={() => {
+                if (!opening()) void openManage(open())
+              }}
             />
           )}
         </Show>
       </SettingsGroup>
       <Show when={note()}>
-        {(said) => (
-          <p class="mp-set__caption" role="status">
-            {said().read()}
-          </p>
-        )}
+        {(said) => <GroupStatus>{said().read()}</GroupStatus>}
       </Show>
     </>
   )

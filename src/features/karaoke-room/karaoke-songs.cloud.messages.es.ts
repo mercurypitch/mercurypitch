@@ -104,6 +104,8 @@ export const MESSAGES = registerCatalog('i18n:karaoke-songs-cloud.es', {
     many: 'Ya has usado todas tus canciones de este mes. El {day}, {n} más.',
     other: 'Ya has usado todas tus canciones de este mes. El {day}, {n} más.',
   }),
+  usedUpEnds:
+    'Ya has usado todas tus canciones de este mes. Tu suscripción sigue activa hasta el {day}.',
   // MONEY.
   nextFree: 'Tu próxima canción gratis llega el {day}.',
   // MONEY.
@@ -111,8 +113,10 @@ export const MESSAGES = registerCatalog('i18n:karaoke-songs-cloud.es', {
 
   // ── How the subscription stands, in Settings ──
   notSubscribed: 'Sin suscripción',
+  notChecked: 'Sin comprobar todavía',
   subscribed: 'Suscripción activa',
   renews: 'Activa, se renueva el {day}',
+  runsUntil: 'Activa hasta el {day}',
 
   // ── What the store answered to "Restore purchase" ──
   restored: 'Se ha restaurado tu suscripción a Mercury Pitch Cloud.',

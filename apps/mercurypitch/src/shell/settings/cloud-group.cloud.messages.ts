@@ -15,7 +15,7 @@
 // DeleteAccountCloud.tsx are behind it), so a build without Cloud carries
 // none of these words, in any language.
 
-import { defineCopy } from '@/lib/i18n/copy'
+import { defineCopy, select } from '@/lib/i18n/copy'
 
 const EN = {
   // ── Rows in Settings ──
@@ -26,9 +26,28 @@ const EN = {
   // changed or canceled. On the Delete account screen too. The stores have
   // words for it in each language: use the App Store's.
   manage: 'Manage subscription',
-  // Under the rows, when that page did not open.
-  manageFailed:
-    'The subscription page could not be opened. Try again in a moment.',
+  // Under the rows, once that row has sent the singer to the store's page
+  // outside the app, which the app cannot see open or not: the way to the
+  // same page by hand. `appStore` on an iPhone or an iPad: the name of its
+  // Settings app, the singer's own name at the top of it, and the row there,
+  // as the system writes them in the language. `googlePlay` on Android: the
+  // singer's picture in Google Play, and the row in its menu.
+  managePath: select({
+    appStore:
+      "If the App Store didn't open: Settings, your name, Subscriptions.",
+    googlePlay:
+      "If Google Play didn't open: your picture there, Payments & subscriptions.",
+  }),
+
+  // ── The first row while the device is signed out of an account ──
+  // Our server then names nobody, so nothing can be said of the songs. The
+  // row opens the sign-in. Each has a smaller line under it.
+  // The account has the subscription, as it stood at the sign-out.
+  onAccount: 'Subscribed on your account',
+  onAccountLine: 'Sign in to use your songs',
+  // Or it is not known.
+  signedOut: 'Signed out',
+  signedOutLine: 'Sign in to see your subscription',
 
   // ── On the Delete account screen ──
   // LEGAL. The website's page on deleting an account says these three in the

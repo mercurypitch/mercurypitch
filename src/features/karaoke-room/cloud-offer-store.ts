@@ -62,6 +62,7 @@ import { CLOUD_VIEW_EVENT } from './cloud-measure'
 import type { KaraokeSongs } from './karaoke-songs'
 import { awaitSubscription, karaokeSongs, refreshKaraokeSongs, songsAnswers, songsOnTheWay, } from './karaoke-songs'
 import { KARAOKE_SONGS } from './karaoke-songs.cloud.messages'
+import { planSignedOut } from './plan-note'
 
 /**
  * Where an offer was opened from. The onboarding opens it at its end (beat
@@ -237,7 +238,10 @@ export type UnaskedRefusal = 'subscribed' | 'session' | 'not-now' | 'singing'
 export function unaskedRefusal(
   now: number = Date.now(),
 ): UnaskedRefusal | null {
-  if (karaokeSongs().subscribed || songsOnTheWay()) return 'subscribed'
+  // Signed out of an account that has it, too: signing in is the way to it.
+  if (karaokeSongs().subscribed || songsOnTheWay() || planSignedOut()) {
+    return 'subscribed'
+  }
   if (unaskedThisSession > 0) return 'session'
   const quietFrom = lastNotNow()
   if (quietFrom !== null && now - quietFrom < NOT_NOW_QUIET_MS) {

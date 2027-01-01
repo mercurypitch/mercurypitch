@@ -49,6 +49,7 @@ import { duplicateOf, enqueueImports, setImportGateHandler, } from './karaoke-im
 import styles from './karaoke-room.module.css'
 import type { KaraokeSongs } from './karaoke-songs'
 import { collectLine, confirmCostLine, importChip, importLine, karaokeSongs, noSongsLeftLine, refreshKaraokeSongs, songsOnTheWay, } from './karaoke-songs'
+import { askPlanDate, planDate } from './plan-runs-out'
 
 /** A song left out of a confirm, and why, read as the line is drawn. */
 interface LeftOut {
@@ -181,6 +182,14 @@ export const KaraokeImport: Component = () => {
       { defer: true },
     ),
   )
+
+  // A month used up: its note has a date, and whether songs come on it is
+  // the store's to say. Asked here, so the note has it when it opens.
+  createEffect(() => {
+    if (karaokeSongs().subscribed && karaokeSongs().left === 0) {
+      void askPlanDate()
+    }
+  })
 
   const choose = (): void => {
     const state = importState(karaokeSongs(), who())
@@ -409,7 +418,9 @@ export const KaraokeImport: Component = () => {
             </Match>
             <Match when={sheet()?.kind === 'no-songs'}>
               <RoomSheetHead title={SONG_IMPORT.usedUp} onClose={close} />
-              <p class={styles.sheetText}>{noSongsLeftLine(karaokeSongs())}</p>
+              <p class={styles.sheetText}>
+                {noSongsLeftLine(karaokeSongs(), planDate())}
+              </p>
               <p class={styles.sheetText}>
                 {SONG_IMPORT.stillPlay(deviceNoun())}
               </p>

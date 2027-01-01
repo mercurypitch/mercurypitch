@@ -53,6 +53,7 @@ import type { KaraokeCarryOutcome } from '@/stores/native-shell-store'
 import { registerRunControls, registerShellApi, } from '@/stores/native-shell-store'
 import { askBeforeOffering, BEFORE_OFFER_MS, closeCloudOffer, cloudOffer, forgetUnaskedOffers, NOT_NOW_QUIET_MS, openCloudOffer, resetCloudOfferForTests, settleCloudAfterSignIn, showCloudSubscribed, unaskedRefusal, } from './cloud-offer-store'
 import { awaitSubscription, resetKaraokeSongsForTests } from './karaoke-songs'
+import { notePlan } from './plan-note'
 
 const NOW = Date.UTC(2026, 9, 16, 12)
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -65,6 +66,7 @@ const free: KaraokeSongs = {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   resetCloudOfferForTests()
   resetKaraokeSongsForTests(free)
   identity.order = []
@@ -145,6 +147,17 @@ describe('an offer nobody asked for', () => {
     closeCloudOffer('not-now', NOW)
 
     expect(unaskedRefusal(NOW + 1)).toBeNull()
+  })
+
+  it('never comes to a phone signed out of an account that has the plan', () => {
+    notePlan({
+      subscribed: true,
+      renewsAt: new Date(Date.now() + DAY_MS).toISOString(),
+    })
+    localStorage.setItem('mp:requiresLogin', '1')
+
+    expect(unaskedRefusal(NOW)).toBe('subscribed')
+    expect(openCloudOffer('onboarding', 'offer', NOW)).toBe(false)
   })
 
   it('never opens while the microphone is listening', () => {

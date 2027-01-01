@@ -144,6 +144,10 @@ const EN = {
   // it as that button says it.
   heldElsewhere:
     "You're already subscribed, on another account. Tap Restore purchase to move it here.",
+  // The same, to a phone with nobody signed in: the other account is most
+  // likely the singer's own, as after a new install.
+  heldElsewhereSignIn:
+    "You're already subscribed, on another account. Sign in to it to use your songs, or tap Restore purchase to move the subscription here.",
   // Someone else has to approve the purchase first, as a parent does.
   pending:
     'The purchase is waiting for approval. The songs arrive once it is approved.',
