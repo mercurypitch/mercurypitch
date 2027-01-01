@@ -155,9 +155,26 @@ select {
   animation: col-toast-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.col-toast.is-error {
-  border-color: rgba(255, 120, 120, 0.55);
-  color: var(--error);
+.col-toast:not([hidden]) {
+  display: flex;
+  align-items: center;
+  width: -webkit-max-content;
+  width: max-content;
+}
+
+.col-toast > * + * {
+  flex: none;
+  margin-left: 0.9rem;
+}
+
+/* Said by a screen reader, seen by nobody */
+.col-aloud {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 
 @keyframes col-toast-in {
@@ -296,6 +313,43 @@ select {
   font-size: 0.77rem;
 }
 
+/* ── What was taken away and can come back ── */
+.col-bin {
+  margin-top: 0.6rem;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+
+.col-bin summary {
+  display: inline-block;
+  padding: 0.6rem 0.2rem;
+  cursor: pointer;
+}
+
+.col-bin summary:hover {
+  color: var(--ink);
+}
+
+.col-bin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.3rem 0;
+}
+
+.col-bin-row > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.col-bin-row > .col-btn {
+  flex: none;
+  min-height: 40px;
+  margin-left: 0.7rem;
+}
+
 .col-import-box {
   margin-top: 0.8rem;
   padding-top: 0.8rem;
@@ -408,14 +462,6 @@ select {
   border-bottom-color: var(--accent);
 }
 
-.col-meta-header.is-wrong .col-title-edit {
-  border-bottom-color: var(--error);
-}
-
-.col-title-err {
-  margin-top: 0.35rem;
-}
-
 .col-lang-track {
   display: inline-flex;
   flex: none;
@@ -441,6 +487,60 @@ select {
 .col-lang-seg.is-on {
   background: var(--accent);
   color: var(--signal-ink);
+}
+
+/* One quiet word for where the last text is, and how full the collection is */
+.col-state-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 1.5rem;
+  margin-top: 0.15rem;
+  font-size: 0.82rem;
+}
+
+.col-state {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-2);
+}
+
+.col-state.is-ok {
+  color: var(--ok);
+}
+
+.col-state.is-bad {
+  color: var(--error);
+}
+
+.col-state-ic {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-right: 0.35rem;
+}
+
+.col-count {
+  flex: none;
+  margin-left: 0.8rem;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.col-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  font-size: 0.86rem;
+}
+
+.col-composer .col-note {
+  margin: 0 0 0.9rem;
 }
 
 .col-meta-notes {
@@ -954,6 +1054,14 @@ select {
   color: var(--signal);
   font-size: 0.72rem;
   font-weight: 700;
+}
+
+.col-item-tag {
+  display: inline-block;
+  margin-left: 0.45rem;
+  color: var(--ink-2);
+  font-size: 0.74rem;
+  font-weight: 600;
 }
 
 .col-item-title {
