@@ -542,6 +542,27 @@ describe('getProcessStatus error handling (REQ-UV-063)', () => {
   })
 })
 
+describe('an answer in a shape this page does not know', () => {
+  // The visitor who brought the song used to read the checker's own report.
+  const SENTENCE =
+    /^The processing server sent an answer this page could not read\. Please try again in a moment\.$/u
+  const answers: [string, () => Promise<unknown>][] = [
+    ['without the fields', () => Promise.resolve({ status: 'processing' })],
+    ['not JSON at all', () => Promise.reject(new SyntaxError('Unexpected <'))],
+  ]
+
+  it.each(answers)('is told in a sentence: %s', async (_what, json) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const answer = { ok: true, status: 200, json } as Response
+    vi.spyOn(global, 'fetch').mockResolvedValue(answer)
+    const file = new File([new Uint8Array([1])], 'song.mp3')
+    await expect(processAudio(file, DEFAULT_PROCESS_REQUEST)).rejects.toThrow(
+      SENTENCE,
+    )
+    await expect(getProcessStatus('job')).rejects.toThrow(SENTENCE)
+  })
+})
+
 describe('processAudio — server tier opt-in + 402 handling', () => {
   const OK_RESPONSE = {
     ok: true,

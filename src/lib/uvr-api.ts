@@ -713,7 +713,26 @@ export async function processAudio(
     throw error
   }
 
-  return ProcessResponseSchema.parse(await response.json())
+  return readAnswer(ProcessResponseSchema, response)
+}
+
+/**
+ * The server's answer, checked against the shape this page knows. Whoever
+ * brought the song reads the error, so it is a sentence and not the checker's
+ * own report, which goes to the console of a dev build.
+ */
+async function readAnswer<T>(
+  schema: z.ZodType<T>,
+  response: Response,
+): Promise<T> {
+  try {
+    return schema.parse(await response.json())
+  } catch (error) {
+    if (import.meta.env.DEV) console.warn('[uvr-api] unreadable answer:', error)
+    throw new Error(
+      'The processing server sent an answer this page could not read. Please try again in a moment.',
+    )
+  }
 }
 
 /** Clear offline copy for cloud separation, pointing web users at Browser mode. */
@@ -770,7 +789,7 @@ export async function getProcessStatus(
     }
     throw new Error(`Failed to get status: ${response.statusText}`)
   }
-  return ProcessStatusResponseSchema.parse(await response.json())
+  return readAnswer(ProcessStatusResponseSchema, response)
 }
 
 /**
