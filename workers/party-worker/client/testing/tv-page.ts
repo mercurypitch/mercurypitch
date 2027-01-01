@@ -29,12 +29,19 @@ vi.mock('../common', async (common) => ({
   loadScript: async () => undefined,
 }))
 vi.mock('../mp4-sound', () => ({ readMp4Sound: () => ({}) }))
+/** What the page has worked, which the timers of a test know nothing of. */
+let worked = 0
+/** So much it takes to make the singer's voice sound. */
+const VOICE_MS = 36
+
 vi.mock('../original-sound', () => ({
   playAlong: () => {
     let since = 0
     return {
       follow() {
-        if (since === 0) since = Date.now()
+        if (since !== 0) return
+        since = Date.now()
+        worked += VOICE_MS
       },
       setLevel: () => undefined,
       isSounding: () => since !== 0 && Date.now() - since >= 300,
@@ -46,27 +53,37 @@ vi.mock('../original-sound', () => ({
     }
   },
 }))
-const sound = { began: 0, isPaused: false, end: (): void => undefined }
+/** The song's sound: by the clock of the page, or it stands. */
+const sound = {
+  began: 0,
+  stoodAt: null as number | null,
+  isPaused: false,
+  isOver: false,
+  end: (): void => undefined,
+}
 vi.mock('../song-sound', () => ({
   createSongSound: (events: { onPlaying(): void; onEnded(): void }) => {
     sound.end = events.onEnded
     return {
       load() {
-        sound.began = Date.now()
+        sound.began = performance.now()
+        sound.stoodAt = null
+        sound.isOver = false
         setTimeout(events.onPlaying, 30)
       },
       play: () => undefined,
       pause: () => undefined,
       stop: () => undefined,
-      position: () => (Date.now() - sound.began) / 1000,
+      position: () =>
+        ((sound.stoodAt ?? performance.now()) - sound.began) / 1000,
       seconds: () => 600,
-      isOn: () => true,
-      isRunning: () => true,
+      isOn: () => !sound.isPaused && !sound.isOver,
+      isRunning: () => sound.stoodAt === null,
       isWaiting: () => false,
       isPaused: () => sound.isPaused,
       context: () => null,
       setLevel: () => undefined,
-      describe: () => `t=${String(Date.now() - sound.began)}`,
+      describe: () => `t=${String(performance.now() - sound.began)}`,
     }
   },
 }))
@@ -169,7 +186,15 @@ class Line {
 }
 
 /** A stage that draws nothing, and measures if the page asks for that. */
-const calls: string[] = []
+let told: Record<string, number> = {}
+const readPace = (): StagePace => {
+  const parts = { ...PACE.parts, ...told }
+  told = {}
+  return { ...PACE, parts }
+}
+const spend = (part: string, ms: number): void => {
+  told[part] = (told[part] ?? 0) + ms
+}
 const stage: PartyStage = {
   song: () => true,
   frame: () => undefined,
@@ -190,9 +215,18 @@ export function press(key: keyof typeof KEYS): void {
   document.dispatchEvent(new KeyboardEvent('keyup', init))
 }
 
+/** A click of the TV's pointer. */
+export function click(action: string): void {
+  document
+    .querySelector(`[data-action="${action}"]`)!
+    .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+}
+
 /** Opens the page at the address of the test, and somebody presses OK. */
 export async function openTvPage(): Promise<void> {
   vi.useFakeTimers({ now: 1_800_000_000_000 })
+  const clock = performance.now.bind(performance)
+  performance.now = () => clock() + worked
   document.body.innerHTML = page
     .replace(/^[\s\S]*<body[^>]*>/, '')
     .replace(/<script[\s\S]*?<\/script>/g, '')
@@ -202,9 +236,7 @@ export async function openTvPage(): Promise<void> {
   HTMLMediaElement.prototype.load = () => undefined
   window.PartyStage = {
     start: async (_canvas, _behind, measures) =>
-      measures === true
-        ? { ...stage, pace: () => PACE, spent: (part) => void calls.push(part) }
-        : stage,
+      measures === true ? { ...stage, pace: readPace, spent: spend } : stage,
   }
   const made = { code: 'ABCD2345', tvToken: 'tv', hostKey: 'host' }
   vi.stubGlobal('fetch', async () => ({
@@ -215,7 +247,7 @@ export async function openTvPage(): Promise<void> {
   }))
   vi.stubGlobal('WebSocket', Line)
   // The original singer comes out of one of these.
-  vi.stubGlobal('AudioContext', class {})
+  vi.stubGlobal('AudioContext', vi.fn())
   // jsdom's page is in front of nobody, and its screen is a phone's.
   Object.defineProperty(document, 'visibilityState', { value: 'visible' })
   vi.stubGlobal('screen', { width: 1920, height: 1080 })
@@ -234,19 +266,31 @@ export async function singNext(id: string): Promise<void> {
   await pass(100)
 }
 
-export const endSong = (): void => sound.end()
-
-/** The song's sound comes so much later from now on. */
-export function loseSound(ms: number): void {
-  sound.began += ms
+export function endSong(): void {
+  sound.stoodAt = performance.now()
+  sound.isOver = true
+  sound.end()
 }
 
-/** The song's sound stands for so long, and somebody asked for that. */
+/** A host takes the song off the stage. */
+export function skipSong(): void {
+  party = { ...party, current: null, after: undefined }
+  Line.now.say({ t: 'state', s: party })
+}
+
+/** The song's sound stands for so long. */
+export async function standFor(ms: number): Promise<void> {
+  sound.stoodAt = performance.now()
+  await pass(ms)
+  sound.began += performance.now() - sound.stoodAt
+  sound.stoodAt = null
+}
+
+/** And this time somebody asked for that. */
 export async function pauseFor(ms: number): Promise<void> {
   sound.isPaused = true
-  await pass(ms)
+  await standFor(ms)
   sound.isPaused = false
-  loseSound(ms)
 }
 
 /** The connection goes, and comes back after so long. */

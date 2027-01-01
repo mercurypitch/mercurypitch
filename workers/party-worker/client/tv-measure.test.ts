@@ -38,7 +38,7 @@ const singer = (on: boolean, sounds: boolean, here = true) => ({
   isSounding: () => sounds,
 })
 
-/** The song at this moment. Without a position, its sound isn't there yet. */
+/** The song at this moment. */
 const moment = (
   took: number,
   isPaused = false,
@@ -49,7 +49,6 @@ const measuring = () =>
   createTvMeasure({
     send(message) {
       if (isOnline) sent.push(message)
-      return isOnline
     },
     onChange,
   })
@@ -109,7 +108,8 @@ describe('while a song is on', () => {
     expect(lines()[0]).toMatch(/^pace \|/)
     vi.advanceTimersByTime(640)
     measure.follow(singer(true, true), moment(0.1))
-    expect(lines()[1]).toBe('singer heard after 640 ms')
+    // From the press, and the page worked 14 ms on that.
+    expect(lines()[1]).toBe('singer heard after 654 ms')
     vi.advanceTimersByTime(1360)
     expect(lines()[2]).toMatch(/^pace after singer on \|/)
     measure.follow(singer(false, false), moment(1))
@@ -126,23 +126,30 @@ describe('while a song is on', () => {
     expect(lines()).toEqual([])
   })
 
-  it('no line is longer than the room takes', () => {
+  it('no line is longer than the room takes, however often the singer goes on', () => {
     const names =
-      'back title lane curve words cheers pause score sign browser messages'
+      'layout back title lane curve words cheers pause score sign browser messages singer'
     const parts: Record<string, number> = {}
     for (const name of names.split(' ')) parts[name] = 120 * 88.8
     pace.mockReturnValue({ ...PACE, slowest: 1234, late: 120, parts })
     const measure = measuring()
     measure.begin(stage)
-    for (let n = 0; n < 9; n += 1) {
-      measure.follow(singer(n % 2 === 0, false), moment(123))
-      vi.advanceTimersByTime(1234)
-      measure.follow(singer(n % 2 === 0, true), moment(123))
+    const began = Date.now()
+    for (let n = 0; n < 30; n += 1) {
+      const at = (Date.now() - began - 1234 * n) / 1000
+      measure.follow(singer(n % 2 === 0, false), moment(1234, false, at))
+      vi.advanceTimersByTime(12_345)
+      measure.follow(singer(n % 2 === 0, true), moment(1234, false, at))
       vi.advanceTimersByTime(2000)
     }
     measure.end()
+    vi.advanceTimersByTime(500)
+    measure.onLogged(1)
     pace.mockReturnValue(PACE)
     expect(Math.max(...lines().map(({ length }) => length))).toBeLessThan(400)
+    const [, , switches] = lines().slice(-3)
+    expect(switches).toMatch(/^song \| singer on 15x, the first 3: heard after/)
+    expect(switches).toContain(' | singer off 15x, the first 3: page busy')
   })
 
   it('a pause is no part of it, and nobody is heard in one', () => {
@@ -175,43 +182,112 @@ describe('while a song is on', () => {
     expect(spent).toHaveBeenCalledWith('singer', 7.5)
   })
 
-  it('a gap in the song’s sound shows where it was, and in the end', () => {
+  const lostIn = (line: string): number =>
+    Number(/sound lost (-?\d+) ms/.exec(line)?.[1])
+
+  /** A song with a gap in its sound, so long after the singer went on, on a TV
+   * that says every `step` ms where its sound is, to a page that asks every
+   * `turn` ms. The song sounds after 700 ms. */
+  function singWithGap(
+    tv: { step: number; turn: number },
+    { press, after, ms }: { press: number; after: number; ms: number },
+  ): string[] {
+    const measure = measuring()
+    sent = []
+    measure.begin(stage)
+    for (let gone = -700; gone < 12_000; gone += tv.turn) {
+      const stood = Math.min(ms, Math.max(0, gone - press - after))
+      const told = Math.floor(Math.max(0, gone - stood) / tv.step) * tv.step
+      const on = gone >= press
+      measure.follow(singer(on, on), moment(0, false, told / 1000))
+      vi.advanceTimersByTime(tv.turn)
+    }
+    measure.end()
+    vi.advanceTimersByTime(500)
+    measure.onLogged(1)
+    measure.onLogged(2)
+    return lines()
+  }
+
+  const TVS: { step: number; turn: number }[] = []
+  for (const step of [1, 100, 200, 250])
+    for (const turn of [50, 200]) TVS.push({ step, turn })
+  const GAPS: { press: number; after: number; ms: number }[] = []
+  for (const press of [500, 4300])
+    for (const after of [0, 300, 550, 850, 1550, 1950])
+      for (const ms of [300, 1000, 2400])
+        // What comes later is not the singer's.
+        if (after + ms <= 3000) GAPS.push({ press, after, ms })
+
+  it.each(TVS)(
+    'a gap in the sound counts to the press before it: a word every $step ms, asked every $turn ms',
+    (tv) => {
+      for (const one of GAPS) {
+        const { press, after, ms } = one
+        const said = singWithGap(tv, one)
+        const [song, switches] = said.splice(-2)
+        const gap = `${ms} ms, ${after} ms after the press at ${press} ms`
+        const each = said.map(lostIn).filter((lost) => !isNaN(lost))
+        const untilPress = press > 1000 ? 3 : 1
+        expect(each.slice(0, untilPress), gap).toEqual(
+          Array(untilPress).fill(0),
+        )
+        const all = each.reduce((sum, lost) => sum + lost, 0)
+        expect([lostIn(switches), lostIn(song)], gap).toEqual([all, all])
+        // As near as such a TV can tell.
+        expect(Math.abs(all - ms), gap).toBeLessThanOrEqual(
+          tv.turn === tv.step ? 100 : 0,
+        )
+      }
+    },
+  )
+
+  it('a pause takes the clock on, and not the song', () => {
     const measure = measuring()
     measure.begin(stage)
-    const began = Date.now()
-    /** So far behind the clock the sound is. The TV says where every 200 ms. */
-    let behind = 700
-    const sing = (ms: number, on: boolean): void => {
+    const sing = (ms: number, from: number): void => {
       for (let gone = 0; gone < ms; gone += 50) {
-        const at = Date.now() - began - behind
-        const told = at < 0 ? null : Math.floor(at / 200) / 5
-        measure.follow(singer(on, on), moment(0, false, told))
+        measure.follow(singer(true, true), moment(0, false, from + gone / 1000))
         vi.advanceTimersByTime(50)
       }
     }
-    const lost = (): number[] =>
-      lines().map((line) => Number(/sound lost (-?\d+) ms/.exec(line)?.[1]))
-    sing(4100, false)
-    expect(lost()).toEqual([0, 0])
-    sent = []
-    sing(300, true)
-    behind += 400
-    sing(5800, true)
-    // The one before the press, the one with the gap, and two without.
-    expect(lost().filter((ms) => !isNaN(ms))).toEqual([0, 400, 0, 0])
-    sent = []
-    // A pause takes the clock on, and not the song.
-    measure.follow(singer(true, true), moment(0, true, 7))
+    sing(4100, 1)
+    measure.follow(singer(true, true), moment(0, true))
     vi.advanceTimersByTime(5000)
-    behind += 5000
-    sing(4100, true)
-    expect(lost()).toEqual([0, 0, 0])
+    // And it takes a moment until the song sounds again.
+    for (let n = 0; n < 6; n += 1) {
+      measure.follow(singer(true, true), moment(0, false, 5.1))
+      vi.advanceTimersByTime(50)
+    }
+    sing(4100, 5.1)
     measure.end()
-    sent = []
-    vi.advanceTimersByTime(500)
-    measure.onLogged(1)
-    expect(lines()[0]).toContain(' | sound lost 400 ms | 1920x1010')
-    expect(lines()[1]).toMatch(/late 1, sound lost 400 ms$/)
+    expect(lines().filter((line) => lostIn(line) !== 0)).toEqual([
+      'singer heard after 0 ms',
+    ])
+  })
+
+  it('the next song’s numbers are its own', () => {
+    const measure = measuring()
+    const songs = [
+      { pictures: 120, lost: 300 },
+      { pictures: 120, lost: 0 },
+    ]
+    for (const song of songs) {
+      // What the stage drew while no song was on it is none of the next one's.
+      pace.mockReturnValueOnce({ ...PACE, pictures: 999 })
+      measure.begin(stage)
+      for (let gone = 0; gone < 4000; gone += 50) {
+        const at = gone < 2000 ? gone : gone - song.lost
+        measure.follow(singer(false, false), moment(0, false, at / 1000))
+        vi.advanceTimersByTime(50)
+      }
+      measure.end()
+      vi.advanceTimersByTime(500)
+      measure.onLogged(1 + songs.indexOf(song))
+    }
+    const [first, second] = lines().filter((line) => /^song/.test(line))
+    expect(first).toMatch(/^song \| 6\.0 s, 360 pictures.* sound lost 300 ms/)
+    expect(second).toMatch(/^song \| 6\.0 s, 360 pictures.* sound lost 0 ms/)
   })
 
   it('a long turn of the page counts while the song runs, and no other', () => {
@@ -237,6 +313,18 @@ describe('while a song is on', () => {
     expect(lines()[0]).toContain(' | long turns 1, up to 80 ms')
     vi.advanceTimersByTime(2000)
     expect(lines()[1]).not.toContain('long turns')
+    measure.follow(singer(false, false), moment(0, true))
+    vi.advanceTimersByTime(500)
+    const inPause = performance.now()
+    vi.advanceTimersByTime(500)
+    measure.follow(singer(false, false), moment(0))
+    sent = []
+    tell(inPause, 700)
+    vi.advanceTimersByTime(2000)
+    expect(lines()).toEqual([expect.not.stringContaining('long turns')])
+    tell(performance.now(), 60)
+    vi.advanceTimersByTime(2000)
+    expect(lines()[1]).toContain(' | long turns 1, up to 60 ms')
   })
 
   it('a stage from before says nothing, and nor does this', () => {
@@ -284,7 +372,7 @@ describe('after the song', () => {
     expect(song).toMatch(/^song \| \d+\.\d s, \d+ pictures, 60\.0\/s/)
     expect(song).toMatch(/\| 1920x1010 \| Chrome\/87\.0\.4280\.88$/)
     expect(switches).toBe(
-      'song | singer on 2x: heard after 400, 400 ms, page busy 9, 9 ms, ' +
+      'song | singer on 2x: heard after 409, 409 ms, page busy 9, 9 ms, ' +
         'slowest picture 33, 33 ms, late 1, 1, sound lost 0, 0 ms | ' +
         'singer off 1x: page busy 9 ms, slowest picture 33 ms, late 1, ' +
         'sound lost 0 ms',

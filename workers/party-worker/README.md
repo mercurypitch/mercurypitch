@@ -47,9 +47,11 @@ each part of a picture cost (`client/tv-measure.ts`, `stage/stage-pace.ts`).
 `layout` is what changed on the page around the canvas, and `browser` the
 browser's own work on the canvas once the page's script is done, with whatever
 else the page did in between. `sound lost` says how much later the song's sound
-comes than two seconds before: a gap in it. The two seconds after the singer
-goes on or off have a line of their own, and a pause has none. After the song
-there is one line for all of it. The TV sends that one until the server confirms it, and then says
+comes than two seconds before: a gap in it. That is sure only a second after the
+gap, so it may be on the next line. The two seconds after the singer goes on or
+off have a line of their own, and a pause has none. After the song there is one
+line for all of it and one for the singer, where a gap counts to the press
+before it. The TV sends those until the server confirms them, and then says
 thank you. While the page has a lot to tell the party, lines are left out.
 
 No line of `?debug=1` names a song or the party: in the server's log each starts
