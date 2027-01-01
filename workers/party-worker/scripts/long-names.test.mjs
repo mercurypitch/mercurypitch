@@ -197,14 +197,32 @@ describe.each(Object.entries(LONG_NAMES))('a %s name', (_, name) => {
         'a notice': shows({ current: item('c1'), notice }),
         'the score': shows({ after }),
         'the score, and nobody is next': shows({ after, queue: [] }),
-        'the scoreboard': shows({
-          after,
-          scoreboard: [singer('g1', 82), singer('g2', null)],
-        }),
-        'the scoreboard of one': shows({ scoreboard: [singer('g1', 82)] }),
         'the end': shows({ status: 'ended', queue: [] }),
       }),
     ).toEqual({})
+  })
+
+  // A script of its own, which the page above fetches. A guest's name ends at
+  // 24 letters, and the scoreboard makes it smaller until it fits.
+  it.each([
+    ['one', 1, 1],
+    ['three', 3, 3],
+    ['eight', 8, 5],
+  ])('is cut on the TV’s scoreboard of %s', async (_many, many, places) => {
+    const { mainHtml, rowsHtml } = await import('../client/board-html.ts')
+    const { bubbleSizes, rankAll } = await import('../client/board-list.ts')
+    const ranked = rankAll(
+      Array.from({ length: many }, (__, n) => ({
+        ...singer(`g${n}`, 90 - n),
+        name: 'Ana',
+      })),
+    )
+    const sizes = bubbleSizes(many, Math.max(0, many - 3), false)
+    document.body.innerHTML = `<div class="board"><div class="board-main">${mainHtml(ranked, sizes)}</div><div class="board-list">${many > 3 ? rowsHtml(ranked.slice(3), sizes) : ''}</div></div>`
+    expect(placesNamed()).toBe(places)
+    expect(uncutNames(styles('brand.css', 'tv.css', 'scoreboard.css'))).toEqual(
+      [],
+    )
   })
 
   const songs = [

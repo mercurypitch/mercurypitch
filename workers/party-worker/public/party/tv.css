@@ -1774,6 +1774,7 @@ p {
 }
 .waiting-line {
   display: -webkit-box;
+  max-width: 100%;
   overflow: hidden;
   margin-top: 1.8vw;
   font-size: 2.2vw;
