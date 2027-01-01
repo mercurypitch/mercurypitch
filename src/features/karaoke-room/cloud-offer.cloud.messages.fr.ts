@@ -85,6 +85,8 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.fr', {
     'L’achat est en attente d’approbation. Les chansons arrivent dès qu’il est\u00a0approuvé.',
   purchaseFailed:
     'La boutique n’a pas pu valider l’achat. Réessaie dans un\u00a0instant.',
+  noServer:
+    'Notre serveur est injoignable, rien n’a été acheté. Réessaie dans un\u00a0instant.',
 
   // ── The buttons, and the small print ──
   subscribe: 'S’abonner',

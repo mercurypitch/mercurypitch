@@ -285,11 +285,16 @@ export interface NativeShellApi {
  * out, and it went to the account instead of being bought again.
  * `held-elsewhere`: the store account already pays for the subscription,
  * filed under another account, and it stays there (owner rule D2).
+ * `sign-in`: the phone is signed out of an account, so there is nobody to
+ * buy for until the singer signs in. `no-server`: our own server could not
+ * say who is here. Neither asked the store for anything.
  */
 export type KaraokeSubscribeOutcome =
   | 'purchased'
   | 'moved'
   | 'held-elsewhere'
+  | 'sign-in'
+  | 'no-server'
   | 'pending'
   | 'cancelled'
   | 'unavailable'
@@ -302,10 +307,13 @@ export type KaraokeSubscribeOutcome =
  */
 export type KaraokeCarryOutcome = 'moved' | 'nothing' | 'unavailable' | 'failed'
 
-/** How a Restore purchases ended. */
+/** How a Restore purchases ended; `sign-in` and `no-server` as for a
+ *  Subscribe. */
 export type KaraokeRestoreOutcome =
   | 'restored'
   | 'nothing'
+  | 'sign-in'
+  | 'no-server'
   | 'unavailable'
   | 'failed'
 

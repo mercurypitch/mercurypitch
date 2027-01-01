@@ -91,6 +91,18 @@ const [songs, setSongs] = createSignal<KaraokeSongs>(UNKNOWN)
 /** What is known of the songs, as a signal. */
 export const karaokeSongs = songs
 
+/** How many times the server has answered, this session. */
+let answers = 0
+
+/**
+ * How many times the server has said how the songs stand. What is known
+ * stands when it does not answer, so a caller that has to know the
+ * difference (an offer about to go on to the store by itself) counts.
+ */
+export function songsAnswers(): number {
+  return answers
+}
+
 /**
  * Ask the server again. `identify` first gives this phone the identity a
  * separation needs (anonymous until the singer signs in), which is right at
@@ -107,6 +119,7 @@ export async function refreshKaraokeSongs(
     userAction: options.userAction === true,
   })
   if (me === null) return songs()
+  answers += 1
   const next: KaraokeSongs =
     me.songs === undefined
       ? UNKNOWN
@@ -345,8 +358,11 @@ export function subscriptionStatusLine(state: KaraokeSongs): string {
 /**
  * What the store answered to Restore purchases, in the paywall and in
  * Settings alike (plan §6.7, §9), so the two can never say it differently.
+ * `sign-in` has no line: both open the sign-in sheet for it.
  */
-export function restoreNote(outcome: KaraokeRestoreOutcome): string {
+export function restoreNote(
+  outcome: Exclude<KaraokeRestoreOutcome, 'sign-in'>,
+): string {
   switch (outcome) {
     case 'restored':
       return KARAOKE_SONGS.restored
@@ -354,6 +370,8 @@ export function restoreNote(outcome: KaraokeRestoreOutcome): string {
       return KARAOKE_SONGS.nothingToRestore
     case 'unavailable':
       return KARAOKE_SONGS.purchasesUnavailable
+    case 'no-server':
+      return KARAOKE_SONGS.restoreNoServer
     case 'failed':
       return KARAOKE_SONGS.restoreFailed
   }

@@ -23,7 +23,7 @@
 // too, so a build without the console carries no timer.
 
 import { createEffect, createRoot, on } from 'solid-js'
-import { currentAccountId, isRegisteredProvider, storedTokenProvider, } from '@/db/services/auth-service'
+import { currentAccountId, isRegisteredProvider, needsSignIn, storedTokenProvider, } from '@/db/services/auth-service'
 import { ensureSingerIdentity } from '@/db/services/singer-identity'
 import { authVersion, getDeviceId, getUserId } from '@/db/services/user-service'
 import { startKaraokeImportQueue } from '@/features/karaoke-room/karaoke-import-queue'
@@ -61,6 +61,7 @@ const PHONE: PhoneIdentity = {
   accountId: () =>
     isRegisteredProvider(storedTokenProvider()) ? currentAccountId() : null,
   anonymousId: getDeviceId,
+  signedOut: needsSignIn,
 }
 
 function install(): KaraokeImportWiring {

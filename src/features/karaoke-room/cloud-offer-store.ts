@@ -34,8 +34,18 @@
 // signed out goes to the account through the store (karaoke-subscription.ts
 // carryToAccount), and the server is asked again either way, so Settings
 // and the room show the account as it now is, without a restart.
+//
+// SET ASIDE FOR A WAY IN (owner, 27 Dec 2026: signing up closed the offer,
+// and it never came back). The free account under Subscribe, and a Subscribe
+// or a Restore purchase on a phone signed out of an account, need the sign-in
+// sheet or Keep, and one sheet is up at a time. So the offer is set aside
+// with what was tapped (`setCloudOfferAside`), and comes back once that way
+// in has ended (`returnToCloudOffer`): as it was when nobody signed in, and
+// otherwise after asking whether the account is subscribed already, which it
+// then says instead of a price. What was tapped goes on by itself only when
+// our server answered: a Subscribe never goes to the store on a guess.
 
-import { createSignal } from 'solid-js'
+import { batch, createSignal } from 'solid-js'
 import { ensureSingerIdentity } from '@/db/services/singer-identity'
 import { trackEvent } from '@/lib/analytics'
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
@@ -46,7 +56,7 @@ import { nativeRunControls, nativeShellApi } from '@/stores/native-shell-store'
 import { showNotification } from '@/stores/notifications-store'
 import { CLOUD_VIEW_EVENT } from './cloud-measure'
 import type { KaraokeSongs } from './karaoke-songs'
-import { awaitSubscription, karaokeSongs, refreshKaraokeSongs, songsOnTheWay, } from './karaoke-songs'
+import { awaitSubscription, karaokeSongs, refreshKaraokeSongs, songsAnswers, songsOnTheWay, } from './karaoke-songs'
 import { KARAOKE_SONGS } from './karaoke-songs.cloud.messages'
 
 /**
@@ -88,12 +98,31 @@ export interface CloudOfferState {
   readonly view: CloudOfferView
   /** The room that opened it, for `room`: the sheet names it. */
   readonly room?: PremiumExerciseId
+  /** Back from a sign-in, and asking how the account stands. */
+  readonly checking?: boolean
+  /** Back from a sign-in that Subscribe or Restore purchase asked for: the
+   *  tap to go on with. Taken once (`takeCloudOfferTap`). */
+  readonly goOn?: CloudOfferTap
+  /** Subscribe went no further after the sign-in: our server did not say
+   *  how the account stands. */
+  readonly unanswered?: boolean
+}
+
+/** A tap that needed a sign-in first. */
+export type CloudOfferTap = 'subscribe' | 'restore'
+
+/** An offer set aside while the singer signs in, and the tap it waits on. */
+interface OfferAside {
+  readonly offer: CloudOfferState
+  readonly tap: CloudOfferTap | null
 }
 
 const [current, setCurrent] = createSignal<CloudOfferState | null>(null)
 
 /** The offer that is up, or null. Reactive. */
 export const cloudOffer = current
+
+const [aside, setAside] = createSignal<OfferAside | null>(null)
 
 const [guest, setGuest] = createSignal<Node | null>(null)
 
@@ -113,6 +142,14 @@ export function setCloudOfferGuest(node: Node | null): void {
 /** Whether the offer's sheet is up. Reactive. */
 export function cloudOfferOpen(): boolean {
   return current() !== null
+}
+
+/**
+ * Whether an offer is up, or set aside for a sign-in and coming back. What
+ * goes on once the offer is over (the onboarding) waits for both. Reactive.
+ */
+export function cloudOfferHeld(): boolean {
+  return current() !== null || aside() !== null
 }
 
 const [plan, setPlan] = createSignal<KaraokeOffer | null>(null)
@@ -222,6 +259,7 @@ export function openCloudOffer(
     if (unaskedRefusal(now) !== null) return false
     unaskedThisSession += 1
   }
+  setAside(null)
   setCurrent({ source, view })
   if (view === 'offer') trackEvent(CLOUD_VIEW_EVENT[source])
   if (view === 'subscribed' && !karaokeSongs().subscribed) void waitForSongs()
@@ -234,6 +272,7 @@ export function openCloudOffer(
  * and as the room's own step on the way to it.
  */
 export function openRoomOffer(room: PremiumExerciseId): void {
+  setAside(null)
   setCurrent({ source: 'room', view: 'offer', room })
   trackEvent(CLOUD_VIEW_EVENT.room)
   trackEvent(ROOM_EVENTS[room].offer)
@@ -263,6 +302,100 @@ export function closeCloudOffer(
   setCurrent(null)
   setGuest(null)
   if (how === 'not-now' && open?.view === 'offer') rememberNotNow(now)
+}
+
+/** The offer as it opened: nothing of a sign-in, or of a tap, in it. */
+function offerOf({ source, room }: CloudOfferState): CloudOfferState {
+  return { source, view: 'offer', ...(room === undefined ? {} : { room }) }
+}
+
+/**
+ * Set the offer aside while the singer signs in, with the tap that needed
+ * it; null for the free account, which is no tap to go on with. Its guest
+ * stays its own.
+ */
+export function setCloudOfferAside(tap: CloudOfferTap | null): void {
+  const open = current()
+  if (open === null) return
+  batch(() => {
+    setAside({ offer: offerOf(open), tap })
+    setCurrent(null)
+  })
+}
+
+/** The singer went somewhere else from the way in: the offer is over. */
+export function dropCloudOfferAside(): void {
+  if (aside() === null) return
+  batch(() => {
+    setAside(null)
+    setGuest(null)
+  })
+}
+
+/**
+ * The way in the offer was set aside for has ended: the offer is back. Not
+ * counted again as shown, and no cap applies: it is the one already up.
+ * After a sign-in it asks first (askHow), and a singer who has the
+ * subscription is told so, never offered it again.
+ */
+export async function returnToCloudOffer(signedIn: boolean): Promise<void> {
+  const kept = aside()
+  if (kept === null) return
+  const { offer, tap } = kept
+  if (signedIn) {
+    await askHow(offer, tap)
+    return
+  }
+  batch(() => {
+    setAside(null)
+    setCurrent(offer)
+  })
+}
+
+/** An account landed while the offer was up: it asks how that one stands. */
+export async function recheckCloudOffer(): Promise<void> {
+  const open = current()
+  if (open === null || open.view !== 'offer' || open.checking === true) return
+  await askHow(offerOf(open), null)
+}
+
+/** The offer up and asking how the account stands, then `tap` goes on. */
+async function askHow(
+  offer: CloudOfferState,
+  tap: CloudOfferTap | null,
+): Promise<void> {
+  const back: CloudOfferState = {
+    ...offer,
+    checking: true,
+    ...(tap === null ? {} : { goOn: tap }),
+  }
+  batch(() => {
+    setAside(null)
+    setCurrent(back)
+  })
+  const answersBefore = songsAnswers()
+  const { songs, storeHolds } = await askBeforeOffering()
+  // Closed meanwhile, or another offer is up: nothing opens by itself.
+  if (current() !== back) return
+  if (storeHolds || songs.subscribed) {
+    setCurrent({ ...offer, view: 'subscribed' })
+    if (!songs.subscribed) void waitForSongs()
+    return
+  }
+  // A restore can't charge, so it goes on without our server's word.
+  const goesOn = tap === 'restore' || songsAnswers() > answersBefore
+  if (tap === null) setCurrent(offer)
+  else
+    setCurrent({ ...offer, ...(goesOn ? { goOn: tap } : { unanswered: true }) })
+}
+
+/** The tap to go on with, once: null when there is none, or not yet. */
+export function takeCloudOfferTap(): CloudOfferTap | null {
+  const open = current()
+  if (open?.goOn === undefined || open.checking === true) return null
+  const { goOn, ...rest } = open
+  setCurrent(rest)
+  return goOn
 }
 
 /** What is known just before an offer opens. */
@@ -350,6 +483,7 @@ export function forgetUnaskedOffers(): void {
 /** Tests: nothing open, nothing offered this session, no Not now kept. */
 export function resetCloudOfferForTests(): void {
   setCurrent(null)
+  setAside(null)
   setGuest(null)
   setPlan(null)
   forgetUnaskedOffers()

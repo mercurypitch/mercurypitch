@@ -29,6 +29,7 @@ import { showNotification } from '@/stores/notifications-store'
 import { markAccountFillDue } from './account-fill'
 import { refreshAccount } from './account-state'
 import { SIGN_IN } from './sign-in.messages'
+import { endSignInErrand } from './sign-in-state'
 import { askAfterSignIn } from './voiceprint-ask'
 
 /** After the surface that asked has closed: say so, and settle the takes. */
@@ -41,4 +42,6 @@ export function afterSignIn(auth: AuthResponse): void {
   }
   void refreshAccount()
   if (KARAOKE_IMPORT) void settleCloudAfterSignIn()
+  // Last: whoever asked for this sign-in goes on with the account it is.
+  endSignInErrand('signed-in')
 }

@@ -131,6 +131,9 @@ const EN = {
   // The store answered with an error.
   restoreFailed:
     'The store could not restore purchases. Try again in a moment.',
+  // Our own server did not answer, so the store was not asked at all.
+  restoreNoServer:
+    'Our servers could not be reached, so nothing was restored. Try again in a moment.',
   // A notice after signing in: a subscription bought on this device before
   // there was an account now belongs to the account.
   carried: 'Your Mercury Pitch Cloud subscription is on this account now.',

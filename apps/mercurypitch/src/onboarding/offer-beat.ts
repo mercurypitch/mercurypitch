@@ -11,7 +11,7 @@
 // that build carries neither module (assert-bundle.mjs CLOUD OFF). The
 // constant is read on each call, so a test can turn Cloud off per case.
 
-import { cloudOfferGuest, cloudOfferOpen, setCloudOfferGuest, } from '@/features/karaoke-room/cloud-offer-store'
+import { cloudOfferGuest, cloudOfferHeld, setCloudOfferGuest, } from '@/features/karaoke-room/cloud-offer-store'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
 import type { OfferSkip, OnboardingOfferSource } from './onboarding-offer'
 import { askOfferPrice, offerSkipNow, onboardingOfferGroup, openOnboardingOffer, prepareOnboardingOffer, } from './onboarding-offer'
@@ -32,7 +32,7 @@ export interface OfferBeat {
     stands: () => boolean,
     source?: OnboardingOfferSource,
   ) => Promise<boolean>
-  /** Whether the offer's sheet is up. */
+  /** Whether the offer's sheet is up, or set aside for a sign-in. */
   up: () => boolean
   /** Merc by the offer's art, or taken back from it (null). */
   setGuest: (merc: Node | null) => void
@@ -51,7 +51,7 @@ export function offerBeat(): OfferBeat {
         skipNow: offerSkipNow,
         prepare: prepareOnboardingOffer,
         open: openOnboardingOffer,
-        up: cloudOfferOpen,
+        up: cloudOfferHeld,
         setGuest: setCloudOfferGuest,
         guest: cloudOfferGuest,
       }

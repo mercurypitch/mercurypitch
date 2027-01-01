@@ -121,5 +121,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-songs-cloud.es', {
   purchasesUnavailable: 'Las compras aún no están disponibles.',
   restoreFailed:
     'La tienda no ha podido restaurar las compras. Vuelve a intentarlo dentro de un momento.',
+  restoreNoServer:
+    'No hemos podido conectar con nuestro servidor, así que no se ha restaurado nada. Vuelve a intentarlo dentro de un momento.',
   carried: 'Tu suscripción a Mercury Pitch Cloud ya está en esta cuenta.',
 } satisfies Translation<KaraokeSongsMessages>)

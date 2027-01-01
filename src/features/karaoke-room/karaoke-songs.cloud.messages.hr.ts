@@ -130,6 +130,8 @@ export const MESSAGES = registerCatalog('i18n:karaoke-songs-cloud.hr', {
   purchasesUnavailable: 'Kupnja još nije dostupna.',
   restoreFailed:
     'Trgovina nije obnovila kupnje. Pokušaj ponovo za koji\u00a0trenutak.',
+  restoreNoServer:
+    'Naši poslužitelji nisu dostupni pa ništa nije obnovljeno. Pokušaj ponovo za koji\u00a0trenutak.',
   carried:
     'Tvoja pretplata Mercury\u00a0Pitch\u00a0Cloud sad je na ovom\u00a0računu.',
 } satisfies Translation<KaraokeSongsMessages>)

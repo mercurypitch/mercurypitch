@@ -66,7 +66,7 @@
 // as well (cloud-offer.module.css).
 
 import type { Accessor, JSX } from 'solid-js'
-import { createEffect, createResource, createSignal, For, Match, on, onCleanup, onMount, Show, Switch, untrack, } from 'solid-js'
+import { createEffect, createMemo, createResource, createSignal, For, Match, on, onCleanup, onMount, Show, Switch, untrack, } from 'solid-js'
 import { Sheet } from '@/components/mobile/Sheet'
 import { Spinner } from '@/components/shared/Spinner'
 import { readMe } from '@/db/services/auth-me-service'
@@ -85,7 +85,8 @@ import heroArt from './assets/paywall-two-lights.webp'
 import { PURCHASE_EVENT } from './cloud-measure'
 import { CLOUD_OFFER } from './cloud-offer.cloud.messages'
 import styles from './cloud-offer.module.css'
-import { askCloudPlan, closeCloudOffer, cloudOffer, cloudOfferGuest, cloudPlan, cloudPriceAskable, showCloudSubscribed, } from './cloud-offer-store'
+import type { CloudOfferTap } from './cloud-offer-store'
+import { askCloudPlan, closeCloudOffer, cloudOffer, cloudOfferGuest, cloudPlan, cloudPriceAskable, setCloudOfferAside, showCloudSubscribed, takeCloudOfferTap, } from './cloud-offer-store'
 import { awaitSubscription, CLOUD_NAME, confirmEmailForFreeSong, freeSongUsed, freeSongWithheld, KARAOKE_PLAN, karaokeSongs, nextFreeSongLine, refreshKaraokeSongs, restoreNote, songsOnTheWay, } from './karaoke-songs'
 import { KARAOKE_SONGS } from './karaoke-songs.cloud.messages'
 
@@ -292,6 +293,12 @@ export interface CloudOfferProps {
    * shell names it; without one, the same sign-in sheet.
    */
   readonly onSignIn?: () => void
+  /**
+   * Sign in first: Subscribe or Restore purchase on a phone signed out of an
+   * account. The offer is set aside meanwhile, and whoever opens the way in
+   * brings it back (returnToCloudOffer).
+   */
+  readonly onSignInFirst?: () => void
 }
 
 export function CloudOffer(props: CloudOfferProps): JSX.Element {
@@ -308,7 +315,11 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
   const room = () => cloudOffer()?.room
   const title = (): string =>
     room() === undefined ? CLOUD_OFFER.title : CLOUD_OFFER.roomTitle
-  const offering = (): boolean => view() === 'offer'
+  // A memo: back from a sign-in the offer's state changes while it is up,
+  // and only an offer that opens starts over.
+  const offering = createMemo((): boolean => view() === 'offer')
+  /** Which opening of the offer this is, for an answer that comes late. */
+  let opening = 0
 
   // A signed-in singer the server gives no free song a month is asked to
   // confirm their email only when that is what stands in the way: the
@@ -322,10 +333,30 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
     },
   )
 
+  /** Back from a sign-in, asking how the account stands. */
+  const checking = (): boolean => cloudOffer()?.checking === true
+
   const openAccount = (): void => {
-    closeCloudOffer('done')
-    if (props.onAccount === undefined) nativeShellApi()?.openSignIn?.()
-    else props.onAccount()
+    if (props.onAccount === undefined) {
+      closeCloudOffer('done')
+      nativeShellApi()?.openSignIn?.()
+      return
+    }
+    setCloudOfferAside(null)
+    props.onAccount()
+  }
+
+  /** The phone is signed out of an account: the way in, then `tap` goes on. */
+  const signInFirst = (tap: CloudOfferTap, asked: number): void => {
+    // Not now while the store was still starting: no sheet opens after it.
+    if (asked !== opening || !offering()) return
+    if (props.onSignInFirst === undefined) {
+      closeCloudOffer('done')
+      nativeShellApi()?.openSignIn?.()
+      return
+    }
+    setCloudOfferAside(tap)
+    props.onSignInFirst()
   }
 
   const signInAfterPurchase = (): void => {
@@ -362,6 +393,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
   createEffect(
     on(offering, (now) => {
       if (!now) return
+      opening += 1
       setNote(null)
       // The store gave a price before the sheet opened: that one, at once.
       const known = untrack(cloudPlan)
@@ -374,6 +406,11 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
     const now = price()
     return now.kind === 'priced' ? now.offer : null
   }
+
+  /** Subscribe is at work: at the store, or on its way there again after the
+   *  sign-in it needed. */
+  const working = (): boolean =>
+    buying() || (checking() && cloudOffer()?.goOn === 'subscribe')
 
   /** What the status line says: the store at work, its last answer, or why
    *  there is no price. */
@@ -392,8 +429,10 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
     }
   }
 
-  const subscribe = async (): Promise<void> => {
+  /** `again`: the same tap, going on after the sign-in it needed. */
+  const subscribe = async (again = false): Promise<void> => {
     const api = nativeShellApi()?.karaokeSubscription
+    const asked = opening
     setNote(null)
     // Offline, the store cannot answer: say so now, not after a wait.
     if (isOffline()) {
@@ -401,7 +440,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
       return
     }
     setBuying(true)
-    trackEvent('cloud_subscribe_tap')
+    if (!again) trackEvent('cloud_subscribe_tap')
     const slowTimer = setTimeout(() => setSlow(true), SLOW_PURCHASE_MS)
     const outcome =
       api === undefined
@@ -431,6 +470,12 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
         return
       case 'cancelled':
         return
+      case 'sign-in':
+        signInFirst('subscribe', asked)
+        return
+      case 'no-server':
+        setNote({ read: () => CLOUD_OFFER.noServer })
+        return
       case 'unavailable':
         setNote({ read: () => CLOUD_OFFER.notAvailable })
         return
@@ -443,6 +488,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
 
   const restore = async (): Promise<void> => {
     const api = nativeShellApi()?.karaokeSubscription
+    const asked = opening
     setNote(null)
     if (isOffline()) {
       setNote(OFFLINE)
@@ -454,6 +500,10 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
         ? 'unavailable'
         : await api.restore().catch(() => 'failed' as const)
     setRestoring(false)
+    if (outcome === 'sign-in') {
+      signInFirst('restore', asked)
+      return
+    }
     setNote({ read: () => restoreNote(outcome) })
     if (outcome !== 'restored') return
     const songs = await awaitSubscription(async () =>
@@ -464,6 +514,30 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
     if (songs.subscribed) closeCloudOffer('done')
     else showCloudSubscribed(false)
   }
+
+  // Back from the sign-in a tap needed: the tap goes on by itself.
+  createEffect(
+    on(
+      () => cloudOffer()?.goOn !== undefined && !checking(),
+      (ready) => {
+        if (!ready) return
+        const tap = takeCloudOfferTap()
+        if (tap === 'subscribe') void subscribe(true)
+        else if (tap === 'restore') void restore()
+      },
+    ),
+  )
+
+  // Or it does not: our server never said whether the account is subscribed,
+  // and a purchase waits for that, or for another tap.
+  createEffect(
+    on(
+      () => cloudOffer()?.unanswered === true,
+      (stopped) => {
+        if (stopped) setNote({ read: () => CLOUD_OFFER.noServer })
+      },
+    ),
+  )
 
   /** What the subscribed sheet says of the songs: here, or coming. */
   const songsArrival = (): string => {
@@ -573,7 +647,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
                 </p>
                 <div class={styles.priceSlot} data-testid="cloud-price">
                   <Switch>
-                    <Match when={priced()}>
+                    <Match when={checking() ? null : priced()}>
                       {(offer) => (
                         <>
                           <span class={styles.amount}>{offer().priceText}</span>{' '}
@@ -581,7 +655,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
                         </>
                       )}
                     </Match>
-                    <Match when={price().kind === 'asking'}>
+                    <Match when={checking() || price().kind === 'asking'}>
                       <span class={styles.asking}>
                         <span class={styles.srOnly}>
                           {CLOUD_OFFER.askingPrice}
@@ -606,11 +680,11 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
               <button
                 type="button"
                 class={styles.subscribe}
-                disabled={priced() === null || buying()}
-                aria-busy={buying() ? 'true' : undefined}
+                disabled={priced() === null || checking() || buying()}
+                aria-busy={working() ? 'true' : undefined}
                 onClick={() => void subscribe()}
               >
-                <Show when={buying()} fallback={CLOUD_OFFER.subscribe}>
+                <Show when={working()} fallback={CLOUD_OFFER.subscribe}>
                   <span class={styles.subscribeBusy}>
                     <Spinner size={18} />
                     {CLOUD_OFFER.subscribing}
@@ -637,7 +711,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
               <p class={styles.footer}>
                 <button
                   type="button"
-                  disabled={restoring() || buying()}
+                  disabled={restoring() || buying() || checking()}
                   aria-busy={restoring() ? 'true' : undefined}
                   onClick={() => void restore()}
                 >

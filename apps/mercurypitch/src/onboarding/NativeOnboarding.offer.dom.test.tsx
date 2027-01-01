@@ -179,7 +179,7 @@ vi.mock('@/features/karaoke-room/karaoke-songs', async (importOriginal) => {
   }
 })
 
-import { BEFORE_OFFER_MS, closeCloudOffer, cloudOffer, cloudOfferGuest, cloudOfferOpen, resetCloudOfferForTests, } from '@/features/karaoke-room/cloud-offer-store'
+import { BEFORE_OFFER_MS, closeCloudOffer, cloudOffer, cloudOfferGuest, cloudOfferOpen, resetCloudOfferForTests, returnToCloudOffer, setCloudOfferAside, } from '@/features/karaoke-room/cloud-offer-store'
 import { resetKaraokeSongsForTests } from '@/features/karaoke-room/karaoke-songs'
 
 const free: KaraokeSongs = {
@@ -1019,22 +1019,31 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     expect(beat()).toBe('offer')
   })
 
-  it('closes onto the alley after its free account hands over to Keep', async () => {
+  it('has the offer back after its free account handed over to Keep, and closes onto the alley with it', async () => {
     const s = mount()
     await nameNote(s)
     notNowAndSkip()
     await settleAll()
 
-    // The offer's "Sign up and confirm your email": it closes, and Keep
-    // opens in the same tap (ShellCloudOffer.tsx).
-    closeCloudOffer('done')
+    // The offer's "Sign up and confirm your email": it is set aside, and
+    // Keep opens in the same tap (ShellCloudOffer.tsx).
+    setCloudOfferAside(null)
     openKeep()
     await settle()
     const stayed = onboardingShown()
     k('keep-not-now')?.click()
     await settle()
+    // Keep has closed, and the offer is on its way back: the layer waits.
+    const waited = onboardingShown()
+    await returnToCloudOffer(false)
+    await settle()
+    const back = cloudOffer()?.source
+    closeCloudOffer('not-now')
+    await settle()
 
     expect(stayed).toBe(true)
+    expect(waited).toBe(true)
+    expect(back).toBe('onboarding-exit')
     expect(onboardingShown()).toBe(false)
     expect(onboardingExit()).toBe('not-now')
     expect(window.location.hash).toBe(ALLEY)

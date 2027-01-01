@@ -81,6 +81,8 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.de', {
     'Der Kauf wartet auf Genehmigung. Die Songs kommen, sobald er genehmigt ist.',
   purchaseFailed:
     'Der Store konnte den Kauf nicht abschließen. Versuch es in einem Moment noch mal.',
+  noServer:
+    'Unser Server war nicht erreichbar, es wurde nichts gekauft. Versuch es in einem Moment noch mal.',
 
   // ── The buttons, and the small print ──
   subscribe: 'Abonnieren',

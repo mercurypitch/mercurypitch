@@ -150,6 +150,9 @@ const EN = {
   // The store answered with an error.
   purchaseFailed:
     'The store could not complete the purchase. Try again in a moment.',
+  // Our own server did not answer, so the store was not asked at all.
+  noServer:
+    'Our servers could not be reached, so nothing was bought. Try again in a moment.',
 
   // ── The buttons, and the small print ──
   // The one large button: it opens the store's own payment sheet.

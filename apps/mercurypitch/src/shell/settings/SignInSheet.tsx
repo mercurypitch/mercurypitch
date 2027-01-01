@@ -33,7 +33,7 @@ import { SIGN_IN } from './sign-in.messages'
 import type { SignInFlow, SignInPane } from './sign-in-flow'
 import { createSignInFlow } from './sign-in-flow'
 import { afterSignIn } from './sign-in-landing'
-import { closeSignIn, registerSignInPaneBack, signInOpen, takeSignInStartPane, } from './sign-in-state'
+import { closeSignIn, leaveSignIn, registerSignInPaneBack, signInOpen, takeSignInStartPane, } from './sign-in-state'
 
 /** The title over each pane, read as it is shown. */
 const TITLES: Record<SignInPane, () => string> = {
@@ -384,7 +384,7 @@ export function SignInSheet(props: SignInSheetProps) {
   const captcha = (): boolean => CAPTCHA_PANES.includes(flow.pane())
 
   return (
-    <Sheet isOpen={signInOpen()} close={closeSignIn} ariaLabel={SIGN_IN.sheet}>
+    <Sheet isOpen={signInOpen()} close={leaveSignIn} ariaLabel={SIGN_IN.sheet}>
       <div class="mp-signin" data-testid="signin-sheet" data-pane={flow.pane()}>
         <div class="mp-signin__head">
           <Show
@@ -406,7 +406,7 @@ export function SignInSheet(props: SignInSheetProps) {
             type="button"
             class="mp-iconbtn"
             aria-label={SIGN_IN.close}
-            onClick={closeSignIn}
+            onClick={leaveSignIn}
             data-testid="signin-close"
           >
             <CloseIcon />
