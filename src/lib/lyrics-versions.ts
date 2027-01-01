@@ -18,6 +18,7 @@ import { parseLrcTimingMetadata } from './lrc-timing-metadata'
 export type LyricsVersionKind =
   | 'imported'
   | 'auto-time'
+  | 'word-times'
   | 'edited'
   | 'auto-sync'
   | 'lrc-gen'
@@ -40,6 +41,9 @@ export const VERSION_LABELS: Record<LyricsVersionKind, string> = {
   // Untimed lyrics, their lines timed against the song's notes
   // (lyrics-automap.ts).
   'auto-time': 'Auto-timed',
+  // Each word timed on the separated voice, in the studio
+  // (word-times-lyrics.ts).
+  'word-times': 'Word times',
   edited: 'Edited',
   'auto-sync': 'Auto-sync',
   'lrc-gen': 'Mapped',
@@ -50,6 +54,7 @@ export const VERSION_LABELS: Record<LyricsVersionKind, string> = {
 const KIND_ORDER: LyricsVersionKind[] = [
   'imported',
   'auto-time',
+  'word-times',
   'edited',
   'auto-sync',
   'lrc-gen',

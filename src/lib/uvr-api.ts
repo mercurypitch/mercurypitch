@@ -8,6 +8,8 @@ import { hasValidToken, requireAuth } from '@/db/services/auth-service'
 import { getAuthToken } from '@/db/services/user-service'
 import { CAN_TAKE_PAYMENT, IS_NATIVE_BUILD, UVR_ORIGIN, } from '@/lib/native-build'
 import { failureText } from '@/lib/no-answer-copy'
+import type { LyricsLines, WordTimesLine } from '@/lib/word-times-contract'
+import { LYRICS_FIELD, readWordTimes } from '@/lib/word-times-contract'
 
 /** Empty origin on the web: its page is on the worker that serves this. A
  *  native page is not, so its build names that worker's host. */
@@ -119,6 +121,9 @@ export interface ProcessRequest {
    *  audio is uploaded at all. 410 (`stem-expired`) means the ~24 h R2
    *  window has passed and the caller must re-upload the stored blob. */
   reuse_session?: string
+  /** The song's words, line by line, for the server to time on the voice it
+   *  separates (word-times-contract.ts). Nothing there keeps them. */
+  lyrics_lines?: LyricsLines
 }
 
 // ── Long-song pricing (client mirror) ─────────────────────────────
@@ -185,6 +190,8 @@ export interface ProcessStatusResponse {
   message?: string
   files: OutputFile[]
   error?: string
+  /** When each word of the lyrics sent along is sung, by line. */
+  word_times?: readonly WordTimesLine[]
 }
 
 /**
@@ -232,6 +239,9 @@ const ProcessStatusResponseSchema = z.object({
   message: nullishOptional(z.string()),
   files: z.array(OutputFileSchema),
   error: nullishOptional(z.string()),
+  // Never a reason to refuse a finished song: what does not read as times
+  // is no times.
+  word_times: z.unknown().optional().transform(readWordTimes),
 })
 
 const ModelsResponseSchema = z.object({
@@ -591,6 +601,9 @@ export async function processAudio(
   if (options.residual_stem !== undefined) {
     formData.append('residual_stem', options.residual_stem)
   }
+  if (options.lyrics_lines !== undefined) {
+    formData.append(LYRICS_FIELD, JSON.stringify(options.lyrics_lines))
+  }
 
   // Dispatching a job spends credits and creates server-side state, so this
   // is exactly the kind of action that earns an identity. The singer pressed
@@ -840,6 +853,7 @@ export async function pollForCompletion(
   ) => void,
   onComplete: (
     files: OutputFile[],
+    wordTimes?: readonly WordTimesLine[],
   ) =>
     | undefined
     | typeof KEEP_POLLING
@@ -905,7 +919,7 @@ export async function pollForCompletion(
           // transient network blip the outer catch would otherwise retry.
           let verdict: unknown
           try {
-            verdict = await onComplete(status.files)
+            verdict = await onComplete(status.files, status.word_times)
           } catch (completionErr) {
             const msg =
               completionErr instanceof Error

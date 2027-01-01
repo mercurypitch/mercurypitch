@@ -6,6 +6,7 @@
 
 import { ensurePersistentStorage } from '@/db/persistent-storage'
 import { deleteStemBlobById, saveStemBlobDurable, } from '@/db/services/uvr-service'
+import { experimentalFeatureOn } from '@/stores/experimental-features-store'
 import type { UvrProcessingMode, UvrSession } from '@/stores/uvr-store'
 import { clearUvrSessionApiId, getUvrSession, setFinalizingUvrSession, setUvrModelError, setUvrModelStatus, setUvrSessionApiIdDurable, setUvrSessionChunkCount, setUvrSessionProvider, showUvrModelNotice, updateUvrSessionProgress, uvrForceWebGpu, } from '@/stores/uvr-store'
 import { computeChunkRanges, UVR_CHUNK_CONFIG } from './audio-chunker'
@@ -17,6 +18,7 @@ import { IS_NATIVE_BUILD } from './native-build'
 import type { OutputFile, UploadProgress } from './uvr-api'
 import { DEFAULT_PROCESS_REQUEST, deleteSession, getOutputFile, pollForCompletion, processAudio, TerminalPollError, } from './uvr-api'
 import { VocalSeparator } from './vocal-separator'
+import type { LyricsLines, WordTimesLine } from './word-times-contract'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -266,6 +268,38 @@ const SERVER_ETA_PROFILES: Record<
   ensemble: { realtimeDivisor: 4, capSecs: 480 },
 }
 
+/** The lyrics to send along, which the server times word by word. Loaded only
+ *  with the `word-times` switch on, and a separation never fails for it. */
+async function lyricsToSend(
+  sessionId: string,
+  file: File,
+  signal?: AbortSignal,
+): Promise<LyricsLines | undefined> {
+  if (!experimentalFeatureOn('word-times')) return undefined
+  try {
+    const { lyricsForJob } = await import('./word-times-song')
+    return await lyricsForJob(sessionId, file, signal)
+  } catch (error) {
+    console.warn('[uvr] separating without lyrics:', error)
+    return undefined
+  }
+}
+
+/** Keep the word times a job brought back with the song's lyrics. The song
+ *  is separated either way, and plays with its lyrics as they were. */
+async function keepWordTimes(
+  sessionId: string,
+  lines: readonly WordTimesLine[] | undefined,
+): Promise<void> {
+  if (lines === undefined) return
+  try {
+    const { addWordTimes } = await import('./word-times-song')
+    await addWordTimes(sessionId, lines)
+  } catch (error) {
+    console.warn('[uvr] word times not kept:', error)
+  }
+}
+
 // Jobs currently being polled (keyed by the RunPod apiSessionId → last tick
 // timestamp), so an auto-resume on load and a foreground/online re-kick can't
 // run two poll loops against the same job at once. Entries EXPIRE when the
@@ -327,7 +361,7 @@ async function pollAndPersistServer(
         )
         callbacks.onProgress(progress)
       },
-      async (files: OutputFile[]) => {
+      async (files: OutputFile[], wordTimes) => {
         if (isDeleted(sessionId)) return
         // The completed status arrives without a progress tick, and the stem
         // downloads below can legitimately run toward their 120s deadlines —
@@ -402,6 +436,8 @@ async function pollAndPersistServer(
           return
         }
 
+        // Before the song counts as done, so the stage opens with them.
+        await keepWordTimes(sessionId, wordTimes)
         await callbacks.onComplete({ outputs, stemMeta: meta })
       },
       callbacks.onError,
@@ -434,7 +470,10 @@ async function processServer(
   const requestedModel = model ?? DEFAULT_PROCESS_REQUEST.model ?? 'roformer'
   const eta =
     SERVER_ETA_PROFILES[requestedModel] ?? SERVER_ETA_PROFILES.roformer
-  const durationSecs = await audioDurationSecs(file)
+  const [durationSecs, lyricsLines] = await Promise.all([
+    audioDurationSecs(file),
+    lyricsToSend(sessionId, file, signal),
+  ])
   if (signal?.aborted ?? false) {
     throw new DOMException('Processing cancelled', 'AbortError')
   }
@@ -456,6 +495,7 @@ async function processServer(
       // a failed duration probe just omits it and songs past the base
       // window are rejected server-side as before.
       ...(durationSecs !== null ? { duration_seconds: durationSecs } : {}),
+      ...(lyricsLines !== undefined ? { lyrics_lines: lyricsLines } : {}),
     },
     signal,
     onUploadProgress,

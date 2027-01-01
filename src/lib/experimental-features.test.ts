@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { EXPERIMENTAL_FEATURES, isExperimentalFeature, parseFeatureOverrides, parseFeatureSwitch, resolveExperimentalFeature, } from './experimental-features'
 
 describe('the experimental features list', () => {
-  it('names Studio, and knows nothing else', () => {
-    expect([...EXPERIMENTAL_FEATURES]).toEqual(['studio'])
+  it('names Studio and word times, and knows nothing else', () => {
+    expect([...EXPERIMENTAL_FEATURES]).toEqual(['studio', 'word-times'])
     expect(isExperimentalFeature('studio')).toBe(true)
+    expect(isExperimentalFeature('word-times')).toBe(true)
     for (const value of ['Studio', 'studio-night', '', 'ghost', null, 1])
       expect(isExperimentalFeature(value)).toBe(false)
   })

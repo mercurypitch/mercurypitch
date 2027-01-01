@@ -1453,3 +1453,95 @@ describe('extFromName', () => {
     expect(extFromName('song.verylongext')).toBe('.mp3')
   })
 })
+
+// ── word times: lyrics in, times out ────────────────────────────
+
+describe('a song sent with its lyrics', () => {
+  const LYRICS = [['fusgul', 'bo'], ['kamitra']]
+
+  async function sent(fields: Record<string, string>) {
+    const spy = mockFetchOnce({ id: 'job-words' })
+    const said = (['log', 'warn', 'error'] as const).map((level) =>
+      vi.spyOn(console, level).mockImplementation(() => {}),
+    )
+    const bucket = mockBucket()
+    const { request, url } = processReq('/api/uvr/process', {
+      headers: { 'x-uvr-provider': 'runpod' },
+      fields,
+      file: smallFile(),
+    })
+    const res = await handleRunpodRequest(
+      request,
+      url,
+      'POST',
+      CFG,
+      null,
+      bucket,
+    )
+    const { input } = JSON.parse(spy.mock.calls[0][1]?.body as string) as {
+      input: Record<string, unknown>
+    }
+    return { res, input, bucket, said: said.flatMap((s) => s.mock.calls) }
+  }
+
+  it('puts the words into the job, and nowhere else', async () => {
+    const { res, input, bucket, said } = await sent({
+      lyrics_lines: JSON.stringify(LYRICS),
+    })
+    expect(input.lyrics_lines).toEqual(LYRICS)
+    expect(bucket.put).not.toHaveBeenCalled()
+    const elsewhere = JSON.stringify([said, await res?.json()])
+    expect(elsewhere).not.toContain('fusgul')
+    expect(elsewhere).not.toContain('kamitra')
+  })
+
+  it.each([
+    ['no lyrics', {}],
+    ['lyrics it cannot read', { lyrics_lines: 'fusgul bo' }],
+    [
+      'more lyrics than a job takes',
+      { lyrics_lines: JSON.stringify(Array(1_001).fill(['bo'])) },
+    ],
+    [
+      'a second pass, which has no voice',
+      { lyrics_lines: JSON.stringify(LYRICS), source_stem: 'instrumental' },
+    ],
+  ])('separates the song all the same with %s', async (_what, fields) => {
+    const { res, input } = await sent(fields as Record<string, string>)
+    expect(res?.status).toBe(200)
+    expect(input).not.toHaveProperty('lyrics_lines')
+  })
+
+  async function finished(wordTimes: unknown) {
+    mockFetchOnce({
+      status: 'COMPLETED',
+      output: {
+        stems: [{ stem: 'vocal', filename: 'v.wav', url: 'https://r2.test/v' }],
+        word_times: wordTimes,
+      },
+    })
+    const { request, url } = req('/api/uvr/status/rp_gpu_job-words')
+    const res = await handleRunpodRequest(request, url, 'GET', CFG)
+    return (await res?.json()) as Record<string, unknown>
+  }
+
+  it('hands the times on with the finished song', async () => {
+    const lines = [{ s: [1, 2], e: [1.5, 2.5], score: 0.9, sure: true }]
+    const body = await finished({ lines })
+    expect(body.status).toBe('completed')
+    expect(body.word_times).toEqual({ lines })
+  })
+
+  it.each([
+    ['could not time them', { error: 'took-too-long' }],
+    ['sent something else', { lines: [{ s: ['x'] }] }],
+  ])(
+    'finishes the song without times when the worker %s',
+    async (_w, times) => {
+      const body = await finished(times)
+      expect(body.status).toBe('completed')
+      expect(body.files).toHaveLength(1)
+      expect(body).not.toHaveProperty('word_times')
+    },
+  )
+})

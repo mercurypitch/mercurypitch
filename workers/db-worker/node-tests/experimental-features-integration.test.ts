@@ -197,10 +197,16 @@ describe('GET /api/admin/features', () => {
     expect(before.status).toBe(200)
     expect(before.headers.get('Cache-Control')).toBe('private, no-store')
     expect((await before.json()) as FeatureSwitches).toEqual({
-      features: [{ name: 'studio', enabled: null, updatedAt: null }],
+      features: [
+        { name: 'studio', enabled: null, updatedAt: null },
+        { name: 'word-times', enabled: null, updatedAt: null },
+      ],
     })
     expect((await after.json()) as FeatureSwitches).toEqual({
-      features: [{ name: 'studio', enabled: true, updatedAt: NOON }],
+      features: [
+        { name: 'studio', enabled: true, updatedAt: NOON },
+        { name: 'word-times', enabled: null, updatedAt: null },
+      ],
     })
   })
 })

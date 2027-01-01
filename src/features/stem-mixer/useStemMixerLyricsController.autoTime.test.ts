@@ -432,4 +432,63 @@ describe('untimed lyrics, timed from the notes', () => {
       dispose()
     })
   })
+
+  describe('with the studio’s word times on top', () => {
+    const WORD_TIMES = [
+      '[00:11.00] First [00:11.40] line [00:11.60] of [00:11.70] the [00:11.90] song',
+      '[00:19.00] Second [00:19.50] line [00:19.70] of [00:19.80] the [00:20.00] song',
+    ].join('\n')
+
+    async function withWordTimes(sessionId: string) {
+      await saveLyricsToDb(sessionId, {
+        text: WORD_TIMES,
+        format: 'lrc',
+        filename: 'song.lrc',
+        versions: [
+          { kind: 'imported', text: PASTE, createdAt: 1 },
+          { kind: 'word-times', text: WORD_TIMES, createdAt: 2 },
+        ],
+        activeVersionKind: 'word-times',
+      })
+      const controller = controllerWith(sessionId, twoPhrases)
+      await controller.loadLyrics()
+      await settle()
+      expect(controller.activeVersionKind()).toBe('word-times')
+      expect(shown(controller)).toEqual([11, 19])
+      return controller
+    }
+
+    it('gives the lines timed from the notes to a singer who goes back', async () => {
+      await createRoot(async (dispose) => {
+        const controller = await withWordTimes('wordtimes-back')
+
+        controller.switchVersion('imported')
+        await settle()
+
+        expect(shown(controller)).toEqual([12, 20])
+        expect(controller.activeVersionKind()).toBe('auto-time')
+        // And forward again: nothing was lost.
+        controller.switchVersion('word-times')
+        await settle()
+        expect(shown(controller)).toEqual([11, 19])
+        dispose()
+      })
+    })
+
+    it('gives them to a singer who deletes the word times as well', async () => {
+      await createRoot(async (dispose) => {
+        const controller = await withWordTimes('wordtimes-deleted')
+
+        controller.deleteVersion('word-times')
+        await settle()
+
+        expect(shown(controller)).toEqual([12, 20])
+        expect(controller.lyricsVersions().map((v) => v.kind)).toEqual([
+          'imported',
+          'auto-time',
+        ])
+        dispose()
+      })
+    })
+  })
 })

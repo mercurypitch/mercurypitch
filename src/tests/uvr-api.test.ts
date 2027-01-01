@@ -260,7 +260,7 @@ describe('pollForCompletion (REQ-UV-006, REQ-UV-009)', () => {
 
     await pollForCompletion('test-session', onProgress, onComplete, onError, 10)
 
-    expect(onComplete).toHaveBeenCalledWith(completedResponse.files)
+    expect(onComplete).toHaveBeenCalledWith(completedResponse.files, undefined)
     expect(onError).not.toHaveBeenCalled()
   })
 
@@ -488,6 +488,32 @@ describe('getProcessStatus error handling (REQ-UV-063)', () => {
       'Failed to get status: Not Found',
     )
   })
+
+  it.each([
+    ['none', undefined, undefined],
+    ['a reason', { error: 'took-too-long' }, undefined],
+    [
+      'times',
+      { lines: [{ s: [1], e: [2], score: 0.9, sure: true }] },
+      [{ s: [1], e: [2], score: 0.9, sure: true }],
+    ],
+  ])(
+    'reads a finished song that brings %s for its words',
+    async (_w, sent, read) => {
+      vi.spyOn(global, 'fetch').mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            session_id: 'rp_gpu_1',
+            status: 'completed',
+            files: [],
+            word_times: sent,
+          }),
+      } as Response)
+      expect((await getProcessStatus('rp_gpu_1')).word_times).toEqual(read)
+    },
+  )
 
   it('accepts pydantic-style null fields from the CPU container', async () => {
     // Regression: the FastAPI container serializes Optional[...] fields as

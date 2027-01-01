@@ -46,6 +46,15 @@ export const FEATURE_ABOUT: Readonly<
     whenOff:
       "Switched off, the tab and its address go; the songs stay in each singer's browser, there again once it is back on.",
   },
+  'word-times': {
+    title: 'Word times',
+    about:
+      "A song separated in the studio takes its lyrics along, and comes back with the moment each word is sung. The lyrics are its saved ones, or LRCLIB's when the song is certain.",
+    where:
+      'In Karaoke and the mixer, on songs separated while it is on. The lyrics menu there lists it as Word times, beside Original.',
+    whenOff:
+      'Switched off, no more lyrics are sent. Songs that have their word times keep them.',
+  },
 }
 
 /** What the page says about a feature: its own words, or a note for one this build does not know. */
