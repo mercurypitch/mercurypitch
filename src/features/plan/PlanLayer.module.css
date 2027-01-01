@@ -60,7 +60,8 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  padding: calc(24px + env(safe-area-inset-top, 0px)) 22px 40px;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 22px
+    calc(40px + var(--consent-banner-space, 0px));
   overflow: hidden;
   isolation: isolate;
   background:
@@ -85,7 +86,7 @@
 
 @media (max-width: 640px) {
   .layer {
-    padding-bottom: 0;
+    padding-bottom: var(--consent-banner-space, 0px);
     --pc-overhang-end: 0px;
   }
 }

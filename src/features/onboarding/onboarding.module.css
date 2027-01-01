@@ -54,6 +54,11 @@
   /* Contains the plate's blend mode, so it can never reach through to
      whatever the app is painting behind this overlay. */
   isolation: isolate;
+  /* The cookie question lies over the foot of the window while it is open and
+     says how much of it that is (lib/foot-space.ts). The picture goes on
+     behind it; the beat and its buttons end above it. */
+  box-sizing: border-box;
+  padding-bottom: var(--consent-banner-space, 0px);
 }
 
 /* ── The plates ──────────────────────────────────────────────────

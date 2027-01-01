@@ -27,6 +27,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  /* Above the cookie question while it is open (lib/foot-space.ts), and with
+     a way to scroll where a small window then has no room for it all. A
+     border and not padding: a sticky box stops at its scroller's padding, so
+     the buttons would leave that room a second time. */
+  box-sizing: border-box;
+  border-bottom: var(--consent-banner-space, 0px) solid transparent;
+  overflow-y: auto;
   /* Confirmations are portalled above the full-screen Content Studio (3000). */
   z-index: 4000;
   animation: confirmOverlayIn 0.15s ease;
@@ -49,6 +56,7 @@
   padding: 1.5rem;
   max-width: 380px;
   width: 90%;
+  margin: auto;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
   animation: confirmDialogIn 0.2s ease;
 }
@@ -79,6 +87,11 @@
      1.25rem bottom margin in the plain dialog; in the type-to-confirm
      variant it is what separates the buttons from the input. */
   margin-top: 1rem;
+  /* In sight also where the window has no room for it all: the words scroll
+     behind the buttons then. */
+  position: sticky;
+  bottom: 0;
+  background: inherit;
 }
 
 /* Three answers fit beside each other in no box of this width, in no
