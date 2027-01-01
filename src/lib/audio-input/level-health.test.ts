@@ -54,7 +54,7 @@ describe('describeInputHealth', () => {
     expect(hints).toEqual([
       'Too loud to read. Turn the input down.',
       'Nothing coming in yet.',
-      'The room is nearly as loud as the guitar. Play closer or quieten it.',
+      'The room is nearly as loud as the guitar. Play closer or quiet the room.',
       'Close to clipping. Ease the input down.',
       'Very quiet. Play harder or move closer.',
       'Input level looks good.',

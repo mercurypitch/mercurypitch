@@ -66,16 +66,23 @@ const HOLDER_NAMES: ReadonlyArray<
   ['voice-mirror', () => MIC_FACTS.holder('mirror')],
   ['glass', () => MIC_FACTS.holder('glass')],
   ['first-light', () => MIC_FACTS.holder('firstLight')],
+  ['ear', () => TAB_NAMES['ear-lab']],
+  ['weekly-legend', () => TAB_NAMES.challenges],
 ]
+
+/** What may stand between a part's id and the number of its run. */
+const RUN_MARK = /^[-#:]/
 
 export function holderName(id: string): string {
   for (const [prefix, name] of HOLDER_NAMES) {
-    if (id === prefix || id.startsWith(`${prefix}-`)) return name()
+    if (!id.startsWith(prefix)) continue
+    const rest = id.slice(prefix.length)
+    if (rest === '' || RUN_MARK.test(rest)) return name()
   }
   // An id nobody named still reads as words in English: 'exercise-capture'
   // becomes 'Exercise capture'. In any other language those words say less
   // than that it is a part of this website.
-  const words = id.replace(/[-_:]+/g, ' ').trim()
+  const words = id.replace(/[-_:#]+/g, ' ').trim()
   return words === '' || appLocale() !== 'en'
     ? MIC_FACTS.holder('other')
     : words.charAt(0).toUpperCase() + words.slice(1)

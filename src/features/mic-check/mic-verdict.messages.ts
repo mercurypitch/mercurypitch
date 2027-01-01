@@ -82,7 +82,7 @@ const EN = {
     "Allow it again in your browser's site settings, then restart the check.",
   ended: select({
     named: '{name} went away',
-    this: 'this input went away',
+    this: 'This input went away',
   }),
   // "Below" is the list of inputs under this card.
   endedMore:
@@ -97,7 +97,7 @@ const EN = {
   // Nothing at all comes out of it, which a quiet room never does.
   dead: select({
     named: '{name} is sending pure silence',
-    this: 'this input is sending pure silence',
+    this: 'This input is sending pure silence',
   }),
   deadMore:
     'Not a quiet room: nothing at all. It is muted in your system or on the device, or another app has taken exclusive control of it.',

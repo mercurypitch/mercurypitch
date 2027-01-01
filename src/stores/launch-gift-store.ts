@@ -352,7 +352,7 @@ let claiming: Promise<void> | null = null
 
 /**
  * Claim the code on offer for the signed-in account, in one tap: the Map's
- * "Claim them", for an account from before the gift was claimed for
+ * "Claim my gift", for an account from before the gift was claimed for
  * everyone at confirmation. A second tap while the first is on its way is
  * the same claim.
  */

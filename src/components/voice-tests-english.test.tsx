@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/contexts/EngineContext', () => ({ useEngines: vi.fn() }))
 
 import { saidIn } from '@/tests/helpers/said-in'
+import { VOICE_RANGE } from './voice-range.messages'
 import type { RangeState, VoiceState } from './voice-tests.fixture'
 import { RANGE_STATES, tuneIn, tuneOut, VOICE_STATES, } from './voice-tests.fixture'
 
@@ -165,6 +166,17 @@ describe('the full vocal range test', () => {
       ])
     },
   )
+})
+
+describe('the span of a voice', () => {
+  it('counts one semitone as one', () => {
+    expect(String(VOICE_RANGE.span(1))).toBe(
+      'You sustained a span of 1 semitone.',
+    )
+    expect(String(VOICE_RANGE.span(0))).toBe(
+      'You sustained a span of 0 semitones.',
+    )
+  })
 })
 
 describe('the voice type test', () => {

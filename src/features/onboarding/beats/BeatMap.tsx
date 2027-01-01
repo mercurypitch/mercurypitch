@@ -454,9 +454,12 @@ const MapLessons: Component<{
 const MapGiftOffer: Component<{ line?: string | null }> = (props) => (
   <Show when={props.line}>
     {(line) => (
-      <span class={styles.mapGiftOffer} data-testid="gift-offer-line">
-        {line()}
-      </span>
+      <>
+        {' '}
+        <span class={styles.mapGiftOffer} data-testid="gift-offer-line">
+          {line()}
+        </span>
+      </>
     )}
   </Show>
 )

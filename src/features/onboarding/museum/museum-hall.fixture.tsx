@@ -8,6 +8,8 @@
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { vi } from 'vitest'
+import { RELEASED_LESSONS } from '@/lib/current-lesson'
+import { LESSON_DONE_KEY } from '@/lib/lesson-done'
 import { BeatMuseum } from './BeatMuseum'
 import type { MuseumSelectionKey } from './museum-data'
 import { MUSEUM_BAYS, MUSEUM_DOCK_ROOMS } from './museum-data'
@@ -54,6 +56,15 @@ export const chosen = (key: MuseumSelectionKey, back = false): HTMLElement => {
 export function clearAway(): void {
   cleanup()
   vi.restoreAllMocks()
+  window.localStorage.removeItem(LESSON_DONE_KEY)
+}
+
+/** A visitor who has done every lesson there is. */
+export function allLessonsDone(): void {
+  window.localStorage.setItem(
+    LESSON_DONE_KEY,
+    JSON.stringify(RELEASED_LESSONS.map((lesson) => lesson.n)),
+  )
 }
 
 /** The places behind the arches: names, which stay in English. */

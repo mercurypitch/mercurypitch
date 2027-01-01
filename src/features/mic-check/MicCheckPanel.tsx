@@ -334,9 +334,11 @@ const WebMicCheckPanel: Component = () => {
         <Show when={listening() && pinnedInput() !== null}>
           <div class={styles.pinned}>
             <p class={styles.note}>
-              {withSlots(MIC_CHECK.pinned(slots('name')), {
-                name: () => pinnedInput()?.name,
-              })}
+              {pinnedInput()?.name === ''
+                ? MIC_CHECK.pinnedUnnamed
+                : withSlots(MIC_CHECK.pinned(slots('name')), {
+                    name: () => pinnedInput()?.name,
+                  })}
             </p>
             <button
               type="button"

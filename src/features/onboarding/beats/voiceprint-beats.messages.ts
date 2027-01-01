@@ -52,11 +52,11 @@ const EN = {
     an: 'You sang an {note}.',
   }),
   // Then what they have: exactly one voiceprint, or two and more. `{date}` is
-  // the day of the newest, where there is one to tell.
+  // the day it was sung, of several the newest, where there is one to tell.
   oneOnFile:
     'Your voiceprint is on file. Open it to see your twin and range again.',
   oneOnFileFrom:
-    'Your voiceprint is on file, the newest from {date}. Open it to see your twin and range again.',
+    'Your voiceprint from {date} is on file. Open it to see your twin and range again.',
   onFile: plural({
     other:
       'You have {n} voiceprints on file. Open them to see your twin and range again.',

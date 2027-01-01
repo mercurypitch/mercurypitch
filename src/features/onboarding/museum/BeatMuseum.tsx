@@ -12,6 +12,7 @@ import type { JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, } from 'solid-js'
 import { LEGAL_LINKS } from '@/components/legal-links.messages'
 import { DESTINATION_GALLERY } from '@/features/home/destination-gallery.messages'
+import { currentLesson } from '@/lib/current-lesson'
 import { PRIVACY_URL, TERMS_URL } from '@/lib/legal-links'
 import type { MercState } from '@/lib/merc/constants'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
@@ -62,6 +63,12 @@ function enterWords(key: MuseumSelectionKey): string {
   if (key === 'piano') return DESTINATION_GALLERY.action('pianoNight')
   if (key === 'drums') return DESTINATION_GALLERY.action('drumNight')
   if (key === 'guitar') return DESTINATION_GALLERY.action('guitarNight')
+  if (key === 'lessons') {
+    const next = currentLesson()
+    return next === null
+      ? MUSEUM_HALL.openLessons
+      : MUSEUM_HALL.startLesson({ n: next.n })
+  }
   return MUSEUM_HALL.enter(key)
 }
 

@@ -121,10 +121,10 @@ const EN = {
   musicPercent: plural({ other: '{n} percent' }),
   musicTip: select({
     phone:
-      'Music level: drag to turn the backing track back up if your phone quietened it',
-    iPad: 'Music level: drag to turn the backing track back up if your iPad quietened it',
+      'Music level: drag to turn the backing track back up if your phone turned it down',
+    iPad: 'Music level: drag to turn the backing track back up if your iPad turned it down',
     tablet:
-      'Music level: drag to turn the backing track back up if your tablet quietened it',
+      'Music level: drag to turn the backing track back up if your tablet turned it down',
   }),
   // The transport, left to right. The first button's name, then its tip.
   toStart: 'Back to the start of the song',

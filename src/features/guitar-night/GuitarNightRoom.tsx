@@ -701,7 +701,7 @@ export function GuitarNightRoom(props: GuitarNightRoomProps) {
         : 'No notes heard.',
       detail: hasEvidence
         ? 'This is a signal-only take. Attach an authored tab for beat and note-start comparison.'
-        : 'Try a short phrase again. Move closer, use a direct input, or quieten the room if the meter stays low.',
+        : 'Try a short phrase again. Move closer, use a direct input, or quiet the room if the meter stays low.',
       evidence: observations.map((observation) => ({ ...observation })),
       unavailableReasons: [
         'No authored phrase was attached, so note accuracy and beat timing were not scored.',

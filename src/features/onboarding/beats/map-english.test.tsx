@@ -42,7 +42,7 @@ const SAID: Record<MapState, string[]> = {
     'Choose your next room',
     "Everything here is free and runs on your own device. Start where we've pointed you, or go anywhere you like: nothing is locked.",
     ...lit(
-      'Practice',
+      'Singing',
       'The live singing stage: every note you sing, drawn and scored as it happens.',
       'Start here: everything else branches off it.',
     ),
@@ -115,16 +115,16 @@ const SAID: Record<MapState, string[]> = {
   // The offer's line stands under the gift's: its own line on the screen, and
   // no letter between the two here.
   'a gift to sign up for': [
-    `Launch gift: up to 5 free song separations with a free account. Get my gift${OFFER}`,
+    `Launch gift: up to 5 free song separations with a free account. Get my gift ${OFFER}`,
   ],
   'a gift of one song to sign up for': [
     'Launch gift: 1 free song separation with a free account. Get my gift',
   ],
   'a gift that waits': [
-    `Your launch gift is waiting: up to 5 free song separations. Claim them${OFFER}`,
+    `Your launch gift is waiting: up to 5 free song separations. Claim my gift ${OFFER}`,
   ],
   'a gift of one song that waits': [
-    'Your launch gift is waiting: 1 free song separation. Claim them',
+    'Your launch gift is waiting: 1 free song separation. Claim my gift',
   ],
   'a voiceprint to save': [
     'Your voiceprint is saved in this browser only. Save it to a free account',

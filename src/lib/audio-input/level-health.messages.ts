@@ -20,7 +20,8 @@ const EN = {
   hot: 'Close to clipping. Ease the input down.',
   clipping: 'Too loud to read. Turn the input down.',
   // "It" is the room.
-  noisy: 'The room is nearly as loud as the guitar. Play closer or quieten it.',
+  noisy:
+    'The room is nearly as loud as the guitar. Play closer or quiet the room.',
 } as const
 
 export type LevelHealthMessages = typeof EN

@@ -40,6 +40,16 @@ describe('holderName', () => {
     expect(holderName('voice-control')).toBe('Voice control')
     expect(holderName('guitar-night-listening')).toBe('Guitar')
     expect(holderName('voice-history-freeform-3')).toBe('Hear Yourself')
+    expect(holderName('ear-home-drill')).toBe('Ear Lab')
+  })
+
+  it('leaves out the number of a run', () => {
+    expect(holderName('voice-control#1')).toBe('Voice control')
+    expect(holderName('weekly-legend:12:3')).toBe('Challenges')
+  })
+
+  it('takes a part for another only at the end of its word', () => {
+    expect(holderName('earth-drone')).toBe('Earth drone')
   })
 
   it('reads an unknown id as words', () => {

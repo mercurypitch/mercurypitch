@@ -88,8 +88,11 @@ const EN = {
     sing: 'Start singing',
     jam: 'Open Jam Rooms',
     studio: 'Open Studio',
-    lessons: 'Start Lesson 1',
   }),
+  // The same button for the lessons. It opens the first lesson the visitor has
+  // not done yet, {n}, and the list of all lessons once every one is done.
+  startLesson: 'Start Lesson {n}',
+  openLessons: 'Open the lessons',
   // The two buttons of `sing` for somebody who has sung here before: to the
   // page to sing on, and to have the voice measured again.
   openSinging: 'Open Singing',
@@ -155,6 +158,8 @@ const BUDGETS = {
   place: 22,
   line: 120,
   enter: 34,
+  startLesson: 34,
+  openLessons: 34,
   openSinging: 14,
   newVoiceprint: 17,
   alsoOpen: 24,

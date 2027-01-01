@@ -204,7 +204,7 @@ minutes on the Cloud GPU, and a longer song or a full band split costs more
 your favorite songs at Karaoke Night and see how you score." The Map says
 "Launch gift: up to 5 free song separations with a free account." with "Get
 my gift", or "Your launch gift is waiting: up to 5 free song separations."
-with "Claim them", and its way back to Keep is "Save it and get the launch
+with "Claim my gift", and its way back to Keep is "Save it and get the launch
 gift". The number is always the server's. Verified by
 `onboarding-launch-gift-beats.test.tsx` and
 `onboarding-launch-gift-flow.test.tsx`.

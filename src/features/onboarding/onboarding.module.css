@@ -2277,6 +2277,17 @@
   }
 }
 
+/* The name and the gift's tag do not fit beside each other on the narrowest
+   phones. The tag stands under the cover there. */
+@media (max-width: 357px) {
+  .roomGift {
+    top: auto;
+    right: auto;
+    bottom: 12px;
+    left: 12px;
+  }
+}
+
 /* A short phone, 320x568 (review of PR 977): the welcome's button and its
    terms line ran 89 px below the fold, because the clear sky kept under
    Merc's glow and the beat's spacing were sized for taller screens. Here

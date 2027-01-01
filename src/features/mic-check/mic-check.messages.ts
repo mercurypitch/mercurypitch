@@ -60,10 +60,12 @@ const EN = {
   callsDefault: 'Default for calls',
   // The button at each of the others: listen to this one.
   listen: 'Listen',
-  // Once the singer has picked one. {name} is its name. "Reload" is to load
-  // the page again.
+  // Once the singer has picked one. {name} is its name, and the second text is
+  // for one without a name. "Reload" is to load the page again.
   pinned:
     "MercuryPitch is using {name} until you reload. To keep it, make it the default input in your system's sound settings.",
+  pinnedUnnamed:
+    "MercuryPitch is using the input you picked until you reload. To keep it, make it the default input in your system's sound settings.",
   useDefault: 'Use the system default',
 
   // ── The outputs ──
