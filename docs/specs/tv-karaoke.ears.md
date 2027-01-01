@@ -263,11 +263,18 @@ smooth curve, judged as the ribbon judges (octave-agnostic, within 50 cents
 is on the note: green; off it, rose; with no note sounding, violet), fading
 behind the marker and ending in a dot. Its only names are the C lines' and
 the note under the marker's, at 32 px per 1080 lines.
+_As built, the dot (2027-01-01):_ while somebody sings, it is the end of
+their line, and past a note's end the line stays in the octave it was sung
+in. While nobody sings, it waits on the marker at the height of the next
+note, dimmer. The phone's ribbon follows the same rules
+(`src/lib/singer-dot.ts`).
 _Tests:_ `src/lib/tv-stage/lyric-wrap.test.ts`,
 `src/lib/tv-stage/renderer.lyrics.test.ts`; the lane:
 `src/lib/tv-stage/lane.test.ts`, `lane-band.test.ts` and `lane-judge.test.ts`
 (the window, the band and the verdicts held to the ribbon's own functions),
-`trail-spline.test.ts`, `sprites.test.ts`; the screen check
+`lane-dot.test.ts` (whole songs, the dot against the line's end),
+`lane-glow.test.ts`, `src/lib/singer-dot.test.ts`, `trail-spline.test.ts`,
+`sprites.test.ts`; the screen check
 `apps/mercurypitch/scripts/probe-tv-stage.mjs` at 1920x1080 and 3840x2160
 (every lyric and every name on the lane at 32 px per 1080 lines or more, no
 lyric ink on the lane, no two rows touching, the notes' glass drawn;

@@ -8,7 +8,9 @@
 // trail. Green while the note is held (same octave-agnostic 50-cent
 // judgement as the score), warm rose when off the pitch, a soft violet
 // while singing between targets, and a dim ghost when silent — red
-// means wrong, never resting.
+// means wrong, never resting. The dot is the trail's end while somebody
+// sings; silent, it goes to the next note's height and waits there
+// (lib/singer-dot.ts, the same on the TV).
 //
 // One small DPR-aware canvas, drawn by its own rAF loop only while the
 // ribbon is visible; the trail advances only during playback. Sizing
@@ -16,11 +18,12 @@
 
 import type { Component } from 'solid-js'
 import { createEffect, onCleanup } from 'solid-js'
-import type { RibbonNote, SingerState, } from '@/features/stem-mixer/zen-pitch-ribbon'
-import { judgeSinger, midiToRibbonY, notesInWindow, RIBBON_AHEAD_SEC, RIBBON_BEHIND_SEC, RIBBON_NOW_RATIO, ribbonBand, ribbonBandEase, targetNoteAt, timeToX, } from '@/features/stem-mixer/zen-pitch-ribbon'
+import type { RibbonNote, SingerReading, SingerState, } from '@/features/stem-mixer/zen-pitch-ribbon'
+import { judgeSinger, midiToRibbonY, notesAroundPlayhead, notesInWindow, RIBBON_AHEAD_SEC, RIBBON_BEHIND_SEC, RIBBON_NOW_RATIO, ribbonBand, ribbonBandEase, targetNoteAt, timeToX, } from '@/features/stem-mixer/zen-pitch-ribbon'
 import { presentationFps, recordAnimationFrame, renderScale, } from '@/lib/device-tier'
 import { createFrameRateLimiter } from '@/lib/frame-rate-limiter'
 import type { DetectedPitch } from '@/lib/pitch-detector'
+import { DOT_HOLD_SEC, glided, nearestOctave, waitingMidi, } from '@/lib/singer-dot'
 import { KARAOKE_STAGE } from './karaoke-stage.messages'
 import styles from './ZenPitchRibbon.module.css'
 
@@ -52,6 +55,8 @@ interface TrailSample {
 }
 
 const TRAIL_SEC = 1.2
+/** Samples further apart than this, in seconds, are not one line. */
+const TRAIL_GAP_SEC = 0.2
 
 export const ZenPitchRibbon: Component<ZenPitchRibbonProps> = (props) => {
   let wrapRef: HTMLDivElement | undefined
@@ -93,6 +98,35 @@ export const ZenPitchRibbon: Component<ZenPitchRibbonProps> = (props) => {
     return since
   }
 
+  /**
+   * The height the singer is drawn at, null while silent. On a target it is
+   * the judged one. Between targets the voice stays in the octave it was
+   * just drawn in, or begins by the note to come.
+   */
+  const drawnMidi = (
+    reading: SingerReading,
+    now: number,
+    waits: number | null,
+  ): number | null => {
+    const midi = reading.displayMidi
+    if (midi === null || reading.state !== 'free') return midi
+    const last = trail.at(-1)
+    // The mixer's clock steps back a little now and then (audibleSongTime).
+    const isHeld = last !== undefined && Math.abs(now - last.t) <= TRAIL_GAP_SEC
+    return nearestOctave(
+      midi,
+      isHeld ? last.midi : (waits ?? (bandMin + bandMax) / 2),
+    )
+  }
+
+  /** A silent singer's dot: where they were, then on its way to where it waits. */
+  const silentMidi = (now: number, waits: number | null): number | null => {
+    const last = trail.at(-1)
+    if (last === undefined) return waits
+    if (waits === null) return last.midi
+    return last.midi + (waits - last.midi) * glided(now - last.t - DOT_HOLD_SEC)
+  }
+
   const draw = (frameSec: number): void => {
     const canvas = canvasRef
     if (!canvas) return
@@ -128,6 +162,8 @@ export const ZenPitchRibbon: Component<ZenPitchRibbonProps> = (props) => {
     const reading = props.playing()
       ? judgeSinger(mic?.frequency ?? 0, target)
       : judgeSinger(0, target)
+    const waits = waitingMidi(notesAroundPlayhead(props.notes(), now), now)
+    const singsAt = drawnMidi(reading, now, waits)
 
     // Target pills. The one under the now marker fills green while held.
     for (const note of visible) {
@@ -166,15 +202,15 @@ export const ZenPitchRibbon: Component<ZenPitchRibbonProps> = (props) => {
 
     // Comet trail (skipped under reduced motion; advances only while
     // playing so pausing freezes the picture instead of smearing it).
-    if (props.playing() && reading.displayMidi !== null) {
-      trail.push({ t: now, midi: reading.displayMidi, state: reading.state })
+    if (props.playing() && singsAt !== null) {
+      trail.push({ t: now, midi: singsAt, state: reading.state })
     }
     trail = trail.filter((s) => now - s.t <= TRAIL_SEC && s.t <= now)
     if (!reducedMotion && trail.length > 1) {
       for (let k = 1; k < trail.length; k++) {
         const a = trail[k - 1]
         const b = trail[k]
-        if (b.t - a.t > 0.2) continue
+        if (b.t - a.t > TRAIL_GAP_SEC) continue
         const age = (now - b.t) / TRAIL_SEC
         ctx.strokeStyle = DOT_COLOR[b.state]
         ctx.globalAlpha = 0.35 * (1 - age)
@@ -194,24 +230,20 @@ export const ZenPitchRibbon: Component<ZenPitchRibbonProps> = (props) => {
       ctx.globalAlpha = 1
     }
 
-    // The singer's dot at the now marker.
-    if (reading.displayMidi !== null || reading.state === 'silent') {
-      const y =
-        reading.displayMidi === null
-          ? h / 2
-          : midiToRibbonY(reading.displayMidi, easedBand, h)
-      const radius = reading.state === 'hit' ? 5 : 3.5
-      ctx.save()
-      if (!reducedMotion && DOT_GLOW[reading.state] > 0) {
-        ctx.shadowColor = DOT_COLOR[reading.state]
-        ctx.shadowBlur = DOT_GLOW[reading.state]
-      }
-      ctx.fillStyle = DOT_COLOR[reading.state]
-      ctx.beginPath()
-      ctx.arc(nowX, y, radius, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.restore()
+    // The singer's dot at the now marker: where they sing, or where they will.
+    const dotMidi = singsAt ?? silentMidi(now, waits)
+    const y = dotMidi === null ? h / 2 : midiToRibbonY(dotMidi, easedBand, h)
+    const radius = reading.state === 'hit' ? 5 : 3.5
+    ctx.save()
+    if (!reducedMotion && DOT_GLOW[reading.state] > 0) {
+      ctx.shadowColor = DOT_COLOR[reading.state]
+      ctx.shadowBlur = DOT_GLOW[reading.state]
     }
+    ctx.fillStyle = DOT_COLOR[reading.state]
+    ctx.beginPath()
+    ctx.arc(nowX, y, radius, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
   }
 
   createEffect(() => {

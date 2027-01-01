@@ -21,6 +21,7 @@
 //
 // Tests: src/lib/tv-stage/lane-band.test.ts.
 
+import type { NotesAround } from '../singer-dot'
 import type { TvStageNote } from './protocol'
 
 /** Seconds of song the lane shows behind the now marker, and ahead of it: the ribbon's. */
@@ -122,18 +123,35 @@ export function notesInView(
   )
 }
 
-/** The note sounding at `time`, or null: the first begun and not yet ended. */
-export function noteAt(sorted: SortedNotes, time: number): TvStageNote | null {
+/** The index of the note sounding at `time`, or of the next to come. */
+function nextNoteIndex(sorted: SortedNotes, time: number): number {
   const notes = sorted.notes
   const end = firstStartingAt(notes, time + 1e-9)
-  for (
-    let at = firstStartingAt(notes, time - sorted.longest);
-    at < end;
-    at += 1
-  ) {
-    if (time < notes[at].t1) return notes[at]
+  let at = firstStartingAt(notes, time - sorted.longest)
+  while (at < end && time >= notes[at].t1) at += 1
+  return at
+}
+
+/** The note sounding at `time`, or null: the first begun and not yet ended. */
+export function noteAt(sorted: SortedNotes, time: number): TvStageNote | null {
+  const next = sorted.notes[nextNoteIndex(sorted, time)] as
+    | TvStageNote
+    | undefined
+  return next !== undefined && next.t0 < time + 1e-9 ? next : null
+}
+
+/** The notes either side of `time`, as a silent singer's dot goes by them. */
+export function notesAround(sorted: SortedNotes, time: number): NotesAround {
+  const at = nextNoteIndex(sorted, time)
+  const next = sorted.notes[at] as TvStageNote | undefined
+  const over = sorted.notes[at - 1] as TvStageNote | undefined
+  return {
+    over: over === undefined ? null : { end: over.t1, midi: over.midi },
+    next:
+      next === undefined
+        ? null
+        : { seen: next.t0 - LANE_AHEAD_SEC, end: next.t1, midi: next.midi },
   }
-  return null
 }
 
 /**
