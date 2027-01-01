@@ -67,6 +67,7 @@ import { createStageControlsHider } from '@/lib/stage-controls-hider'
 import { createPersistedSignal } from '@/lib/storage'
 import { createReactiveMatch, isNarrow, isShortTouchLandscape, } from '@/lib/use-viewport'
 import { currentIndex, getPlaylistsReactive, isPlaylistActive, nextSong, perSongScores, phase, queue, startPlaylist, } from '@/stores/karaoke-playlist-store'
+import { holdNativeControls, nativeControlsHidden, } from '@/stores/native-shell-store'
 import { notifications, toastsBesideStage } from '@/stores/notifications-store'
 import { hideControlsWhileSinging, setHideControlsWhileSinging, } from '@/stores/settings-store'
 import { getAllUvrSessionsReactive } from '@/stores/uvr-store'
@@ -295,6 +296,10 @@ const DEFAULT_VOCAL_VOLUME = 0.8
     tablet's lying down. Any lower is a phone on its side. */
 const WIDE_STAGE_QUERY =
   '(min-width: 1024px) and (min-height: 480px) and (orientation: landscape)'
+
+/** The app's stage keeps its two columns on a phone's side
+    (KaraokeMobileStage.module.css asks the same). */
+const HOSTED_COLUMNS_QUERY = '(orientation: landscape) and (max-height: 500px)'
 
 /** How far down that stage's head reaches, as `.wide` lays it out: the
     notices in the same corner stand under it (Notifications.module.css). */
@@ -633,14 +638,19 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
   // ── Add-lyrics fallback sheet (shown from the no-lyrics state) ──
   const [addLyricsOpen, setAddLyricsOpen] = createSignal(false)
 
-  // ── Controls that hide while a song plays (the website) ──────
+  // ── Controls that hide while a song plays ────────────────────
   // With lyrics the controls lie over them, and go. Without, the finder has
-  // the stage between them: nothing lies over it, and nothing goes.
+  // the stage between them: nothing lies over it, and nothing goes. The
+  // website's stage has a hider of its own; the app's room goes by its
+  // shell's, which takes the shell's header away in the same moment.
   const finderShown = (): boolean =>
     lines().length === 0 && !props.lyricsLoading()
-  const overlaid = (): boolean => hosting === undefined && !finderShown()
+  const hostedColumns = createReactiveMatch(HOSTED_COLUMNS_QUERY)
+  const overlaid = (): boolean =>
+    !finderShown() && (hosting === undefined || !hostedColumns())
   const wideWindow = createReactiveMatch(WIDE_STAGE_QUERY)
-  const wide = (): boolean => isTvDevice() || wideWindow()
+  const wide = (): boolean =>
+    hosting === undefined && (isTvDevice() || wideWindow())
   // A playlist's own cards: "get ready" and the count-in before a song of it,
   // and the sum after the last. While a song of it plays there is none.
   const playlistCardUp = (): boolean =>
@@ -655,6 +665,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
     pickerOpen() ||
     playlistCardUp() ||
     props.controlsHeld?.() === true
+  const stageBusy = (): boolean => finderShown() || sheetUp()
 
   const hider =
     hosting === undefined
@@ -662,7 +673,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
           enabled: hideControlsWhileSinging,
           playing: () => props.playing(),
           tv: isTvDevice,
-          sheetOpen: () => finderShown() || sheetUp(),
+          sheetOpen: stageBusy,
           loading: () => props.loading(),
           errorOrNotice: () =>
             props.loadError() !== '' ||
@@ -670,7 +681,19 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
             toastsBesideStage().length > 0,
         })
       : null
-  const controlsHidden = (): boolean => hider?.hidden() === true
+  const controlsHidden = (): boolean =>
+    hider === null ? nativeControlsHidden() : hider.hidden()
+  const holdControls = (why: string, held: boolean): void => {
+    if (hider === null) holdNativeControls(`karaoke-${why}`, held)
+    else hider.hold(why, held)
+  }
+  if (hider === null) {
+    createEffect(() => holdControls('stage', stageBusy()))
+    onCleanup(() => {
+      holdControls('stage', false)
+      holdControls('scrubber', false)
+    })
+  }
 
   createEffect(() => {
     if (!overlaid() || !wide()) return
@@ -1390,7 +1413,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
           onSeek={props.seekTo}
           onScrub={(t) => {
             setScrub(t)
-            hider?.hold('scrubber', t !== null)
+            holdControls('scrubber', t !== null)
           }}
           class={styles.seek}
           stay={overlaid()}
@@ -1486,7 +1509,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                 >
                   <MusicLevelIcon />
                 </PillControl>
-                <Show when={overlaid()}>
+                <Show when={overlaid() && hosting === undefined}>
                   <span class={styles.musicName} aria-hidden="true">
                     Music
                   </span>
@@ -1826,14 +1849,23 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
     </>
   )
 
-  /** The website's shape: with lyrics, the controls over them, as the window
-      is; without, and on its side, two columns. */
+  /** The stage's shape. The website's: with lyrics, the controls over them, as the window
+      is; without, and on its side, two columns. The app's: the same upright,
+      and on its side two columns either way. */
   const stageShape = (): string => {
-    if (!overlaid()) return isShortTouchLandscape() ? styles.sideways! : ''
+    if (finderShown()) {
+      return hosting === undefined && isShortTouchLandscape()
+        ? styles.sideways!
+        : ''
+    }
     return [
       styles.hides,
-      styles.overlaid,
-      wide() ? styles.wide : isShortTouchLandscape() ? styles.oneRow : '',
+      overlaid() ? styles.overlaid : '',
+      wide()
+        ? styles.wide
+        : hosting === undefined && isShortTouchLandscape()
+          ? styles.oneRow
+          : '',
       showPlaylistCard() ? styles.withCard : '',
       ribbonVisible() ? styles.withRibbon : '',
       controlsHidden() ? styles.controlsHidden : '',
@@ -1845,8 +1877,9 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
       when={hosting === undefined}
       fallback={
         <div
-          class={`${styles.stage} ${styles.hosted} mp-dark-stage`}
+          class={`${styles.stage} ${styles.hosted} ${stageShape()} mp-dark-stage`}
           data-testid="karaoke-mobile-stage"
+          data-controls-hidden={controlsHidden() ? 'true' : undefined}
           data-hosted=""
           data-revealed={revealed() ? '' : undefined}
           inert={!revealed()}

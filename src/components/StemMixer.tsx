@@ -2515,6 +2515,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
       stalled: audio.stalled,
       loading: audio.loading,
       loadError: audio.loadError,
+      overlayOpen: () => key.voiceTypePickerOpen() || mic.showScore(),
       elapsed: audio.elapsed,
       positionNow: () => audio.positionNow(),
       audibleElapsed: audio.audibleElapsed,

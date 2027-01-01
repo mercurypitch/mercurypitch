@@ -28,6 +28,7 @@ export const MESSAGES = registerCatalog(
 
     // ── Rooms ──
     rooms: 'Sobe',
+    hideControls: 'Sakrij kontrole dok pjevaš',
     sing: 'Pjevanje',
     singLine: 'Opcije otvara zupčanik u\u00a0sobi',
     karaoke: 'Karaoke',
