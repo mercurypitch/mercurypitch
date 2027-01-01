@@ -972,15 +972,15 @@ describe("PR Gate's native builds", () => {
   })
 
   // The bundle is held to none of Cloud's words, to no portrait and to
-  // neither the Piano nor the Guitar page. The
+  // neither the Piano nor the Guitar page, and to nothing of the party. The
   // Android project synced from it still lists
   // RevenueCat's plugins, which come from package.json: a row of the table
   // changes the bundle and no native file. The pull request that turns one of
   // the rows off in the table takes it out of this build, which the resolver
   // then refuses (a row the store column already has off).
-  it('builds the store contents without Cloud, the portraits, Piano or Guitar on the dev worker, asserts them, and syncs Android with its plugins kept', () => {
+  it('builds the store contents without Cloud, the portraits, Piano, Guitar or the party on the dev worker, asserts them, and syncs Android with its plugins kept', () => {
     const told =
-      '[target= contents= off=KARAOKE_IMPORT,LEGEND_PORTRAITS,PIANO_GUITAR platform= console=]'
+      '[target= contents= off=KARAOKE_IMPORT,LEGEND_PORTRAITS,PIANO_GUITAR,PARTY_HOST platform= console=]'
     expect(runGate().builds[2]).toEqual([
       `${VITE} ${told}`,
       `pnpm --filter @irchiinnuss/mercury-pitch-app exec cap sync android ${told}`,

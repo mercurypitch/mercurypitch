@@ -14,7 +14,7 @@ The two rooms are one row of `apps/mercurypitch/store-contents.mjs`: `PIANO_GUIT
   each needs the variable as the build does.
 - **A phone:** run Mercury Pitch Mobile by hand with `off` set to `PIANO_GUITAR`, on the dev worker. A
   production dispatch that names a row fails before it builds.
-- **Every pull request:** PR Gate's "Build the store contents without Cloud, the portraits, Piano or Guitar"
+- **Every pull request:** PR Gate's "Build the store contents without Cloud, the portraits, Piano, Guitar or the party"
   and the assert after it, which turn Cloud and the portraits off in the same build.
 
 ## What the singer gets without them
@@ -40,11 +40,11 @@ The web app. The row is the native build's alone. Both rooms' controllers stay i
    row and expects three doors.
 2. **PR Gate.** Take `PIANO_GUITAR` out of `MERCURYPITCH_OFF` in the two steps above, and out of their names and
    comment, in `.github/workflows/pr-gate.yml`. Left in, the build refuses the row as already off.
-3. **The tests.** Two in `apps/mercurypitch/src/store-contents.test.ts` pin the column: "holds back Community and
-   the party from the store build" and "ships Cloud, every room, the onboarding, the Ear Lab, Progress, Leagues
-   and the portraits". One in `apps/mercurypitch/src/api-target-workflow.test.ts` pins step 2. PR Gate's short
-   walk (`apps/mercurypitch/walk/first-screens.walk.ts`) opens both rooms: take "Piano and Guitar open from Rooms
-   and from More" out, and the two doors out of the list in the test for a new phone.
+3. **The tests.** Two in `apps/mercurypitch/src/store-contents.test.ts` pin the column: "holds back Community alone
+   from the store build" and "ships Cloud, every room, the onboarding, the Ear Lab, Progress, Leagues,
+   the portraits and the party". One in `apps/mercurypitch/src/api-target-workflow.test.ts` pins step 2. PR Gate's
+   short walk (`apps/mercurypitch/walk/first-screens.walk.ts`) opens both rooms: take "Piano and Guitar open from
+   Rooms and from More" out, and the two doors out of the list in the test for a new phone.
 4. **The store texts and pictures.** They have to say what the build has: the description, the promotional
    text, the review notes, and the picture of the rooms (`apps/mercurypitch/shots`, which draws the store
    contents).
