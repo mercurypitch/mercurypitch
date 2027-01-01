@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { WorkerCompleteMessage, WorkerInMessage, WorkerOutMessage, } from '@/workers/vocal-separator.worker'
 
 vi.mock('onnxruntime-web', () => ({
+  env: { wasm: {} },
   Tensor: class {
     constructor(
       readonly type: string,
