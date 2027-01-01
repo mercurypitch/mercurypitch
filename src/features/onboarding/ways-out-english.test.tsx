@@ -17,6 +17,9 @@ vi.mock('@/lib/jam/media-errors', async () =>
 vi.mock('@/lib/voice-session', async () =>
   (await import('./FirstLight.fixture')).fake.voiceSession(),
 )
+vi.mock('./one-song/newcomer', async () =>
+  (await import('./FirstLight.fixture')).fake.newcomer(),
+)
 vi.mock('./StarField', async () =>
   (await import('./FirstLight.fixture')).fake.starField(),
 )
@@ -64,6 +67,7 @@ const FROM_SINGING =
   'Your range, your voiceprint and your legend twin, from about 90 seconds of singing'
 const FROM_QUESTIONS =
   'A plan from four quick questions: where to start, what to learn and what to play'
+const FROM_ONE_SONG = 'One song to sing, play and take apart, room by room'
 const ANSWERS = ['Keep going', 'Yes, skip']
 const ONCE_AND_FOR_ALL = ["Don't show the intro again", ...ANSWERS]
 
@@ -88,6 +92,13 @@ const ASKED: Record<Question, string[]> = {
     'Skip the intro?',
     'Stay, and you get:',
     FROM_QUESTIONS,
+    ...ONCE_AND_FOR_ALL,
+  ],
+  'the intro, for somebody new': [
+    'Skip the intro?',
+    'Stay, and you get:',
+    FROM_SINGING,
+    FROM_ONE_SONG,
     ...ONCE_AND_FOR_ALL,
   ],
   'the intro, with the plan answered': [

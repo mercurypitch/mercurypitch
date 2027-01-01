@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
+import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** One song as the door finds it: there, or not to be had. */
@@ -25,9 +26,12 @@ afterEach(() => {
 })
 
 async function open(onLeave = vi.fn()) {
+  const [held, setHeld] = createSignal(false)
   const { OneSongDoor } = await import('./OneSongDoor')
-  const page = render(() => <OneSongDoor heardBefore onLeave={onLeave} />)
-  return { onLeave, page }
+  const page = render(() => (
+    <OneSongDoor heardBefore held={held()} onLeave={onLeave} />
+  ))
+  return { onLeave, page, setHeld }
 }
 
 describe('the door to One song', () => {
@@ -44,14 +48,54 @@ describe('the door to One song', () => {
     comes()
     const { onLeave } = await open()
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
-    expect(onLeave).toHaveBeenCalledOnce()
+    expect(onLeave).toHaveBeenCalledWith('later')
+  })
+
+  it('waits while something lies over it, and comes up after', async () => {
+    comes()
+    const { page, setHeld } = await open()
+    setHeld(true)
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(page.container.textContent).toBe('')
+    setHeld(false)
+    expect(await screen.findByText('heard before')).toBeTruthy()
+  })
+
+  it('has nothing said over it, until it is left or lies under the sign-up', async () => {
+    comes()
+    const { page, setHeld } = await open()
+    const { notifications, resetNotifications, showNotification } =
+      await import('@/stores/notifications-store')
+    const said = (): string[] => notifications().map((one) => one.message)
+    showNotification('Your stats are saved.', 'success')
+    showNotification('No connection.', 'error')
+    expect(said()).toEqual([])
+    setHeld(true)
+    expect(said()).toEqual(['Your stats are saved.', 'No connection.'])
+    setHeld(false)
+    expect(said()).toEqual([])
+    page.unmount()
+    expect(said()).toEqual(['Your stats are saved.', 'No connection.'])
+    resetNotifications()
+  })
+
+  it('holds back the word about practice on another device', async () => {
+    comes()
+    const notice = await import('@/features/account/progress-notice-state')
+    const hold = vi.spyOn(notice, 'holdProgressNotice')
+    const { page, setHeld } = await open()
+    const isHeld = hold.mock.calls[0][0]
+    expect(isHeld()).toBe(true)
+    setHeld(true)
+    expect(isHeld()).toBe(false)
+    page.unmount()
   })
 
   it('lets the visitor go on when it cannot be fetched', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     fails()
     const { onLeave } = await open()
-    await vi.waitFor(() => expect(onLeave).toHaveBeenCalledOnce())
+    await vi.waitFor(() => expect(onLeave).toHaveBeenCalledWith('later'))
     expect(warn).toHaveBeenCalled()
   })
 

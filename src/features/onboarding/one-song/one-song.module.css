@@ -395,8 +395,17 @@
   opacity: 1;
 }
 
+/* In the control's place, while the cookie question is open. */
+.waits {
+  margin: 0;
+  color: #fff;
+  font: 500 17px/1.35 var(--display);
+  text-align: center;
+  text-wrap: balance;
+}
+
 /* Beside the round button, where there is room on every window. */
-.root .ownVoice {
+.root .example {
   position: absolute;
   top: 43px;
   left: calc(50% + 62px);
@@ -421,7 +430,6 @@
   gap: 10px;
   border-radius: 20px;
   font: 500 16px/1 var(--display);
-  touch-action: none;
 }
 
 .micLabel {
@@ -774,6 +782,10 @@
   transform: none;
 }
 
+[data-shape='low'] .waits {
+  text-align: left;
+}
+
 [data-shape='low'] .sing {
   justify-content: flex-start;
 }
@@ -784,7 +796,7 @@
 }
 
 /* The line about the microphone stands over the way to it. */
-[data-shape='low']:not([data-squeezed]) .sing:has(.ownVoice) .note {
+[data-shape='low']:not([data-squeezed]) .sing:has(.example) .note {
   bottom: calc(100% + 44px);
 }
 
@@ -794,7 +806,7 @@
 }
 
 /* On a phone on its side the button's words stand there; this goes above. */
-[data-shape='low'] .ownVoice {
+[data-shape='low'] .example {
   top: auto;
   bottom: 100%;
   left: 4px;
@@ -892,7 +904,7 @@
   height: 28px;
 }
 
-[data-squeezed] .ownVoice {
+[data-squeezed] .example {
   top: 28px;
   bottom: auto;
   left: 184px;
@@ -908,6 +920,13 @@
   padding: 3px 9px;
   font-size: 12px;
   transform: none;
+}
+
+/* In the lowest upright window the line needs the title's place while the
+   voice sounds: whoever holds the button has read it, and it is still read
+   out. The cookie question is that tall in German and French. */
+[data-tight]:has(.note[data-on]) .head h1 {
+  opacity: 0;
 }
 
 /* Without a title it takes the place of the room's name, in one line. */

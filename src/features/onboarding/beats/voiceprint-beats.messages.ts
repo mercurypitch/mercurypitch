@@ -93,8 +93,10 @@ const EN = {
   // In the place of a picture that could not be drawn, large, where its notes
   // are not known either.
   noPicture: 'Voiceprint',
-  // The button: on to what comes next, the four questions or the Map.
+  // The button: on to what comes next, One song (one song to sing and play,
+  // room by room), the four questions or the Map.
   onTo: select({
+    song: 'Play one song',
     plan: 'Make my plan',
     map: 'See my map',
   }),
@@ -135,6 +137,7 @@ const EN = {
   // Under the card: what comes after the next screen. One line of two at the
   // most on a phone.
   nextIs: select({
+    song: 'Next, one song: sing it, play it, take it apart.',
     plan: 'Next, your plan: four taps, then where to start.',
     map: 'Next, the Map: a room picked for your voice.',
   }),

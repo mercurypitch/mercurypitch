@@ -12,11 +12,11 @@
 // the whole screen: its own bar at the top, with the one way out, stands in
 // for First Light's rail.
 
-import { createEffect, createSignal, For, Match, on, onCleanup, onMount, Show, Switch, } from 'solid-js'
+import { createEffect, createSignal, For, Match, on, onCleanup, onMount, Show, Switch, untrack, } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { Drum, Guitar, Mic, PianoKeys, Volume2, VolumeX, } from '@/components/icons'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
-import { FLATTEST, layoutFor, TITLE_AT_ALL, TITLE_OVER_INSTRUMENT, } from '../one-song/geometry'
+import { FLATTEST, layoutFor, TITLE_AT_ALL, TITLE_OR_LINE, TITLE_OVER_INSTRUMENT, } from '../one-song/geometry'
 import { ONE_SONG } from '../one-song/one-song.messages'
 import styles from '../one-song/one-song.module.css'
 import { Guests, InstrumentPick, PlayingSurface, SingControl, SingerFader, } from '../one-song/OneSongControls'
@@ -30,8 +30,11 @@ import { WAYS_OUT } from '../ways-out.messages'
 export interface BeatOneSongProps {
   /** The visitor sang into this page already, so the microphone may open. */
   heardBefore: boolean
-  /** "Not now", on every step, and the last step's way on. */
-  onLeave: () => void
+  /** Where to go on, for somebody who left it in that room. */
+  startRoom?: string
+  /** "Not now", on every step (`later`), or the last step's way on (`over`),
+   *  and the room it was left in. */
+  onLeave: (end: 'later' | 'over', room?: RoomId) => void
 }
 
 const TAB_ICONS = {
@@ -56,6 +59,8 @@ export function BeatOneSong(props: BeatOneSongProps) {
   const song = useOneSong({
     layout,
     heardBefore: () => props.heardBefore,
+    // Where it begins: read once, whatever is kept after.
+    startRoom: untrack(() => props.startRoom),
     still,
   })
 
@@ -108,7 +113,7 @@ export function BeatOneSong(props: BeatOneSongProps) {
       : ONE_SONG.room(song.stops()[song.index() + 1])
   }
   const handleNext = (): void => {
-    if (isLast()) return props.onLeave()
+    if (isLast()) return props.onLeave('over')
     song.handleTap()
     song.goTo(song.index() + 1)
   }
@@ -149,6 +154,18 @@ export function BeatOneSong(props: BeatOneSongProps) {
     ),
   )
 
+  // The cookie question goes with the button that answered it, and whoever
+  // stood on that one stands on the room's title.
+  createEffect(
+    on(
+      song.isWaiting,
+      (waits) => {
+        if (!waits) heading?.focus({ preventScroll: true })
+      },
+      { defer: true },
+    ),
+  )
+
   const placeOf = (element: HTMLElement): { x: number; y: number } => {
     const box = element.getBoundingClientRect()
     const free = inner?.getBoundingClientRect()
@@ -170,6 +187,9 @@ export function BeatOneSong(props: BeatOneSongProps) {
       data-squeezed={layout().squeezed ? '' : undefined}
       data-flat={
         layout().shape === 'low' && layout().h < FLATTEST ? '' : undefined
+      }
+      data-tight={
+        layout().shape === 'tall' && layout().h < TITLE_OR_LINE ? '' : undefined
       }
       data-untitled={isUntitled() ? '' : undefined}
       aria-label={ONE_SONG.label}
@@ -193,7 +213,7 @@ export function BeatOneSong(props: BeatOneSongProps) {
           still={still}
           onLevel={setLevel}
         />
-        <Show when={song.isOnInstrument()}>
+        <Show when={song.isOnInstrument() && !song.isWaiting()}>
           <PlayingSurface song={song} />
         </Show>
 
@@ -214,6 +234,9 @@ export function BeatOneSong(props: BeatOneSongProps) {
 
         <div class={styles.control}>
           <Switch>
+            <Match when={song.isWaiting()}>
+              <p class={styles.waits}>{ONE_SONG.afterCookies}</p>
+            </Match>
             <Match when={song.room() === 'sing'}>
               <SingControl
                 song={song}
@@ -276,7 +299,7 @@ export function BeatOneSong(props: BeatOneSongProps) {
           <button
             type="button"
             class={styles.notNow}
-            onClick={() => props.onLeave()}
+            onClick={() => props.onLeave('later', song.room())}
           >
             {WAYS_OUT.notNow}
           </button>

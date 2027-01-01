@@ -29,6 +29,17 @@ export function stopsWith(instrument: Instrument): readonly RoomId[] {
 /** Where the instrument stands on that way. */
 export const INSTRUMENT_STOP = 2
 
+/** Where to begin for somebody who left in `room`, by its name: there, or at
+ *  Sing for a name that is none. */
+export function startFrom(room: string | undefined): {
+  instrument: Instrument
+  index: number
+} {
+  const instrument = INSTRUMENTS.find((one) => one === room) ?? 'piano'
+  const index = (stopsWith(instrument) as readonly string[]).indexOf(room ?? '')
+  return { instrument, index: Math.max(0, index) }
+}
+
 export type Levels = Readonly<Partial<Record<Part, number>>>
 
 /** What the visitor does changes two of the rooms. */

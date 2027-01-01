@@ -15,6 +15,9 @@ vi.mock('@/lib/jam/media-errors', async () =>
 vi.mock('@/lib/voice-session', async () =>
   (await import('./FirstLight.fixture')).fake.voiceSession(),
 )
+vi.mock('./one-song/newcomer', async () =>
+  (await import('./FirstLight.fixture')).fake.newcomer(),
+)
 vi.mock('./StarField', async () =>
   (await import('./FirstLight.fixture')).fake.starField(),
 )

@@ -41,6 +41,8 @@ export const mocks = {
   starFieldPaused: null as boolean | null,
   /** Put a launch gift on offer through `fake.promoStore`, or take it off with null. */
   setOffer: (_offer: FeaturedPromo | null): void => {},
+  /** Somebody new, for whom One song comes up (`fake.newcomer`). */
+  isNew: false,
   /** Every fake voice session's `close`: the microphone let go. */
   sessionClose: vi.fn(),
   /** Every fake voice session's take: hears nothing unless a case hands it frames. */
@@ -52,6 +54,12 @@ type ImportOriginal = <T>() => Promise<T>
 
 /** One factory per module the flow's tests fake; each is the body of a `vi.mock`. */
 export const fake = {
+  /** Who knows the place: everybody, until `mocks.isNew` says otherwise. */
+  newcomer: () => ({
+    knowsThePlace: (): boolean => !mocks.isNew,
+    hasNoSongs: (): boolean => mocks.isNew,
+  }),
+
   /** The microphone is allowed. */
   micPermission: () => ({
     micPermissionState: (): Promise<string> => Promise.resolve('granted'),

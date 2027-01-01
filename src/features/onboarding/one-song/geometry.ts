@@ -338,6 +338,9 @@ const LEAST_TV = 52
  *  instruments and their row of names, and at all. It is still read out. */
 export const TITLE_OVER_INSTRUMENT = 262
 export const TITLE_AT_ALL = 200
+/** Upright, a window lower than this has room for the title or for the line
+ *  about the voice, not for both. */
+export const TITLE_OR_LINE = 322
 /** And lower than this, the bar and the rows are flatter than a finger likes:
  *  the cookie question is longest in German, and leaves 111 pixels there. */
 export const FLATTEST = 140

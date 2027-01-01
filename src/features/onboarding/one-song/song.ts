@@ -193,20 +193,48 @@ export const SHOTS = file.shots as unknown as Readonly<
 export const SOUND_MARK_SEC = file.mark
 export const SOUND_LEAD_SEC = file.lead
 
-/** A pitch that the song has beside its tune: where, how long, and which of
- *  the twelve semitones, with its cents. */
+/** A pitch that the song has beside its tune: where, how long it is heard,
+ *  and which of the twelve semitones, with its cents. */
 export interface OtherPitch {
   at: number
   length: number
   tone: number
 }
 
+const CHORD_TONES: Readonly<Record<ChordName, readonly number[]>> = {
+  G: [7, 11, 2],
+  Em: [4, 7, 11],
+  C: [0, 4, 7],
+  D: [2, 6, 9],
+}
+/** A string rings on after the next chord, and a slide is heard late. */
+const STRINGS_RING_SEC = 0.5
+const SLIDES_RING_SEC = 0.3
+
 /**
  * What a microphone hears in the music under the Sing step where it does not
- * hear the tune: a chord, the bass, a slide between the two. Written down from
- * recordings of it through a small speaker (1 Jan 2027). With these, 98% of
- * what is heard of the song is known to be the song, and 54% without.
+ * hear the tune. Which part of it that is depends on the speaker: a phone's
+ * has no bass, a computer's has. So it is all of them: the piano's left hand
+ * and the guitar's chords as they are written, and the slides between notes,
+ * which are written nowhere and were noted down from recordings.
+ *
+ * Measured on the song played through 60 modeled speakers and rooms (1 Jan
+ * 2027): with the tune alone 49 to 67% of what is heard is known to be the
+ * song, with all of these 95%. Of somebody who sings beside the tune or in a
+ * key of their own it is 3 to 24%.
  */
-export const OTHER_PITCHES: readonly OtherPitch[] = (
-  file.singOthers as Array<[number, number, number]>
-).map(([at, length, tone]) => ({ at, length, tone }))
+export const OTHER_PITCHES: readonly OtherPitch[] = [
+  ...LEFT_HAND.map(({ at, length, midi }) => ({
+    at,
+    length: length + STRINGS_RING_SEC,
+    tone: midi % 12,
+  })),
+  ...CHORDS.flatMap(({ at, name }, index) => {
+    const next = CHORDS.at(index + 1)?.at ?? LOOP_SEC
+    const length = next - at + STRINGS_RING_SEC
+    return CHORD_TONES[name].map((tone) => ({ at, length, tone }))
+  }),
+  ...(file.singOthers as Array<[number, number, number]>).map(
+    ([at, length, tone]) => ({ at, length: length + SLIDES_RING_SEC, tone }),
+  ),
+]

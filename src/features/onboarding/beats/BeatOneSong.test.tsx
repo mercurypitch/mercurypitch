@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { closeConsentSettings, openConsentSettings } from '@/lib/consent'
 import { loadLocale } from '@/lib/i18n/copy'
 import { setAppLocale } from '@/lib/i18n/locale'
 import { layoutFor } from '../one-song/geometry'
@@ -83,9 +84,9 @@ describe('the way through the rooms', () => {
 
   it('goes on with the arrows from a control that a room took with it', async () => {
     await open()
-    const hold = button('Hold to sing')
-    hold.focus()
-    fireEvent.keyDown(hold, { key: 'ArrowRight' })
+    const round = button('Turn on the microphone')
+    round.focus()
+    fireEvent.keyDown(round, { key: 'ArrowRight' })
     await settle()
     expect(document.activeElement).toBe(screen.getByRole('heading'))
     const on = document.activeElement ?? document.body
@@ -111,7 +112,7 @@ describe('the way through the rooms', () => {
 
   it('lights it while the example voice still sings', async () => {
     await open()
-    fireEvent.pointerDown(button('Hold to sing'), { pointerId: 1 })
+    fireEvent.click(button('Hear an example'))
     await settle(1000)
     expect(button('Karaoke Night').dataset.lit).toBeUndefined()
     await settle(1000)
@@ -124,6 +125,53 @@ describe('the way through the rooms', () => {
     cleanup()
     expect(heard.left).toBe(1)
     expect(mic.isOpen).toBe(false)
+  })
+})
+
+describe('the cookie question', () => {
+  const ASKED = 'Answer the cookie question and the song starts.'
+  afterEach(closeConsentSettings)
+
+  it('comes before the song, which starts with the answer', async () => {
+    openConsentSettings()
+    await open()
+    expect(screen.getByText(ASKED)).toBeTruthy()
+    press(screen.getByRole('heading'))
+    fireEvent.click(button('Turn the sound on'))
+    fireEvent.keyDown(screen.getByRole('heading'), { key: ' ' })
+    expect(heard.starts).toBe(0)
+
+    closeConsentSettings()
+    expect(heard.starts).toBe(1)
+    expect(screen.queryByText(ASKED)).toBeNull()
+    expect(button('Turn on the microphone')).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByRole('heading'))
+  })
+
+  it('leaves the microphone shut until then, where it is theirs already', async () => {
+    openConsentSettings()
+    await open(true)
+    press(screen.getByRole('heading'))
+    await settle()
+    expect(mic.asked).toBe(0)
+    closeConsentSettings()
+    await settle()
+    expect(mic.asked).toBe(1)
+  })
+
+  it('keeps no room shut, and no instrument sounds', async () => {
+    openConsentSettings()
+    await open()
+    fireEvent.click(button('Karaoke Night'))
+    fireEvent.click(button('Piano, guitar or drums'))
+    expect(screen.getByText(ASKED)).toBeTruthy()
+    expect(
+      screen.queryByRole('button', { name: 'Play the next note' }),
+    ).toBeNull()
+    fireEvent.keyDown(screen.getByRole('heading'), { key: ' ' })
+    expect(heard.shots).toEqual([])
+    fireEvent.click(button('Not now'))
+    expect(onLeave).toHaveBeenCalledWith('later', 'piano')
   })
 })
 
@@ -143,31 +191,33 @@ describe('its languages', () => {
 })
 
 describe('Sing', () => {
-  it('has the example voice only while the button is held', async () => {
+  it('has an example voice until it is stopped, and asks for no microphone', async () => {
     await open()
-    const hold = button('Hold to sing')
     expect(heard.levels.voice).toBe(0)
-    fireEvent.pointerDown(hold, { pointerId: 1 })
+    fireEvent.click(button('Hear an example'))
     expect(heard.levels.voice).toBe(1)
     expect(screen.getByText(/An example voice/).dataset.on).toBe('')
+    expect(button('Turn on the microphone').getAttribute('aria-pressed')).toBe(
+      'false',
+    )
     await settle(900)
-    fireEvent.pointerUp(hold, { pointerId: 1 })
-    fireEvent.click(hold)
+    fireEvent.click(button('Stop the example'))
     expect(heard.levels.voice).toBe(0)
+    expect(button('Hear an example')).toBeTruthy()
     expect(mic.asked).toBe(0)
   })
 
-  it('goes on after a quick tap until the next one, and for a click by key', async () => {
-    await open()
-    const hold = button('Hold to sing')
-    press(hold)
+  it('has the example where a tap would open a microphone that is allowed', async () => {
+    mic.allowed = true
+    vi.stubGlobal('navigator', {
+      ...navigatorFacts(),
+      userActivation: { hasBeenActive: false },
+    })
+    await open(false)
+    fireEvent.click(button('Hear an example'))
+    await settle()
     expect(heard.levels.voice).toBe(1)
-    await settle(900)
-    press(hold)
-    expect(heard.levels.voice).toBe(0)
-    fireEvent.click(hold)
-    expect(heard.levels.voice).toBe(1)
-    expect(hold.getAttribute('aria-pressed')).toBe('true')
+    expect(mic.asked).toBe(0)
   })
 
   it('has the visitor’s own voice where they sang before, and turns it off', async () => {
@@ -176,7 +226,7 @@ describe('Sing', () => {
     press(own)
     await settle()
     expect(mic.isOpen).toBe(false)
-    expect(button('Your microphone is off')).toBeTruthy()
+    expect(button('Turn on the microphone')).toBeTruthy()
     expect(heard.levels.voice).toBe(0)
     press(own)
     await settle()
@@ -202,26 +252,6 @@ describe('Sing', () => {
     }
   })
 
-  it('stays on when it opened under a finger that held for the example', async () => {
-    mic.allowed = true
-    vi.stubGlobal('navigator', {
-      ...navigatorFacts(),
-      userActivation: { hasBeenActive: false },
-    })
-    await open(false)
-    const hold = button('Hold to sing')
-    fireEvent.pointerDown(hold, { pointerId: 1 })
-    await settle(900)
-    expect(button('Your microphone is on')).toBeTruthy()
-    fireEvent.pointerUp(hold, { pointerId: 1 })
-    fireEvent.click(hold)
-    await settle(900)
-    expect(mic.isOpen).toBe(true)
-    expect(button('Your microphone is on')).toBeTruthy()
-    press(hold)
-    expect(mic.isOpen).toBe(false)
-  })
-
   it('stays on when it opened under a space key that was held', async () => {
     mic.allowed = true
     vi.stubGlobal('navigator', {
@@ -229,17 +259,42 @@ describe('Sing', () => {
       userActivation: { hasBeenActive: false },
     })
     await open(false)
-    const hold = button('Hold to sing')
-    fireEvent.keyDown(hold, { key: ' ' })
+    const round = button('Turn on the microphone')
+    fireEvent.keyDown(round, { key: ' ' })
     await settle(900)
     expect(button('Your microphone is on')).toBeTruthy()
     // A button's click comes as the key goes up.
-    fireEvent.click(hold)
+    fireEvent.click(round)
     await settle()
     expect(mic.isOpen).toBe(true)
-    fireEvent.keyDown(hold, { key: ' ' })
-    fireEvent.click(hold)
+    fireEvent.keyDown(round, { key: ' ' })
+    fireEvent.click(round)
     expect(mic.isOpen).toBe(false)
+  })
+
+  it('takes a key that is held for one press', async () => {
+    await open(true)
+    const round = button('Your microphone is on')
+    expect(fireEvent.keyDown(round, { key: 'Enter' })).toBe(true)
+    expect(fireEvent.keyDown(round, { key: 'Enter', repeat: true })).toBe(false)
+  })
+
+  it('closes a microphone that opens on a page nobody looks at, until they do', async () => {
+    mic.asks = true
+    await open(false)
+    fireEvent.click(button('Turn on the microphone'))
+    await settle()
+    const state = vi.spyOn(document, 'visibilityState', 'get')
+    state.mockReturnValue('hidden')
+    mic.answer()
+    await settle()
+    expect(mic.isOpen).toBe(false)
+    expect(button('Turn on the microphone')).toBeTruthy()
+    mic.asks = false
+    state.mockReturnValue('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+    expect(mic.isOpen).toBe(true)
   })
 
   it('knows that a muted song still fades, and then is gone', async () => {
@@ -270,28 +325,28 @@ describe('Sing', () => {
   it('says it when the microphone is on and gives no sound', async () => {
     Object.assign(mic, { opens: false, says: 'silent' })
     await open(false)
-    fireEvent.click(button('Use my own voice'))
+    fireEvent.click(button('Turn on the microphone'))
     await settle()
     expect(screen.getByText(/gives no sound/).dataset.on).toBe('')
   })
 
-  it('keeps the focus when the words that held it make way for the microphone', async () => {
+  it('keeps the focus when the example it was on makes way for the microphone', async () => {
     mic.asks = true
     await open(false)
-    const own = button('Use my own voice')
-    own.focus()
-    fireEvent.click(own)
+    fireEvent.click(button('Turn on the microphone'))
+    await settle()
+    button('Hear an example').focus()
     mic.answer()
     await settle()
     expect(document.activeElement).toBe(button('Your microphone is on'))
   })
 
-  it('ends the example held while the browser asks, once the microphone is theirs', async () => {
+  it('ends the example they heard while the browser asked, once the microphone is theirs', async () => {
     mic.asks = true
     await open(false)
-    fireEvent.click(button('Use my own voice'))
+    fireEvent.click(button('Turn on the microphone'))
     await settle()
-    press(button('Hold to sing'))
+    fireEvent.click(button('Hear an example'))
     expect(heard.levels.voice).toBe(1)
     mic.answer()
     await settle()
@@ -302,7 +357,7 @@ describe('Sing', () => {
   it('closes a microphone that is allowed after they went on', async () => {
     mic.asks = true
     await open(false)
-    fireEvent.click(button('Use my own voice'))
+    fireEvent.click(button('Turn on the microphone'))
     await settle()
     fireEvent.click(button('Karaoke'))
     mic.answer()
@@ -317,10 +372,10 @@ describe('Sing', () => {
     mic.isOpen = false
     mic.opens = false
     await settle(50)
-    expect(button('Your microphone is off')).toBeTruthy()
+    expect(button('Turn on the microphone')).toBeTruthy()
     expect(mic.asked).toBe(2)
     mic.opens = true
-    press(button('Your microphone is off'))
+    press(button('Turn on the microphone'))
     await settle()
     expect(button('Your microphone is on')).toBeTruthy()
   })
@@ -329,7 +384,7 @@ describe('Sing', () => {
     await open(true)
     press(button('Your microphone is on'))
     mic.opens = false
-    press(button('Your microphone is off'))
+    press(button('Turn on the microphone'))
     await settle()
     expect(screen.getByText(/The microphone stayed off/).dataset.on).toBe('')
   })
@@ -358,51 +413,53 @@ describe('Sing', () => {
     expect(mic.asked).toBe(1)
   })
 
-  it('never asks a visitor who said no, and keeps the example', async () => {
+  it('never asks a visitor who said no before, and says what a press does', async () => {
     await open(false)
     expect(mic.asked).toBe(0)
-    expect(button('Hold to sing')).toBeTruthy()
+    expect(button('Turn on the microphone')).toBeTruthy()
+    expect(button('Hear an example')).toBeTruthy()
   })
 
-  it('has a way to the microphone that asks on the tap, and then it is theirs', async () => {
+  it('asks for the microphone on the press, and then it is theirs', async () => {
     await open(false)
-    press(button('Hold to sing'))
-    expect(
-      screen.queryByRole('button', { name: 'Use my own voice' }),
-    ).toBeNull()
-    press(button('Keep holding'))
-    fireEvent.click(button('Use my own voice'))
+    fireEvent.click(button('Hear an example'))
+    press(button('Turn on the microphone'))
     await settle()
     expect(mic.asked).toBe(1)
     expect(mic.isOpen).toBe(true)
     expect(heard.levels.voice).toBe(0)
     expect(button('Your microphone is on')).toBeTruthy()
-    expect(
-      screen.queryByRole('button', { name: 'Use my own voice' }),
-    ).toBeNull()
+    expect(screen.queryByRole('button', { name: /example/ })).toBeNull()
   })
 
-  it('says so when the microphone stays off, keeps the example and can be asked again', async () => {
+  it('offers the example after a no, never asks by itself again, and asks anew on a press', async () => {
     mic.opens = false
     await open(false)
-    fireEvent.click(button('Use my own voice'))
+    press(button('Turn on the microphone'))
     await settle()
-    expect(screen.getByText(/The microphone stayed off/).dataset.on).toBe('')
-    press(button('Hold to sing'))
+    expect(screen.getByText(/Hear the example instead/).dataset.on).toBe('')
+    fireEvent.click(button('Hear an example'))
     expect(heard.levels.voice).toBe(1)
-    press(button('Keep holding'))
+    fireEvent.click(button('Stop the example'))
+    fireEvent.click(button('Karaoke'))
+    fireEvent.click(button('Sing'))
+    await settle()
+    expect(mic.asked).toBe(1)
     mic.opens = true
-    fireEvent.click(button('Use my own voice'))
+    press(button('Turn on the microphone'))
     await settle()
     expect(mic.isOpen).toBe(true)
   })
 
-  it('keeps the example where the microphone does not open', async () => {
-    mic.opens = false
+  it('leaves the microphone off for the example, where they turned it off', async () => {
     await open(true)
+    press(button('Your microphone is on'))
+    fireEvent.click(button('Hear an example'))
+    fireEvent.click(button('Stop the example'))
+    fireEvent.click(screen.getByRole('heading'))
+    await settle()
+    expect(mic.isOpen).toBe(false)
     expect(mic.asked).toBe(1)
-    fireEvent.click(button('Hold to sing'))
-    expect(heard.levels.voice).toBe(1)
   })
 
   it('closes the microphone with the room, and opens it on the way back', async () => {

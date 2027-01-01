@@ -9,7 +9,8 @@
 // only lights up once the room's one thing was done.
 
 import type { Accessor } from 'solid-js'
-import { createMemo, createSignal, onCleanup, onMount } from 'solid-js'
+import { createEffect, createMemo, createSignal, on, onCleanup, onMount, } from 'solid-js'
+import { isConsentBannerOpen } from '@/lib/consent'
 import { clamp } from './canvas-ink'
 import { DRUM_SOUND, drumSpot, drumUnder, offTheBeat, timingOf, } from './drum-kit'
 import type { Layout } from './geometry'
@@ -18,7 +19,7 @@ import { ONE_SONG } from './one-song.messages'
 import type { PlayState } from './play-state'
 import { freshPlay, GUESTS } from './play-state'
 import type { Instrument, RoomId } from './rooms'
-import { ENOUGH, ENOUGH_TIME_MS, INSTRUMENT_STOP, isInstrument, levelsFor, stopsWith, } from './rooms'
+import { ENOUGH, ENOUGH_TIME_MS, INSTRUMENT_STOP, isInstrument, levelsFor, startFrom, stopsWith, } from './rooms'
 import { loudness, NOTES, singBed, wrap } from './song'
 import type { SoundState } from './song-sound'
 import { createSongSound } from './song-sound'
@@ -47,7 +48,7 @@ export interface SingButton {
   /** The microphone is on, or the example voice sings. */
   on: boolean
   singing: boolean
-  /** Notes held in the last phrase, or null while none are shown. */
+  /** Notes they held in the last phrase, or null while none are shown. */
   notes: number | null
   /** They asked for their own voice, and why it did not come on. */
   trouble: 'refused' | 'silent' | null
@@ -65,6 +66,8 @@ export interface OneSongOptions {
   layout: Accessor<Layout>
   /** The visitor sang into this page already, so it may listen again. */
   heardBefore: () => boolean
+  /** A room to begin in, by its name; any other name begins at Sing. */
+  startRoom?: string
   still: boolean
 }
 
@@ -76,13 +79,14 @@ export function useOneSong(options: OneSongOptions) {
   const ownLine = createVoiceLine()
   const example = createExampleLine()
 
-  const [instrument, setInstrument] = createSignal<Instrument>('piano')
-  const [index, setIndex] = createSignal(0)
+  const begin = startFrom(options.startRoom)
+  const [instrument, setInstrument] = createSignal<Instrument>(begin.instrument)
+  const [index, setIndex] = createSignal(begin.index)
   const [muted, setMuted] = createSignal(false)
   const [singerPercent, setSingerPercent] = createSignal(100)
   const [sing, setSing] = createSignal<SingButton>(SILENT)
   const [did, setDid] = createSignal<Partial<Record<RoomId, number>>>({})
-  const [seen, setSeen] = createSignal<ReadonlySet<RoomId>>(new Set(['sing']))
+  const [seen, setSeen] = createSignal<ReadonlySet<RoomId>>(new Set())
 
   const stops = createMemo(() => stopsWith(instrument()))
   const room = createMemo((): RoomId => stops()[index()])
@@ -97,11 +101,23 @@ export function useOneSong(options: OneSongOptions) {
     setDid((before) => ({ ...before, [where]: (before[where] ?? 0) + times }))
   }
 
+  const exampleSings = (): boolean => sing().on && !sing().own
+
+  /** The cookie question comes first, and nothing plays behind it. It opens
+   *  with the page or not at all, so it is never here later than the song. */
+  const isWaiting = isConsentBannerOpen
+
+  const startSound = (): void => {
+    if (!isWaiting()) sound.start()
+  }
+
   const tune = (): void => {
     const where = room()
     const quick = where === 'sing' || where === 'karaoke'
-    const exampleSings = sing().on && !sing().own
-    const levels = levelsFor(where, { exampleSings, singer: play.singer })
+    const levels = levelsFor(where, {
+      exampleSings: exampleSings(),
+      singer: play.singer,
+    })
     sound.setLevels(levels, quick ? 0.05 : 0.2)
   }
 
@@ -126,12 +142,27 @@ export function useOneSong(options: OneSongOptions) {
     if (notes > 0 || sungSec >= SUNG_ENOUGH_SEC) count('sing')
   }
 
-  /** The microphone was theirs once in here, so it may be again. */
+  /** They allowed the microphone in here, so it may be opened again. */
   let isTheirs = false
+  /** They turned it off themselves, and it stays off until they want it. */
+  let isUnwanted = false
 
-  /** The example voice ends where it is, if it sings. */
+  let exampleSince = 0
+
   const endExample = (): void => {
-    if (sing().on && !sing().own) example.letGo(sound.now())
+    if (!exampleSings()) return
+    example.stop(sound.now())
+    setSing({ ...sing(), on: false, singing: false })
+    tune()
+  }
+
+  const startExample = (): void => {
+    exampleSince = sound.now()
+    clearTimeout(countTimer)
+    example.start(exampleSince)
+    play.voiceAt = example.at
+    setSing({ ...SILENT, on: true, singing: true })
+    tune()
   }
 
   /**
@@ -140,15 +171,16 @@ export function useOneSong(options: OneSongOptions) {
    */
   const listen = async (inTap: boolean): Promise<Opened> => {
     const opened = await voice.open(inTap)
-    if (left || room() !== 'sing') {
+    if (opened === 'open') isTheirs = true
+    const isLooking = document.visibilityState !== 'hidden'
+    if (left || room() !== 'sing' || !isLooking) {
       voice.close()
       return 'gone'
     }
     if (opened !== 'open') return opened
-    // The example may have been held while the browser asked.
+    // The example may have been started while the browser asked.
     endExample()
     phrase = null
-    isTheirs = true
     play.voiceAt = ownLine.at
     setSing({ ...SILENT, own: true, on: true })
     tune()
@@ -161,47 +193,28 @@ export function useOneSong(options: OneSongOptions) {
     setSing({ ...SILENT, trouble })
   }
 
-  const stopSinging = (): void => {
-    const now = sing()
-    if (now.own) {
-      voice.close()
-      phrase = null
-      setSing({ ...now, on: false, singing: false })
-      return
-    }
-    if (!now.on) return
-    const at = sound.now()
+  const closeMicrophone = (): void => {
+    voice.close()
+    phrase = null
+    setSing({ ...sing(), on: false, singing: false })
+  }
+
+  /** The round button: the one thing in here that asks for the microphone. */
+  const setMicrophone = async (on: boolean): Promise<void> => {
+    const { own, on: isOn } = sing()
+    if (room() !== 'sing' || (own && isOn) === on) return
+    isUnwanted = !on
+    if (!on) return closeMicrophone()
+    startSound()
     endExample()
-    const from = phrase?.from ?? at
-    setSing({ ...now, on: false, singing: false })
-    endPhrase(example.notesIn(from, at), at - from)
-    tune()
-  }
-
-  const startExample = (): void => {
-    const at = sound.now()
-    clearTimeout(countTimer)
-    example.hold(at)
-    phrase = { from: at, last: at, sung: 0 }
-    play.voiceAt = example.at
-    setSing({ ...SILENT, on: true, singing: true })
-    tune()
-  }
-
-  /** The round button: the microphone on or off, or the example voice. */
-  const setSinging = (on: boolean): void => {
-    if (room() !== 'sing' || sing().on === on) return
-    if (!on) stopSinging()
-    else if (sing().own) void useOwnVoice()
-    else startExample()
-  }
-
-  /** "Use my own voice": the one place in here that asks for the microphone. */
-  const useOwnVoice = async (): Promise<void> => {
-    sound.start()
-    if (!sing().own) stopSinging()
     const opened = await listen(true)
     if (opened === 'refused' || opened === 'silent') refuse(opened)
+  }
+
+  const setExample = (on: boolean): void => {
+    if (room() !== 'sing' || exampleSings() === on) return
+    if (on) startExample()
+    else endExample()
   }
 
   /** Singing long enough lights the way on while the voice still sounds. */
@@ -209,8 +222,7 @@ export function useOneSong(options: OneSongOptions) {
 
   /** The example voice sings: how loud it is. */
   const followExample = (at: number): number => {
-    const sungSec = phrase === null ? 0 : at - phrase.from
-    if (sungSec >= SUNG_ENOUGH_SEC && !sungEnough()) count('sing')
+    if (at - exampleSince >= SUNG_ENOUGH_SEC && !sungEnough()) count('sing')
     return clamp(loudness('voice', at) * 9)
   }
 
@@ -246,7 +258,7 @@ export function useOneSong(options: OneSongOptions) {
     if (!voice.isOpen()) {
       // Closed under our hands: the app lets a microphone go after a while on
       // a hidden page. The button says so, and it is opened again.
-      stopSinging()
+      closeMicrophone()
       void listen(false)
       return 0
     }
@@ -374,8 +386,10 @@ export function useOneSong(options: OneSongOptions) {
 
   /** The room's one thing without a pointer: the keyboard, a screen reader. */
   const act = (): void => {
+    if (isWaiting()) return
     const where = room()
-    if (where === 'sing') setSinging(!sing().on)
+    if (where === 'sing' && sing().own) void setMicrophone(!sing().on)
+    else if (where === 'sing') setExample(!sing().on)
     if (where === 'piano') tapPiano(null, 0)
     if (where === 'guitar') strumAll()
     if (where === 'drums') {
@@ -409,13 +423,10 @@ export function useOneSong(options: OneSongOptions) {
 
   const leaveRoom = (): void => {
     if (room() !== 'sing') return
-    // One that is only being asked for is given up with the room.
-    if (!sing().own) voice.close()
-    // A microphone that was on comes back with the room, one they turned off
-    // stays off.
-    const comesBack = sing().own && sing().on
-    stopSinging()
-    if (comesBack) setSing(SILENT)
+    endExample()
+    // One that is only being asked for is given up with the room, too.
+    closeMicrophone()
+    setSing({ ...SILENT, trouble: sing().trouble })
   }
 
   const goTo = (stop: number): void => {
@@ -434,13 +445,16 @@ export function useOneSong(options: OneSongOptions) {
   /**
    * The visitor's own voice where this page may hear it, and never a prompt.
    * Before the first tap no browser starts a microphone's clock, so it is
-   * asked again with each tap until it is theirs.
+   * asked again with each tap until it is theirs. Whoever listens to the
+   * example wants to hear that.
    */
   const maybeListen = async (inTap: boolean): Promise<void> => {
-    if (room() !== 'sing' || sing().own || sing().trouble !== null) return
+    const { own, on, trouble } = sing()
+    if (room() !== 'sing' || own || on || trouble !== null || isUnwanted) return
+    if (isWaiting()) return
     if (!inTap && navigator.userActivation?.hasBeenActive === false) return
     const may = isTheirs || options.heardBefore() || (await microphoneAllowed())
-    if (may && !left && room() === 'sing' && !sing().own) await listen(inTap)
+    if (may && !left && room() === 'sing' && !sing().on) await listen(inTap)
   }
 
   /** Nobody is listened to on a page that is not looked at, and the button
@@ -451,13 +465,13 @@ export function useOneSong(options: OneSongOptions) {
       return
     }
     if (!sing().own || !sing().on) return
-    stopSinging()
+    closeMicrophone()
     setSing(SILENT)
   }
 
   /** Any tap in here wakes the song, and the microphone if it is theirs. */
   const handleTap = (): void => {
-    sound.start()
+    startSound()
     void maybeListen(true)
   }
 
@@ -467,7 +481,7 @@ export function useOneSong(options: OneSongOptions) {
     if (soundState() !== 'awake') {
       setMuted(false)
       sound.setMuted(false)
-      sound.start()
+      startSound()
       return
     }
     setMuted((before) => !before)
@@ -478,10 +492,21 @@ export function useOneSong(options: OneSongOptions) {
     sound.load()
     // A tap on the way here counts in every browser but Safari, which waits
     // for the next one.
-    if (navigator.userActivation?.hasBeenActive) sound.start()
+    if (navigator.userActivation?.hasBeenActive) startSound()
     arrive()
     document.addEventListener('visibilitychange', handleVisibility)
   })
+
+  // The answer is a tap too, and this runs inside it: the song comes with it.
+  createEffect(
+    on(
+      isWaiting,
+      (waits) => {
+        if (!waits) handleTap()
+      },
+      { defer: true },
+    ),
+  )
 
   onCleanup(() => {
     left = true
@@ -507,10 +532,12 @@ export function useOneSong(options: OneSongOptions) {
     singerPercent,
     singerGone,
     clock: sound.now,
+    /** The cookie question is open, and the song waits for its answer. */
+    isWaiting,
     handleTap,
     toggleSound,
-    setSinging,
-    useOwnVoice,
+    setMicrophone,
+    setExample,
     hearVoice,
     setSinger,
     press,

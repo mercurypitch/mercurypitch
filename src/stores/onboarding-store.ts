@@ -86,18 +86,25 @@ const [savedVoiceprints, setSavedVoiceprints] = createSignal<
  * the flow is told rather than asking. False until it is told.
  */
 const [planDue, setPlanDueSignal] = createSignal(false)
+/** Whether One song is still to come (flow.ts); told, as the plan is. */
+const [oneSongDue, setOneSongDueSignal] = createSignal(false)
 
 export {
   currentBeat,
   firstNote,
   flowOpen,
   micDenied,
+  oneSongDue,
   replayMode,
   savedVoiceprints,
   track,
   voiceprint,
   voiceStrip,
 }
+
+/** One song fills the window and plays: nothing of the app opens over it. */
+export const oneSongOpen = (): boolean =>
+  flowOpen() && currentBeat() === 'one-song'
 
 /**
  * The beats the app can currently render. Beats land phase by phase;
@@ -123,6 +130,7 @@ function flowState(): FlowState {
     micDenied: micDenied(),
     savedPrints: savedVoiceprints().length,
     planDue: planDue(),
+    oneSongDue: oneSongDue(),
   }
 }
 
@@ -177,6 +185,15 @@ export function openMuseumHall(): void {
   })
 }
 
+/** Home's way back into One song: a replay, which changes no first-run state. */
+export function openOneSong(): void {
+  batch(() => {
+    setReplayMode(true)
+    setCurrentBeat('one-song')
+    setFlowOpen(true)
+  })
+}
+
 /**
  * Remember where the flow stands before a sign-in navigation leaves the
  * page. A no-op outside the flow: the other sign-in surfaces (Settings,
@@ -187,19 +204,22 @@ export function armOnboardingResume(): void {
   setAuthResumeBeat(currentBeat())
 }
 
+/** The beats a sign-in redirect may come back to. */
+const RESUMABLE: readonly Beat[] = ['map', 'one-song', 'questions']
+
 /**
  * Open the flow where a sign-in redirect left it, or from the top. Only the
- * map and the questions resume. The map rebuilds itself entirely from
- * persisted data (the saved voiceprints), and the questions need no take at
- * all (First Light decides, when it opens there, whether the plan is still
- * due). A capture beat re-entered cold would strand the visitor mid-take, so
+ * map, One song and the questions resume. The map rebuilds itself entirely
+ * from persisted data (the saved voiceprints), and the other two need no take
+ * at all (First Light decides, when it opens on the questions, whether the
+ * plan is still due). A capture beat re-entered cold would strand the visitor mid-take, so
  * anything else restarts honestly.
  */
 export function startOrResumeOnboarding(): void {
   const resume = authResumeBeat()
   setAuthResumeBeat('')
-  if (resume === 'map' || resume === 'questions') {
-    openBeat(resume)
+  if (RESUMABLE.includes(resume as Beat)) {
+    openBeat(resume as Beat)
     return
   }
   startOnboarding()
@@ -224,6 +244,11 @@ export function recordVoiceprint(
  */
 export function setPlanDue(due: boolean): void {
   setPlanDueSignal(due)
+}
+
+/** Say whether One song is still to come for this visitor (First Light). */
+export function setOneSongDue(due: boolean): void {
+  setOneSongDueSignal(due)
 }
 
 /** Remember the single note heard at beat 2, e.g. 'G3'. */
@@ -402,6 +427,7 @@ export function resetOnboarding(): void {
   setFirstNote(null)
   setSavedVoiceprints([])
   setPlanDueSignal(false)
+  setOneSongDueSignal(false)
   setCurrentBeat('sky')
   setFlowOpen(false)
   setReplayMode(false)

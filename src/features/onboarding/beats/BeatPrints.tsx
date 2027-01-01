@@ -32,17 +32,15 @@ import { renderVoiceprintCard } from '@/features/mirror/voiceprint-share'
 import { formatDate } from '@/lib/i18n/format'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { VOICEPRINT } from '@/lib/voiceprint.messages'
+import type { NextPart } from '../flow'
 import styles from '../onboarding.module.css'
 import { VOICEPRINT_BEATS } from './voiceprint-beats.messages'
 
 export interface BeatPrintsProps {
   /** Newest first — the order `listVoiceprints` returns. */
   records: readonly VoiceprintRecord[]
-  /**
-   * True while the person's plan is due: the way on leads to the four
-   * questions, and its label says so.
-   */
-  planDue?: boolean
+  /** Where the way on leads: its label says it. */
+  next?: NextPart
   /** On to the four questions while the plan is due, else the Map. */
   onContinue: () => void
   /** A fresh take, in the Voice Mirror. */
@@ -192,7 +190,7 @@ export const BeatPrints: Component<BeatPrintsProps> = (props) => {
           class={styles.primary}
           onClick={() => props.onContinue()}
         >
-          {VOICEPRINT_BEATS.onTo(props.planDue === true ? 'plan' : 'map')}
+          {VOICEPRINT_BEATS.onTo(props.next ?? 'map')}
         </button>
         <button
           type="button"

@@ -27,7 +27,7 @@ import { createEffect, createSignal, Show, untrack } from 'solid-js'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import type { FeaturedPromo } from '@/db/services/billing-service'
 import { currentBeat, micDenied, savedVoiceprints, voiceprint, } from '@/stores/onboarding-store'
-import type { Beat } from './flow'
+import type { Beat, NextPart } from './flow'
 import { trackOnboarding } from './funnel'
 import styles from './skip-confirm.module.css'
 import { WAYS_OUT } from './ways-out.messages'
@@ -76,6 +76,9 @@ export const SKIP_COPY = {
   get gainPlan() {
     return WAYS_OUT.gains('plan')
   },
+  get gainSong() {
+    return WAYS_OUT.gains('song')
+  },
 }
 
 /** The beats each ask is put on. A way out on any other beat leaves at once. */
@@ -102,8 +105,8 @@ export interface IntroGainFacts {
   /** The flow's voiceprint run is ahead: none made in this run, none saved
    *  on this device, and the microphone not refused. */
   voiceprintDue: boolean
-  /** The plan is neither answered nor turned down. */
-  planDue: boolean
+  /** What comes at the end: One song, the plan, or the Map, which is no gain. */
+  next: NextPart
   /** The launch gift on offer, or null. */
   gift: FeaturedPromo | null
 }
@@ -112,7 +115,8 @@ export interface IntroGainFacts {
 export function introGains(facts: IntroGainFacts): string[] {
   const lines: string[] = []
   if (facts.voiceprintDue) lines.push(SKIP_COPY.gainVoiceprint)
-  if (facts.planDue) lines.push(SKIP_COPY.gainPlan)
+  if (facts.next === 'song') lines.push(SKIP_COPY.gainSong)
+  if (facts.next === 'plan') lines.push(SKIP_COPY.gainPlan)
   // The gift as the Keep card names it, its title and fine print in one line.
   // Not the offer line under it ("Use all 5 by ..."): out of the card, the 5
   // has nothing to count.
@@ -146,13 +150,13 @@ export interface SkipConfirm {
 }
 
 /**
- * The confirm's state for one run of First Light. `planDue` is the flow's
- * reading at open, `gift` its launch gift (null with an account), and
+ * The confirm's state for one run of First Light. `next` is what the flow
+ * ends on for this visitor, `gift` its launch gift (null with an account), and
  * `planWords` what the plan's confirm says.
  */
 export function createSkipConfirm(
   host: { replay?: boolean },
-  planDue: boolean,
+  next: () => NextPart,
   gift: () => FeaturedPromo | null,
   planWords: SkipWords,
 ): SkipConfirm {
@@ -165,7 +169,11 @@ export function createSkipConfirm(
   const voiceprintDue = (): boolean =>
     voiceprint() === null && savedVoiceprints().length === 0 && !micDenied()
   const gains = (): string[] =>
-    introGains({ voiceprintDue: voiceprintDue(), planDue, gift: gift() })
+    introGains({
+      voiceprintDue: voiceprintDue(),
+      next: next(),
+      gift: gift(),
+    })
 
   const applies = (kind: SkipAsk): boolean => {
     if (host.replay === true || !ASKED_ON[kind].includes(currentBeat()))

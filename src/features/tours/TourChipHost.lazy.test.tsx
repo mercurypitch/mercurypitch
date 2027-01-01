@@ -42,6 +42,7 @@ vi.mock('@/lib/guide-funnel', () => ({
   trackTour: (...args: unknown[]) => store.trackTour(...args),
 }))
 vi.mock('@/lib/use-viewport', () => ({ isNarrow: () => false }))
+vi.mock('@/stores/onboarding-store', () => ({ openOneSong: vi.fn() }))
 vi.mock('./coach-tours', () => ({ COACH_TOURS: {} }))
 vi.mock('@/components/coach/TourChip', async () => {
   await store.loaded

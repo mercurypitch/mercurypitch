@@ -19,9 +19,6 @@ import type { Instrument } from './rooms'
 import { INSTRUMENTS } from './rooms'
 import type { OneSongControls } from './useOneSong'
 
-/** A press shorter than this lets the voice go on until the next one. */
-const TAP_MS = 260
-
 export interface SingControlProps {
   song: OneSongControls
   /** An iPhone: its silent mode silences a page. */
@@ -30,57 +27,38 @@ export interface SingControlProps {
   level: number
 }
 
+/** The round button is the microphone's switch and says what a press does, or
+ *  what the microphone hears. Beside it, for whoever would rather listen or
+ *  has none, an example voice. */
 export function SingControl(props: SingControlProps) {
-  let downAt: number | null = null
-  /** What the press began on, by finger or by key: its click belongs to that,
-   *  and not to a microphone that opened in between. */
-  let press: { on: 'microphone' | 'example'; byKey: boolean } | null = null
   const sing = () => props.song.sing()
+  const isListening = (): boolean => sing().own && sing().on
+  const exampleSings = (): boolean => sing().on && !sing().own
+  /** What a key found as it went down. Any key may open a microphone that is
+   *  allowed already, and letting go of it must not turn that off again. */
+  let keyFound: boolean | null = null
 
-  const handleDown = (event: PointerEvent): void => {
-    // The microphone is a switch: its click turns it on and off.
-    press = { on: sing().own ? 'microphone' : 'example', byKey: false }
-    if (sing().own) return
-    props.song.handleTap()
-    if (sing().on) {
-      downAt = null
-      props.song.setSinging(false)
-      return
-    }
-    downAt = performance.now()
-    props.song.setSinging(true)
-    ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
-  }
-  const handleUp = (): void => {
-    if (downAt === null) return
-    const held = performance.now() - downAt
-    downAt = null
-    // The microphone may have opened under the finger: it stays on.
-    if (held >= TAP_MS && !sing().own) props.song.setSinging(false)
+  const handleKey = (event: KeyboardEvent): void => {
+    if (event.key !== ' ' && event.key !== 'Enter') return
+    // A key that is held is one press.
+    if (event.repeat) event.preventDefault()
+    else keyFound = isListening()
   }
   const handleClick = (): void => {
-    const began = press
-    press = null
-    // A finger has done it already, as it came down and went up.
-    if (began?.on === 'example' && !began.byKey) return
-    if (began?.on === 'example' && sing().own) return
-    props.song.setSinging(!sing().on)
-  }
-  const handleKey = (event: KeyboardEvent): void => {
-    if (event.repeat) return
-    press = { on: sing().own ? 'microphone' : 'example', byKey: true }
+    const wasListening = keyFound ?? isListening()
+    keyFound = null
+    void props.song.setMicrophone(!wasListening)
   }
 
   const label = (): string => {
     const now = sing()
+    if (!isListening()) return ONE_SONG.turnOn
     if (now.notes !== null) return ONE_SONG.notes(now.notes)
-    if (!now.own) return now.on ? ONE_SONG.holding : ONE_SONG.hold
-    if (!now.on) return ONE_SONG.micOff
     return now.singing ? ONE_SONG.heard : ONE_SONG.micOn
   }
   const note = (): string | null => {
     const now = sing()
-    if (!now.own && (now.on || now.notes !== null)) return ONE_SONG.exampleNote
+    if (exampleSings()) return ONE_SONG.exampleNote
     if (now.trouble === 'refused') return ONE_SONG.micRefused
     if (now.trouble === 'silent') return ONE_SONG.micSilent
     return props.ringSwitch && !now.on ? ONE_SONG.ringSwitch : null
@@ -94,18 +72,17 @@ export function SingControl(props: SingControlProps) {
       <button
         type="button"
         class={styles.mic}
-        aria-pressed={sing().on}
-        data-on={sing().singing ? '' : undefined}
+        aria-pressed={isListening()}
+        data-on={isListening() && sing().singing ? '' : undefined}
         on:keydown={handleKey}
-        onPointerDown={handleDown}
-        onPointerUp={handleUp}
-        onPointerCancel={handleUp}
-        onContextMenu={(event) => event.preventDefault()}
+        onPointerDown={() => (keyFound = null)}
         onClick={handleClick}
       >
         <span
           class={styles.micDisc}
-          style={{ '--level': String(1 + 0.42 * props.level) }}
+          style={{
+            '--level': String(1 + 0.42 * (isListening() ? props.level : 0)),
+          }}
         >
           <Show when={sing().own && !sing().on} fallback={<Mic />}>
             <MicOffGlyph />
@@ -115,13 +92,13 @@ export function SingControl(props: SingControlProps) {
           {label()}
         </span>
       </button>
-      <Show when={!sing().own && !sing().on}>
+      <Show when={!isListening()}>
         <button
           type="button"
-          class={styles.ownVoice}
-          onClick={() => void props.song.useOwnVoice()}
+          class={styles.example}
+          onClick={() => props.song.setExample(!exampleSings())}
         >
-          {ONE_SONG.ownVoice}
+          {exampleSings() ? ONE_SONG.endExample : ONE_SONG.example}
         </button>
       </Show>
     </div>
