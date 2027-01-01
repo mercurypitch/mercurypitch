@@ -29,6 +29,11 @@ export const MESSAGES = registerCatalog('i18n:song-needs-server.hr', {
     few: 'Naši poslužitelji to rade za {n}\u00a0kredita.',
     other: 'Naši poslužitelji to rade za {n}\u00a0kredita.',
   }),
+  oursFrom: plural({
+    one: 'Naši poslužitelji to rade od {n}\u00a0kredita.',
+    few: 'Naši poslužitelji to rade od {n}\u00a0kredita.',
+    other: 'Naši poslužitelji to rade od {n}\u00a0kredita.',
+  }),
   oursNoPrice: 'Naši poslužitelji to mogu napraviti.',
   costs: 'Koliko stoji pjesma',
   signIn: 'Prijavi se',

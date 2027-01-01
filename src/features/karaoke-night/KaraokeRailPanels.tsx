@@ -293,10 +293,8 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
   // and keeps the original for a retry. Loaded on the first upload, as the
   // pipeline it carries always was: never on page load.
   const handleFile = async (file: File | undefined, asked = false) => {
-    if (file === undefined) return
+    if (file === undefined || (!asked && uploadBusy())) return
     setUploadError('')
-    if (!asked && (await keptForServer(file))) return
-    trackKaraoke('karaoke_upload_start')
     const runMode = effectiveMode()
     const abort = new AbortController()
     uploadAbort = abort
@@ -307,6 +305,8 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
       if (runMode === 'server') void refreshCredits()
     }
     try {
+      if (!asked && (await keptForServer(file, abort.signal))) return
+      trackKaraoke('karaoke_upload_start')
       const { prepareUvrSong } = await import('@/lib/uvr-song-preparation')
       const result = await prepareUvrSong(file, {
         mode: runMode,

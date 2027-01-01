@@ -244,7 +244,10 @@ describe('UvrUploadQueue background full-band split step', () => {
         running={() => running}
         mode={() => 'server'}
         costPerSong={() => 1}
-        insteadOfStart={(cost) => <p>Our servers, {cost} credits</p>}
+        insteadOfStart={{
+          notYet: 'Not separated yet',
+          view: (price) => <p>Our servers, {price()?.credits} credits</p>,
+        }}
         onStart={vi.fn()}
         onRemove={vi.fn()}
         onSkip={vi.fn()}

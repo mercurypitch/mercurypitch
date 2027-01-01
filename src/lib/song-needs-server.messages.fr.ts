@@ -29,6 +29,11 @@ export const MESSAGES = registerCatalog('i18n:song-needs-server.fr', {
     many: 'Notre serveur le fait pour {n} de\u00a0crédits.',
     other: 'Notre serveur le fait pour {n}\u00a0crédits.',
   }),
+  oursFrom: plural({
+    one: 'Notre serveur le fait à partir de {n}\u00a0crédit.',
+    many: 'Notre serveur le fait à partir de {n} de\u00a0crédits.',
+    other: 'Notre serveur le fait à partir de {n}\u00a0crédits.',
+  }),
   oursNoPrice: 'Notre serveur peut le faire.',
   costs: 'Ce que coûte une chanson',
   signIn: 'Se connecter',
@@ -40,7 +45,8 @@ export const MESSAGES = registerCatalog('i18n:song-needs-server.fr', {
   orSing: 'Ou chante tout de suite.',
   example: 'Chanter une chanson d’exemple',
   pickAgain: 'Connexion réussie. Choisis ta chanson à nouveau.',
-  creditsFirst: 'Connexion réussie. Prends des crédits, puis choisis ta chanson à nouveau.',
+  creditsFirst:
+    'Connexion réussie. Prends des crédits, puis choisis ta chanson à nouveau.',
   notYet: 'Pas encore séparée',
   remove: 'Retirer {name}',
 } satisfies Translation<SongNeedsServerMessages>)

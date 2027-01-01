@@ -167,7 +167,8 @@ export function KaraokeNightApp() {
     onResolveAccess: (section) => {
       // On an iPhone or iPad the picked song stays here through signing in.
       if (section === 'account' && !splitsHere()) askForSignIn()
-      else window.open(`/#/settings/${section}`, '_blank', 'noopener,noreferrer')
+      else
+        window.open(`/#/settings/${section}`, '_blank', 'noopener,noreferrer')
     },
     actions: (file) =>
       file

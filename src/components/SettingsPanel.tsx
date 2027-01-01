@@ -42,6 +42,7 @@ import { CAN_TAKE_PAYMENT, IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { ResetScope } from '@/lib/reset-app-data'
 import { resetAppData } from '@/lib/reset-app-data'
 import { isScoreMode, SCORE_MODES } from '@/lib/score-window'
+import { SONG_NEEDS_SERVER } from '@/lib/song-needs-server.messages'
 import { splitsHere } from '@/lib/splits-here'
 import { TAB_NAMES } from '@/lib/tab-names.messages'
 import { adsr, gridLinesVisible, playbackSpeed, reverbConfig, setAttack, setBand, setDecay, setDetectionThreshold, setGridLinesVisible, setMinAmplitude, setMinConfidence, setPlaybackSpeed, setRelease, setReverbType, setReverbWetness, setSensitivity, setShowFocusBall, setShowHistoryPanel, setShowMascot, setShowPitchDisplay, setShowPlaybackBall, setShowPlaybackSetup, setShowPlayhead, setShowStats, setSustain, settings, setTonicAnchor, showFocusBall, showHistoryPanel, showMascot, showPitchDisplay, showPlaybackBall, showPlaybackSetupInfo, showPlayhead, showStats, } from '@/stores'
@@ -68,7 +69,6 @@ import { SETTINGS_PRACTICE as PRACTICE } from './settings-practice.messages'
 import { SETTINGS_SOUND as SOUND } from './settings-sound.messages'
 import { SETTINGS_VOICE_CONTROL as VOICE } from './settings-voice-control.messages'
 import styles from './SettingsPanel.module.css'
-import { SONG_NEEDS_SERVER } from './song-needs-server.messages'
 
 /**
  * Credit packs and the supporter tiers, ABSENT from the store binary.
@@ -1307,27 +1307,29 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 </p>
               }
             >
-            <p class={styles.settingsDesc}>{KARAOKE.preparationText}</p>
+              <p class={styles.settingsDesc}>{KARAOKE.preparationText}</p>
 
-            <div class={styles.settingsRow}>
-              <label for="karaoke-processing-mode">{KARAOKE.separation}</label>
-              <SafeSelect
-                value={uvrProcessingModeChoice() ?? 'auto'}
-                onChange={(e) => {
-                  const value = e.target.value
-                  if (value === 'local' || value === 'server')
-                    setUvrProcessingMode(value)
-                  else clearUvrProcessingMode()
-                }}
-                id="karaoke-processing-mode"
-                data-testid="karaoke-processing-mode"
-              >
-                <option value="auto">{KARAOKE.automatic}</option>
-                <option value="local">{KARAOKE.onThisDevice}</option>
-                <option value="server">{KARAOKE.cloud}</option>
-              </SafeSelect>
-              <small>{KARAOKE.separationText}</small>
-            </div>
+              <div class={styles.settingsRow}>
+                <label for="karaoke-processing-mode">
+                  {KARAOKE.separation}
+                </label>
+                <SafeSelect
+                  value={uvrProcessingModeChoice() ?? 'auto'}
+                  onChange={(e) => {
+                    const value = e.target.value
+                    if (value === 'local' || value === 'server')
+                      setUvrProcessingMode(value)
+                    else clearUvrProcessingMode()
+                  }}
+                  id="karaoke-processing-mode"
+                  data-testid="karaoke-processing-mode"
+                >
+                  <option value="auto">{KARAOKE.automatic}</option>
+                  <option value="local">{KARAOKE.onThisDevice}</option>
+                  <option value="server">{KARAOKE.cloud}</option>
+                </SafeSelect>
+                <small>{KARAOKE.separationText}</small>
+              </div>
             </Show>
           </div>
 
