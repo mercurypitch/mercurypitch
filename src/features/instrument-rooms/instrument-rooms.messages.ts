@@ -116,6 +116,9 @@ const EN = {
   leftHand: 'Left hand',
   bothHands: 'Both hands',
   rightHand: 'Right hand',
+  // Parts of the room's own song, beside "Guitar" above.
+  bass: 'Bass',
+  drums: 'Drums',
   // Under a hand: the part of the file it was taken from, and its notes.
   handLine: '{part}, {notes}',
 

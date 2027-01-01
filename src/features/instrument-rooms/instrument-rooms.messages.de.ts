@@ -89,6 +89,8 @@ export const MESSAGES = registerCatalog(
     leftHand: 'Linke Hand',
     bothHands: 'Beide Hände',
     rightHand: 'Rechte Hand',
+    bass: 'Bass',
+    drums: 'Schlagzeug',
     handLine: '{part}, {notes}',
 
     // ── The stage ──
@@ -183,5 +185,5 @@ export const MESSAGES = registerCatalog(
     pickerCaption: 'Der Raum ist das Bild hinter deinen Songs.',
     picked: '{room} gewählt.',
   } satisfies Translation<InstrumentRoomsMessages>,
-  { sameAsEnglish: ['songs', 'pause'] },
+  { sameAsEnglish: ['songs', 'pause', 'bass'] },
 )

@@ -12,9 +12,11 @@
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { loadLocale } from '@/lib/i18n/copy'
+import { setAppLocale } from '@/lib/i18n/locale'
 import { isPitchedMidiSongTrack } from '@/lib/midi-song'
 import { guitarPieces } from '../guitar/guitar-pieces'
-import { ChooseSheet } from './ChooseSheet'
+import { ChooseSheet, partName } from './ChooseSheet'
 import styles from './room-ui.module.css'
 
 const rulesOf = (path: string): string =>
@@ -102,5 +104,18 @@ describe('the sheet that asks which part to play', () => {
     expect(saidOf(ROOM, '.choosePanel', 'scroll-padding-bottom')).toBe(
       'calc(65px + var(--sheet-gutter-bottom))',
     )
+  })
+})
+
+describe('the name of a part', () => {
+  it("is the app's word in its own song, and the file's in a player's", async () => {
+    const [ours] = guitarPieces()
+    const named = (sourceKey: string) =>
+      ours.song.tracks.map((track) => partName({ ...ours, sourceKey }, track))
+    await loadLocale('fr')
+    setAppLocale('fr')
+    expect(named(ours.sourceKey)).toEqual(['Guitare', 'Basse', 'Batterie'])
+    expect(named('file:0123')).toEqual(['Guitar', 'Bass', 'Drums'])
+    setAppLocale('en')
   })
 })

@@ -52,7 +52,7 @@ const HAND_WORDS = {
 const partOf = (song: RoomSong): string => {
   if (handed(song).hands !== null) return HAND_WORDS[song.hands]()
   const track = trackOf(song.song, song.scoreTrackId)
-  return track === null ? ROOMS.piano : partName(track)
+  return track === null ? ROOMS.piano : partName(song, track)
 }
 
 interface PianoRoomProps {

@@ -34,7 +34,7 @@ const AUDIO_OWNER = 'guitar-room'
 
 const partOf = (song: RoomSong): string => {
   const track = trackOf(song.song, song.scoreTrackId)
-  return track === null ? ROOMS.guitar : partName(track)
+  return track === null ? ROOMS.guitar : partName(song, track)
 }
 
 interface GuitarRoomProps {

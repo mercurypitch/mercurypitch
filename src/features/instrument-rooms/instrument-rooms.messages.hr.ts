@@ -108,6 +108,8 @@ export const MESSAGES = registerCatalog('i18n:instrument-rooms.hr', {
   leftHand: 'Lijeva ruka',
   bothHands: 'Obje ruke',
   rightHand: 'Desna ruka',
+  bass: 'Bas',
+  drums: 'Bubnjevi',
   handLine: '{part}, {notes}',
 
   // ── The stage ──
