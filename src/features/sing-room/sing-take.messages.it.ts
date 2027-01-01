@@ -15,6 +15,7 @@ export const MESSAGES = registerCatalog('i18n:sing-take.it', {
   // ── The card after a take ──
   title: 'La tua esecuzione',
   caption: 'Canto · {room} · {date},\u00a0{start}-\u2060{end}',
+  captionOneTime: 'Canto · {room} · {when}',
   duration: 'Durata',
   thisSession: 'In questa sessione',
   rangeTouched: 'Estensione coperta',

@@ -49,13 +49,16 @@ function take(overrides: Partial<SingTake> = {}): SingTake {
   }
 }
 
-function card(summary: TakeSummary = SUMMARY): void {
+function card(
+  summary: TakeSummary = SUMMARY,
+  startedAt = new Date(2026, 8, 2, 9, 38),
+): void {
   render(() => (
     <SingTakeSheet
       isOpen
       summary={summary}
       previous={null}
-      startedAt={new Date(2026, 8, 2, 9, 38).getTime()}
+      startedAt={startedAt.getTime()}
       endedAt={new Date(2026, 8, 2, 9, 41).getTime()}
       roomLabel="Retro Analog Studio"
       onKeep={vi.fn()}
@@ -74,6 +77,15 @@ describe('the end card', () => {
     expect(caption).toBe(
       'Sing · Retro Analog Studio · 2 September 2026, 9:38 to 9:41',
     )
+  })
+
+  // Most takes are shorter than a minute: "9:41 to 9:41" says nothing.
+  it('names one time for a take that ends in the minute it began', () => {
+    card(SUMMARY, new Date(2026, 8, 2, 9, 41))
+    const caption = screen
+      .getByTestId('sing-take-sheet')
+      .querySelector('h2 + p')?.textContent
+    expect(caption).toBe('Sing · Retro Analog Studio · 2 September 2026, 9:41')
   })
 
   it('counts one take, and more than one', () => {
