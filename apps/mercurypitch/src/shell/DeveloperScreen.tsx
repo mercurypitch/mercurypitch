@@ -29,7 +29,10 @@
 
 import type { Component } from 'solid-js'
 import { For } from 'solid-js'
+import { accountHeld, needsSignIn } from '@/db/services/auth-service'
+import { authVersion } from '@/db/services/user-service'
 import { forgetUnaskedOffers } from '@/features/karaoke-room/cloud-offer-store'
+import { karaokeSongs } from '@/features/karaoke-room/karaoke-songs'
 import { TAB_HOME } from '@/features/tabs/constants'
 import { developerSections } from '@/lib/developer-sections'
 import { KARAOKE_IMPORT, NATIVE_ONBOARDING } from '@/lib/native-build'
@@ -68,11 +71,30 @@ const replayOnboarding = (): void => {
   goToTab(TAB_HOME)
 }
 
+/**
+ * Where a replay parts from a new install, which has no account behind it.
+ * The replay leaves the session alone, so a phone signed in, or signed out
+ * of an account, meets another offer than a new person does (owner's phone,
+ * 27 Dec 2026). Reactive.
+ */
+function replayDiffers(): string {
+  authVersion()
+  if (needsSignIn()) {
+    return ' Not as on a new install: this phone is signed out of an account, so Subscribe asks for the sign-in first.'
+  }
+  if (karaokeSongs().subscribed) {
+    return ' Not as on a new install: this phone is subscribed, so the offer stays away.'
+  }
+  return accountHeld()
+    ? ' Not as on a new install: this phone is signed in, so the offer is for that account and asks for no other.'
+    : ''
+}
+
 /** What Replay the onboarding does, said on its row: the offer with Cloud. */
 function replayOnboardingSays(): string {
-  const does = `Sets ${ONBOARDING_KEY} due and clears ${WELCOME_SEEN_KEY}, then opens Rooms: the next Sing door opens the onboarding, as on a new install`
+  const does = `Sets ${ONBOARDING_KEY} due and clears ${WELCOME_SEEN_KEY}, then opens Rooms: the next Sing door opens the onboarding`
   return KARAOKE_IMPORT
-    ? `${does}, with its Cloud offer after the sung line.`
+    ? `${does}, with its Cloud offer after the sung line.${replayDiffers()}`
     : `${does}.`
 }
 

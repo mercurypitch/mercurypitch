@@ -505,6 +505,14 @@ void Promise.race([hydrateStoragePort(), hydrationDeadline])
   })
   .then(async () => {
     restoreUsageCounts()
+    // Who is on the phone, and each sign-in and sign-out after it, as lines in
+    // a test build's console: how, never who (session-log.ts). The session is
+    // in storage, so not before it has been read.
+    if (import.meta.env.VITE_PORTABLE_CONSOLE === 'true') {
+      void import('./shell/session-log').then((module) => {
+        module.installSessionLog()
+      })
+    }
     if (import.meta.env.DEV && echoFixture !== null) {
       void import('@/features/echo/fixture/mount-echo-fixture').then((m) =>
         m.mountEchoFixture(root, echoFixture),
