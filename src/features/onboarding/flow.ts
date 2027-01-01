@@ -22,6 +22,9 @@
  * screen is both the stronger moment and the politer one, and it leaves
  * the Map as the last thing they see either way.
  *
+ * `one-song` (one song played room by room) is not walked to yet: only
+ * `?onboarding=one-song` opens it (useFirstLight.ts).
+ *
  * `questions` (the four taps and the plan they make) sits between the two:
  * after the account ask, so nothing interrupts the offer the twin earned,
  * and before the Map, which stays the last screen. Its plan can send the
@@ -35,6 +38,7 @@ export const BEAT_ORDER = [
   'voiceprint',
   'twin',
   'keep',
+  'one-song',
   'questions',
   'map',
 ] as const
@@ -80,6 +84,7 @@ export function isBeatApplicable(beat: Beat, state: FlowState): boolean {
   // Words and taps, never a take: a refused microphone is asked too, and the
   // questions come before the mic rule so it cannot swallow them.
   if (beat === 'questions') return state.planDue
+  if (beat === 'one-song') return false
   if (state.micDenied) {
     // Every remaining beat except the questions and the Map needs a working
     // microphone. Offering "map my whole voice" to someone who just refused

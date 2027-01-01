@@ -1,0 +1,433 @@
+// ============================================================
+// One song: where the visitor is, and what their hands do
+// ============================================================
+//
+// Ties the song's sound, the microphone and the taps together. What the page
+// shows is in signals; what the canvas reads once a frame is in `play`
+// (play-state.ts). The order of the rooms is fixed but for the instrument,
+// and nothing is ever closed: the way on is there from the first moment, and
+// only lights up once the room's one thing was done.
+
+import type { Accessor } from 'solid-js'
+import { createMemo, createSignal, onCleanup, onMount } from 'solid-js'
+import { clamp } from './canvas-ink'
+import { DRUM_SOUND, drumSpot, drumUnder, offTheBeat, timingOf, } from './drum-kit'
+import type { Layout } from './geometry'
+import { keyUnder } from './geometry'
+import { ONE_SONG } from './one-song.messages'
+import type { PlayState } from './play-state'
+import { freshPlay, GUESTS } from './play-state'
+import type { Instrument, RoomId } from './rooms'
+import { ENOUGH, ENOUGH_TIME_MS, INSTRUMENT_STOP, isInstrument, levelsFor, stopsWith, } from './rooms'
+import { loudness, NOTES, singBed, wrap } from './song'
+import { createSongSound } from './song-sound'
+import { createExampleLine, createVoiceLine } from './sung-line'
+import { chordForStrum, noteForStrum, noteForTap, STRING_GAP_SEC, stringCrossed, STRUM_GAP_SEC, } from './taps'
+import { createVisitorVoice, microphoneAllowed } from './visitor-voice'
+
+/** Below this much of the singer, the stage is the visitor's. */
+const SINGER_GONE = 12
+/** How long a count of notes stands on the button. */
+const COUNT_STANDS_MS = 2600
+/** A breath this long ends a phrase, and its notes are counted. */
+const PHRASE_ENDS_SEC = 1.3
+/** Singing for this long is singing, in tune or not. */
+const SUNG_ENOUGH_SEC = 1.6
+/** The guests come one after the other. */
+const FIRST_GUEST_MS = 500
+const NEXT_GUEST_MS = 260
+
+export interface SingButton {
+  /** Whose voice it is: the visitor's, or the example's. */
+  own: boolean
+  /** The microphone is on, or the example voice sings. */
+  on: boolean
+  singing: boolean
+  /** Notes held in the last phrase, or null while none are shown. */
+  notes: number | null
+}
+
+const SILENT: SingButton = {
+  own: false,
+  on: false,
+  singing: false,
+  notes: null,
+}
+
+export interface OneSongOptions {
+  layout: Accessor<Layout>
+  /** The visitor sang into this page already, so it may listen again. */
+  heardBefore: () => boolean
+  still: boolean
+}
+
+export function useOneSong(options: OneSongOptions) {
+  const play: PlayState = freshPlay()
+  const sound = createSongSound()
+  const voice = createVisitorVoice()
+  const ownLine = createVoiceLine()
+  const example = createExampleLine()
+
+  const [instrument, setInstrument] = createSignal<Instrument>('piano')
+  const [index, setIndex] = createSignal(0)
+  const [muted, setMuted] = createSignal(false)
+  const [singerPercent, setSingerPercent] = createSignal(100)
+  const [sing, setSing] = createSignal<SingButton>(SILENT)
+  const [did, setDid] = createSignal<Partial<Record<RoomId, number>>>({})
+  const [seen, setSeen] = createSignal<ReadonlySet<RoomId>>(new Set(['sing']))
+
+  const stops = createMemo(() => stopsWith(instrument()))
+  const room = createMemo((): RoomId => stops()[index()])
+  const singerGone = createMemo(() => singerPercent() < SINGER_GONE)
+  const isDone = createMemo(() => (did()[room()] ?? 0) >= ENOUGH[room()])
+
+  let roomTimers: Array<ReturnType<typeof setTimeout>> = []
+  let countTimer: ReturnType<typeof setTimeout> | undefined
+  let left = false
+
+  const count = (where: RoomId, times = 1): void => {
+    setDid((before) => ({ ...before, [where]: (before[where] ?? 0) + times }))
+  }
+
+  const tune = (): void => {
+    const where = room()
+    const quick = where === 'sing' || where === 'karaoke'
+    const exampleSings = sing().on && !sing().own
+    const levels = levelsFor(where, { exampleSings, singer: play.singer })
+    sound.setLevels(levels, quick ? 0.05 : 0.2)
+  }
+
+  // ── Sing ──────────────────────────────────────────────────
+
+  /** When the phrase began and when it was last heard, on the song clock. */
+  let phrase: { from: number; last: number; sung: number } | null = null
+
+  const showNotes = (notes: number): void => {
+    clearTimeout(countTimer)
+    if (notes === 0) return
+    setSing((now) => ({ ...now, notes }))
+    countTimer = setTimeout(
+      () => setSing((now) => ({ ...now, notes: null })),
+      COUNT_STANDS_MS,
+    )
+  }
+
+  const endPhrase = (notes: number, sungSec: number): void => {
+    phrase = null
+    showNotes(notes)
+    if (notes > 0 || sungSec >= SUNG_ENOUGH_SEC) count('sing')
+  }
+
+  const listen = async (): Promise<void> => {
+    const opened = await voice.open()
+    if (left || room() !== 'sing') {
+      voice.close()
+      return
+    }
+    if (!opened) return
+    play.voiceAt = ownLine.at
+    setSing({ own: true, on: true, singing: false, notes: null })
+  }
+
+  const stopSinging = (): void => {
+    const now = sing()
+    if (now.own) {
+      voice.close()
+      phrase = null
+      setSing({ ...now, on: false, singing: false })
+      return
+    }
+    if (!now.on) return
+    const at = sound.now()
+    example.letGo(at)
+    const from = phrase?.from ?? at
+    setSing({ ...now, on: false, singing: false })
+    endPhrase(example.notesIn(from, at), at - from)
+    tune()
+  }
+
+  const startExample = (): void => {
+    const at = sound.now()
+    clearTimeout(countTimer)
+    example.hold(at)
+    phrase = { from: at, last: at, sung: 0 }
+    play.voiceAt = example.at
+    setSing({ own: false, on: true, singing: true, notes: null })
+    tune()
+  }
+
+  /** The round button: the microphone on or off, or the example voice. */
+  const setSinging = (on: boolean): void => {
+    if (room() !== 'sing' || sing().on === on) return
+    if (!on) stopSinging()
+    else if (sing().own) void listen()
+    else startExample()
+  }
+
+  /** Singing long enough lights the way on while the voice still sounds. */
+  const sungEnough = (): boolean => (did().sing ?? 0) >= ENOUGH.sing
+
+  /** The example voice sings: how loud it is. */
+  const followExample = (at: number): number => {
+    const sungSec = phrase === null ? 0 : at - phrase.from
+    if (sungSec >= SUNG_ENOUGH_SEC && !sungEnough()) count('sing')
+    return clamp(loudness('voice', at) * 9)
+  }
+
+  /** Somebody sings: their phrase goes on, or begins. */
+  const goOnSinging = (at: number): void => {
+    if (phrase === null) voice.startPhrase()
+    phrase ??= { from: at, last: at, sung: 0 }
+    phrase.sung += Math.min(0.1, at - phrase.last)
+    phrase.last = at
+    if (phrase.sung >= SUNG_ENOUGH_SEC && !sungEnough()) count('sing')
+    if (sing().singing) return
+    setSing((now) => ({ ...now, singing: true, notes: null }))
+  }
+
+  /** Nobody sings just now: after a breath long enough the phrase is over. */
+  const fallSilent = (at: number): void => {
+    if (phrase === null || at - phrase.last <= PHRASE_ENDS_SEC) return
+    const { from, last, sung } = phrase
+    // Not sure that somebody sang: then no word about notes.
+    endPhrase(voice.wasSung() ? ownLine.notesIn(from, last) : 0, sung)
+    setSing((now) => ({ ...now, singing: false }))
+  }
+
+  /** Once a frame in the Sing step: how loud the voice is, 0 to 1. */
+  const hearVoice = (): number => {
+    const { on, own } = sing()
+    if (!on) return 0
+    const at = sound.now()
+    if (!own) return followExample(at)
+    const bed = sound.isPlaying() && !muted() ? singBed(at) : null
+    const heard = voice.hear(ownLine, at, bed)
+    if (heard.singing) goOnSinging(at)
+    else fallSilent(at)
+    return heard.singing ? heard.level : 0
+  }
+
+  // ── Karaoke Night ─────────────────────────────────────────
+
+  const setSinger = (percent: number): void => {
+    const wasGone = singerGone()
+    play.singer = clamp(percent / 100)
+    setSingerPercent(percent)
+    if (singerGone() && !wasGone) count('karaoke')
+    tune()
+  }
+
+  // ── Piano, guitar, drums ──────────────────────────────────
+
+  const tapPiano = (x: number | null, y: number): void => {
+    const at = sound.now()
+    const keys = options.layout().keys
+    const onKeys = x !== null && y >= keys.y
+    const key = onKeys ? keyUnder(keys, x, y) : null
+    if (onKeys && key === null) return
+    const index = noteForTap(at, play.played, key)
+    if (index !== null) play.played[index] = at
+    const midi = key ?? (index === null ? null : NOTES[index].midi)
+    if (midi === null) return
+    sound.playKey(midi)
+    play.keys = [...play.keys.slice(-7), { midi, at }]
+    count('piano')
+  }
+
+  let strumRow = 0
+  let strummedAt = Number.NEGATIVE_INFINITY
+  /** Which way the hand went in the last chord since it came down; 0 for none. */
+  let way = 0
+
+  const strum = (row: number): void => {
+    const from = strumRow
+    strumRow = row
+    const string = stringCrossed(from, row)
+    if (string === null) return
+    const at = sound.now()
+    play.strings[string] = at
+    const down = row > from
+    // One sweep is one chord, however slowly the hand goes, until it turns.
+    if (way === (down ? 1 : -1)) return
+    way = down ? 1 : -1
+    if (at - strummedAt < STRUM_GAP_SEC) return
+    strummedAt = at
+    play.strings.forEach((_, each) => {
+      play.strings[each] = at + (down ? each : 5 - each) * STRING_GAP_SEC
+    })
+    sound.play(chordForStrum(at), 0.9)
+    const index = noteForStrum(at, play.played)
+    if (index !== null) {
+      play.played[index] = at
+      sound.playPluck(NOTES[index].midi - 12)
+    }
+    count('guitar')
+  }
+
+  const strumAll = (): void => {
+    way = 0
+    strumRow = -1
+    strum(6)
+  }
+
+  const hitDrum = (x: number, y: number): void => {
+    const drum = drumUnder(options.layout(), x, y)
+    if (drum === null) return
+    const at = sound.now()
+    const { shot, gain, rate } = DRUM_SOUND[drum]
+    sound.play(shot, gain, rate)
+    const word = ONE_SONG.timing(timingOf(offTheBeat(drum, wrap(at))))
+    play.taps = [...play.taps.slice(-5), { at, drum, word }]
+    count('drums')
+  }
+
+  const rowAt = (y: number): number => {
+    const strings = options.layout().strings
+    return (y - strings.y) / strings.gap
+  }
+
+  /** A finger comes down on the playing surface, and moves over it. */
+  const press = (x: number, y: number): void => {
+    const where = room()
+    way = 0
+    if (where === 'piano') tapPiano(x, y)
+    if (where === 'guitar') strumRow = rowAt(y)
+    if (where === 'drums') hitDrum(x, y)
+  }
+  const drag = (y: number): void => {
+    if (room() === 'guitar') strum(rowAt(y))
+  }
+  /** A tap that crossed no string is a strum all the same. */
+  const release = (): void => {
+    if (room() === 'guitar' && way === 0) strumAll()
+  }
+
+  // ── Karaoke Party ─────────────────────────────────────────
+
+  const cheer = (guest: number, x: number, y: number): void => {
+    const { tv } = options.layout()
+    const at = sound.now()
+    const sparks = Array.from({ length: 4 }, (_, each) => ({
+      at: at + each * 0.07,
+      fromX: x,
+      fromY: y,
+      toX:
+        tv.x + tv.w * (0.12 + 0.76 * ((guest * 0.27 + each * 0.31 + 0.1) % 1)),
+      toY: tv.y + (each % 2 === 0 ? tv.h * 0.02 : 0),
+      color: GUESTS[guest].color,
+    }))
+    play.sparks = [...play.sparks.filter((one) => at - one.at < 2), ...sparks]
+    sound.play('hat', 0.35, 1.3)
+    count('party')
+  }
+
+  /** The room's one thing without a pointer: the keyboard, a screen reader. */
+  const act = (): void => {
+    const where = room()
+    if (where === 'sing') setSinging(!sing().on)
+    if (where === 'piano') tapPiano(null, 0)
+    if (where === 'guitar') strumAll()
+    if (where === 'drums') {
+      const kick = drumSpot(options.layout(), 'kick')
+      hitDrum(kick.x, kick.y)
+    }
+  }
+
+  // ── From room to room ─────────────────────────────────────
+
+  const arrive = (): void => {
+    for (const timer of roomTimers) clearTimeout(timer)
+    const where = room()
+    const after = (ms: number, run: () => void): void => {
+      roomTimers.push(setTimeout(run, ms))
+    }
+    roomTimers = []
+    setSeen((before) => new Set([...before, where]))
+    after(ENOUGH_TIME_MS, () => count(where, ENOUGH[where]))
+    if (where === 'party') {
+      play.guests = options.still ? GUESTS.length : 0
+      GUESTS.forEach((_, guest) => {
+        after(FIRST_GUEST_MS + guest * NEXT_GUEST_MS, () => {
+          play.guests = Math.max(play.guests, guest + 1)
+        })
+      })
+    }
+    if (where === 'sing') void maybeListen()
+    tune()
+  }
+
+  const leaveRoom = (): void => {
+    if (room() === 'sing') stopSinging()
+  }
+
+  const goTo = (stop: number): void => {
+    if (stop < 0 || stop >= stops().length || stop === index()) return
+    leaveRoom()
+    setIndex(stop)
+    arrive()
+  }
+
+  const pick = (next: Instrument): void => {
+    if (next === instrument()) return
+    setInstrument(next)
+    if (index() === INSTRUMENT_STOP) arrive()
+  }
+
+  /** The visitor's own voice where this page may hear it, and never a prompt. */
+  const maybeListen = async (): Promise<void> => {
+    const may = options.heardBefore() || (await microphoneAllowed())
+    if (may && !left && room() === 'sing' && !sing().on) await listen()
+  }
+
+  const toggleSound = (): void => {
+    sound.start()
+    setMuted((before) => !before)
+    sound.setMuted(muted())
+  }
+
+  onMount(() => {
+    sound.load()
+    // A tap on the way here counts in every browser but Safari, which waits
+    // for the next one.
+    if (navigator.userActivation?.hasBeenActive) sound.start()
+    arrive()
+  })
+
+  onCleanup(() => {
+    left = true
+    for (const timer of roomTimers) clearTimeout(timer)
+    clearTimeout(countTimer)
+    voice.close()
+    sound.leave()
+  })
+
+  return {
+    play,
+    stops,
+    index,
+    room,
+    seen,
+    isDone,
+    instrument,
+    isOnInstrument: () => isInstrument(room()),
+    muted,
+    sing,
+    singerPercent,
+    singerGone,
+    clock: sound.now,
+    startSound: sound.start,
+    toggleSound,
+    setSinging,
+    hearVoice,
+    setSinger,
+    press,
+    drag,
+    release,
+    cheer,
+    act,
+    goTo,
+    pick,
+  }
+}
+
+export type OneSongControls = ReturnType<typeof useOneSong>
