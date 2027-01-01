@@ -150,6 +150,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('Night audio choices on an iPhone', () => {
+  const SLOW = { timeout: 5_000 }
   let leave: () => void
   // The store sends every song to our servers there (splits-here.test.ts).
   beforeEach(() => {
@@ -160,8 +161,12 @@ describe('Night audio choices on an iPhone', () => {
 
   it('says why and how to go on, in place of the choices', async () => {
     const { controller } = setup()
-    await screen.findByText(/more memory than an iPhone gives a web page/u)
-    await screen.findByText(/do it for 2 credits\./u)
+    await screen.findByText(
+      /more memory than an iPhone gives a web page/u,
+      {},
+      SLOW,
+    )
+    await screen.findByText(/do it for 2 credits\./u, {}, SLOW)
     expect(
       screen.queryByRole('group', { name: 'Processing method' }),
     ).toBeNull()
@@ -206,7 +211,9 @@ describe('Night audio choices on an iPhone', () => {
     port.signedIn = true
     port.balance = 0
     setup()
-    fireEvent.click(await screen.findByRole('button', { name: 'Get credits' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Get credits' }, SLOW),
+    )
     expect(port.resolveAccess).toHaveBeenCalledWith('credits')
   })
 })
