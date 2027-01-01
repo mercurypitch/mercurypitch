@@ -48,6 +48,8 @@ let awaitsState = true
 /** The page is back, and its old connection hasn't answered yet. */
 let isInDoubt = false
 let toastTimer = 0
+/** The toast says that the phone is still connecting. */
+let isWaitToast = false
 let lastBodyHtml = ''
 let lastPhaseKey = ''
 let lastPromptKey = ''
@@ -116,6 +118,7 @@ function isStale(): boolean {
 function refusesTap(): boolean {
   if (!isStale()) return false
   showToast(errorTextForLocale(activeLocale(), 'not_joined'))
+  isWaitToast = true
   return true
 }
 
@@ -152,6 +155,7 @@ function showToast(text: string, isOk = false): void {
   el.textContent = text
   el.className = isOk ? 'toast is-ok' : 'toast'
   el.hidden = false
+  isWaitToast = false
   window.clearTimeout(toastTimer)
   toastTimer = window.setTimeout(() => {
     el.hidden = true
@@ -161,6 +165,10 @@ function showToast(text: string, isOk = false): void {
 function renderHeader(): void {
   const copy = copyForLocale(activeLocale())
   const stale = isStale()
+  if (!stale && isWaitToast) {
+    isWaitToast = false
+    byId('toast').hidden = true
+  }
   let cls = 'is-online'
   let label = copy.connected
   if (stale) {

@@ -1,0 +1,15 @@
+{
+  // Tests that drive a whole page in Node, next to the room's own rules. The
+  // pages keep the library of their old TV browsers (../client).
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "skipLibCheck": true
+  },
+  "include": ["./**/*.ts"]
+}

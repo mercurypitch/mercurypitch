@@ -9,7 +9,7 @@
 import { MAX_PARTY_PACK_ITEMS, PARTY_PACK_TEXT_LIMITS, } from '../../../../src/lib/party-game-packs'
 import type { GamesLocale } from '../../src/i18n'
 import type { PresentPlayer } from '../../src/presence'
-import { whoIsHere } from '../../src/presence'
+import { AWAY_GRACE_MS, whoIsHere } from '../../src/presence'
 import type { DebateAction, GamesErrorCode } from '../../src/protocol'
 import { GAMES_LIMITS } from '../../src/protocol'
 import { drawBalanced, pickRandom, recordDraw, shuffled, } from '../balanced-draw'
@@ -537,7 +537,8 @@ export function startDebateSession(
 
 /** Whose votes and guesses a round waits for. A phone that just dropped still
  * counts, so the others can't close the vote on somebody who is on their way
- * back; the countdown and the host's button end the wait. */
+ * back; the countdown and the host's button end the wait. People put the phone
+ * down to listen, so the time of the speeches comes on top. */
 function eligibleVoters(
   room: DebateRoomHost,
   match: DebateMatchState,
@@ -547,7 +548,9 @@ function eligibleVoters(
   const spectators = room.players.filter(
     (p) => p.id !== match.sideA.guestId && p.id !== match.sideB.guestId,
   )
-  return whoIsHere(spectators, onlineIds, now)
+  const { speechSec, rebuttalSec } = room.debateConfig
+  const speechesMs = PREP_MS + (speechSec + rebuttalSec) * 1000
+  return whoIsHere(spectators, onlineIds, now, AWAY_GRACE_MS + speechesMs)
 }
 
 function activeSpeakerSide(match: DebateMatchState): DebateSide | null {

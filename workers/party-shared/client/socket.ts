@@ -28,9 +28,9 @@ const PING_MS = 25000
 /** The room answers a ping at once. After this long without a word, the
  * connection is dead, however open the browser says it is. */
 const ANSWER_MS = 5000
-/** The same for a page that was away. A phone that slept often comes back with
- * a dead connection, and somebody is looking at it now. */
-const WAKE_ANSWER_MS = 1500
+/** A page that was away tries a second connection this soon. A phone that slept
+ * often comes back with a dead one, and somebody is looking at it now. */
+const SPARE_MS = 1500
 /** An answer within this time leaves no trace on the screen. */
 const DOUBT_MS = 250
 /** From the first knock to an open connection. */
@@ -50,15 +50,22 @@ export function connectRoom<TClient, TServer>(
       ? `${scheme}${window.location.host}${wsPath}`
       : `${server.replace(/^http/, 'ws')}${wsPath}`
   let socket: WebSocket | null = null
+  /** A second try beside one that says nothing. The first of the two to speak
+   * stays, so a slow connection isn't given up for one that is slower still. */
+  let spare: WebSocket | null = null
+  let isUp = false
   let openingSince = 0
   let failures = 0
   let pingTimer = 0
   let dueTimer = 0
   let retryTimer = 0
   let doubtTimer = 0
+  let spareTimer = 0
   /** The page is back, and its connection has yet to prove itself. */
   let isWaking = false
   let isInDoubt = false
+  /** This try took the place of one that hung. */
+  let isFollowUp = false
   let gone = false
 
   /** No timer and no listener outlives the connection. */
@@ -68,6 +75,7 @@ export function connectRoom<TClient, TServer>(
     window.clearInterval(pingTimer)
     window.clearTimeout(dueTimer)
     window.clearTimeout(doubtTimer)
+    dropSpare()
     stopWatching()
     window.removeEventListener('online', wake)
   }
@@ -94,6 +102,20 @@ export function connectRoom<TClient, TServer>(
     ws.close()
   }
 
+  function dropSpare(): void {
+    window.clearTimeout(spareTimer)
+    const ws = spare
+    spare = null
+    ws?.close()
+  }
+
+  function addSpare(): void {
+    if (gone || spare !== null) return
+    window.clearTimeout(spareTimer)
+    spare = dial()
+    spareTimer = window.setTimeout(dropSpare, OPEN_MS)
+  }
+
   function expectWord(ws: WebSocket, ms: number): void {
     if (dueTimer !== 0) return
     dueTimer = window.setTimeout(() => drop(ws), ms)
@@ -103,6 +125,7 @@ export function connectRoom<TClient, TServer>(
     window.clearTimeout(dueTimer)
     dueTimer = 0
     window.clearTimeout(doubtTimer)
+    dropSpare()
     isWaking = false
     if (!isInDoubt) return
     isInDoubt = false
@@ -122,7 +145,8 @@ export function connectRoom<TClient, TServer>(
     gotWord()
     isWaking = true
     ws.send('ping')
-    expectWord(ws, WAKE_ANSWER_MS)
+    expectWord(ws, ANSWER_MS)
+    spareTimer = window.setTimeout(addSpare, SPARE_MS)
     doubtTimer = window.setTimeout(() => {
       isInDoubt = true
       handlers.onDoubt?.(true)
@@ -132,12 +156,21 @@ export function connectRoom<TClient, TServer>(
   function end(ws: WebSocket, closeCode: number): void {
     if (socket !== ws) return
     const isHurried = isWaking
+    if (!isHurried) isFollowUp = false
+    const next = spare
+    spare = null
     socket = null
     gotWord()
     window.clearInterval(pingTimer)
+    isUp = false
     handlers.onStatus(false)
     if (GONE_CODES.indexOf(closeCode) !== -1) {
+      next?.close()
       giveUp(closeCode)
+      return
+    }
+    if (next !== null) {
+      follow(next)
       return
     }
     // Only the first try after a return comes at once: the next ones wait.
@@ -156,15 +189,35 @@ export function connectRoom<TClient, TServer>(
 
   function open(): void {
     window.clearTimeout(retryTimer)
-    if (gone) return
-    const ws = new WebSocket(url)
+    if (!gone) follow(dial())
+  }
+
+  /** This try is the one that counts from here on. */
+  function follow(ws: WebSocket): void {
     socket = ws
     openingSince = Date.now()
     expectWord(ws, OPEN_MS)
+  }
+
+  /** The spare was faster. */
+  function takeSpare(ws: WebSocket): void {
+    const old = socket
+    spare = null
+    socket = ws
+    window.clearInterval(pingTimer)
+    if (isUp) handlers.onStatus(false)
+    old?.close()
+  }
+
+  function dial(): WebSocket {
+    const ws = new WebSocket(url)
     ws.onopen = () => {
+      if (spare === ws) takeSpare(ws)
       if (socket !== ws) return
       gotWord()
       failures = 0
+      isFollowUp = false
+      isUp = true
       handlers.onStatus(true)
       handlers.onOpen()
       window.clearInterval(pingTimer)
@@ -182,7 +235,14 @@ export function connectRoom<TClient, TServer>(
       }
       handlers.onMessage(message)
     }
-    ws.onclose = (event) => end(ws, event.code)
+    ws.onclose = (event) => {
+      if (spare === ws) {
+        dropSpare()
+        if (isWaking) spareTimer = window.setTimeout(addSpare, SPARE_MS)
+      }
+      end(ws, event.code)
+    }
+    return ws
   }
 
   /** The page is in front again, or the network is back. One return can bring
@@ -199,11 +259,15 @@ export function connectRoom<TClient, TServer>(
       probe(ws)
       return
     }
-    // Closed, though the page wasn't told yet; or a try from before the phone
-    // slept, which can hang until its time is up.
-    const isNewTry =
-      ws.readyState === 0 && Date.now() - openingSince < WAKE_ANSWER_MS
-    if (isNewTry) return
+    if (ws.readyState === 0) {
+      // A try from before the phone slept can hang until its time is up. One
+      // beside it would wait for it: Chromium opens one connection to an
+      // address at a time. The one that follows has its full time, so somebody
+      // who keeps coming back can't stop every try.
+      if (isFollowUp || Date.now() - openingSince < SPARE_MS) return
+      isFollowUp = true
+    }
+    // Hung, or closed though the page wasn't told yet.
     isWaking = true
     drop(ws)
   }

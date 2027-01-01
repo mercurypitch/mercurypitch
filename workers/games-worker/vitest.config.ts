@@ -14,7 +14,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['{src,client,games}/**/*.test.ts'],
+    include: ['{src,client,games,pages}/**/*.test.ts'],
     environment: 'node',
   },
 })

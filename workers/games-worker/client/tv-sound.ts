@@ -79,20 +79,28 @@ export function createTvSound(opts: TvSoundOptions): TvSound {
     return cues.needsPress() || voice.isBlocked()
   }
 
+  /** Whether this press is for the sound alone. Where one has brought nothing,
+   * the next ones go on with the game, and try the sound on the way. */
+  function isPressForSound(): boolean {
+    return isAsking() && (voice.isBlocked() || !cues.hasPressFailed())
+  }
+
   function renderButton(): void {
     const copy = opts.getCopy()
     const isAsked = isAsking()
     const isOn = !isAsked && !cues.isMuted()
+    const isForSound = isPressForSound()
+    const asks = isForSound ? copy.pressForSound : copy.noSound
     const button = byId('btn-mute')
     button.className = isAsked ? 'pill is-asking' : 'pill is-icon-only'
     button.setAttribute(
       'aria-label',
-      isAsked ? copy.pressForSound : isOn ? copy.unmuteAudio : copy.muteAudio,
+      isAsked ? asks : isOn ? copy.unmuteAudio : copy.muteAudio,
     )
     setHtml('btn-mute-icon', partyIconSvg(isOn ? 'soundOn' : 'soundOff'))
-    setText('btn-mute-label', isAsked ? copy.pressForSound : '')
+    setText('btn-mute-label', isAsked ? asks : '')
     byId('btn-mute-label').hidden = !isAsked
-    byId('controls').className = isAsked ? 'controls is-asking' : 'controls'
+    byId('controls').className = isForSound ? 'controls is-asking' : 'controls'
   }
 
   function unlock(): void {
@@ -115,7 +123,7 @@ export function createTvSound(opts: TvSoundOptions): TvSound {
       target?.closest('[data-action]')?.getAttribute('data-action') ?? null
     // The sound button's click has to find the sound as the room heard it.
     if (action === 'mute') return
-    const isForSound = isAsking()
+    const isForSound = isPressForSound()
     if (isForSound) takenPointerAt = Date.now()
     onPress(isForSound || shouldUnlockQuizVoiceForAction(action))
   }
@@ -173,7 +181,7 @@ export function createTvSound(opts: TvSoundOptions): TvSound {
     takeKey(event: KeyboardEvent): boolean {
       const key = event.keyCode || event.which
       // An OK that is held down repeats, and all of it goes the same way.
-      const isAnswer = event.repeat ? hasTakenOk : isAsking()
+      const isAnswer = event.repeat ? hasTakenOk : isPressForSound()
       hasTakenOk = key === KEY.ok && isAnswer
       onPress(hasTakenOk || shouldUnlockQuizVoiceForKey(key))
       return hasTakenOk

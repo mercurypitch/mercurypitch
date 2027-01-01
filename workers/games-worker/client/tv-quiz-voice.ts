@@ -43,6 +43,8 @@ export interface QuizVoicePlayer {
 const REVEAL_LEAD_MS = 350
 /** A clip that plays has moved on within this time. */
 const CUT_OFF_MS = 600
+/** So long a clip that nobody has heard yet may still be loading. */
+const LOAD_MS = 5000
 
 /** True when a TV button action advances the quiz (so tapping it must NOT retry blocked reading). */
 export function shouldUnlockQuizVoiceForAction(action: string | null): boolean {
@@ -180,6 +182,7 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
         clearAudioSrc(el)
         setSpeaking(false)
       } else {
+        if (!hasBegun) endWait()
         hasBegun = true
       }
     })
@@ -229,33 +232,40 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
       clearTimer(pendingTimer)
       pendingTimer = 0
     }
-    if (cutOffTimer !== 0) {
-      clearTimer(cutOffTimer)
-      cutOffTimer = 0
-    }
+    endWait()
     currentPart = null
     currentPhase = null
     if (audio !== null) clearAudioSrc(audio)
     setSpeaking(false)
   }
 
+  function endWait(): void {
+    if (cutOffTimer !== 0) clearTimer(cutOffTimer)
+    cutOffTimer = 0
+  }
+
   /** Another app can stop a clip without a word: no 'ended' and no 'error', so
    * the question would be read forever. A question still being read starts over;
-   * after that the game has gone on, and the clip is dropped. */
+   * after that the game has gone on, and the clip is dropped. One that nobody
+   * has heard yet may only be on its way, and gets longer. */
   function recover(): void {
     const el = audio
-    if (el === null || !speaking || !hasBegun || cutOffTimer !== 0) return
+    if (el === null || !speaking || cutOffTimer !== 0) return
     const runId = activeRunId
     const from = el.currentTime
-    cutOffTimer = setTimer(() => {
-      cutOffTimer = 0
-      if (runId !== activeRunId || !speaking || el.currentTime !== from) return
-      const isReading = currentPart === 'q' && currentPhase === 'reading'
-      stop()
-      if (!isReading) return
-      playedClips.delete(currentClipKey)
-      sync(lastRoom)
-    }, CUT_OFF_MS)
+    cutOffTimer = setTimer(
+      () => {
+        cutOffTimer = 0
+        if (runId !== activeRunId || !speaking || el.currentTime !== from)
+          return
+        const isReading = currentPart === 'q' && currentPhase === 'reading'
+        stop()
+        if (!isReading) return
+        playedClips.delete(currentClipKey)
+        sync(lastRoom)
+      },
+      hasBegun ? CUT_OFF_MS : LOAD_MS,
+    )
   }
 
   function handlePlayRejected(

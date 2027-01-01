@@ -196,10 +196,10 @@ describe('coming back to the page', () => {
       await vi.advanceTimersByTimeAsync(1_400)
       expect(FakeSocket.all).toHaveLength(1)
       await vi.advanceTimersByTimeAsync(200)
-      expect(dead.closed).toBe(true)
       // The next one is under way already: nobody waits for a retry timer.
       expect(FakeSocket.all).toHaveLength(2)
       FakeSocket.last.open()
+      expect(dead.closed).toBe(true)
       expect(seen.opened).toBe(2)
       expect(seen.online).toEqual([true, false, true])
     },
@@ -253,7 +253,92 @@ describe('coming back to the page', () => {
     await vi.advanceTimersByTimeAsync(1_600)
     tellEverything()
     expect(FakeSocket.all).toHaveLength(2)
+    expect(seen.online).toEqual([true])
+  })
+
+  it('keeps a slow connection that answers while the second try is under way', async () => {
+    const { connection, seen } = join()
+    const slow = FakeSocket.last
+    slow.open()
+    RETURNS.visibilitychange!()
+    await vi.advanceTimersByTimeAsync(1_600)
+    const spare = FakeSocket.last
+    expect(spare).not.toBe(slow)
+    // Slow or dead: it goes out, as it would without a second try.
+    expect(connection.send({ t: 'pause' })).toBe(true)
+    expect(spare.sent).toEqual([])
+
+    await vi.advanceTimersByTimeAsync(1_400)
+    slow.answer()
+    expect(spare.closed).toBe(true)
+    expect(slow.closed).toBe(false)
+    expect(connection.send({ t: 'pause' })).toBe(true)
+    slow.answer()
+    spare.open()
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(FakeSocket.all).toHaveLength(2)
+    expect(seen).toMatchObject({ online: [true], opened: 1, gone: [] })
+  })
+
+  it('goes on with the second try when the first one is given up', async () => {
+    const { seen } = join()
+    const dead = FakeSocket.last
+    dead.open()
+    RETURNS.visibilitychange!()
+    await vi.advanceTimersByTimeAsync(5_100)
+    expect(dead.closed).toBe(true)
     expect(seen.online).toEqual([true, false])
+    await vi.advanceTimersByTimeAsync(4_000)
+    expect(FakeSocket.all).toHaveLength(2)
+    FakeSocket.last.open()
+    expect(seen).toMatchObject({ online: [true, false, true], opened: 2 })
+  })
+
+  it('tries again beside a dead connection when a second try is refused', async () => {
+    join()
+    FakeSocket.last.open()
+    RETURNS.visibilitychange!()
+    await vi.advanceTimersByTimeAsync(1_600)
+    FakeSocket.last.drop()
+    expect(FakeSocket.all).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(1_600)
+    expect(FakeSocket.all).toHaveLength(3)
+  })
+
+  it('opens at last on a slow network, however often the page is looked at', async () => {
+    const { seen } = join()
+    // Every connection takes six seconds to open, and the page is touched
+    // every four.
+    const born = new Map<FakeSocket, number>()
+    for (let second = 0; second < 60; second += 1) {
+      for (const socket of FakeSocket.all) {
+        if (!born.has(socket)) born.set(socket, second)
+        const isDue = second - (born.get(socket) ?? second) >= 6
+        if (isDue && socket.readyState === 0 && !socket.closed) socket.open()
+        if (socket.readyState === 1 && socket.sent.length > 0) {
+          socket.sent.length = 0
+          socket.answer()
+        }
+      }
+      if (second % 4 === 3) RETURNS.focus!()
+      await vi.advanceTimersByTimeAsync(1_000)
+    }
+    expect(seen.online).toEqual([false, true])
+    expect(FakeSocket.all.length).toBeLessThanOrEqual(2)
+  })
+
+  it('closes the second try too when the party turns out to be over', async () => {
+    const { seen } = join()
+    const old = FakeSocket.last
+    old.open()
+    RETURNS.visibilitychange!()
+    await vi.advanceTimersByTimeAsync(1_600)
+    old.readyState = 3
+    old.onclose({ code: 4410 })
+    expect(FakeSocket.last.closed).toBe(true)
+    expect(seen.gone).toEqual([4410])
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(FakeSocket.all).toHaveLength(2)
   })
 
   it('doesn’t go by the patience of a ping from before the phone slept', async () => {
@@ -262,7 +347,9 @@ describe('coming back to the page', () => {
     connection.send({ t: 'pause' })
     await vi.advanceTimersByTimeAsync(1_000)
     RETURNS.visibilitychange!()
-    await vi.advanceTimersByTimeAsync(1_600)
+    await vi.advanceTimersByTimeAsync(4_900)
+    expect(seen.online).toEqual([true])
+    await vi.advanceTimersByTimeAsync(200)
     expect(seen.online).toEqual([true, false])
   })
 
@@ -290,16 +377,22 @@ describe('coming back to the page', () => {
   })
 
   it('starts over a try that hung while the phone slept, and leaves a new one alone', async () => {
-    join()
-    await vi.advanceTimersByTimeAsync(4_000)
+    const { seen } = join()
     const hung = FakeSocket.last
+    await vi.advanceTimersByTimeAsync(1_000)
+    RETURNS.online!()
+    expect(FakeSocket.all).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(3_000)
     RETURNS.visibilitychange!()
+    RETURNS.online!()
     expect(hung.closed).toBe(true)
     expect(FakeSocket.all).toHaveLength(2)
-    await vi.advanceTimersByTimeAsync(500)
-    RETURNS.online!()
+    // The next return, even a late one, gives that try its time.
+    await vi.advanceTimersByTimeAsync(4_000)
+    RETURNS.focus!()
     expect(FakeSocket.all).toHaveLength(2)
-    expect(FakeSocket.last.closed).toBe(false)
+    FakeSocket.last.open()
+    expect(seen).toMatchObject({ online: [false, true], opened: 1 })
   })
 
   it('isn’t what the page’s own start is taken for', async () => {
@@ -330,11 +423,14 @@ describe('coming back to the page', () => {
     })
     FakeSocket.last.open()
     RETURNS.visibilitychange!()
+    await vi.advanceTimersByTimeAsync(1_600)
     connection.close()
+    expect(FakeSocket.all.every((socket) => socket.closed)).toBe(true)
     tellEverything()
     await vi.advanceTimersByTimeAsync(60_000)
-    expect(FakeSocket.all).toHaveLength(1)
-    expect(online).toEqual([true])
+    expect(FakeSocket.all).toHaveLength(2)
+    // Up, and in doubt when the page was closed.
+    expect(online).toEqual([true, false])
     expect(vi.getTimerCount()).toBe(0)
   })
 })

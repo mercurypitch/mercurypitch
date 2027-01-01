@@ -27,6 +27,8 @@ export interface AudioCues {
   isLocked(): boolean
   /** Sound was tried and won't come without a press. */
   needsPress(): boolean
+  /** It had such a press since the page is in front, and still doesn't come. */
+  hasPressFailed(): boolean
   setMuted(muted: boolean): void
   isMuted(): boolean
   tick(): void
@@ -511,6 +513,7 @@ export function createAudioCues(opts: AudioCueOptions = {}): AudioCues {
     unlock: output.unlock,
     isLocked: output.isLocked,
     needsPress: output.needsPress,
+    hasPressFailed: output.hasPressFailed,
     setMuted: output.setMuted,
     isMuted: output.isMuted,
     tick: safely(() => {

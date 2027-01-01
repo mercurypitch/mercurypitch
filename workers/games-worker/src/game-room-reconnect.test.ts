@@ -168,7 +168,66 @@ describe('a phone that drops during a vote', () => {
   })
 })
 
+describe('a phone that drops between two rounds', () => {
+  const TO_THE_END = [
+    'start_round',
+    'skip_prep',
+    'finish_turn',
+    'finish_turn',
+    'close_vote',
+    'next_step',
+  ] as const
+  const awaySince = (name: string) =>
+    saved().players.find((p) => p.name === name)!.awaySince
+
+  it('is noted in the lobby and on the scoreboard too', async () => {
+    const ana = await phone('Ana')
+    await hangUp(ana)
+    expect(awaySince('Ana')).toBe(Date.now())
+
+    const back = await phone('Ana')
+    await phone('Borna')
+    await say(tv, {
+      t: 'configDebate',
+      patch: { matchesCount: 1, roundsPerMatch: 1 },
+    })
+    await say(tv, { t: 'startGame' })
+    for (let n = 0; n < 9 && lastState(tv).phase === 'playing'; n += 1) {
+      for (const kind of TO_THE_END)
+        await say(tv, { t: 'debate', action: { kind } })
+    }
+    expect(lastState(tv).phase).toBe('scoreboard')
+    await vi.advanceTimersByTimeAsync(1_000)
+    await hangUp(back)
+    expect(awaySince('Ana')).toBe(Date.now())
+  })
+
+  it('doesn’t keep a room open that everybody has left', async () => {
+    const ana = await phone('Ana')
+    const closesAt = ctx.alarm
+    await vi.advanceTimersByTimeAsync(60_000)
+    await hangUp(ana)
+    expect(ctx.alarm).toBe(closesAt)
+  })
+})
+
 describe('the connections a phone leaves behind', () => {
+  it('take no place from anybody once the room has closed them', async () => {
+    const join = (): Promise<Response> =>
+      room.fetch(
+        new Request('https://games/ws', { headers: { Upgrade: 'websocket' } }),
+      )
+    for (let n = 0; n < 80; n += 1) {
+      const dead = connect()
+      dead.isDead = true
+      if (n < 79) dead.close(4409)
+    }
+    // A Response with status 101 exists in the Workers runtime alone.
+    await expect(join()).rejects.toThrow(RangeError)
+    for (let n = 0; n < 80; n += 1) connect()
+    expect((await join()).status).toBe(429)
+  })
+
   it('count for nobody once the same page is back', async () => {
     const dead = await phone('Ana')
     dead.isDead = true

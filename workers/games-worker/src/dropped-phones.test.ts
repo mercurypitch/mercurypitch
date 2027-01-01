@@ -13,6 +13,8 @@ import { activeRoomAlarmAt, createGameRoomState, handleDebateAction, handleQuizA
 const TV = { kind: 'tv' } as const
 const VOTE_MS = 22_000
 const GUESS_MS = 25_000
+/** A round from its start to its vote, with the times a room opens with. */
+const SPEECHES_MS = (15 + 45 + 20) * 1000
 const CHOICE = QUIZ_DECK_HR.questions.find(
   (q): q is QuizChoiceQuestion => q.kind === 'choice',
 )!
@@ -232,9 +234,38 @@ describe('a vote in Bez Filtera', () => {
     expect(party.see().debate!.lastRoundOutcome!.winner).toBe('tie')
   })
 
+  it('waits for a phone that was laid down to listen to the speeches', () => {
+    // Locked some time before the round began, as on a long result screen.
+    party.drop(third)
+    party.wait(AWAY_GRACE_MS - 1_000)
+    party.wait(SPEECHES_MS - 20_000)
+    openVote()
+    expect(party.see().debate!.eligibleVoterCount).toBe(3)
+    party.wait(15_000)
+    party.debate({ kind: 'vote', side: 'a' }, first)
+    party.debate({ kind: 'vote', side: 'a' }, second)
+    expect(match().phase).toBe('voting')
+
+    party.back(third)
+    party.debate({ kind: 'vote', side: 'b' }, third)
+    expect(party.see().debate).toMatchObject({
+      phase: 'round_result',
+      votesA: 2,
+      votesB: 1,
+    })
+  })
+
+  it('goes by the host’s own speech times', () => {
+    party.room.debateConfig.speechSec = 120
+    party.drop(third)
+    party.wait(AWAY_GRACE_MS + SPEECHES_MS + 30_000)
+    openVote()
+    expect(party.see().debate!.eligibleVoterCount).toBe(3)
+  })
+
   it('doesn’t wait for somebody who left a while ago', () => {
     party.drop(third)
-    party.wait(AWAY_GRACE_MS)
+    party.wait(AWAY_GRACE_MS + SPEECHES_MS)
     openVote()
     expect(party.see().debate!.eligibleVoterCount).toBe(2)
     party.debate({ kind: 'vote', side: 'a' }, first)
