@@ -171,7 +171,9 @@ export const SingRoomOptions: Component<SingRoomOptionsProps> = (props) => (
         </select>
       </OptionRow>
       <OptionRow label={SING_OPTIONS.precount}>
-        <PrecCountButton />
+        <span class={styles.precount}>
+          <PrecCountButton />
+        </span>
       </OptionRow>
     </OptionSection>
 

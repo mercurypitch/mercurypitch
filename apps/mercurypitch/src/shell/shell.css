@@ -95,6 +95,20 @@
   -webkit-touch-callout: default;
 }
 
+/* NO FIELD UNDER 16 px. iOS zooms the page into one as it opens, a pick list
+   too, and pinching is off in the app, so nobody gets out of it again. One
+   rule for every field, over what a shared room sets, and a finger's height
+   for a pick list. The code's field is left out: where it shows, it is set
+   larger. */
+:root[data-native-shell]
+  :is(select, textarea, input:where(:not(.mp-code__input))) {
+  font-size: 16px;
+}
+
+:root[data-native-shell] select {
+  min-height: var(--touch-target);
+}
+
 .mp-shell {
   --mp-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --mp-out: 220ms;

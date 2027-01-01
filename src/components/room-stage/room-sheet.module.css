@@ -270,6 +270,21 @@
   gap: 8px;
 }
 
+/* A pick list is as wide as its longest choice. Where that leaves the words
+   beside it no room, on a phone under 390 px, it goes on a line of its own. */
+.optionRow:has(select) {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.optionRow:has(select) .optionText {
+  flex-basis: 108px;
+}
+
+.optionRow:has(select) .optionControl {
+  margin-left: auto;
+}
+
 .switch {
   position: relative;
   width: 44px;
