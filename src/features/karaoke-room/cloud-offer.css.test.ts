@@ -162,6 +162,31 @@ describe("the Cloud offer's line on what stays free", () => {
   })
 })
 
+// "Create a free account" was a line of blue text under Subscribe, and the
+// owner did not take it for something to tap (27 Dec 2026).
+describe('the free account under Subscribe', () => {
+  const night = rule('\n.night')
+  const button = rule('\n.freeAccount')
+  const named = (property: string): string =>
+    value(
+      night,
+      /^var\((--[\w-]+)\)$/u.exec(value(button, property))?.[1] ?? '',
+    )
+
+  it("stands on a ground of its own, in Subscribe's shape", () => {
+    expect(named('background')).not.toBe(value(night, '--sheet-bg'))
+    expect(value(button, 'border-radius')).toBe(
+      value(rule('\n.subscribe'), 'border-radius'),
+    )
+  })
+
+  it('is read on it at 4.5:1 or more', () => {
+    expect(
+      contrast(named('color'), named('background')),
+    ).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
 describe('a line of the offer that needs two rows', () => {
   // "up to 12 / minutes" and "comes on 1 / November" on the narrow phones, and
   // in German "Unser Server nimmt den Gesang / heraus".
