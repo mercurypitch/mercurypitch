@@ -17,6 +17,7 @@
 // fires a haptic: that belongs to the control that was pressed, so a
 // programmatic move (the pill, a back press) does not buzz.
 
+import { dismissProgressNotice, progressNoticeUp, } from '@/features/account/progress-notice-state'
 import { closeCloudOffer, cloudOfferOpen, } from '@/features/karaoke-room/cloud-offer-store'
 import type { ActiveTab, PracticeScope } from '@/features/tabs/constants'
 import { isTabAvailable, TAB_EAR_LAB, TAB_GUITAR, TAB_HOME, TAB_PIANO, TAB_PROGRESS, TAB_SINGING, } from '@/features/tabs/constants'
@@ -248,7 +249,7 @@ function cloudOfferUp(): boolean {
 }
 
 /** Everything the SHELL owns that outranks the room's own overlay. */
-function shellOverlayOpen(): boolean {
+export function shellOverlayOpen(): boolean {
   return (
     columnOpen() ||
     keepAlertOpen() ||
@@ -337,6 +338,13 @@ export function performBack(host: BackHost): BackOutcome {
   // the alley stays. Never 'minimize' — the app is not at its root, it is
   // half-way into a room.
   if (cancelDoorOpen()) return 'door-open'
+  // The earlier-practice notice, a modal the page draws over everything. It
+  // comes up only with nothing of the shell's over it (progress-notice-hold.ts),
+  // so it is the topmost thing there is, and Back is its OK.
+  if (progressNoticeUp()) {
+    dismissProgressNotice()
+    return 'alert'
+  }
   // The onboarding, which nothing but a sheet or an alert is drawn over:
   // the press is its Not now. Never 'history' or 'minimize' while it is up.
   if (!shellOverlayOpen() && onboardingBack?.() === true) return 'onboarding'

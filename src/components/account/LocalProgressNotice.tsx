@@ -10,13 +10,14 @@
 // because Google sign-in is a full-page redirect: by the time the
 // account is held, the dialog that started it is gone. A top-level
 // component catches both paths, and any later one, without either
-// remembering to ask.
+// remembering to ask. Whether it is up, and what holds it back in the app,
+// is progress-notice-state.ts.
 
 import type { Component } from 'solid-js'
-import { createSignal, Show } from 'solid-js'
+import { Show } from 'solid-js'
 import { CheckCircle, History } from '@/components/icons'
 import { authVersion, getDeviceId, getUserId } from '@/db/services/user-service'
-import { describeLocalProgress, localProgressAtSignIn, localProgressNoticeDue, localProgressTotal, markNoticeSeen, progressHandoffUrl, } from '@/features/account/local-progress-notice'
+import { describeLocalProgress, dismissProgressNotice, localProgressAtSignIn, localProgressTotal, progressHandoffUrl, progressNoticeUp, } from '@/features/account/progress-notice-state'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { LOCAL_PROGRESS } from './local-progress.messages'
@@ -24,17 +25,6 @@ import styles from './LocalProgressNotice.module.css'
 
 export const LocalProgressNotice: Component = () => {
   let dialogRef: HTMLDivElement | undefined
-  // Dismissal has to move the UI now; the storage write below is what
-  // makes it stick, and reading storage back is not reactive. Keyed by
-  // account rather than a boolean, so signing out and into a SECOND
-  // account made elsewhere still gets told.
-  const [dismissedFor, setDismissedFor] = createSignal('')
-
-  const due = (): boolean => {
-    // Subscribe to sign-in/out so the notice appears without a reload.
-    authVersion()
-    return dismissedFor() !== getUserId() && localProgressNoticeDue()
-  }
 
   // Counted as of the sign-in, not as of now: the local stores keep growing
   // while the singer practices, and a notice about what was left behind must
@@ -44,15 +34,13 @@ export const LocalProgressNotice: Component = () => {
     return localProgressAtSignIn()
   }
 
-  function dismiss(): void {
-    markNoticeSeen()
-    setDismissedFor(getUserId())
-  }
-
-  useFocusTrap(() => dialogRef, { isOpen: due, onClose: dismiss })
+  useFocusTrap(() => dialogRef, {
+    isOpen: progressNoticeUp,
+    onClose: dismissProgressNotice,
+  })
 
   return (
-    <Show when={due()}>
+    <Show when={progressNoticeUp()}>
       <div class={styles.overlay} data-testid="local-progress-notice">
         <div
           ref={dialogRef}
@@ -102,7 +90,7 @@ export const LocalProgressNotice: Component = () => {
             <button
               type="button"
               class={styles.primary}
-              onClick={dismiss}
+              onClick={dismissProgressNotice}
               data-testid="local-progress-ok"
             >
               {LOCAL_PROGRESS.ok}
@@ -112,7 +100,7 @@ export const LocalProgressNotice: Component = () => {
               href={progressHandoffUrl(getDeviceId(), getUserId(), progress())}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={dismiss}
+              onClick={dismissProgressNotice}
               data-testid="local-progress-contact"
             >
               {LOCAL_PROGRESS.ask}

@@ -50,6 +50,7 @@ import { installNoteBNotice } from './note-b-notice'
 import { pickTab } from './pick-tab'
 import { installPortraitLock } from './portrait-lock'
 import { installPremiumExercises } from './premium-exercise-wiring'
+import { installProgressNoticeHold } from './progress-notice-hold'
 import { Rail } from './Rail'
 import { RoomHeader } from './RoomHeader'
 import { chipVisible, closeColumn, closeMore, columnOpen, countInBeat, countingIn, currentTab, elapsedMs, finishRun, keepAlertOpen, locked, moreOpen, parked, pushScreen, pushSettingsScreen, pushSettingsSection, quietRunForRoom, railVisible, requestEnd, roomHeaderVisible, runLabel, runState, shellAnnouncement, toggleColumn, toggleLock, togglePlayPause, touchColumn, transportVisible, } from './run-shell-store'
@@ -334,6 +335,10 @@ export const NativeShell: Component = () => {
     // The account offer (S6 decision 02): once on this phone, a beat after
     // a take is kept in the Sing room (account-offer.ts).
     onCleanup(installAccountOffer())
+
+    // The notice about practice that stayed on this phone waits until nothing
+    // of the shell's is up (progress-notice-hold.ts).
+    onCleanup(installProgressNoticeHold())
 
     // What the app's note names mean to a singer who learned others: one
     // notice, once, the first time such a note shows (note-b-notice.ts).
