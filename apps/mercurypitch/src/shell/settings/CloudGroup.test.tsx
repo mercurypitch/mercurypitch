@@ -77,6 +77,7 @@ let view: RenderedShell | null = null
 let unregister: () => void = () => undefined
 
 beforeEach(() => {
+  setAuthToken(null)
   localStorage.clear()
   server.next = null
   server.asked = []
@@ -362,6 +363,69 @@ describe('on a phone signed out of its account', () => {
     )
     expect(row(root, 'cloud-plan')).not.toBeNull()
     expect(row(root, 'cloud-manage')).toBeNull()
+  })
+})
+
+// The second reader, 1 Jan 2027: what the server had said was asked for once,
+// so a session that changed under an open Settings left "Not checked yet".
+describe('when the session changes while Settings is open', () => {
+  const sessionOf = (sub: string, provider: string): string =>
+    `header.${btoa(JSON.stringify({ sub, provider, exp: 4102444800 }))}.signature`
+
+  it('asks about whoever signs in', async () => {
+    resetKaraokeSongsForTests(noSongs)
+    const root = await mount()
+    expect(server.asked).toHaveLength(1)
+    server.next = subscriber
+
+    setAuthToken(sessionOf('singer', 'google'))
+    await settle()
+
+    expect(row(root, 'cloud-status')?.textContent).toBe(
+      'Subscribed, renews on 27 October20 songs a month',
+    )
+    expect(row(root, 'cloud-plan')).toBeNull()
+  })
+
+  it('asks again once Restore purchase gave a new phone its identity', async () => {
+    withStore({
+      restore: async () => {
+        setAuthToken(sessionOf('phone', 'anonymous'))
+        return Promise.resolve('nothing')
+      },
+    })
+    resetKaraokeSongsForTests(noSongs)
+    server.next = noSongs
+    const root = await mount()
+
+    row(root, 'cloud-restore')?.click()
+    await settle()
+
+    expect(row(root, 'cloud-status')?.textContent).toBe('Not subscribed')
+    expect(said(root)).toBe(
+      'No Mercury Pitch Cloud subscription was found to restore.',
+    )
+  })
+
+  it('asks again when the phone’s own identity becomes an account', async () => {
+    setAuthToken(sessionOf('phone', 'anonymous'))
+    resetKaraokeSongsForTests(noSongs)
+    await mount()
+    expect(server.asked).toHaveLength(1)
+
+    setAuthToken(sessionOf('phone', 'google'))
+    await settle()
+
+    expect(server.asked).toHaveLength(2)
+  })
+
+  it('asks once, not again and again, where the server turns the session down', async () => {
+    await mount()
+    setAuthToken(null)
+    setAuthToken(null)
+    await settle()
+
+    expect(server.asked).toHaveLength(1)
   })
 })
 

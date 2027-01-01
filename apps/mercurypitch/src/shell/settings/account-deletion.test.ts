@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as AuthService from '@/db/services/auth-service'
 import { deleteAccount } from '@/db/services/auth-service'
 import { registerSocialLoginBridge, resetSocialLoginBridge, } from '@/features/account/native-sign-in'
+import { notePlan, planNoted } from '@/features/karaoke-room/plan-note'
 import type * as NativeBuild from '@/lib/native-build'
 import { deleteAccountHere } from './account-deletion'
 import { restartApp } from './app-restart'
@@ -50,6 +51,7 @@ function pluginSignOut() {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   order.length = 0
   resetSocialLoginBridge()
   deleteMock.mockReset()
@@ -73,6 +75,15 @@ describe('deleting the account here', () => {
     expect(order).toEqual(['delete', 'logout:google', 'restart'])
   })
 
+  it('keeps nothing of the plan of the account that is gone', async () => {
+    notePlan({ subscribed: true, renewsAt: null }, 'singer')
+    deleteMock.mockResolvedValue(undefined)
+
+    await deleteAccountHere()
+
+    expect(planNoted('singer')).toBeNull()
+  })
+
   it('leaves Google signed in when the server refuses the deletion', async () => {
     const logout = pluginSignOut()
     deleteMock.mockRejectedValue(new Error('Could not delete account'))
@@ -82,5 +93,14 @@ describe('deleting the account here', () => {
     )
 
     expect(logout).not.toHaveBeenCalled()
+  })
+
+  it('keeps the plan of an account the server did not delete', async () => {
+    notePlan({ subscribed: true, renewsAt: null }, 'singer')
+    deleteMock.mockRejectedValue(new Error('Could not delete account'))
+
+    await expect(deleteAccountHere()).rejects.toThrow()
+
+    expect(planNoted('singer')).toEqual({ renewsAt: null })
   })
 })

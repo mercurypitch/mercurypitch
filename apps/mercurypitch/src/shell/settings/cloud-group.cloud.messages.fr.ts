@@ -17,7 +17,7 @@ export const MESSAGES = registerCatalog('i18n:cloud-group.fr', {
     appStore:
       'Si l’App Store ne s’est pas ouvert\u00a0: Réglages, ton nom, Abonnements.',
     googlePlay:
-      'Si Google Play ne s’est pas ouvert\u00a0: ta photo dans l’appli, Paiements et abonnements.',
+      'Si Google Play ne s’est pas ouvert\u00a0: ta photo dans l’app, Paiements et abonnements.',
   }),
 
   // ── The first row while the device is signed out of an account ──
