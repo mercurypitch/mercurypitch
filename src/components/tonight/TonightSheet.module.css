@@ -1,0 +1,514 @@
+/* TonightSheet: the plus, opened. Only clip-path, transform and opacity move,
+   and nothing of the stage does. The sheet opens as a circle out of the plus:
+   --from-right and --from-bottom are the plus's middle, from the sheet's right
+   edge and from the screen's foot (TonightSheet.tsx measures them). */
+
+/* It catches presses till it's gone: the second of a double tap on its close
+   button would open it again, or reach what the stage has there. */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 4, 16, 0.5);
+  opacity: 0;
+  transition: opacity 240ms;
+}
+
+.panel {
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --leave: cubic-bezier(0.4, 0, 0.2, 1);
+  --middle: calc(100% - var(--from-right, 40px))
+    calc(100% - var(--from-bottom, 63px));
+
+  position: absolute;
+  right: 0;
+  bottom: var(--keyboard, 0px);
+  left: 0;
+  max-width: 760px;
+  height: min(540px, max(66%, 420px), calc(100% - 24px));
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 24px 24px 0 0;
+  background: #180c28;
+  color: #f4ecff;
+  outline: none;
+  visibility: hidden;
+  clip-path: circle(22px at var(--middle));
+  transition:
+    clip-path 340ms var(--leave),
+    visibility 0s 340ms;
+}
+
+.open .veil {
+  opacity: 1;
+}
+
+.open .panel {
+  visibility: visible;
+  clip-path: circle(150% at var(--middle));
+  transition:
+    clip-path 520ms var(--ease),
+    visibility 0s;
+}
+
+/* A keyboard leaves half a phone to see (--seen): the sheet takes it, and its
+   foot is as low as what stands in it. */
+.onKeyboard {
+  height: min(540px, calc(var(--seen) - 8px));
+  --from-bottom: 34px !important;
+}
+
+.panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(183, 154, 224, 0.34);
+  pointer-events: none;
+}
+
+.panel button,
+.panel input {
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  font: inherit;
+  color: inherit;
+}
+
+.panel button {
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.panel button:focus-visible {
+  outline: 2px solid #c9a2ff;
+  outline-offset: -2px;
+}
+
+/* ── The two panes ── */
+.pane {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(16px);
+  transition:
+    opacity 160ms,
+    transform 280ms var(--ease),
+    visibility 0s 160ms;
+}
+
+.fromLeft {
+  transform: translateX(-16px);
+}
+
+.pane.on {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 220ms,
+    transform 320ms var(--ease),
+    visibility 0s;
+}
+
+/* ── The lists' names ── */
+.tabs {
+  position: relative;
+  display: flex;
+  flex: none;
+  height: 44px;
+  margin: 14px 16px 6px;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 1px rgba(183, 154, 224, 0.26);
+}
+
+.thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 18px;
+  background: rgba(244, 236, 255, 0.15);
+  transition: transform 420ms cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.second .thumb {
+  transform: translateX(100%);
+}
+
+.tabs button {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 6px;
+  border-radius: 22px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: rgba(244, 236, 255, 0.72);
+}
+
+.tabs button[aria-selected='true'] {
+  color: #fff;
+}
+
+.count {
+  margin-left: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Rows ── */
+.list,
+.acts {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 8px 8px;
+  scrollbar-width: none;
+}
+
+.list::-webkit-scrollbar,
+.acts::-webkit-scrollbar {
+  display: none;
+}
+
+.list[hidden] {
+  display: none;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 7px 8px;
+  border-radius: 14px;
+  text-align: left;
+}
+
+button.row:active {
+  background: rgba(183, 154, 224, 0.12);
+}
+
+.acts .row {
+  min-height: 50px;
+}
+
+.lead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(244, 236, 255, 0.66);
+}
+
+.acts .lead svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sign,
+.now .lead {
+  display: flex;
+  color: #c9a2ff;
+}
+
+.name {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.name b,
+.name i {
+  display: block;
+  overflow: hidden;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name b {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.name i {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: rgba(244, 236, 255, 0.64);
+}
+
+.singer {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #dcc4ff;
+}
+
+.rule {
+  height: 1px;
+  margin: 4px 8px;
+  background: rgba(183, 154, 224, 0.2);
+}
+
+.heading {
+  margin: 14px 12px 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgba(244, 236, 255, 0.7);
+}
+
+.nothing {
+  margin: 0;
+  padding: 14px 12px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: rgba(244, 236, 255, 0.7);
+}
+
+/* With no song of their own here, the page's examples may be on their way. */
+.late {
+  animation: late 0.2s 0.7s both;
+}
+
+@keyframes late {
+  from {
+    opacity: 0;
+  }
+}
+
+/* What has just come to its place lights up, and goes out. */
+.lit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: rgba(201, 162, 255, 0.2);
+  opacity: 0;
+  pointer-events: none;
+  animation: lit 1.6s var(--leave);
+}
+
+@keyframes lit {
+  from {
+    opacity: 1;
+  }
+}
+
+/* ── The foot: one thing to press beside the close button ── */
+.foot {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: calc(var(--from-bottom, 63px) + 34px);
+  padding: 0 calc(var(--from-right, 40px) + 36px)
+    calc(var(--from-bottom, 63px) - 34px) 18px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: 24px;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.panel .pill {
+  background: #f4ecff;
+  color: #1c0f2e;
+}
+
+.panel .pill:active {
+  background: #dccfee;
+}
+
+.panel .pill:focus-visible {
+  outline-offset: 2px;
+}
+
+.find {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 48px;
+}
+
+.find svg {
+  position: absolute;
+  top: 15px;
+  left: 14px;
+  width: 18px;
+  height: 18px;
+  color: rgba(244, 236, 255, 0.66);
+  pointer-events: none;
+}
+
+.panel input {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 24px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(183, 154, 224, 0.4);
+  font-size: 1rem;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* 190 px on a 320 px phone: "Chercher une chanson" takes 169 of them. */
+.panel .find input {
+  padding-right: 8px;
+  padding-left: 40px;
+}
+
+.panel input::placeholder {
+  color: rgba(244, 236, 255, 0.62);
+  opacity: 1;
+}
+
+.panel input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px #c9a2ff;
+}
+
+/* ── One song ── */
+.top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 4px 8px;
+}
+
+.back {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.one {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.who {
+  display: block;
+  padding: 10px 10px 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgba(244, 236, 255, 0.7);
+}
+
+.who input {
+  margin-top: 8px;
+}
+
+.panel .who input {
+  color: #f4ecff;
+  font-weight: 500;
+}
+
+/* ── The plus, turned into the way out ── */
+.panel .close {
+  position: absolute;
+  right: calc(var(--from-right, 40px) - 22px);
+  bottom: calc(var(--from-bottom, 63px) - 22px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #3a2c50;
+}
+
+.close svg {
+  transition: transform 340ms var(--ease);
+}
+
+.open .close svg {
+  transform: rotate(45deg);
+  transition-duration: 420ms;
+}
+
+/* Said, not drawn. */
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* With motion turned down it comes and goes by light alone. */
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .open .panel {
+    clip-path: none;
+  }
+
+  .panel {
+    opacity: 0;
+    transition:
+      opacity 120ms,
+      visibility 0s 120ms;
+  }
+
+  .open .panel {
+    opacity: 1;
+    transition: opacity 120ms;
+  }
+
+  .veil {
+    transition-duration: 120ms;
+  }
+
+  .pane,
+  .pane.on {
+    transform: none;
+    transition: opacity 120ms;
+  }
+
+  .thumb,
+  .close svg {
+    transition: none;
+  }
+}

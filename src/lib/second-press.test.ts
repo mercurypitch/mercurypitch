@@ -118,6 +118,17 @@ describe('a press that is meant', () => {
     expect(pressed).toHaveBeenLastCalledWith('Cancel')
   })
 
+  it('counts sooner in a dialog that asks for a shorter time', () => {
+    dialog = document.createElement('div')
+    document.body.append(dialog)
+    ignoreSecondPress(dialog, undefined, 400)
+    const cancel = start()
+    press(cancel, 1350)
+    expect(pressed.mock.calls).toEqual([['Prepare']])
+    press(cancel, 1450)
+    expect(pressed.mock.calls).toEqual([['Prepare'], ['Cancel']])
+  })
+
   it('counts from the keyboard, which has no place', () => {
     press(start(0, 0, 0), 1100, 0, 0, 0)
     expect(pressed.mock.calls).toEqual([['Prepare'], ['Cancel']])
