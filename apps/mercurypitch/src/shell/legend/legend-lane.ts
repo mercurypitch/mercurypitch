@@ -97,6 +97,8 @@ export const LANE = {
   gap: 6,
   /** Room above the highest row and below the lowest. */
   pad: 48,
+  /** How high a note is drawn, its row through the middle of it. */
+  noteHeight: 24,
   /** A tip older than this is not drawn: the voice has stopped. */
   tipSec: 0.15,
   /** A longer silence than this between two points lifts the pen. */

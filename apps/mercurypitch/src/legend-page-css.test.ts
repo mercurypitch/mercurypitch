@@ -118,30 +118,45 @@ describe("the foot of the Legend's page", () => {
 
 // "It starts on A3" stood on that very A3: the speech bubble lay over the
 // first notes of the line on every phone. How many rows its words take is
-// measured in the built app, in all six languages.
+// measured in the built app, in all six languages: with the aside, three rows
+// of his words and one of it, or two and two.
 describe("Merc's line as a take counts in", () => {
   const SMALL =
     '@media (orientation: portrait) and (max-height: 700px), (max-width: 374px)'
+  const NARROW = '@media (orientation: portrait) and (max-width: 389px)'
   const ON_STAGE = '.mp-legend-merc .mp-legend-bubble'
   const px = (value: string) => Number.parseFloat(value)
+
+  /** The size and the row's share of it that a `font` is written with. */
+  const font = (selector: string) => {
+    const [, size, share] =
+      /(\d+)px\/([\d.]+)/u.exec(declared(selector, 'font')) ?? []
+    return { size: Number(size), share: Number(share) }
+  }
 
   /** From the foot of the lowest note a melody can have to Merc's own foot. */
   const room = (from?: string) => {
     const under = declared('.mp-legend-lane', 'inset', from).split(' ')[2] ?? ''
-    const note = 24
     return (
       LANE.pad -
-      note / 2 +
+      LANE.noteHeight / 2 +
       px(under) -
       px(declared('.mp-legend-merc', 'bottom'))
     )
   }
 
-  /** The bubble's height with `rows` of his words. */
-  const height = (rows: number, from?: string) => {
+  /** The bubble's height with `rows` of his words, and `aside` of the other. */
+  const height = (rows: number, aside: number, from?: string) => {
     const [over, , below] = declared('.mp-legend-bubble', 'padding').split(' ')
     const size = px(declared(`${ON_STAGE}__say`, 'font-size', from))
-    return px(over) + px(below) + 2 + rows * size * 1.36
+    const say = rows * size * font('.mp-legend-bubble__say').share
+    const other = font('.mp-legend-bubble__aside')
+    const under =
+      aside === 0
+        ? 0
+        : px(declared('.mp-legend-bubble__aside', 'margin')) +
+          aside * other.size * other.share
+    return px(over) + px(below) + 2 + say + under
   }
 
   it('stands on the foot he stands on, and points at him', () => {
@@ -149,14 +164,21 @@ describe("Merc's line as a take counts in", () => {
     expect(px(declared(`${ON_STAGE}::before`, 'bottom'))).toBe(30)
   })
 
-  it('ends under the lowest note, three rows and the aside', () => {
-    const aside = 5 + 13 * 1.2
-    expect(height(3) + aside).toBeLessThan(room())
+  it('ends under the lowest note, the aside with it', () => {
+    expect(height(3, 1)).toBeLessThan(room())
+    expect(height(2, 2)).toBeLessThan(room())
+  })
+
+  it('does so 375 px wide too, where German took three rows and two', () => {
+    expect(height(3, 2)).toBeGreaterThan(room())
+    const narrow = only(NARROW)
+    expect(declared(`${ON_STAGE}__say`, 'font-size', narrow)).toBe('13px')
+    expect(height(2, 2, narrow)).toBeLessThan(room())
   })
 
   it('does so on a small phone, without the aside', () => {
     const small = only(SMALL)
     expect(declared(`${ON_STAGE}__aside`, 'display', small)).toBe('none')
-    expect(height(3, small)).toBeLessThan(room(small))
+    expect(height(3, 0, small)).toBeLessThan(room(small))
   })
 })
