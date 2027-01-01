@@ -329,7 +329,7 @@ function languageScreenCheck({ root, build, languages, strings, phrases }) {
   return {
     ok: false,
     label: `${root}: ${build} offers English alone and carries the Language screen`,
-    fix: `Found ${some(found)}. A build with one language has nothing to choose: ShellScreens.tsx, SettingsScreen.tsx and run-shell-store.ts reach the screen and its row only behind LANGUAGE_CHOICE (src/lib/i18n/locale.ts), which folds to false here, and the Developer screen's preview is the only other way to its words. Something else reaches LanguageScreen.tsx or language.messages.ts.`,
+    fix: `Found ${some(found)}. A build with one language has nothing to choose: ShellScreens.tsx, SettingsScreen.tsx and screens-in-build.ts reach the screen and its row only behind LANGUAGE_CHOICE (src/lib/i18n/locale.ts), which folds to false here, and the Developer screen's preview is the only other way to its words. Something else reaches LanguageScreen.tsx or language.messages.ts.`,
   }
 }
 
