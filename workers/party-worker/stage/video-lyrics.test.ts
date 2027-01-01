@@ -284,6 +284,20 @@ describe('parseLyricsContent, windowAt and alignLine', () => {
     { time: 26, text: 'Bells ring out across the tide' },
   ]
 
+  it('shows no row for a bare stamp, which marks a stretch without singing', () => {
+    const withBreak =
+      '[00:08.50]Lanterns glow\n[00:12.00]\n[00:40.00]Footsteps echo'
+    const lines = [
+      { time: 8.5, text: 'Lanterns glow' },
+      { time: 40, text: 'Footsteps echo' },
+    ]
+    expect(parseLyricsContent({ text: withBreak, format: 'lrc' })).toEqual({
+      kind: 'timed',
+      lines,
+    })
+    expect(parseCustomLyrics(withBreak)).toEqual({ kind: 'timed', lines })
+  })
+
   it('strips inline enhanced-LRC word stamps while preserving last-word endTime', () => {
     const enhanced =
       '[00:08.50]<00:08.50>Lanterns <00:09.10>glow\n' +

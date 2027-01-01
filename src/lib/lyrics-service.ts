@@ -64,9 +64,22 @@ export function parseTextLyrics(text: string): string[] {
     .filter((line) => line.length > 0)
 }
 
+/** What an .lrc says about itself, one `[name:value]` to a line. */
+const LRC_ID_TAG_RE =
+  /^\s*\[(?:ti|ar|al|au|by|lr|length|offset|re|tool|ve|x-mp-timing):.*\]\s*$/i
+
+/** An .lrc without its tags: the words alone, when no line has a stamp. */
+export function withoutLrcTags(text: string): string {
+  return text
+    .split('\n')
+    .filter((line) => !LRC_ID_TAG_RE.test(line))
+    .join('\n')
+}
+
 // ── LRC Parsing ──────────────────────────────────────────────
 
 const LRC_LINE_RE = /^\[(\d{1,3}):(\d{2})(?:[.:](\d{2,3}))?\](.*)/
+const LRC_LEADING_STAMP_RE = /^\s*\[(\d{1,3}):(\d{2})(?:[.:](\d{2,3}))?\]/
 
 /**
  * The `[offset:±ms]` ID tag from the LRC spec, as seconds to add to every
@@ -116,10 +129,14 @@ function stampSeconds(
 
 /** Seconds to `mm:ss.xx`, the form the inline word stamps are written in. */
 function toLrcStamp(time: number): string {
-  const clamped = Math.max(0, time)
-  const mins = Math.floor(clamped / 60)
-  const secs = clamped - mins * 60
-  return `${String(mins).padStart(2, '0')}:${secs.toFixed(2).padStart(5, '0')}`
+  // Round to total hundredths first so 59.996 rolls cleanly to 01:00.00
+  // instead of formatting as 00:60.00.
+  const totalCs = Math.round(Math.max(0, time) * 100)
+  const mins = Math.floor(totalCs / 6000)
+  const rem = totalCs % 6000
+  const secs = Math.floor(rem / 100)
+  const cs = rem % 100
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(cs).padStart(2, '0')}`
 }
 
 /**
@@ -133,7 +150,10 @@ function toLrcStamp(time: number): string {
  * before a line's first word times that word only in the angle spelling, so
  * respelling it would make a file read differently for carrying an offset.
  */
-function shiftInlineLrcTimestamps(text: string, shiftSec: number): string {
+export function shiftInlineLrcTimestamps(
+  text: string,
+  shiftSec: number,
+): string {
   return text.replace(
     LRC_TS_GLOBAL,
     (
@@ -151,34 +171,118 @@ function shiftInlineLrcTimestamps(text: string, shiftSec: number): string {
   )
 }
 
-export function parseLrcFile(content: string): LrcLine[] {
-  const lines: LrcLine[] = []
+/** One row of a timed line, before the file's offset. */
+export interface StampedRow {
+  /** The stamp as the file has it. */
+  stamp: string
+  time: number
+  /** The words, '' for a stamp with nothing after it. */
+  body: string
+}
+
+/**
+ * The rows of one timed line, or none for any other. Standard LRC allows
+ * several leading stamps on a repeated line: `[00:10.00][00:40.00]Chorus`. An
+ * angle stamp (`<00:10.50>`) starts word timing and stays in the body.
+ *
+ * In a word-timed line a second stamp that isn't after the next word's is the
+ * first word's own, `[00:10.00][00:10.20]Oh [00:10.60]my`, and so is one within
+ * a second of the line in `[00:12.00][00:12.20]Yeah`. Where the line is
+ * repeated, its word stamps say when one of the rows is sung: the others have
+ * the words alone.
+ */
+export function readTimedLine(raw: string): StampedRow[] {
+  const first = raw.match(LRC_LINE_RE)
+  if (!first) return []
+  const own = {
+    stamp: first[0].slice(0, first[0].length - first[4].length),
+    time: stampSeconds(first[1], first[2], first[3]),
+  }
+  const stamps = [own]
+  let rest = first[4]
+  while (true) {
+    const next = rest.match(LRC_LEADING_STAMP_RE)
+    if (!next) break
+    const time = stampSeconds(next[1], next[2], next[3])
+    if (stamps.every((stamp) => stamp.time !== time))
+      stamps.push({ stamp: next[0].trim(), time })
+    rest = rest.slice(next[0].length)
+  }
+  const body = rest.trim()
+  const inline = body.matchAll(LRC_TS_GLOBAL).next()
+  if (inline.done === true) {
+    // No later stamp to go by. Nothing is sung again within the second.
+    const gap = stamps.length === 2 ? stamps[1].time - own.time : 0
+    if (body !== '' && gap > 0 && gap < 1)
+      return [{ ...own, body: first[4].trim() }]
+    return stamps.map((stamp) => ({ ...stamp, body }))
+  }
+
+  const sung = readInlineStamp(inline.value).time
+  const second = first[4].match(LRC_LEADING_STAMP_RE)
+  const secondTime =
+    second === null ? null : stampSeconds(second[1], second[2], second[3])
+  if (secondTime !== null && secondTime >= own.time && secondTime <= sung)
+    return [{ ...own, body: first[4].trim() }]
+  const earlier = stamps.filter((stamp) => stamp.time <= sung)
+  const timed = earlier.reduce(
+    (latest, stamp) => (stamp.time > latest.time ? stamp : latest),
+    earlier[0] ?? own,
+  )
+  const words = body.replace(LRC_TS_GLOBAL, ' ').replace(/\s+/g, ' ').trim()
+  return stamps.map((stamp) => ({
+    ...stamp,
+    body: stamp === timed ? body : words,
+  }))
+}
+
+export interface ParsedLrcLine extends LrcLine {
+  /** Zero-based index of the timed line in the input before sorting. */
+  sourceIndex: number
+}
+
+/**
+ * Parse LRC lines sorted by timestamp while keeping each line's pre-sort
+ * position so external line-indexed timing maps (`x-mp-timing`) can follow
+ * their lines when an import re-sorts them.
+ */
+export function parseLrcEntries(content: string): {
+  lines: ParsedLrcLine[]
+  sourceCount: number
+} {
+  const lines: ParsedLrcLine[] = []
   // Authored into the file, so it applies before anything downstream sees a
   // time. Zero for the overwhelming majority of files, and free when it is.
   const shift = parseLrcOffsetTag(content)
+  let sourceCount = 0
 
   for (const raw of content.split('\n')) {
-    const match = raw.match(LRC_LINE_RE)
-    if (!match) continue
-
-    const mins = parseInt(match[1], 10)
-    const secs = parseInt(match[2], 10)
-    let ms = 0
-    if (match[3]) {
-      ms = parseInt(match[3], 10)
-      if (match[3].length === 2) ms *= 10
+    const rows = readTimedLine(raw)
+    if (rows.length === 0) continue
+    // Bare timestamps (`[00:42.00]`) mark instrumental breaks and line ends in
+    // standard LRC (and in Enhanced LRC exports). Keeping them as explicit
+    // rests lets the previous line clear instead of staying lit through the
+    // silence.
+    for (const { time, body } of rows) {
+      const text = shift === 0 ? body : shiftInlineLrcTimestamps(body, shift)
+      lines.push({
+        time: Math.max(0, time + shift),
+        text: text || '~Rest~',
+        sourceIndex: sourceCount,
+      })
     }
-
-    const time = Math.max(0, mins * 60 + secs + ms / 1000 + shift)
-    const text = (
-      shift === 0 ? match[4] : shiftInlineLrcTimestamps(match[4], shift)
-    ).trim()
-    if (text) {
-      lines.push({ time, text })
-    }
+    sourceCount++
   }
 
-  return lines.sort((a, b) => a.time - b.time)
+  lines.sort((a, b) => a.time - b.time)
+  return { lines, sourceCount }
+}
+
+export function parseLrcFile(content: string): LrcLine[] {
+  return parseLrcEntries(content).lines.map(({ time, text }) => ({
+    time,
+    text,
+  }))
 }
 
 /** Per-word timings extracted from an LRC line. */
@@ -444,6 +548,7 @@ export function mapLyricsToMelody(
 
   for (let i = 0; i < lrcLines.length; i++) {
     const line = lrcLines[i]
+    if (line.text === '~Rest~') continue
     const nextLineTime =
       i + 1 < lrcLines.length ? lrcLines[i + 1].time : line.time + 10 // guess 10s
 

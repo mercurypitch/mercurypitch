@@ -678,12 +678,14 @@ describe('buildEnhancedLrc (REQ-LYR-017)', () => {
     })
 
     // Stamps carry hundredths, which the parser reads back as exact
-    // decimals only up to float noise.
+    // decimals only up to float noise. Bare clear stamps come back as explicit
+    // ~Rest~ entries at the same timestamps.
     const ms = (t: number) => Math.round(t * 1000) / 1000
     const back = parseLrcFile(out).map((line) => {
       const timed = parseLrcWordTimings(line.text, line.time)
       return {
         time: ms(line.time),
+        text: timed === null ? line.text : undefined,
         words: timed?.words,
         wordTimes: timed?.wordTimes.map(ms),
       }
@@ -691,15 +693,24 @@ describe('buildEnhancedLrc (REQ-LYR-017)', () => {
     expect(back).toEqual([
       {
         time: 3,
+        text: undefined,
         words: ['Velvet', 'moth', 'parade'],
         wordTimes: [3, 3.4, 3.9],
       },
+      { time: 4.6, text: '~Rest~', words: undefined, wordTimes: undefined },
       {
         time: 9.25,
+        text: undefined,
         words: ['Pickled', 'thunder', 'hums'],
         wordTimes: [9.25, 9.8, 10.37],
       },
-      { time: 65.5, words: ['Copper', 'kites'], wordTimes: [65.5, 66.04] },
+      {
+        time: 65.5,
+        text: undefined,
+        words: ['Copper', 'kites'],
+        wordTimes: [65.5, 66.04],
+      },
+      { time: 67, text: '~Rest~', words: undefined, wordTimes: undefined },
     ])
   })
 })

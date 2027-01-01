@@ -74,6 +74,13 @@ describe('the lyrics', () => {
       { start: 62.5, words: 'Enhanced words' },
     ])
   })
+
+  it('has no words for a rest, written out or not', () => {
+    expect(lyricLines('[00:10.00]\n[00:20.00] ~Rest~')).toEqual([
+      { start: 10, words: '' },
+      { start: 20, words: '' },
+    ])
+  })
 })
 
 describe("the voice's pitch", () => {

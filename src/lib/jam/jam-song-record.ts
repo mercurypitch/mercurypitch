@@ -15,6 +15,7 @@ import { applyEditLayer, emptyEditLayer, isEditLayerEmpty, } from '@/features/st
 import type { JamNotesSource } from '@/lib/jam/jam-song'
 import { lrcTextToSongLines } from '@/lib/jam/jam-song-sources'
 import type { JamSongNote, LyricsLineTiming } from '@/lib/jam/types'
+import { withRowsWrittenOut } from '@/lib/lrc-saved-rows'
 import type { LyricsVersionKind } from '@/lib/lyrics-versions'
 import { sortVersions, VERSION_LABELS } from '@/lib/lyrics-versions'
 
@@ -50,11 +51,10 @@ export const NO_GUIDE: JamSongGuide = { notes: [], from: null }
  * dead end.
  */
 export function lyricChoicesOf(
-  lyrics: Pick<
-    LyricsData,
-    'text' | 'format' | 'versions' | 'activeVersionKind'
-  >,
+  saved: Pick<LyricsData, 'text' | 'format' | 'versions' | 'activeVersionKind'>,
 ): JamLyricChoice[] {
+  // A song nobody opened since has its word ends by the older rows.
+  const lyrics = withRowsWrittenOut(saved)
   const choices: JamLyricChoice[] = []
   for (const v of sortVersions(lyrics.versions ?? [])) {
     // The version's own word ends first: a text saved inside the app
