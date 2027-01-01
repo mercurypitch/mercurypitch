@@ -27,34 +27,26 @@ export interface SingControlProps {
   level: number
 }
 
-/** The round button is the microphone's switch and says what a press does, or
- *  what the microphone hears. Beside it, for whoever would rather listen or
- *  has none, an example voice. */
+/** A key that is held is one press, also where the press brings another
+ *  button under it. */
+const pressOnce = (event: KeyboardEvent): void => {
+  const isPress = event.key === ' ' || event.key === 'Enter'
+  if (isPress && event.repeat) event.preventDefault()
+}
+
+/** The round button turns the microphone on, and from then on it is a sign
+ *  that says what the microphone hears: whoever saw a button there pressed it
+ *  to begin, and turned their microphone off (1 January 2027). Beside it, an
+ *  example voice, or the way to turn the microphone off. */
 export function SingControl(props: SingControlProps) {
   const sing = () => props.song.sing()
   const isListening = (): boolean => sing().own && sing().on
   const exampleSings = (): boolean => sing().on && !sing().own
-  /** What a key found as it went down. Any key may open a microphone that is
-   *  allowed already, and letting go of it must not turn that off again. */
-  let keyFound: boolean | null = null
 
-  const handleKey = (event: KeyboardEvent): void => {
-    if (event.key !== ' ' && event.key !== 'Enter') return
-    // A key that is held is one press.
-    if (event.repeat) event.preventDefault()
-    else keyFound = isListening()
-  }
-  const handleClick = (): void => {
-    const wasListening = keyFound ?? isListening()
-    keyFound = null
-    void props.song.setMicrophone(!wasListening)
-  }
-
-  const label = (): string => {
-    const now = sing()
-    if (!isListening()) return ONE_SONG.turnOn
-    if (now.notes !== null) return ONE_SONG.notes(now.notes)
-    return now.singing ? ONE_SONG.heard : ONE_SONG.micOn
+  const heard = (): string => {
+    const { notes, singing } = sing()
+    if (notes !== null) return ONE_SONG.notes(notes)
+    return singing ? ONE_SONG.heard : ONE_SONG.listening
   }
   const note = (): string | null => {
     const now = sing()
@@ -69,36 +61,57 @@ export function SingControl(props: SingControlProps) {
       <p class={styles.note} data-on={note() === null ? undefined : ''}>
         {note()}
       </p>
-      <button
-        type="button"
-        class={styles.mic}
-        aria-pressed={isListening()}
-        data-on={isListening() && sing().singing ? '' : undefined}
-        on:keydown={handleKey}
-        onPointerDown={() => (keyFound = null)}
-        onClick={handleClick}
+      <Show
+        when={isListening()}
+        fallback={
+          <>
+            <button
+              type="button"
+              class={styles.mic}
+              data-mic-switch
+              on:keydown={pressOnce}
+              onClick={() => void props.song.setMicrophone(true)}
+            >
+              <span class={styles.micDisc}>
+                <Show when={sing().own} fallback={<Mic />}>
+                  <MicOffGlyph />
+                </Show>
+              </span>
+              <span class={styles.micLabel}>{ONE_SONG.turnOn}</span>
+            </button>
+            <button
+              type="button"
+              class={styles.example}
+              onClick={() => props.song.setExample(!exampleSings())}
+            >
+              {exampleSings() ? ONE_SONG.endExample : ONE_SONG.example}
+            </button>
+          </>
+        }
       >
-        <span
-          class={styles.micDisc}
-          style={{
-            '--level': String(1 + 0.42 * (isListening() ? props.level : 0)),
-          }}
+        <div
+          class={styles.mic}
+          data-listening
+          data-on={sing().singing ? '' : undefined}
         >
-          <Show when={sing().own && !sing().on} fallback={<Mic />}>
-            <MicOffGlyph />
-          </Show>
-        </span>
-        <span class={styles.micLabel} aria-live="polite">
-          {label()}
-        </span>
-      </button>
-      <Show when={!isListening()}>
+          <span
+            class={styles.micDisc}
+            style={{ '--level': String(1 + 0.42 * props.level) }}
+          >
+            <Mic />
+          </span>
+          <span class={styles.micLabel} role="status">
+            {heard()}
+          </span>
+        </div>
         <button
           type="button"
           class={styles.example}
-          onClick={() => props.song.setExample(!exampleSings())}
+          data-mic-switch
+          on:keydown={pressOnce}
+          onClick={() => void props.song.setMicrophone(false)}
         >
-          {exampleSings() ? ONE_SONG.endExample : ONE_SONG.example}
+          {ONE_SONG.turnOff}
         </button>
       </Show>
     </div>
@@ -165,7 +178,15 @@ export function Guests(props: GuestsProps) {
   }
 
   return (
-    <div class={styles.guests} ref={(row) => ownTouch(row)}>
+    <div
+      class={styles.guests}
+      role="group"
+      aria-label={ONE_SONG.guests}
+      ref={(row) => ownTouch(row)}
+    >
+      <p class={styles.guestsNote} aria-hidden="true">
+        {ONE_SONG.guests}
+      </p>
       <For each={GUESTS}>
         {(guest, index) => (
           <button

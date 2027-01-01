@@ -91,12 +91,6 @@ export const DRUM_SOUND: Readonly<
   ride: { shot: 'crash', gain: 0.4, rate: 1.2 },
 }
 
-/** How a hit sat on the beat. */
-export type Timing = 'on' | 'bitEarly' | 'early' | 'bitLate' | 'late'
-
-const ON_THE_BEAT_SEC = 0.035
-const A_LITTLE_SEC = 0.09
-
 /**
  * How far a hit at `now` is from the drummer's nearest stroke on this drum,
  * seconds, positive when it came late. Nowhere near one, the nearest half
@@ -115,11 +109,4 @@ export function offTheBeat(drum: Drum, now: number): number {
   }
   // -0 is not a lateness.
   return off === 0 ? 0 : -off
-}
-
-export function timingOf(offSec: number): Timing {
-  const far = Math.abs(offSec)
-  if (far <= ON_THE_BEAT_SEC) return 'on'
-  if (offSec < 0) return far <= A_LITTLE_SEC ? 'bitEarly' : 'early'
-  return far <= A_LITTLE_SEC ? 'bitLate' : 'late'
 }

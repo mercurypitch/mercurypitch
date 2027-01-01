@@ -73,3 +73,25 @@ export function noteForStrum(
   if (note === undefined || clock - played[note.index] <= 0.5) return null
   return note.index
 }
+
+/** How a hit sat on the beat. */
+export type Timing = 'on' | 'bitEarly' | 'early' | 'bitLate' | 'late'
+
+const ON_THE_BEAT_SEC = 0.035
+const A_LITTLE_SEC = 0.09
+
+export function timingOf(offSec: number): Timing {
+  const far = Math.abs(offSec)
+  if (far <= ON_THE_BEAT_SEC) return 'on'
+  if (offSec < 0) return far <= A_LITTLE_SEC ? 'bitEarly' : 'early'
+  return far <= A_LITTLE_SEC ? 'bitLate' : 'late'
+}
+
+/** Further from its note a key only plays: there is no beat to be near. */
+const SAYS_SEC = 0.3
+
+/** How a key that took a note of the melody sat on it, or null. */
+export function timingOfNote(index: number, clock: number): Timing | null {
+  const ahead = until(NOTES[index].at, wrap(clock))
+  return Math.abs(ahead) <= SAYS_SEC ? timingOf(-ahead) : null
+}

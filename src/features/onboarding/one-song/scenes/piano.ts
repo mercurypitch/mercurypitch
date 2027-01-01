@@ -8,6 +8,7 @@ import { isBlack, keyBox } from '../geometry'
 import { LEFT_HAND, NOTES, until } from '../song'
 import type { Drawing, Scene } from './scene'
 import { laneTime } from './scene'
+import { drawTimingWord, WORD_SEC } from './timing-word'
 
 /** Notes come in under the title: they fade in over this much. */
 const FADE_IN = 70
@@ -114,6 +115,18 @@ function drawKeyboard(d: Drawing): void {
   ctx.fillRect(keys.x, keys.y - 3, keys.w, 3)
 }
 
+/** Over the key that was hit last, where it took a note of the melody. */
+function drawWord(d: Drawing): void {
+  const last = d.play.keys.at(-1)
+  if (last === undefined || last.word === null) return
+  const since = d.clock - last.at
+  if (since > WORD_SEC) return
+  const keys = d.layout.keys
+  const key = keyBox(keys, last.midi)
+  const place = { x: key.x + key.w / 2, foot: keys.y - 26 }
+  drawTimingWord(d, last.word, since, place)
+}
+
 function drawLeftHand(d: Drawing): void {
   const keys = d.layout.keys
   for (const note of LEFT_HAND) {
@@ -193,6 +206,7 @@ export const piano: Scene = {
     if (d.alpha < 1) ctx.translate(0, (1 - d.alpha) * d.layout.keys.h * 0.5)
     drawKeyboard(d)
     ctx.restore()
+    drawWord(d)
     ctx.globalAlpha = 1
   },
 }

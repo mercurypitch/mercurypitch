@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { createBleedGate } from './bleed-gate'
+import { layoutFor } from './geometry'
+import type { Moment } from './scenes/scene'
+import { voicePoints } from './scenes/sing'
 import { examplePitch, LOOP_SEC, NOTES, OTHER_PITCHES, singBed, wrap, } from './song'
 import { createSongOrSinger, isOfTheSong } from './song-or-singer'
-import { createExampleLine, createVoiceLine, foldToNote } from './sung-line'
+import { createExampleLine, createVoiceLine } from './sung-line'
 
 const FRAME = 1 / 60
 
@@ -43,7 +46,23 @@ describe('the visitor’s voice', () => {
       return pitch === null ? null : pitch - 12
     })
     expect(low.notesIn(0, LOOP_SEC)).toBe(NOTES.length)
-    expect(foldToNote(NOTES[0].midi - 24, NOTES[0].at)).toBe(NOTES[0].midi)
+  })
+
+  it('leaves a tone that is held where it is, whatever the song does', () => {
+    for (let tone = 40; tone < 90; tone += 0.5) {
+      const line = sing(() => tone)
+      const places = new Set(
+        NOTES.map((note) => line.at(note.at + note.length / 2) ?? Number.NaN),
+      )
+      // The song has one tone twice, a low D and a high one.
+      const isD = Math.abs(((tone + 4) % 12) - 6) <= 0.9
+      expect(places.size).toBe(isD ? 2 : 1)
+      for (const place of places) {
+        // On the lane, not under it where the buttons are.
+        expect(place).toBeGreaterThanOrEqual(61)
+        expect(place).toBeLessThanOrEqual(75)
+      }
+    }
   })
 
   it('does not count a hum three semitones off, and says none for silence', () => {
@@ -66,6 +85,23 @@ describe('the visitor’s voice', () => {
     const line = sing(() => 62, 130)
     expect(line.at(2)).toBeNull()
     expect(line.at(129)).not.toBeNull()
+  })
+})
+
+describe('the line on the lane', () => {
+  const lane = layoutFor(390, 844).lane
+  const gaps = (voiceAt: (clock: number) => number | null): number => {
+    const at: Moment = { now: 5, clock: 5, still: false }
+    const points = voicePoints(lane, at, voiceAt)
+    return points.filter((point) => point.y === null).length
+  }
+
+  it('is drawn through every step of the song', () => {
+    expect(gaps((clock) => examplePitch(wrap(clock)) ?? 67)).toBe(0)
+  })
+
+  it('has a gap where the voice went to another octave', () => {
+    expect(gaps((clock) => (clock < 4.5 ? 62 : 74))).toBe(1)
   })
 })
 

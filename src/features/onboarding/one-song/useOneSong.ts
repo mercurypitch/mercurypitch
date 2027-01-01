@@ -12,7 +12,7 @@ import type { Accessor } from 'solid-js'
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount, } from 'solid-js'
 import { isConsentBannerOpen } from '@/lib/consent'
 import { clamp } from './canvas-ink'
-import { DRUM_SOUND, drumSpot, drumUnder, offTheBeat, timingOf, } from './drum-kit'
+import { DRUM_SOUND, drumSpot, drumUnder, offTheBeat } from './drum-kit'
 import type { Layout } from './geometry'
 import { keyUnder } from './geometry'
 import { ONE_SONG } from './one-song.messages'
@@ -24,7 +24,7 @@ import { loudness, NOTES, singBed, wrap } from './song'
 import type { SoundState } from './song-sound'
 import { createSongSound } from './song-sound'
 import { createExampleLine, createVoiceLine } from './sung-line'
-import { chordForStrum, noteForStrum, noteForTap, STRING_GAP_SEC, stringCrossed, STRUM_GAP_SEC, } from './taps'
+import { chordForStrum, noteForStrum, noteForTap, STRING_GAP_SEC, stringCrossed, STRUM_GAP_SEC, timingOf, timingOfNote, } from './taps'
 import type { Opened } from './visitor-voice'
 import { createVisitorVoice, microphoneAllowed } from './visitor-voice'
 
@@ -293,7 +293,9 @@ export function useOneSong(options: OneSongOptions) {
     const midi = key ?? (index === null ? null : NOTES[index].midi)
     if (midi === null) return
     sound.playKey(midi)
-    play.keys = [...play.keys.slice(-7), { midi, at }]
+    const timing = index === null ? null : timingOfNote(index, at)
+    const word = timing === null ? null : ONE_SONG.timing(timing)
+    play.keys = [...play.keys.slice(-7), { midi, at, word }]
     count('piano')
   }
 
@@ -388,7 +390,8 @@ export function useOneSong(options: OneSongOptions) {
   const act = (): void => {
     if (isWaiting()) return
     const where = room()
-    if (where === 'sing' && sing().own) void setMicrophone(!sing().on)
+    // Singing is the one thing where their microphone is on already.
+    if (where === 'sing' && sing().own) void setMicrophone(true)
     else if (where === 'sing') setExample(!sing().on)
     if (where === 'piano') tapPiano(null, 0)
     if (where === 'guitar') strumAll()
