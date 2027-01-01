@@ -44,7 +44,7 @@ import { nextRovingIndex } from './drum-night-roving-index'
 import styles from './DrumNightApp.module.css'
 import { DrumNightTimeline } from './DrumNightTimeline'
 import type { DrumFeelSettings, HumanizeStyle } from './groove'
-import { createDrumGrooveDraftController, materializeDrumGrooveDocument, } from './groove'
+import { createDrumGrooveDraftController, grooveOf, materializeDrumGrooveDocument, } from './groove'
 import { browserDrumFeelStorage, readDrumFeelSettings, writeDrumFeelSettings, } from './groove'
 import type { DrumPattern } from './patterns'
 import { drumPatternGridHits } from './patterns'
@@ -553,6 +553,11 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
   })
   const [projectController, setProjectController] =
     createSignal<DrumProjectController | null>(null)
+  /** The grooves as the project just left holds them, as long as it's there. */
+  const [savedGrooves, setSavedGrooves] = createSignal<{
+    readonly projectId: string
+    readonly grooves: Readonly<Record<FirstPocketVariantId, string>>
+  } | null>(null)
   const [projectIntentGranted, setProjectIntentGranted] = createSignal(false)
   const [projectSavePromptOpen, setProjectSavePromptOpen] = createSignal(false)
   const [takeHistoryController, setTakeHistoryController] =
@@ -1131,6 +1136,19 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
     () => projectController()?.currentProject() ?? null,
   )
   const activeProjectId = createMemo(() => activeProject()?.id ?? null)
+  const hasUnsavedGroove = createMemo(() => {
+    if (!grooveDrafts.anyDirty()) return false
+    const saved = savedGrooves()
+    const isThere = projectController()
+      ?.projects()
+      .some((project) => project.id === saved?.projectId)
+    if (saved === null || isThere !== true) return true
+    return FIRST_POCKET_VARIANTS.some(
+      (variant) =>
+        grooveOf(grooveDrafts.draftFor(variant.id)) !==
+        saved.grooves[variant.id],
+    )
+  })
   const unsavedProjectDirty = createMemo(() => {
     if (
       FIRST_POCKET_VARIANTS.some(
@@ -1868,6 +1886,20 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
         projectStateApplying = false
         lastQueuedProjectSignature = ''
         takeFinishEvidence = null
+        const left = change.previousProject
+        setSavedGrooves(
+          change.reason === 'leave' && left !== null
+            ? {
+                projectId: left.id,
+                grooves: {
+                  source: grooveOf(grooveDrafts.draftFor('source')),
+                  tight: grooveOf(grooveDrafts.draftFor('tight')),
+                  loose: grooveOf(grooveDrafts.draftFor('loose')),
+                  'half-time': grooveOf(grooveDrafts.draftFor('half-time')),
+                },
+              }
+            : null,
+        )
         takeHistoryController()?.setActiveProject(
           change.currentProject?.id ?? null,
         )
@@ -3630,10 +3662,9 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
 
   createEffect(() => {
     const controller = projectController()
-    const protect =
-      controller !== null &&
-      controller.currentProject() !== null &&
-      controller.dirty()
+    const hasActiveProject =
+      controller !== null && controller.currentProject() !== null
+    const protect = hasActiveProject ? controller.dirty() : hasUnsavedGroove()
     if (!protect) return
 
     const protectUnsavedProject = (event: BeforeUnloadEvent): void => {

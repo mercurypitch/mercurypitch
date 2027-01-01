@@ -52,6 +52,8 @@ export interface DrumGrooveDraftController {
   readonly pageCount: Accessor<number>
   readonly pageStartStep: Accessor<number>
   readonly dirty: Accessor<boolean>
+  /** Whether any variation sounds other than it was written. */
+  readonly anyDirty: Accessor<boolean>
   readonly draftFor: (
     variantId: FirstPocketVariantId,
   ) => EditableDrumGrooveState
@@ -118,6 +120,23 @@ function isDirty(state: EditableDrumGrooveState): boolean {
   )
 }
 
+/** The groove as it sounds, to compare by: without ids, history or order. */
+export function grooveOf(
+  state: Pick<EditableDrumGrooveState, 'hits' | 'swing' | 'density'>,
+): string {
+  const hits = state.hits.map((hit) =>
+    [
+      hit.stepIndex,
+      hit.offsetBeats,
+      hit.gmKey,
+      hit.velocity,
+      hit.writtenDuration,
+      hit.trackId,
+    ].join(' '),
+  )
+  return JSON.stringify([state.swing, state.density, hits.sort()])
+}
+
 function boundedPageIndex(
   state: EditableDrumGrooveState,
   pageSize: DrumGroovePageSize,
@@ -158,6 +177,13 @@ export function createDrumGrooveDraftController(
   )
   const pageStartStep = createMemo(() => pageIndex() * pageSize())
   const dirty = createMemo(() => isDirty(state()))
+  const anyDirty = createMemo(() =>
+    FIRST_POCKET_VARIANTS.some((variant) => {
+      const draft = drafts()[variant.id]
+      const authored = { hits: draft.sourceHits, swing: 0, density: 1 }
+      return isDirty(draft) && grooveOf(draft) !== grooveOf(authored)
+    }),
+  )
 
   function draftFor(
     requestedVariantId: FirstPocketVariantId,
@@ -388,6 +414,7 @@ export function createDrumGrooveDraftController(
     pageCount,
     pageStartStep,
     dirty,
+    anyDirty,
     draftFor,
     documentFor,
     canReplaceDrafts,

@@ -187,4 +187,34 @@ describe('createDrumGrooveDraftController', () => {
     expect(drafts.document()).toBe(before)
     expect(drafts.variantId()).toBe('source')
   })
+
+  it('tracks whether any prepared variation has an unsaved groove edit', () => {
+    const drafts = controller()
+    expect(drafts.dirty()).toBe(false)
+    expect(drafts.anyDirty()).toBe(false)
+
+    drafts.addHit(51, 2)
+    expect(drafts.dirty()).toBe(true)
+    expect(drafts.anyDirty()).toBe(true)
+
+    drafts.selectVariant('tight')
+    expect(drafts.dirty()).toBe(false)
+    expect(drafts.anyDirty()).toBe(true)
+
+    drafts.selectVariant('source')
+    drafts.undo()
+    expect(drafts.dirty()).toBe(false)
+    expect(drafts.anyDirty()).toBe(false)
+
+    drafts.addHit(51, 2)
+    expect(drafts.anyDirty()).toBe(true)
+    drafts.reset()
+    expect(drafts.anyDirty()).toBe(false)
+
+    // Taken out again by hand, it sounds as it was written.
+    drafts.addHit(51, 2)
+    drafts.removeSelectedHit()
+    expect(drafts.dirty()).toBe(true)
+    expect(drafts.anyDirty()).toBe(false)
+  })
 })

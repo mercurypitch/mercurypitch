@@ -519,8 +519,11 @@ behaviour), **WHERE** (optional feature), otherwise ubiquitous ("shall").
 - **REQ-DN-PERSIST-008 — Destructive-change guard:** WHILE the active prepared
   project has an unsaved revision, replacing it, deleting it, resetting it, or
   leaving the standalone document shall require a truthful confirmation where
-  the platform permits. Cancel shall preserve the active project and take
-  evidence unchanged.
+  the platform permits. WHILE no project is active and any prepared variation
+  has an unsaved groove edit, leaving the standalone document shall likewise
+  require the browser's unload confirmation where the platform permits. Cancel
+  shall preserve the active project, unsaved groove, and take evidence
+  unchanged.
 - **REQ-DN-PERSIST-009 — Explicit take completion:** WHERE an active saved
   project has at least one captured or omitted live hit, Drum Night shall offer
   Finish take. The current raw take evidence shall clear only after its compact
