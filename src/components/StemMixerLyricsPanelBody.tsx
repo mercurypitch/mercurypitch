@@ -40,6 +40,7 @@ export interface StemMixerLyricsPanelBodyProps {
   lyricsLoading: Accessor<boolean>
   showSongPicker: Accessor<boolean>
   setShowSongPicker: Setter<boolean>
+  songPickerAutoFocus?: Accessor<boolean>
   songPickerQuery: Accessor<string>
   setSongPickerQuery: Setter<string>
   songMatches: Accessor<LyricsSearchMatch[]>
@@ -1291,7 +1292,7 @@ export const StemMixerLyricsPanelBody: Component<
         >
           <LyricsSongPicker
             variant="panel"
-            autoFocus
+            autoFocus={props.songPickerAutoFocus?.() === true}
             matches={props.songMatches()}
             closest={props.songClosest()}
             query={props.songPickerQuery()}
