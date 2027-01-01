@@ -1,0 +1,87 @@
+// ============================================================
+// One song, in Spanish (es-ES)
+// ============================================================
+//
+// The rooms' names stay English, as everywhere (docs/i18n/glossary-es.md,
+// section 2). The song's singer is `la voz`.
+
+import type { Translation } from '@/lib/i18n/copy'
+import { plural, registerCatalog, select } from '@/lib/i18n/copy'
+import type { OneSongMessages } from './one-song.messages'
+
+export const MESSAGES = registerCatalog('i18n:one-song.es', {
+  label: 'Una canción, sala por sala',
+
+  // ── The bar at the top ──
+  soundOn: 'Activar el sonido',
+  soundOff: 'Desactivar el sonido',
+  rooms: 'Salas',
+  tab: select({
+    sing: 'Canto',
+    karaoke: 'Karaoke',
+    piano: 'Piano',
+    guitar: 'Guitarra',
+    drums: 'Batería',
+    party: 'Fiesta',
+  }),
+
+  // ── A room ──
+  room: select({
+    sing: 'Canto',
+    karaoke: 'Karaoke Night',
+    piano: 'Piano Night',
+    guitar: 'Guitar Night',
+    drums: 'Drum Night',
+    party: 'Karaoke Party',
+  }),
+  free: 'Gratis',
+  title: select({
+    sing: 'Una sola palabra: oh.',
+    karaoke: 'Quita la voz.',
+    piano: 'Toca y suena.',
+    guitar: 'Rasguéala.',
+    drums: 'Dale a la batería.',
+    party: 'Ahora, a\u00a0coro.',
+  }),
+  karaokeDone: 'El escenario es tuyo.',
+  instruments: 'Qué tocas',
+  toInstruments: 'Piano, guitarra o batería',
+  toHome: 'Ir a Inicio',
+
+  // ── Sing ──
+  hold: 'Mantén para cantar',
+  holding: 'No sueltes',
+  exampleNote: 'Es una voz de ejemplo. Con el micrófono activado, eres tú.',
+  micOn: 'Tu micrófono está activado',
+  micOff: 'Tu micrófono está desactivado',
+  heard: 'Merc te oye',
+  notes: plural({
+    one: '{n}\u00a0nota afinada',
+    many: '{n}\u00a0notas afinadas',
+    other: '{n}\u00a0notas afinadas',
+  }),
+  ringSwitch: '¿No suena? Desactiva el modo silencio.',
+
+  // ── Karaoke Night ──
+  singer: 'Voz',
+  singerVolume: 'Volumen de la voz',
+
+  // ── Piano, guitar, drums ──
+  surface: select({
+    piano: 'Tocar la siguiente nota',
+    guitar: 'Rasguear el acorde',
+    drums: 'Golpear el bombo',
+  }),
+  timing: select({
+    on: 'A tiempo',
+    bitEarly: 'Un poco pronto',
+    early: 'Pronto',
+    bitLate: 'Un poco tarde',
+    late: 'Tarde',
+  }),
+
+  // ── Karaoke Party ──
+  song: 'Una palabra',
+  scan: 'Escanea para unirte',
+  cheer: '{name} anima',
+} satisfies Translation<OneSongMessages>)

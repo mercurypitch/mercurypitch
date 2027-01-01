@@ -47,9 +47,11 @@ import { BeatReveal, railInsets } from './beats/BeatReveal'
 import { BeatVoiceprint } from './beats/BeatVoiceprint'
 import { pickFirstStop } from './first-stop'
 import type { Beat, OnboardingTrack } from './flow'
+import { FlowPlate } from './FlowPlate'
 import { BEAT_EVENT, isMapRoomId, MAP_ROOM_EVENT, MAP_STORE_EVENT, TRACK_EVENT, trackOnboarding, } from './funnel'
 import { BeatMuseum } from './museum/BeatMuseum'
 import styles from './onboarding.module.css'
+import { OneSongDoor } from './one-song/OneSongDoor'
 import type { Plate } from './plates'
 import { plateFor, platesAhead, plateSrc, TALL_QUERY } from './plates'
 import type { EnteredRoomId, RoomId, RoomTarget } from './rooms'
@@ -73,6 +75,7 @@ const RENDERABLE: readonly Beat[] = [
   'voiceprint',
   'twin',
   'keep',
+  'one-song',
   'questions',
   'map',
 ]
@@ -555,45 +558,13 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
       // swallowing the clicks of every spec that dismisses overlays.
       data-onboarding-flow
     >
-      {/* Keyed, so a new picture mounts fresh and fades in over the
-          ground rather than snapping in under the beat's own entrance. */}
-      <Show when={currentBeat() === 'sky'}>
-        <div data-plate="museum" aria-hidden="true" />
-      </Show>
-      <Show when={currentBeat() !== 'sky' && plate()} keyed>
-        {(art) => (
-          <div
-            class={`${styles.plate} ${
-              art === 'plain'
-                ? plateRecedes()
-                  ? styles.plateRecede
-                  : ''
-                : styles.plateArt
-            }`}
-            data-plate={art}
-            aria-hidden="true"
-          >
-            {/* First light's star is painted apart from its picture, so
-                the sky stays dark until the first note lands (owner
-                decision V11). Before that, a glow where it will light
-                follows the voice; the note lights the star itself. It
-                stays lit behind the Fork, which shares the picture. */}
-            <Show when={art === 'first-light'}>
-              <span
-                class={styles.plateStar}
-                data-star
-                data-lit={firstNote() !== null ? 'true' : 'false'}
-                style={{
-                  '--voice': String(Math.round(voiceGlow() * 100) / 100),
-                }}
-              >
-                <span class={styles.plateStarGlow} />
-                <span class={styles.plateStarLight} />
-              </span>
-            </Show>
-          </div>
-        )}
-      </Show>
+      <FlowPlate
+        beat={currentBeat()}
+        plate={plate()}
+        recedes={plateRecedes()}
+        lit={firstNote() !== null}
+        glow={voiceGlow()}
+      />
       {/* The arc is the same walk the hairline measures, drawn as a
           journey: one bead per beat, lit behind, accented under foot,
           hollow ahead. */}
@@ -715,6 +686,9 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
               onCreateAccount={handleCreateAccount}
             />
           </Match>
+          <Match when={currentBeat() === 'one-song'}>
+            <OneSongDoor heardBefore={firstNote() !== null} onLeave={leave} />
+          </Match>
           <Match when={currentBeat() === 'questions'}>
             <BeatPlan
               voiceprint={() => pickFirstStop(voiceprint())}
@@ -732,7 +706,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
 
       {/* After the frame in the DOM, so Tab reaches the beat's own controls
           before the way out; `order` keeps it at the top on screen. */}
-      <Show when={currentBeat() !== 'sky'}>
+      <Show when={currentBeat() !== 'sky' && currentBeat() !== 'one-song'}>
         <div
           ref={railRef}
           class={styles.rail}

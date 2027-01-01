@@ -1,0 +1,246 @@
+// ============================================================
+// Beat: One song, room by room
+// ============================================================
+//
+// The visitor goes through the rooms with one song that never stops: they
+// sing it, take its singer out, play it and send it to a TV, and each room
+// does on their own hands what it does in the app. Designed and picked on 1
+// January 2027 (D-128, "A: people do with their own hands what the paid part
+// does").
+//
+// It is a chunk of its own, loaded when the visitor reaches it, and it has
+// the whole screen: its own bar at the top, with the one way out, stands in
+// for First Light's rail.
+
+import { createSignal, For, Match, onCleanup, onMount, Show, Switch, } from 'solid-js'
+import { Dynamic } from 'solid-js/web'
+import { Drum, Guitar, Mic, PianoKeys, Volume2, VolumeX, } from '@/components/icons'
+import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
+import { layoutFor } from '../one-song/geometry'
+import { ONE_SONG } from '../one-song/one-song.messages'
+import styles from '../one-song/one-song.module.css'
+import { Guests, InstrumentPick, PlayingSurface, SingControl, SingerFader, } from '../one-song/OneSongControls'
+import { NextGlyph, PeopleGlyph, SongGlyph } from '../one-song/OneSongGlyphs'
+import { RoomPictures, SongCanvas } from '../one-song/OneSongStage'
+import type { RoomId } from '../one-song/rooms'
+import { INSTRUMENT_STOP } from '../one-song/rooms'
+import { useOneSong } from '../one-song/useOneSong'
+import { WAYS_OUT } from '../ways-out.messages'
+
+export interface BeatOneSongProps {
+  /** The visitor sang into this page already, so the microphone may open. */
+  heardBefore: boolean
+  /** "Not now", on every step, and the last step's way on. */
+  onLeave: () => void
+}
+
+const TAB_ICONS = {
+  sing: Mic,
+  karaoke: SongGlyph,
+  piano: PianoKeys,
+  guitar: Guitar,
+  drums: Drum,
+  party: PeopleGlyph,
+} satisfies Record<RoomId, unknown>
+
+export function BeatOneSong(props: BeatOneSongProps) {
+  let root: HTMLElement | undefined
+  let inner: HTMLDivElement | undefined
+  let heading: HTMLHeadingElement | undefined
+  const still = prefersReducedMotion()
+  const [level, setLevel] = createSignal(0)
+  const [layout, setLayout] = createSignal(
+    layoutFor(window.innerWidth, window.innerHeight),
+  )
+  const song = useOneSong({
+    layout,
+    heardBefore: () => props.heardBefore,
+    still,
+  })
+
+  /** The free part of the screen, inside the notch and the bar at the foot. */
+  const measure = (): void => {
+    if (root === undefined || inner === undefined) return
+    const all = root.getBoundingClientRect()
+    const free = inner.getBoundingClientRect()
+    if (free.width < 1 || free.height < 1) return
+    setLayout(
+      layoutFor(free.width, free.height, {
+        top: free.top - all.top,
+        right: all.right - free.right,
+        bottom: all.bottom - free.bottom,
+        left: free.left - all.left,
+      }),
+    )
+  }
+
+  onMount(() => {
+    measure()
+    const watch = new ResizeObserver(measure)
+    if (inner !== undefined) watch.observe(inner)
+    onCleanup(() => watch.disconnect())
+    // The words on the stage are measured once for a layout, so they are
+    // measured again when their typeface is here.
+    void document.fonts?.load("800 36px 'Outfit'").then(measure, () => null)
+    // The beat's code arrives after the beat did, so it takes the focus here
+    // and not in First Light, which looked for a heading and found none.
+    heading?.focus({ preventScroll: true })
+  })
+
+  const title = (): string =>
+    song.room() === 'karaoke' && song.singerGone()
+      ? ONE_SONG.karaokeDone
+      : ONE_SONG.title(song.room())
+
+  const isLast = (): boolean => song.index() === song.stops().length - 1
+  const nextLabel = (): string => {
+    if (isLast()) return ONE_SONG.toHome
+    return song.index() + 1 === INSTRUMENT_STOP
+      ? ONE_SONG.toInstruments
+      : ONE_SONG.room(song.stops()[song.index() + 1])
+  }
+  const handleNext = (): void => {
+    if (isLast()) return props.onLeave()
+    song.startSound()
+    song.goTo(song.index() + 1)
+  }
+
+  /** Arrows go from room to room, and Space does the room's one thing. */
+  const handleKey = (event: KeyboardEvent): void => {
+    const on = event.target as HTMLElement
+    if (on.closest('input') !== null) return
+    song.startSound()
+    if (event.key === 'ArrowRight') song.goTo(song.index() + 1)
+    if (event.key === 'ArrowLeft') song.goTo(song.index() - 1)
+    if (event.key === ' ' && on.closest('button') === null) {
+      event.preventDefault()
+      if (!event.repeat) song.act()
+    }
+  }
+
+  const placeOf = (element: HTMLElement): { x: number; y: number } => {
+    const box = element.getBoundingClientRect()
+    const free = inner?.getBoundingClientRect()
+    return {
+      x: box.left + box.width / 2 - (free?.left ?? 0),
+      y: box.top - (free?.top ?? 0),
+    }
+  }
+
+  return (
+    <section
+      ref={root}
+      class={styles.root}
+      data-beat="one-song"
+      data-room={song.room()}
+      data-shape={layout().shape}
+      data-short={layout().short ? '' : undefined}
+      data-thin={layout().thin ? '' : undefined}
+      aria-label={ONE_SONG.label}
+      on:keydown={handleKey}
+    >
+      <RoomPictures
+        room={song.room()}
+        stops={song.stops()}
+        index={song.index()}
+        layout={layout()}
+      />
+      <div class={styles.scrim} aria-hidden="true" />
+      <div ref={inner} class={styles.inner}>
+        <SongCanvas
+          song={song}
+          layout={layout()}
+          still={still}
+          onLevel={setLevel}
+        />
+        <Show when={song.isOnInstrument()}>
+          <PlayingSurface song={song} />
+        </Show>
+
+        <div class={styles.head}>
+          <div class={styles.kick}>
+            <Show
+              when={song.isOnInstrument()}
+              fallback={<span>{ONE_SONG.room(song.room())}</span>}
+            >
+              <InstrumentPick song={song} />
+            </Show>
+            <span class={styles.free}>{ONE_SONG.free}</span>
+          </div>
+          <h1 ref={heading} tabIndex={-1} aria-live="polite">
+            {title()}
+          </h1>
+        </div>
+
+        <div class={styles.control}>
+          <Switch>
+            <Match when={song.room() === 'sing'}>
+              <SingControl
+                song={song}
+                level={level()}
+                ringSwitch={/iPhone/u.test(navigator.userAgent)}
+              />
+            </Match>
+            <Match when={song.room() === 'karaoke'}>
+              <SingerFader song={song} />
+            </Match>
+            <Match when={song.room() === 'party'}>
+              <Guests song={song} placeOf={placeOf} />
+            </Match>
+          </Switch>
+        </div>
+
+        <button
+          type="button"
+          class={styles.next}
+          data-lit={song.isDone() ? '' : undefined}
+          onClick={handleNext}
+        >
+          {nextLabel()}
+          <NextGlyph />
+        </button>
+
+        <div class={styles.rooms} role="group" aria-label={ONE_SONG.rooms}>
+          <For each={song.stops()}>
+            {(room, index) => (
+              <button
+                type="button"
+                data-seen={song.seen().has(room) ? '' : undefined}
+                aria-current={index() === song.index() ? 'step' : undefined}
+                onClick={() => {
+                  song.startSound()
+                  song.goTo(index())
+                }}
+              >
+                <Dynamic component={TAB_ICONS[room]} />
+                <span>{ONE_SONG.tab(room)}</span>
+              </button>
+            )}
+          </For>
+        </div>
+
+        <div class={styles.bar}>
+          <img src="/brand-mark.svg" width="30" height="30" alt="" />
+          <b>MercuryPitch</b>
+          <button
+            type="button"
+            class={styles.sound}
+            aria-label={song.muted() ? ONE_SONG.soundOn : ONE_SONG.soundOff}
+            onClick={() => song.toggleSound()}
+          >
+            <Show when={song.muted()} fallback={<Volume2 />}>
+              <VolumeX />
+            </Show>
+          </button>
+          <button
+            type="button"
+            class={styles.notNow}
+            onClick={() => props.onLeave()}
+          >
+            {WAYS_OUT.notNow}
+          </button>
+        </div>
+      </div>
+    </section>
+  )
+}

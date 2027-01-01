@@ -215,10 +215,13 @@ describe('walkedBeats', () => {
       'fork',
       'map',
     ])
-    // Every beat except the gallery, which belongs to the other fork.
+    // Every beat except the gallery, which belongs to the other fork, and
+    // One song, which only its own address opens for now.
     expect(
       walkedBeats(state({ track: 'full', hasVoiceprint: true }), ALL),
-    ).toEqual(BEAT_ORDER.filter((beat) => beat !== 'prints'))
+    ).toEqual(
+      BEAT_ORDER.filter((beat) => beat !== 'prints' && beat !== 'one-song'),
+    )
   })
 
   it('never leaves the current beat out of its own walk', () => {

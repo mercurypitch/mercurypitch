@@ -28,18 +28,23 @@ export interface FirstLightGate {
   readonly openMap: () => void
 }
 
-type OnboardingQueryMode = 'museum' | 'voice' | null
+type OnboardingQueryMode = 'museum' | 'voice' | 'one-song' | null
+
+/** What `?onboarding=` may say, and what each opens. */
+const QUERY_MODES: Readonly<Record<string, OnboardingQueryMode>> = {
+  museum: 'museum',
+  voice: 'voice',
+  now: 'voice',
+  true: 'voice',
+  'one-song': 'one-song',
+}
 
 function consumeOnboardingQueryMode(): OnboardingQueryMode {
   if (typeof window === 'undefined') return null
   const url = new URL(window.location.href)
   const param = url.searchParams.get('onboarding')
   const mode: OnboardingQueryMode =
-    param === 'museum'
-      ? 'museum'
-      : param === 'voice' || param === 'now' || param === 'true'
-        ? 'voice'
-        : null
+    (param === null ? undefined : QUERY_MODES[param]) ?? null
   if (mode !== null) {
     // Strip the one-shot launch param so reloads and OAuth returns never loop
     // back into the intro after the visitor has finished or moved onward.
@@ -77,6 +82,7 @@ export function useFirstLight(held: Accessor<boolean>): FirstLightGate {
       }
       setReplay(!showWelcome())
       startOrResumeOnboarding()
+      if (queryMode === 'one-song') openBeat('one-song')
       return
     }
     if (!showWelcome() || flowOpen() || held()) return

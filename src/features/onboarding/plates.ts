@@ -36,6 +36,8 @@ const PLATE_FOR_BEAT: Record<Beat, Plate> = {
   voiceprint: 'plain',
   twin: 'plain',
   keep: 'plain',
+  // One song covers the whole screen with its rooms' own pictures.
+  'one-song': 'plain',
   // Merc is the questions' own (MercPresence), so no plate may paint a
   // second one. The sky steps back behind their words, as it does behind
   // Keep and the Map (FirstLight's textHeavy).

@@ -1,0 +1,306 @@
+import { cleanup, fireEvent, screen } from '@solidjs/testing-library'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { loadLocale } from '@/lib/i18n/copy'
+import { setAppLocale } from '@/lib/i18n/locale'
+import { layoutFor } from '../one-song/geometry'
+import { begin, clearAway, onLeave, open, settle } from './one-song.fixture'
+import { heard, mic } from './one-song-stand-ins.fixture'
+
+// What is held here is the way through the rooms, what each room leaves to
+// the visitor, and that every control works by touch, by key and by a click
+// with no pointer.
+
+vi.mock('../one-song/song-sound', async () =>
+  (await import('./one-song-stand-ins.fixture')).songSoundStandIn(),
+)
+vi.mock('../one-song/visitor-voice', async () =>
+  (await import('./one-song-stand-ins.fixture')).visitorVoiceStandIn(),
+)
+
+beforeEach(begin)
+afterEach(clearAway)
+
+const button = (name: string | RegExp): HTMLElement =>
+  screen.getByRole('button', { name })
+const title = (): string =>
+  screen.getByRole('heading', { level: 1 }).textContent ?? ''
+const press = (element: HTMLElement): void => {
+  fireEvent.pointerDown(element, { clientX: 200, clientY: 500, pointerId: 1 })
+  fireEvent.pointerUp(element, { clientX: 200, clientY: 500, pointerId: 1 })
+  fireEvent.click(element)
+}
+
+describe('the way through the rooms', () => {
+  it('goes from Sing to the party, and then Home', async () => {
+    await open()
+    const way = [
+      ['One word to sing: oh.', 'Karaoke Night'],
+      ['Take the singer out.', 'Piano, guitar or drums'],
+      ['Tap to play it.', 'Karaoke Party'],
+      ['Now everybody.', 'Go to Home'],
+    ] as const
+    for (const [heading, next] of way) {
+      expect(title()).toBe(heading)
+      fireEvent.click(button(next))
+      await settle()
+    }
+    expect(onLeave).toHaveBeenCalledOnce()
+  })
+
+  it('says each room is free, and has Not now in every one', async () => {
+    await open()
+    for (const tab of ['Sing', 'Karaoke', 'Piano', 'Party']) {
+      fireEvent.click(button(tab))
+      await settle()
+      expect(screen.getByText('Free')).toBeTruthy()
+      expect(button('Not now')).toBeTruthy()
+    }
+    fireEvent.click(button('Not now'))
+    expect(onLeave).toHaveBeenCalledOnce()
+  })
+
+  it('opens on its heading, for a screen reader', async () => {
+    await open()
+    expect(document.activeElement).toBe(screen.getByRole('heading'))
+  })
+
+  it('changes rooms with the arrows and stops at both ends', async () => {
+    await open()
+    const heading = screen.getByRole('heading')
+    fireEvent.keyDown(heading, { key: 'ArrowLeft' })
+    expect(title()).toBe('One word to sing: oh.')
+    for (let i = 0; i < 6; i++)
+      fireEvent.keyDown(heading, { key: 'ArrowRight' })
+    await settle()
+    expect(title()).toBe('Now everybody.')
+    expect(onLeave).not.toHaveBeenCalled()
+  })
+
+  it('lights the way on once the room was played, and for a listener after a while', async () => {
+    await open()
+    fireEvent.click(button('Karaoke'))
+    await settle()
+    const next = button('Piano, guitar or drums')
+    expect(next.dataset.lit).toBeUndefined()
+    fireEvent.input(screen.getByRole('slider'), { target: { value: '0' } })
+    expect(next.dataset.lit).toBe('')
+    fireEvent.click(next)
+    await settle(19_000)
+    expect(button('Karaoke Party').dataset.lit).toBeUndefined()
+    await settle(1_500)
+    expect(button('Karaoke Party').dataset.lit).toBe('')
+  })
+
+  it('lights it while the example voice still sings', async () => {
+    await open()
+    fireEvent.pointerDown(button('Hold to sing'), { pointerId: 1 })
+    await settle(1000)
+    expect(button('Karaoke Night').dataset.lit).toBeUndefined()
+    await settle(1000)
+    expect(button('Karaoke Night').dataset.lit).toBe('')
+  })
+
+  it('lets everything go on the way out', async () => {
+    await open(true)
+    expect(mic.isOpen).toBe(true)
+    cleanup()
+    expect(heard.left).toBe(1)
+    expect(mic.isOpen).toBe(false)
+  })
+})
+
+describe('its languages', () => {
+  it('are all connected, and turn a page that is open', async () => {
+    await open()
+    const said = [title()]
+    for (const language of ['de', 'es', 'fr', 'hr', 'it'] as const) {
+      vi.useRealTimers()
+      await loadLocale(language)
+      setAppLocale(language)
+      said.push(title())
+    }
+    setAppLocale('en')
+    expect(new Set(said).size).toBe(6)
+  })
+})
+
+describe('Sing', () => {
+  it('has the example voice only while the button is held', async () => {
+    await open()
+    const hold = button('Hold to sing')
+    expect(heard.levels.voice).toBe(0)
+    fireEvent.pointerDown(hold, { pointerId: 1 })
+    expect(heard.levels.voice).toBe(1)
+    expect(screen.getByText(/An example voice/).dataset.on).toBe('')
+    await settle(900)
+    fireEvent.pointerUp(hold, { pointerId: 1 })
+    fireEvent.click(hold)
+    expect(heard.levels.voice).toBe(0)
+    expect(mic.asked).toBe(0)
+  })
+
+  it('goes on after a quick tap until the next one, and for a click by key', async () => {
+    await open()
+    const hold = button('Hold to sing')
+    press(hold)
+    expect(heard.levels.voice).toBe(1)
+    await settle(900)
+    press(hold)
+    expect(heard.levels.voice).toBe(0)
+    fireEvent.click(hold)
+    expect(heard.levels.voice).toBe(1)
+    expect(hold.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('has the visitor’s own voice where they sang before, and turns it off', async () => {
+    await open(true)
+    const own = button('Your microphone is on')
+    press(own)
+    await settle()
+    expect(mic.isOpen).toBe(false)
+    expect(button('Your microphone is off')).toBeTruthy()
+    expect(heard.levels.voice).toBe(0)
+    press(own)
+    await settle()
+    expect(mic.isOpen).toBe(true)
+  })
+
+  it('says nothing about notes where it is not sure that somebody sang', async () => {
+    mic.sure = false
+    mic.hears = { singing: true, level: 0.5 }
+    await open(true)
+    await settle(1000)
+    expect(button('Merc can hear you')).toBeTruthy()
+    mic.hears = { singing: false, level: 0 }
+    await settle(3000)
+    expect(screen.queryByText(/in tune/)).toBeNull()
+    expect(button('Your microphone is on')).toBeTruthy()
+  })
+
+  it('never asks a visitor who said no, and keeps the example', async () => {
+    await open(false)
+    expect(mic.asked).toBe(0)
+    expect(button('Hold to sing')).toBeTruthy()
+  })
+
+  it('keeps the example where the microphone does not open', async () => {
+    mic.opens = false
+    await open(true)
+    expect(mic.asked).toBe(1)
+    fireEvent.click(button('Hold to sing'))
+    expect(heard.levels.voice).toBe(1)
+  })
+
+  it('closes the microphone with the room, and opens it on the way back', async () => {
+    await open(true)
+    fireEvent.click(button('Karaoke'))
+    await settle()
+    expect(mic.isOpen).toBe(false)
+    fireEvent.click(button('Sing'))
+    await settle()
+    expect(mic.isOpen).toBe(true)
+  })
+})
+
+describe('the other rooms', () => {
+  it('Karaoke Night gives the stage over as the singer goes', async () => {
+    await open()
+    fireEvent.click(button('Karaoke'))
+    await settle()
+    const fader = screen.getByRole('slider', { name: 'Singer volume' })
+    fireEvent.input(fader, { target: { value: '40' } })
+    expect(title()).toBe('Take the singer out.')
+    expect(heard.levels.voice).toBeCloseTo(0.4)
+    fireEvent.input(fader, { target: { value: '0' } })
+    expect(title()).toBe("Now it's your stage.")
+    expect(heard.levels.voice).toBe(0)
+  })
+
+  it('the instrument is picked by a click and by the arrows', async () => {
+    await open()
+    fireEvent.click(button('Piano'))
+    await settle()
+    fireEvent.click(screen.getByRole('radio', { name: 'Guitar Night' }))
+    await settle()
+    expect(title()).toBe('Strum it.')
+    expect(heard.levels.guitar).toBeUndefined()
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Guitar Night' }), {
+      key: 'ArrowRight',
+    })
+    await settle()
+    expect(title()).toBe('Drum it.')
+    expect(button('Drums')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Drum Night' }).tabIndex).toBe(0)
+  })
+
+  it('the instrument is played by touch and by key', async () => {
+    await open()
+    fireEvent.click(button('Piano'))
+    await settle()
+    press(button('Play the next note'))
+    expect(heard.shots.at(-1)).toMatch(/^key \d+$/)
+    fireEvent.click(screen.getByRole('radio', { name: 'Guitar Night' }))
+    heard.shots = []
+    press(button('Strum the chord'))
+    expect(heard.shots).toHaveLength(1)
+    expect(heard.shots[0]).toMatch(/^g(G|Em|C|D)$/)
+    fireEvent.click(screen.getByRole('radio', { name: 'Drum Night' }))
+    heard.shots = []
+    fireEvent.click(button('Hit the bass drum'))
+    fireEvent.keyDown(screen.getByRole('heading'), { key: ' ' })
+    expect(heard.shots).toEqual(['kick', 'kick'])
+  })
+
+  it('a sweep over the strings is one chord, however slow, until it turns', async () => {
+    await open()
+    fireEvent.click(button('Piano'))
+    await settle()
+    fireEvent.click(screen.getByRole('radio', { name: 'Guitar Night' }))
+    await settle()
+    const strings = button('Strum the chord')
+    const { y, gap } = layoutFor(window.innerWidth, window.innerHeight).strings
+    // A MouseEvent, as jsdom's pointer events carry no place.
+    const finger = (type: string, row: number): void => {
+      const clientY = y + row * gap
+      strings.dispatchEvent(new MouseEvent(type, { bubbles: true, clientY }))
+    }
+    const sweep = async (from: number, to: number): Promise<void> => {
+      const step = Math.sign(to - from) / 2
+      for (let row = from; row !== to; row += step) {
+        finger('pointermove', row + step)
+        await settle(150)
+      }
+    }
+    finger('pointerdown', -0.5)
+    await sweep(-0.5, 5.5)
+    expect(heard.shots).toHaveLength(1)
+    await sweep(5.5, -0.5)
+    expect(heard.shots).toHaveLength(2)
+    fireEvent.pointerUp(strings, { pointerId: 1 })
+    fireEvent.click(strings)
+    expect(heard.shots).toHaveLength(2)
+  })
+
+  it('a guest cheers for as long as their button is held', async () => {
+    await open()
+    fireEvent.click(button('Party'))
+    await settle()
+    const mila = button('Mila cheers')
+    fireEvent.pointerDown(mila)
+    await settle(650)
+    fireEvent.pointerUp(mila)
+    fireEvent.click(mila)
+    await settle(1000)
+    expect(heard.shots).toHaveLength(3)
+    fireEvent.click(mila)
+    expect(heard.shots).toHaveLength(4)
+  })
+
+  it('the sound is turned off and on from the bar', async () => {
+    await open()
+    fireEvent.click(button('Turn the sound off'))
+    expect(heard.muted).toBe(true)
+    fireEvent.click(button('Turn the sound on'))
+    expect(heard.muted).toBe(false)
+  })
+})

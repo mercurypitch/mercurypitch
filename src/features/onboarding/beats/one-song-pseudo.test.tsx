@@ -1,0 +1,130 @@
+// ============================================================
+// One song, in the pseudo-language
+// ============================================================
+//
+// Every room, and every state of its control, with the pseudo-language up:
+// each line comes through the language layer, but for the names. The walk is
+// held to every message of one-song.messages.ts.
+
+import { fireEvent, screen } from '@solidjs/testing-library'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('../one-song/one-song.messages', async (original) =>
+  (await import('@/tests/helpers/messages-asked')).noted(
+    'i18n:one-song',
+    'ONE_SONG',
+    original,
+  ),
+)
+vi.mock('../one-song/song-sound', async () =>
+  (await import('./one-song-stand-ins.fixture')).songSoundStandIn(),
+)
+vi.mock('../one-song/visitor-voice', async () =>
+  (await import('./one-song-stand-ins.fixture')).visitorVoiceStandIn(),
+)
+
+import { setAppLocale } from '@/lib/i18n/locale'
+import { leftBehind, NOTHING } from '@/tests/helpers/left-behind'
+import { forgetAsked, neverAsked } from '@/tests/helpers/messages-asked'
+import { begin, clearAway, open, settle } from './one-song.fixture'
+import { mic } from './one-song-stand-ins.fixture'
+
+/** The app, and the guests of the party. */
+const NAMES = ['MercuryPitch', 'Mila', 'Luka', 'Nora', 'Ivo']
+
+const tab = async (index: number): Promise<void> => {
+  const rooms = document.querySelectorAll('[role="group"] button')
+  fireEvent.click(rooms[index])
+  await settle()
+}
+const micButton = (): HTMLElement =>
+  screen.getAllByRole('button').find((one) => one.ariaPressed !== null) ??
+  document.body
+
+const STATES: Readonly<Record<string, () => Promise<HTMLElement>>> = {
+  'Sing with the example voice': async () => {
+    const page = await open()
+    fireEvent.click(micButton())
+    await settle(2500)
+    return page
+  },
+  'Sing after the example voice': async () => {
+    const page = await open()
+    fireEvent.click(micButton())
+    await settle(6000)
+    fireEvent.click(micButton())
+    return page
+  },
+  'Sing on an iPhone': async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone')
+    return open()
+  },
+  'Sing with a microphone': async () => open(true),
+  'Sing, heard': async () => {
+    mic.hears = { singing: true, level: 0.5 }
+    const page = await open(true)
+    await settle(300)
+    return page
+  },
+  'Sing with the microphone off': async () => {
+    const page = await open(true)
+    fireEvent.click(micButton())
+    await settle()
+    return page
+  },
+  'Karaoke Night': async () => {
+    const page = await open()
+    await tab(1)
+    return page
+  },
+  'Karaoke Night without the singer': async () => {
+    const page = await open()
+    await tab(1)
+    fireEvent.input(screen.getByRole('slider'), { target: { value: '0' } })
+    return page
+  },
+  'the instruments': async () => {
+    const page = await open()
+    await tab(2)
+    fireEvent.click(screen.getAllByRole('radio')[1])
+    await settle()
+    fireEvent.click(screen.getAllByRole('radio')[2])
+    await settle()
+    // Early, late and on the beat: the same drum at thirty moments.
+    for (let hit = 0; hit < 30; hit++) {
+      fireEvent.keyDown(screen.getByRole('heading'), { key: ' ' })
+      await settle(47)
+    }
+    return page
+  },
+  'the party, with the sound off': async () => {
+    const page = await open()
+    await tab(3)
+    const bar = screen.getAllByRole('button').slice(-2)
+    fireEvent.click(bar[0])
+    return page
+  },
+}
+
+beforeEach(begin)
+afterEach(() => {
+  clearAway()
+  setAppLocale('en')
+})
+
+describe('One song, in the pseudo-language', () => {
+  it.each(Object.keys(STATES))('turns %s', async (name) => {
+    setAppLocale('en-XA')
+    expect(leftBehind(await STATES[name](), NAMES)).toEqual(NOTHING)
+  })
+
+  it('has no message that none of these shows', async () => {
+    forgetAsked()
+    for (const state of Object.values(STATES)) {
+      await state()
+      clearAway()
+      begin()
+    }
+    expect(neverAsked('i18n:one-song')).toEqual([])
+  })
+})

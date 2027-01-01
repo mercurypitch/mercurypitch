@@ -292,6 +292,19 @@ describe('the gate itself', () => {
     expect(next.gate.replay()).toBe(true)
   })
 
+  it('opens One song on demand via ?onboarding=one-song, and only then', async () => {
+    const first = await load('/?onboarding=one-song')
+
+    expect(first.onboarding.flowOpen()).toBe(true)
+    expect(first.onboarding.currentBeat()).toBe('one-song')
+    expect(window.location.search).toBe('')
+
+    first.onboarding.finishOnboarding()
+    const next = await load('/?onboarding=anything-else')
+
+    expect(next.onboarding.flowOpen()).toBe(false)
+  })
+
   it('preserves an armed OAuth resume beat even when the URL carries ?onboarding=voice', async () => {
     localStorage.setItem(RESUME_KEY, 'map')
 
