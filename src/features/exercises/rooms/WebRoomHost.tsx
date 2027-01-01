@@ -31,6 +31,8 @@ import { createEffect, createSignal, on, onCleanup, onMount, Show, Suspense, } f
 import { Dynamic, Portal } from 'solid-js/web'
 import '@/styles/dark-stage.css'
 import { ChevronLeft } from '@/components/icons'
+import { EXERCISE_MENU } from '@/features/exercises/exercise-menu.messages'
+import { EXERCISE_SHELL } from '@/features/exercises/exercise-shell.messages'
 import { registerPushedBarEnd } from '@/stores/native-shell-store'
 import { presentNoticesInPill } from '@/stores/notifications-store'
 import type { WebRoomId } from './web-room-ids'
@@ -103,7 +105,7 @@ export default function WebRoomHost(props: WebRoomHostProps): JSX.Element {
           <button
             type="button"
             class={styles.back}
-            aria-label="Back"
+            aria-label={EXERCISE_SHELL.back}
             data-testid="web-room-back"
             onClick={back}
           >
@@ -124,7 +126,7 @@ export default function WebRoomHost(props: WebRoomHostProps): JSX.Element {
               <Suspense
                 fallback={
                   <p class={styles.loading} role="status">
-                    Opening the room
+                    {EXERCISE_MENU.openingRoom}
                   </p>
                 }
               >

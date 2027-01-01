@@ -12,9 +12,9 @@ import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import { micLatencyMs } from '@/stores/mic-latency-store'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { EXERCISE_RESULT } from '../exercise-result.messages'
 import { ExerciseFeedback } from '../ExerciseFeedback'
 import { ExerciseShell } from '../ExerciseShell'
-import { STOPPED_EARLY_LINE } from '../feedback'
 import { createNoteDemo } from '../stage/note-demo'
 import { EXERCISE_ARPEGGIO_JUMPER } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
@@ -178,7 +178,7 @@ const ArpeggioJumperExercise: Component<ArpeggioJumperExerciseProps> = (
           <Show when={unscoredRun()}>
             <p class="arpeggio-not-scored" role="status">
               {arpeggioRunStopped(base.result()?.metrics)
-                ? STOPPED_EARLY_LINE
+                ? EXERCISE_RESULT.stoppedEarly
                 : "We didn't hear any singing, so this run was not scored. Check the microphone, then try again."}
             </p>
           </Show>

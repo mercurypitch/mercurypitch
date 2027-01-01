@@ -3,11 +3,12 @@
 // ============================================================
 //
 // The rooms reach the web through two files, the Exercises page and its
-// menu, and both are in the native bundle too, since the native app renders
-// the web's App under its shell. A store build must carry no room
-// (apps/mercurypitch/scripts/assert-bundle.mjs asks that of the bundle when
-// one is made). The PR gate builds no store bundle, so this file asks the
-// sources the same question on every run:
+// menu, and a native build compiles both, since the native app renders the
+// web's App under its shell. The page folds to nothing there, but what it
+// imports still runs if it has effects of its own. A store build must carry
+// no room (apps/mercurypitch/scripts/assert-bundle.mjs asks that of the
+// bundle when one is made). The PR gate builds no store bundle, so this file
+// asks the sources the same question on every run:
 //
 //   - The page and the menu import nothing of the rooms statically but
 //     their ids. A static import runs its module even under a branch that

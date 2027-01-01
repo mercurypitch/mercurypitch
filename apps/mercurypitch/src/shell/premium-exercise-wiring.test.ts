@@ -12,9 +12,10 @@ import { TAB_SINGING } from '@/features/tabs/constants'
 import { WARM_UP } from '@/features/warm-up/warm-up.messages'
 import { loadLocale } from '@/lib/i18n/copy'
 import type { Locale } from '@/lib/i18n/locale'
-import { setAppLocale } from '@/lib/i18n/locale'
+import { PLANNED_LOCALES, setAppLocale } from '@/lib/i18n/locale'
 import { withLocale } from '@/lib/i18n/testing'
 import type * as NativeBuild from '@/lib/native-build'
+import { EXERCISE_NAMES } from '@/stores/exercise-names.messages'
 import type { NativeDeviceApi } from '@/stores/native-shell-store'
 import { registerNativeDevice } from '@/stores/native-shell-store'
 import { setActiveTab } from '@/stores/ui-store'
@@ -397,6 +398,23 @@ describe("the exercises' names, as their rooms' bars title them", () => {
       expect(api.exerciseName?.(id)).toMatch(/^⟦.+⟧$/su)
     }
   })
+
+  // The website cannot import the titles, so it has the nine names in a module
+  // of its own (src/stores/exercise-names.messages.ts).
+  it.each(PLANNED_LOCALES)(
+    'is the name the website gives the room, in %s',
+    async (locale) => {
+      build.premium = true
+      const api = installPremiumExercises()
+      if (locale !== 'en') await loadLocale(locale)
+
+      withLocale(locale, () => {
+        expect(IDS.map((id) => EXERCISE_NAMES[id])).toEqual(
+          IDS.map((id) => api.exerciseName?.(id)),
+        )
+      })
+    },
+  )
 
   // The Warm-up path has a text of its own for Lip roll and for First note,
   // for a language that needs a shorter one there. These do not: a room and

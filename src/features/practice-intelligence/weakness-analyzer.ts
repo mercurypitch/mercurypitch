@@ -138,9 +138,8 @@ export function findWeakPitches(): WeakPitch[] {
 // ── Interval Weaknesses ────────────────────────────────────────
 
 export interface WeakInterval {
+  /** The size. Its words are in practice-suggestions.messages.ts. */
   category: 'small' | 'medium' | 'large'
-  label: string
-  range: string
   accuracy: number // 0-100
   occurrences: number
 }
@@ -181,31 +180,19 @@ export function findWeakIntervals(): WeakInterval[] {
     }
   }
 
-  const intervals: {
-    category: WeakInterval['category']
-    label: string
-    range: string
-    accuracy: number
-    occurrences: number
-  }[] = [
+  const intervals: WeakInterval[] = [
     {
       category: 'small',
-      label: 'Small Intervals',
-      range: '≤4 semitones (m3, M3, P4)',
       accuracy: smallCount > 0 ? Math.round(smallTotal / smallCount) : 0,
       occurrences: smallCount,
     },
     {
       category: 'medium',
-      label: 'Medium Intervals',
-      range: '5-8 semitones (P5, m6, M6)',
       accuracy: mediumCount > 0 ? Math.round(mediumTotal / mediumCount) : 0,
       occurrences: mediumCount,
     },
     {
       category: 'large',
-      label: 'Large Intervals',
-      range: '>8 semitones (m7, M7, octave)',
       accuracy: largeCount > 0 ? Math.round(largeTotal / largeCount) : 0,
       occurrences: largeCount,
     },

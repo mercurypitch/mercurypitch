@@ -6,6 +6,9 @@ import type { Component } from 'solid-js'
 import { createMemo, For } from 'solid-js'
 import piStyles from '@/features/practice-intelligence/components/PracticeIntelligence.module.css'
 import { localDayKey, usePracticeActivity, } from '@/features/practice-intelligence/practice-activity'
+import { formatDate } from '@/lib/i18n/format'
+import { appLocale } from '@/lib/i18n/locale'
+import { PRACTICE_ACTIVITY } from '../practice-activity.messages'
 
 interface CalendarHeatmapProps {
   weeks?: number
@@ -26,6 +29,22 @@ function dayLevel(count: number, maxCount: number): DayCell['level'] {
   if (ratio <= 0.75) return 3
   return 4
 }
+
+/** The rows that have a day's name beside them, Sunday's being 0. */
+const NAMED_ROWS = [1, 3, 5]
+
+/** A row's weekday, "Mon" for row 1, or nothing where the row has no name. */
+const rowName = (row: number): string =>
+  NAMED_ROWS.includes(row)
+    ? // The fourth of January 2026 was a Sunday.
+      formatDate(new Date(2026, 0, 4 + row), { weekday: 'short' })
+    : ''
+
+/** A square's day. English says it the way the day is stored. */
+const dayName = (date: string): string =>
+  appLocale() === 'en'
+    ? date
+    : formatDate(new Date(`${date}T00:00:00`), { dateStyle: 'medium' })
 
 export const CalendarHeatmap: Component<CalendarHeatmapProps> = (props) => {
   const weeks = () => props.weeks ?? 12
@@ -63,7 +82,7 @@ export const CalendarHeatmap: Component<CalendarHeatmapProps> = (props) => {
     return cells
   })
 
-  const dayLabels = ['', 'Mon', '', 'Wed', '', 'Fri', '']
+  const rows = [0, 1, 2, 3, 4, 5, 6]
   const cellSize = 12
   const gap = 2
 
@@ -94,19 +113,19 @@ export const CalendarHeatmap: Component<CalendarHeatmapProps> = (props) => {
       height={svgHeight()}
       viewBox={`0 0 ${svgWidth()} ${svgHeight()}`}
       class={piStyles.calendarHeatmap}
-      aria-label="Practice activity heatmap"
+      aria-label={PRACTICE_ACTIVITY.heatmap}
       role="img"
     >
       {/* Day labels */}
-      <For each={dayLabels}>
-        {(label, i) => (
+      <For each={rows}>
+        {(row) => (
           <text
             x={0}
-            y={i() * (cellSize + gap) + cellSize - 1}
+            y={row * (cellSize + gap) + cellSize - 1}
             font-size="8"
             fill="var(--text-secondary, #888)"
           >
-            {label}
+            {rowName(row)}
           </text>
         )}
       </For>
@@ -124,7 +143,9 @@ export const CalendarHeatmap: Component<CalendarHeatmapProps> = (props) => {
               fill={LEVEL_COLORS[cell.level]}
             >
               <title>
-                {cell.date}: {cell.count} session{cell.count !== 1 ? 's' : ''}
+                {PRACTICE_ACTIVITY.heatmapDay(cell.count, {
+                  date: dayName(cell.date),
+                })}
               </title>
             </rect>
           ))

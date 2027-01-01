@@ -12,25 +12,16 @@
 // app's language. That file lives in the app package, which nothing here
 // can import, so the name crosses at the seam as the Legend card's words do.
 //
-// The web has no shell: its pages name a room in the English below, as
-// they did, until the web's own pages move to the language layer.
+// The web has no shell: its pages read a room's name from the messages
+// beside this file, which say the same words in every language.
 
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
-import { EXERCISE_ECHO_STARS, EXERCISE_FIRST_NOTE_STAGE, EXERCISE_HARMONY_LAKE, EXERCISE_HOME_NOTE_LIGHTHOUSE, EXERCISE_LEAP_CLIFFS, EXERCISE_LIP_ROLL_BAY, EXERCISE_LONG_NOTE_LANTERN, EXERCISE_NG_SLIDES_BRIDGE, EXERCISE_WARM_UP_PATH, } from '@/lib/domain/exercise-contracts'
+import { EXERCISE_NAMES } from './exercise-names.messages'
 import { nativeShellApi } from './native-shell-store'
 
-/** Each room's name where no shell names it: the web's. */
-const WEB_NAMES: Readonly<Record<PremiumExerciseId, string>> = {
-  [EXERCISE_LONG_NOTE_LANTERN]: 'Long note',
-  [EXERCISE_ECHO_STARS]: 'Echo',
-  [EXERCISE_WARM_UP_PATH]: 'Warm-up',
-  [EXERCISE_LIP_ROLL_BAY]: 'Lip roll',
-  [EXERCISE_NG_SLIDES_BRIDGE]: 'Ng slides',
-  [EXERCISE_HOME_NOTE_LIGHTHOUSE]: 'Home note',
-  [EXERCISE_FIRST_NOTE_STAGE]: 'First note',
-  [EXERCISE_LEAP_CLIFFS]: 'Leap',
-  [EXERCISE_HARMONY_LAKE]: 'Harmony',
-}
+/** Each room's name where no shell names it: the web's, each word a getter
+ *  under its exercise's id. */
+const WEB_NAMES: Readonly<Record<PremiumExerciseId, string>> = EXERCISE_NAMES
 
 /** Whether an exercise's id is one of the nine. The web runs others too. */
 export const isRoomExercise = (id: string): id is PremiumExerciseId =>
@@ -38,7 +29,8 @@ export const isRoomExercise = (id: string): id is PremiumExerciseId =>
 
 /**
  * An exercise's name, as its room's bar says it: the shell's title on the
- * phone, read each time it is called, so it follows the app's language.
+ * phone, the messages' on the web. Read each time it is called, so it follows
+ * the language.
  */
 export function exerciseName(id: PremiumExerciseId): string {
   return nativeShellApi()?.exerciseName?.(id) ?? WEB_NAMES[id]

@@ -17,6 +17,8 @@
 
 import type { Component } from 'solid-js'
 import { createEffect, createSignal, on, Show } from 'solid-js'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { EXERCISE_RESULT } from './exercise-result.messages'
 import type { ScoreTier } from './feedback'
 import { COMBO_THRESHOLD, playTierSfx, tierForScore } from './feedback'
 import type { ExerciseState } from './types'
@@ -83,11 +85,15 @@ export const ExerciseFeedback: Component<ExerciseFeedbackProps> = (props) => {
       <div class="exercise-feedback-row">
         <Show when={flash()}>
           <span class={`exercise-tier-flash ${flash()!.className}`}>
-            {flash()!.label}
+            {EXERCISE_RESULT.tier(flash()!.className)}
           </span>
         </Show>
         <Show when={combo() >= 2}>
-          <span class="exercise-combo">x{combo()}</span>
+          <span class="exercise-combo">
+            {withSlots(EXERCISE_RESULT.combo(combo(), slots('n')), {
+              n: () => <>{combo()}</>,
+            })}
+          </span>
         </Show>
       </div>
     </div>

@@ -8,8 +8,11 @@
 
 import type { Component } from 'solid-js'
 import { createMemo, For, Show } from 'solid-js'
+import { percentSign } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { exerciseHistory, getExerciseStats, } from '@/stores/exercise-history-store'
 import { exerciseRunRecord, isComparableRun } from './exercise-comparability'
+import { EXERCISE_RESULT } from './exercise-result.messages'
 import type { ExerciseType } from './types'
 
 const RECENT_COUNT = 3
@@ -43,12 +46,15 @@ export const ExerciseScoreHistory: Component<{
 
   return (
     <Show when={recent().length > 0}>
-      <div class="exercise-score-history" aria-label="Your recent scores">
-        <span class="exercise-score-history-title">Last score</span>
+      <div class="exercise-score-history" aria-label={EXERCISE_RESULT.scores}>
+        <span class="exercise-score-history-title">
+          {EXERCISE_RESULT.lastScore}
+        </span>
         <span
           class={`exercise-score-latest exercise-score-chip-${scoreTier(recent()[0]!.score)}`}
         >
-          {recent()[0]!.score}%
+          {recent()[0]!.score}
+          {percentSign()}
         </span>
         <Show when={recent().length > 1}>
           <div class="exercise-score-history-scores">
@@ -57,13 +63,23 @@ export const ExerciseScoreHistory: Component<{
                 <span
                   class={`exercise-score-chip exercise-score-chip-${scoreTier(entry.score)}`}
                 >
-                  {entry.score}%
+                  {entry.score}
+                  {percentSign()}
                 </span>
               )}
             </For>
           </div>
         </Show>
-        <span class="exercise-score-history-best">Best {best()}%</span>
+        <span class="exercise-score-history-best">
+          {withSlots(EXERCISE_RESULT.best(slots('percent')), {
+            percent: () => (
+              <>
+                {best()}
+                {percentSign()}
+              </>
+            ),
+          })}
+        </span>
       </div>
     </Show>
   )

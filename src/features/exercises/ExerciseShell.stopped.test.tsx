@@ -14,8 +14,8 @@ import { cleanup, render } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clearExerciseHistory, flushExerciseHistoryWrites, recordExerciseResult, } from '@/stores/exercise-history-store'
+import { EXERCISE_RESULT } from './exercise-result.messages'
 import { ExerciseShell } from './ExerciseShell'
-import { STOPPED_EARLY_LINE, TOO_SHORT_LINE } from './feedback'
 import type { ExerciseStatus } from './types'
 import { EXERCISE_DRONE_INTONATION } from './types'
 import type { ExerciseVoiceCaptureController } from './use-base-exercise'
@@ -95,7 +95,7 @@ describe('a finished Drone Intonation run in the shell', () => {
     const { card } = await finishRun(true)
 
     expect(card.querySelector('.exercise-result-title')?.textContent).toBe(
-      STOPPED_EARLY_LINE,
+      EXERCISE_RESULT.stoppedEarly,
     )
     expect(card.querySelector('.exercise-result-summary')?.textContent).toBe(
       'Avg Accuracy: 100% · Rounds: 1',
@@ -114,11 +114,10 @@ describe('a finished Drone Intonation run in the shell', () => {
   })
 
   it('says why, when the drill knows: a Manual run too short to score', async () => {
-    const { card } = await finishRun(true, () => TOO_SHORT_LINE)
+    const why = EXERCISE_RESULT.tooShort(5)
+    const { card } = await finishRun(true, () => why)
 
-    expect(card.querySelector('.exercise-result-title')?.textContent).toBe(
-      TOO_SHORT_LINE,
-    )
+    expect(card.querySelector('.exercise-result-title')?.textContent).toBe(why)
     expect(card.querySelector('.exercise-result-score')).toBeNull()
   })
 })

@@ -10,7 +10,8 @@
 
 import { describe, expect, it } from 'vitest'
 import type { SessionRecord } from '@/db/entities'
-import { activityByDay, describeDay, localDayKey, } from '@/features/practice-intelligence/practice-activity'
+import { describeDay } from '@/features/practice-intelligence/describe-day'
+import { activityByDay, localDayKey, } from '@/features/practice-intelligence/practice-activity'
 
 const record = (over: Partial<SessionRecord>): SessionRecord =>
   ({

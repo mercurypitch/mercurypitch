@@ -8,20 +8,22 @@
 // GRADES (S–D, same bands as the karaoke scorer so the app speaks one
 // grading language), and tiny oscillator blips for hit/miss feedback.
 //
+// It imports nothing: the Ear Lab plays these blips in the phone's app, which
+// has no use for a drill's words (exercise-result.messages.ts).
+//
 // SFX use their own throwaway AudioContext so they can never detune or cut
 // the reference tones the exercise engine is playing.
 
 export interface ScoreTier {
-  label: 'Perfect' | 'Great' | 'Close' | 'Missed'
   className: 'perfect' | 'great' | 'close' | 'missed'
 }
 
 /** Per-note tier: ≥90 Perfect, ≥75 Great, ≥50 Close, else Missed. */
 export function tierForScore(score: number): ScoreTier {
-  if (score >= 90) return { label: 'Perfect', className: 'perfect' }
-  if (score >= 75) return { label: 'Great', className: 'great' }
-  if (score >= 50) return { label: 'Close', className: 'close' }
-  return { label: 'Missed', className: 'missed' }
+  if (score >= 90) return { className: 'perfect' }
+  if (score >= 75) return { className: 'great' }
+  if (score >= 50) return { className: 'close' }
+  return { className: 'missed' }
 }
 
 /** Combo continues while notes score at least this. */
@@ -38,31 +40,6 @@ export function gradeForScore(score: number): 'S' | 'A' | 'B' | 'C' | 'D' {
   if (score >= 70) return 'B'
   if (score >= 50) return 'C'
   return 'D'
-}
-
-/**
- * What a run stopped before its end gets in place of a grade: it was not
- * scored (exercise-comparability.ts), and no letter, percentage or best
- * may say otherwise.
- */
-export const STOPPED_EARLY_LINE =
-  'You stopped before the end, so this run was not scored.'
-
-/**
- * What a Manual run that sang too little gets in place of a grade
- * (`tooShortToScore` in timer-preference.ts). It was not stopped early, so
- * the stopped line would tell the singer the wrong thing to do next. The
- * five is `MIN_SCORED_SECONDS`, written out so this module imports nothing;
- * a test holds the two together.
- */
-export const TOO_SHORT_LINE =
-  'Sing for at least 5 seconds for a score. This run counts as practice.'
-
-/** The line a run that was not scored shows, for why it was not. */
-export function unscoredRunLine(
-  metrics: Readonly<Record<string, number>> | undefined,
-): string {
-  return (metrics?.tooShort ?? 0) > 0 ? TOO_SHORT_LINE : STOPPED_EARLY_LINE
 }
 
 // ── SFX ──────────────────────────────────────────────────────────────

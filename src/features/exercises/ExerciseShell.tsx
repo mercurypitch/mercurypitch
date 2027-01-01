@@ -26,13 +26,19 @@ import { holdMicForRoutine, releaseRoutineMicHold, } from '@/features/routines/r
 import { RoutineRibbon } from '@/features/routines/RoutineRibbon'
 import { segmentRunsExercise, useDailyRoutine, } from '@/features/routines/use-daily-routine'
 import { haptics } from '@/lib/haptics'
+import { formatHundredths, formatSigned, percentSign } from '@/lib/i18n/format'
+import { appLocale } from '@/lib/i18n/locale'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { soundMayStand } from '@/lib/sound-start'
 import { isPhoneStage } from '@/lib/use-viewport'
 import { getExerciseStats } from '@/stores/exercise-history-store'
 import { EXERCISE_HELP } from './exercise-help'
 import { exerciseReplayNote } from './exercise-replay-note'
+import { EXERCISE_RESULT } from './exercise-result.messages'
+import { EXERCISE_SHELL } from './exercise-shell.messages'
 import { ExerciseScoreHistory } from './ExerciseScoreHistory'
-import { gradeForScore, STOPPED_EARLY_LINE } from './feedback'
+import { ExerciseTimerToggle, formatRunLength, inSeconds, } from './ExerciseTimer'
+import { gradeForScore } from './feedback'
 import type { RunTrace } from './last-run-trace'
 import { lastRunTrace } from './last-run-trace'
 import { RunTraceCanvas } from './RunTraceCanvas'
@@ -43,7 +49,7 @@ import { stagePose } from './stage/stage-pose'
 import { StageCoach } from './stage/StageCoach'
 import { useStageNotices } from './stage/useStageNotices'
 import { useTakeNotice } from './stage/useTakeNotice'
-import { activeTimerSeconds, CUSTOM_MAX_SEC, CUSTOM_MIN_SEC, CUSTOM_STEP_SEC, customTimerSeconds, pinTimerForRun, releaseTimerPin, setCustomTimerSeconds, setTimerMode, TIMER_PRESETS, timerMode, } from './timer-preference'
+import { activeTimerSeconds, pinTimerForRun, releaseTimerPin, TIMER_PRESETS, } from './timer-preference'
 import type { ExerciseStatus, ExerciseType, GuidedPracticeLaunchConfig, } from './types'
 import { useUnheardHint } from './unheard-hint'
 import type { ExerciseVoiceCaptureController } from './use-base-exercise'
@@ -99,6 +105,12 @@ export interface ExerciseShellProps {
   type: ExerciseType
   title: string
   /**
+   * What a kept recording is filed under, where that is not the title: the
+   * drill's name in English. It is stored with the recording, so a drill
+   * whose title follows the visitor's language gives it here.
+   */
+  takeTitle?: string
+  /**
    * The drill's mark, shown beside the title in the header.
    *
    * It used to open the idle panel at 48px with the title already spelled out
@@ -121,14 +133,14 @@ export interface ExerciseShellProps {
   /**
    * Whether the finished run was stopped before its end (`runStoppedEarly`).
    * Graded on the rounds it reached, its score would read as a whole run's,
-   * so the card leads with STOPPED_EARLY_LINE where a grade, a percentage,
+   * so the card says it was not scored where a grade, a percentage,
    * "New best!" and the change since last time would be. The summary and
    * the contour still show what was sung.
    */
   resultStoppedEarly?: () => boolean
   /**
    * The line such a card leads with, when the drill can say why the run was
-   * not scored (`unscoredRunLine`). STOPPED_EARLY_LINE otherwise.
+   * not scored (`unscoredRunLine`). That it was stopped early, otherwise.
    */
   unscoredLine?: () => string
   /** Temporary local audio for this run; omitted in shell-only tests. */
@@ -216,12 +228,17 @@ export interface ExerciseShellProps {
   autoTimer?: AutoTimerConfig
 }
 
-/** "45s" under a minute, "1:30" above it — a bare "90s" reads as a typo. */
-const formatRunLength = (seconds: number): string => {
-  if (seconds < 60) return `${seconds}s`
-  const minutes = Math.floor(seconds / 60)
-  return `${minutes}:${String(seconds % 60).padStart(2, '0')}`
-}
+/** A change since the last run, as the card writes it. English keeps the
+ *  hyphen it has before a drop; `formatSigned` has the minus sign. */
+const changed = (by: number): JSX.Element =>
+  appLocale() === 'en' ? (
+    <>
+      {by > 0 ? '+' : ''}
+      {by}
+    </>
+  ) : (
+    formatSigned(by)
+  )
 
 export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
   const [helpOpen, setHelpOpen] = createSignal(false)
@@ -295,7 +312,7 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
   // result card is up, except where a guided hold ended for comfort or wants
   // another try. While a keep is being written, every way out waits for it.
   const take = useTakeNotice({
-    title: () => props.title,
+    title: () => props.takeTitle ?? props.title,
     capture: () => props.voiceCapture,
     offered: () =>
       isComplete() &&
@@ -509,22 +526,23 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
     )
 
   const idlePrimaryLabel = (): string => {
-    if (!isComplete()) return props.startLabel ?? 'Start'
+    if (!isComplete()) return props.startLabel ?? EXERCISE_SHELL.start
     if (guidedDoseComplete() || guidedStopReason() === 'discomfort') {
-      return 'Return to Focus reading'
+      return EXERCISE_SHELL.backToFocus
     }
     const total = guidedTotalRepetitions()
     if (props.guidedPractice !== undefined && total !== null) {
-      const next = Math.min(total, guidedCompletedRepetitions() + 1)
+      const n = Math.min(total, guidedCompletedRepetitions() + 1)
       return lastGuidedRunCompleted()
-        ? `Next hold · ${next} of ${total}`
-        : `Retry hold · ${next} of ${total}`
+        ? EXERCISE_SHELL.nextHold({ n, total })
+        : EXERCISE_SHELL.sameHold({ n, total })
     }
     const prescribedRun = props.guidedPractice === undefined ? repRun() : null
     if (prescribedRun !== null) {
-      return `Start run ${prescribedRun.next} of ${prescribedRun.reps}`
+      const { next, reps } = prescribedRun
+      return EXERCISE_SHELL.nextRun({ n: next, total: reps })
     }
-    return 'Try Again'
+    return EXERCISE_SHELL.again
   }
 
   function reportGuidedDiscomfort(): void {
@@ -699,122 +717,39 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
     onCleanup(() => window.removeEventListener('keydown', onKey))
   })
 
-  const timerPresets = (): number[] =>
-    props.autoTimer?.presets ?? [...TIMER_PRESETS]
-
-  const chooseCustom = (): void => {
-    setTimerMode('custom')
-    setCustomOpen(true)
-  }
-
-  const TimerToggle = (): JSX.Element => (
-    <div class="exercise-timer-field">
-      <div
-        class="exercise-timer-toggle"
-        role="group"
-        aria-label="Auto-score timer"
-      >
-        <button
-          type="button"
-          class="exercise-timer-segment"
-          classList={{ active: timerMode() === 'manual' }}
-          onClick={() => {
-            setTimerMode('manual')
-            setCustomOpen(false)
-          }}
-          title="No timer — you press Stop"
-        >
-          Manual
-        </button>
-        <For each={timerPresets()}>
-          {(sec) => (
-            <button
-              type="button"
-              class="exercise-timer-segment"
-              classList={{ active: timerMode() === sec }}
-              onClick={() => {
-                setTimerMode(sec)
-                setCustomOpen(false)
-              }}
-            >
-              {sec}s
-            </button>
-          )}
-        </For>
-        <button
-          type="button"
-          class="exercise-timer-segment"
-          classList={{ active: timerMode() === 'custom' }}
-          aria-expanded={customOpen()}
-          onClick={() =>
-            timerMode() === 'custom'
-              ? setCustomOpen((open) => !open)
-              : chooseCustom()
-          }
-          title="Pick any length between the presets"
-        >
-          {timerMode() === 'custom' ? `${customTimerSeconds()}s` : 'Custom'}
-        </button>
-      </div>
-
-      {/* The slider only exists while Custom is the chosen mode: a length
-          nothing is going to use is a control that lies about what happens
-          when the singer presses Start. */}
-      <Show when={timerMode() === 'custom' && customOpen()}>
-        <label class="exercise-timer-custom">
-          <input
-            type="range"
-            min={CUSTOM_MIN_SEC}
-            max={CUSTOM_MAX_SEC}
-            step={CUSTOM_STEP_SEC}
-            value={customTimerSeconds()}
-            aria-label="Custom run length in seconds"
-            onInput={(event) =>
-              setCustomTimerSeconds(Number(event.currentTarget.value))
-            }
-          />
-          <output class="exercise-timer-custom-value">
-            {formatRunLength(customTimerSeconds())}
-          </output>
-        </label>
-      </Show>
-    </div>
-  )
-
   const guidedDoseLabel = createMemo(() => {
     const parts: string[] = []
     const sets = guidedSets()
     const repetitions = guidedRepetitions()
     const seconds = guidedDurationSeconds()
-    if (sets !== null) parts.push(`${sets} ${sets === 1 ? 'set' : 'sets'}`)
-    if (repetitions !== null) {
-      parts.push(`${repetitions} ${repetitions === 1 ? 'hold' : 'holds'}`)
+    if (sets !== null) parts.push(EXERCISE_SHELL.sets(sets))
+    if (repetitions !== null) parts.push(EXERCISE_SHELL.holds(repetitions))
+    if (seconds !== null) {
+      parts.push(EXERCISE_SHELL.each({ length: formatRunLength(seconds) }))
     }
-    if (seconds !== null) parts.push(`${formatRunLength(seconds)} each`)
     return parts.join(' · ')
   })
 
   const guidedProgressCopy = (): string => {
-    if (guidedStopReason() === 'discomfort') return 'Dose ended'
+    if (guidedStopReason() === 'discomfort') return EXERCISE_SHELL.doseEnded
     const total = guidedTotalRepetitions()
-    if (total === null) return 'Reviewed bounded dose'
-    if (isActive()) {
-      return `Hold ${Math.min(total, guidedCompletedRepetitions() + 1)} of ${total}`
-    }
+    if (total === null) return EXERCISE_SHELL.doseReviewed
+    const done = guidedCompletedRepetitions()
+    const n = Math.min(total, done + 1)
+    if (isActive()) return EXERCISE_SHELL.hold({ n, total })
     if (isComplete() && !lastGuidedRunCompleted()) {
-      if (guidedRunNeedsEvidence()) {
-        return `Hold ${Math.min(total, guidedCompletedRepetitions() + 1)} of ${total} needs another try`
-      }
-      return `Hold ${Math.min(total, guidedCompletedRepetitions() + 1)} of ${total} paused`
+      return guidedRunNeedsEvidence()
+        ? EXERCISE_SHELL.holdAgain({ n, total })
+        : EXERCISE_SHELL.holdPaused({ n, total })
     }
-    if (guidedDoseComplete()) return 'Guided dose complete'
-    return `${guidedCompletedRepetitions()} of ${total} holds complete`
+    if (guidedDoseComplete()) return EXERCISE_SHELL.doseDone
+    return EXERCISE_SHELL.holdsDone(total, { done })
   }
 
   const guidedStopRuleCopy = (): string =>
     props.guidedPractice?.stopRuleId === 'guided.stop-on-discomfort-v1'
-      ? 'Stop immediately if anything feels uncomfortable.'
-      : 'Stop this guided set if anything feels uncomfortable.'
+      ? EXERCISE_SHELL.stopAtOnce
+      : EXERCISE_SHELL.stopSet
 
   return (
     <div
@@ -829,12 +764,12 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
             disabled={voiceSaveInFlight()}
             onClick={leaveExercise}
           >
-            ← Back
+            {`← ${EXERCISE_SHELL.back}`}
           </button>
           <button
             class="exercise-help-btn"
             classList={{ active: helpOpen() }}
-            aria-label="What is this exercise?"
+            aria-label={EXERCISE_SHELL.whatIsIt}
             aria-expanded={helpOpen()}
             onClick={() => setHelpOpen((v) => !v)}
           >
@@ -859,11 +794,11 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
           <Show when={props.ungraded === undefined}>
             <span
               class="exercise-level-chip"
-              title="Adaptive difficulty level (1-10) — adjusts to your recent scores"
+              title={`${EXERCISE_SHELL.levelTip} — ${EXERCISE_SHELL.levelTipMoves}`}
             >
               {props.guidedPractice === undefined
-                ? `Lv ${getDifficulty(props.type)}`
-                : 'Guided'}
+                ? EXERCISE_SHELL.level({ level: getDifficulty(props.type) })
+                : EXERCISE_SHELL.guided}
             </span>
           </Show>
           <Show when={engines !== null && props.micless !== true}>
@@ -875,7 +810,9 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
           </Show>
           <Show when={showsScore()}>
             <span class="exercise-score-display">
-              {isActive() ? `${Math.round(props.currentScore())}%` : '—'}
+              {isActive()
+                ? formatHundredths(Math.round(props.currentScore()))
+                : '—'}
             </span>
           </Show>
         </div>
@@ -902,12 +839,12 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
       <Show when={props.guidedPractice !== undefined}>
         <aside
           class="exercise-guided-dose"
-          aria-label="Guided practice dose"
+          aria-label={EXERCISE_SHELL.dose}
           aria-live="polite"
           aria-atomic="true"
         >
           <div class="exercise-guided-dose-heading">
-            <span>Focus practice</span>
+            <span>{EXERCISE_SHELL.focus}</span>
             <strong>{guidedProgressCopy()}</strong>
           </div>
           <p>{guidedDoseLabel()}</p>
@@ -992,13 +929,15 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
                     when={props.guidedPractice === undefined}
                     fallback={
                       <div class="exercise-guided-result-title">
-                        {guidedStopReason() === 'discomfort'
-                          ? 'Stopped for comfort'
-                          : lastGuidedRunCompleted()
-                            ? 'Hold complete'
-                            : guidedRunNeedsEvidence()
-                              ? 'Hold needs another try'
-                              : 'Hold paused'}
+                        {EXERCISE_RESULT.hold(
+                          guidedStopReason() === 'discomfort'
+                            ? 'comfort'
+                            : lastGuidedRunCompleted()
+                              ? 'complete'
+                              : guidedRunNeedsEvidence()
+                                ? 'again'
+                                : 'paused',
+                        )}
                       </div>
                     }
                   >
@@ -1008,14 +947,17 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
                         <div class="exercise-result-title">
                           {props.ungraded?.resultTitle() ??
                             props.unscoredLine?.() ??
-                            STOPPED_EARLY_LINE}
+                            EXERCISE_RESULT.stoppedEarly}
                         </div>
                       }
                     >
                       <div class="exercise-result-score">
-                        {props.resultScore()}%
+                        {props.resultScore()}
+                        {percentSign()}
                         <Show when={isNewBest()}>
-                          <span class="exercise-result-best">New best!</span>
+                          <span class="exercise-result-best">
+                            {EXERCISE_RESULT.newBest}
+                          </span>
                         </Show>
                         <Show
                           when={
@@ -1028,8 +970,12 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
                             class="exercise-result-delta"
                             classList={{ up: (deltaVsLast() ?? 0) > 0 }}
                           >
-                            {(deltaVsLast() ?? 0) > 0 ? '+' : ''}
-                            {deltaVsLast()} vs last
+                            {withSlots(
+                              EXERCISE_RESULT.vsLast(slots('change')),
+                              {
+                                change: () => changed(deltaVsLast() ?? 0),
+                              },
+                            )}
                           </span>
                         </Show>
                       </div>
@@ -1039,7 +985,7 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
                     when={guidedStopReason() !== 'discomfort'}
                     fallback={
                       <p class="exercise-guided-stop-copy">
-                        End this dose for today. No further hold is suggested.
+                        {EXERCISE_RESULT.endForToday}
                       </p>
                     }
                   >
@@ -1047,9 +993,7 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
                       when={!guidedRunNeedsEvidence()}
                       fallback={
                         <p class="exercise-guided-stop-copy">
-                          We did not hear enough sustained voice to count this
-                          hold. Check the microphone, then try the same hold
-                          again.
+                          {EXERCISE_RESULT.tooQuiet}
                         </p>
                       }
                     >
@@ -1111,7 +1055,7 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
                     <OptionsSheet
                       isOpen={settingsSheetOpen()}
                       close={() => setSettingsSheetOpen(false)}
-                      ariaLabel={props.settingsSheetLabel ?? 'Settings'}
+                      ariaLabel={props.settingsSheetLabel!}
                     >
                       {props.idleSettings}
                     </OptionsSheet>
@@ -1122,16 +1066,20 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
                 <Show
                   when={props.autoTimer && props.guidedPractice === undefined}
                 >
-                  <TimerToggle />
+                  <ExerciseTimerToggle
+                    presets={props.autoTimer?.presets ?? TIMER_PRESETS}
+                    customOpen={customOpen()}
+                    onCustomOpen={setCustomOpen}
+                  />
                 </Show>
                 <Show when={props.error?.() != null}>
                   <div class="exercise-error">{props.error!()}</div>
                 </Show>
                 <Show when={!isComplete() && props.voiceCapture !== undefined}>
                   <p class="exercise-capture-note">
-                    {props.ungraded === undefined ? 'Scores' : 'Runs'} save
-                    without audio. After the run, choose whether to keep its
-                    temporary local replay.
+                    {props.ungraded === undefined
+                      ? EXERCISE_SHELL.recordsScores
+                      : EXERCISE_SHELL.recordsRuns}
                   </p>
                 </Show>
                 <Show
@@ -1146,16 +1094,16 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
                   <div
                     class="exercise-guided-stop-question"
                     role="group"
-                    aria-label="How did stopping feel?"
+                    aria-label={EXERCISE_SHELL.howItFelt}
                   >
-                    <span>How did stopping feel?</span>
+                    <span>{EXERCISE_SHELL.howItFelt}</span>
                     <button
                       type="button"
                       class="exercise-btn exercise-guided-pause"
                       disabled={voiceSaveInFlight()}
                       onClick={reportGuidedPause}
                     >
-                      It felt fine; I just paused
+                      {EXERCISE_SHELL.feltFine}
                     </button>
                     <button
                       type="button"
@@ -1163,7 +1111,7 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
                       disabled={voiceSaveInFlight()}
                       onClick={reportGuidedDiscomfort}
                     >
-                      It felt uncomfortable
+                      {EXERCISE_SHELL.feltWrong}
                     </button>
                   </div>
                 </Show>
@@ -1202,7 +1150,9 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
                       disabled={demoPlaying() || voiceSaveInFlight()}
                       onClick={() => void playDemo()}
                     >
-                      {demoPlaying() ? 'Listen…' : 'Hear it first'}
+                      {demoPlaying()
+                        ? EXERCISE_SHELL.listen
+                        : EXERCISE_SHELL.hearIt}
                     </button>
                   </Show>
                 </Show>
@@ -1252,13 +1202,13 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
           <div class="exercise-active-controls">
             <Show when={props.autoTimer && effectiveTimerSeconds() !== null}>
               <span class="exercise-timer-countdown">
-                {Math.ceil(remainingMs() / 1000)}s
+                {inSeconds(() => Math.ceil(remainingMs() / 1000))}
               </span>
             </Show>
             <button
               class="exercise-btn exercise-btn-stop"
-              aria-label={props.stopLabel ?? 'Stop & Score'}
-              title={props.stopLabel ?? 'Stop & Score'}
+              aria-label={props.stopLabel ?? EXERCISE_SHELL.stopAndScore}
+              title={props.stopLabel ?? EXERCISE_SHELL.stopAndScore}
               onClick={() => props.onStop()}
             >
               <svg

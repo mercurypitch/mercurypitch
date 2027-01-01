@@ -1,9 +1,11 @@
 // ============================================================
-// Merc's nine exercises by name: the shell's titles, or the web's English
+// Merc's nine exercises by name: the shell's titles, or the web's own words
 // ============================================================
 
 import { afterEach, describe, expect, it } from 'vitest'
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
+import { loadLocale } from '@/lib/i18n/copy'
+import { withLocale } from '@/lib/i18n/testing'
 import { exerciseName } from './exercise-names'
 import { registerShellApi } from './native-shell-store'
 
@@ -39,6 +41,16 @@ describe('exerciseName', () => {
       'Leap',
       'Harmony',
     ])
+  })
+
+  it('names it in the language the page is in, each time it is asked', async () => {
+    await loadLocale('es')
+
+    expect(exerciseName('long-note-lantern')).toBe('Long note')
+    expect(withLocale('es', () => exerciseName('long-note-lantern'))).toBe(
+      'Nota larga',
+    )
+    expect(exerciseName('long-note-lantern')).toBe('Long note')
   })
 
   it("reads the shell's title for the room, each time it is asked", () => {

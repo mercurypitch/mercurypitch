@@ -155,14 +155,6 @@ const GIVEN = [
   'Merc',
 ].sort((a, b) => b.length - a.length)
 
-/** The small chart of the last runs, which the exercises draw as well. */
-const SPARKLINE = 'name: Score trend sparkline'
-const OF_OTHERS: Partial<Record<Screen, string[]>> = {
-  'a run’s result, after a better week': [SPARKLINE],
-  'a run’s result, after a worse week': [SPARKLINE],
-  'a run’s result, after a week like the last': [SPARKLINE],
-}
-
 beforeEach(() => {
   setAppLocale('en')
 })
@@ -174,7 +166,7 @@ describe('what stands around a page, in the pseudo-language', () => {
   it.each(EVERY)('turns %s', (name) => {
     const [before, after, plain] = turned(SCREENS[name](), GIVEN)
     expect(after).toBe(before)
-    expect(plain).toEqual(OF_OTHERS[name] ?? [])
+    expect(plain).toEqual([])
   })
 
   it('turns the grade of a run, whatever its score', () => {

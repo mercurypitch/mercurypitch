@@ -5,8 +5,11 @@
 import { describe, expect, it } from 'vitest'
 import { catalogueEntry } from '@/features/premium-exercises/catalogue'
 import { EXERCISE_FIRST_NOTE_STAGE, EXERCISE_HARMONY_LAKE, EXERCISE_LONG_NOTE, EXERCISE_WARM_UP_PATH, } from '@/lib/domain/exercise-contracts'
+import { PSEUDO_LOCALE } from '@/lib/i18n/locale'
+import { withLocale } from '@/lib/i18n/testing'
+import { WEB_ROOM } from './web-room.messages'
 import { isWebRoom, WEB_ROOM_IDS } from './web-room-ids'
-import { WEB_WARM_UP_LINE, webRoomName, webRooms } from './web-room-list'
+import { webRoomName, webRooms } from './web-room-list'
 import { WEB_ROOM_SCREENS } from './web-room-screens'
 
 describe("the web's rooms", () => {
@@ -45,13 +48,23 @@ describe("the web's rooms", () => {
       WEB_ROOM_IDS.map((id) => [
         id,
         id === EXERCISE_WARM_UP_PATH
-          ? WEB_WARM_UP_LINE
+          ? WEB_ROOM.warmUpLine
           : catalogueEntry(id)?.line,
       ]),
     )
     expect(catalogueEntry(EXERCISE_WARM_UP_PATH)?.line).not.toBe(
-      WEB_WARM_UP_LINE,
+      WEB_ROOM.warmUpLine,
     )
+  })
+
+  it('leaves the words of a card to be read where it is drawn', () => {
+    const rooms = webRooms()
+    const said = () => rooms.flatMap(({ entry }) => [entry.name, entry.line])
+    const inEnglish = said()
+
+    const turned = withLocale(PSEUDO_LOCALE, said)
+
+    expect(turned.filter((words) => inEnglish.includes(words))).toEqual([])
   })
 
   it("names a room as the catalogue's card does", () => {

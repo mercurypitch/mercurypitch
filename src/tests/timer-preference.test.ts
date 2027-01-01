@@ -13,10 +13,10 @@
 // asking for their 45 back, not for whatever the slider defaults to.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { TOO_SHORT_LINE } from '@/features/exercises/feedback'
 import { activeTimerSeconds, CUSTOM_MAX_SEC, CUSTOM_MIN_SEC, CUSTOM_STEP_SEC, customTimerSeconds, MIN_SCORED_SECONDS, pinTimerForRun, releaseTimerPin, resetTimerPreference, scoreCapForEnd, setCustomTimerSeconds, setTimerMode, settleTimedRun, TIMER_PRESETS, TIMER_STORAGE_KEY, timerMode, tooShortToScore, } from '@/features/exercises/timer-preference'
 import type { ExerciseResult } from '@/features/exercises/types'
 import { runStoppedEarly } from '@/features/exercises/types'
+import { unscoredRunLine } from '@/features/exercises/unscored-run-line'
 
 describe('run-length preference', () => {
   beforeEach(() => {
@@ -145,7 +145,9 @@ describe('what a timed run scores for how it ended', () => {
     expect(MIN_SCORED_SECONDS).toBe(Math.min(...TIMER_PRESETS))
     expect(MIN_SCORED_SECONDS).toBe(CUSTOM_MIN_SEC)
     // The line says the number the rule uses.
-    expect(TOO_SHORT_LINE).toContain(`${MIN_SCORED_SECONDS} seconds`)
+    expect(unscoredRunLine({ tooShort: 1 })).toContain(
+      `${MIN_SCORED_SECONDS} seconds`,
+    )
 
     setTimerMode('manual')
     expect(tooShortToScore(4.9)).toBe(true)

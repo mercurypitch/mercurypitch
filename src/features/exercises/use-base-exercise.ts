@@ -7,6 +7,7 @@ import type { TakeRecorder } from '@/lib/voice-capture'
 import { createTakeRecorder, inspectVoiceTake } from '@/lib/voice-capture'
 import type { VoiceAtlasRawFrame } from '@/lib/voice-contour'
 import { encodeVoiceAtlasContour } from '@/lib/voice-contour'
+import { EXERCISE_SHELL } from './exercise-shell.messages'
 import type { TracePoint } from './last-run-trace'
 import { downsampleTrace, publishRunTrace } from './last-run-trace'
 import type { ExerciseConfig, ExerciseResult, ExerciseState } from './types'
@@ -76,7 +77,9 @@ export function useBaseExercise(deps: BaseExerciseDeps) {
     createSignal<Float32Array | null>(null)
   const [getTargetPitch, setTargetPitch] = createSignal<number | null>(null)
   const [getResult, setResult] = createSignal<ExerciseResult | null>(null)
-  const [getError, setError] = createSignal<string | null>(null)
+  // The microphone was refused. What the shell says of it is read where it is
+  // drawn.
+  const [micRefused, setMicRefused] = createSignal(false)
   const [getVoiceCaptureState, setVoiceCaptureState] =
     createSignal<ExerciseVoiceCaptureState>('idle')
   const [getVoiceTake, setVoiceTake] =
@@ -364,9 +367,7 @@ export function useBaseExercise(deps: BaseExerciseDeps) {
     if (!micWasActive) {
       const ok = await practiceEngine.startMic()
       if (!ok) {
-        setError(
-          'Microphone access denied. Please allow mic access and try again.',
-        )
+        setMicRefused(true)
         batch(() => {
           setState((s) => ({ ...s, status: 'idle' }))
         })
@@ -401,7 +402,7 @@ export function useBaseExercise(deps: BaseExerciseDeps) {
       return false
     }
 
-    setError(null)
+    setMicRefused(false)
 
     startTime = performance.now()
     running = true
@@ -589,7 +590,7 @@ export function useBaseExercise(deps: BaseExerciseDeps) {
     currentPitch: getCurrentPitch,
     frequencyData: getFrequencyData,
     targetPitch: getTargetPitch,
-    error: getError,
+    error: () => (micRefused() ? EXERCISE_SHELL.micRefused : null),
     voiceCapture,
     // Expose internals for exercise controllers
     _commitResult: commitResult,

@@ -10,6 +10,7 @@
 // the banner both are drawn as, each turned into one, and the order the
 // bubble gives them.
 
+import { NOTIFICATIONS } from '@/components/notifications.messages'
 import { badgeArtSrc } from '@/lib/badge-art'
 import { unlockHeading, unlockNames } from '@/lib/unlock-copy'
 import type { Notification } from '@/stores/notifications-store'
@@ -65,9 +66,6 @@ export interface StageNoticeModel {
   readonly alert: boolean
 }
 
-/** The close every app notice has, as the toasts' has its name. */
-export const DISMISS_NOTICE_LABEL = 'Dismiss notification'
-
 /** The test id of an app notice on the stage. */
 export const STAGE_NOTICE_TEST_ID = 'exercise-stage-notice'
 
@@ -116,7 +114,7 @@ export function noticeFromNotification(
     subject,
     line,
     actions,
-    close: { label: DISMISS_NOTICE_LABEL, press: gone },
+    close: { label: NOTIFICATIONS.dismiss, press: gone },
     dismiss: gone,
     alert: notif.type === 'error',
   }
