@@ -22,7 +22,8 @@ import { createAfterSong } from './tv-after'
 import { createTvRemoteActions, needsBackEntry, shouldStageSong, } from './tv-after-keys'
 import { boardShown, canShowBoard, createTvBoard } from './tv-board'
 import { createCheerLights } from './tv-cheers'
-import { checkTypeface, fillScreen, heapLine, holdScreen, setKeepAwakeVideo, } from './tv-device'
+import { checkTypeface, fillScreen, holdScreen, setKeepAwakeVideo, } from './tv-device'
+import { createTvLog } from './tv-log'
 import { createTvMeasure, measuresAt } from './tv-measure'
 import { tvMicSignState } from './tv-mic-state'
 import { createNotices, troubleOn } from './tv-notice'
@@ -53,8 +54,6 @@ const INTRO_MS = 6000
 const HOST_CODE_MS = 30000
 /** A TV that got no party asks again this often. */
 const RETRY_MS = 5000
-/** With ?debug=1, how often the TV reports its player state. */
-const PROBE_MS = 2000
 
 const query = window.location.search
 const keepAwakeWanted = query.indexOf('awake=0') === -1
@@ -62,8 +61,6 @@ const keepAwakeWanted = query.indexOf('awake=0') === -1
  * that keeps the screen on runs beside the sound. */
 const clipBesideSongs = /[?&]awake=2(&|$)/.test(query)
 const fullScreenWanted = query.indexOf('full=0') === -1
-/** Sends the player's state and the remote's keys to the hosts' phones. */
-const debug = /[?&]debug=1(&|$)/.test(query)
 
 let session: TvSession | null = null
 let connection: PartyConnection | null = null
@@ -101,8 +98,6 @@ const prints: Record<string, VoicePrint | undefined> = {}
 let mic = false
 let voiceState: MicSignState = 'off'
 let stuck = false
-let probeTimer = 0
-let lastProbeLine = ''
 
 let hostCode = false
 let hostCodeTimer = 0
@@ -138,18 +133,25 @@ function eventsOf(self: () => StagePlayer): PlayerEvents {
     onEnded: () => ifActive(onEnded),
     onRefused: () => ifActive(onStuck),
     onFailed: (code) => ifActive(() => onFailed(code)),
-    onNote: probe,
+    onNote: log.say,
   }
 }
 
 /** False while there is no connection. */
 const send = (message: ClientMessage): boolean =>
   connection?.send(message) ?? false
+/** Sends the player's state and the remote's keys to the hosts' phones. */
+const log = createTvLog(/[?&]debug=1(&|$)/.test(query), send)
 const measure = measuresAt(window.location)
   ? createTvMeasure({ send, onChange: () => render() })
   : null
 const youtube = createYouTubePlayer(eventsOf(() => youtube))
-const videoLyrics = createTvVideoLyrics(youtube.playback, send, probe, fitQueue)
+const videoLyrics = createTvVideoLyrics(
+  youtube.playback,
+  send,
+  log.say,
+  fitQueue,
+)
 const videos = createVideos({
   send,
   isMissing: youtube.isMissing,
@@ -159,13 +161,13 @@ const videos = createVideos({
 const receiver = createReceiver({
   send,
   onChange: render,
-  onNote: probe,
+  onNote: log.say,
 })
 const lights = createCheerLights()
 const original = createOriginal({
   send,
   onChange: render,
-  onNote: probe,
+  onNote: log.say,
 })
 const songs = createSongPlayer(
   eventsOf(() => songs),
@@ -192,7 +194,7 @@ const voice = createTvVoice({
     voiceState = next
     render()
   },
-  onNote: probe,
+  onNote: log.say,
 })
 
 /** What the singer who just finished gets, before the next one is up. */
@@ -209,7 +211,7 @@ const after = createAfterSong({
 
 const board = createTvBoard({
   printOf: (itemId) => prints[itemId] ?? null,
-  onNote: probe,
+  onNote: log.say,
   onChange: () => render(),
 })
 
@@ -294,7 +296,7 @@ function onOpen(): void {
 
 function onMessage(message: ServerMessage): void {
   if (message.t === 'welcome') {
-    probe(
+    log.say(
       `connected | ${navigator.userAgent} | ${window.innerWidth}x${window.innerHeight}`,
     )
     if (message.noVideos === true) videos.wereRefused()
@@ -407,9 +409,7 @@ function follow(): void {
 
 function unload(): void {
   if (loadedId !== null) {
-    probe(`unload | ${describe()}`)
-    window.clearInterval(probeTimer)
-    lastProbeLine = ''
+    log.rest()
     window.clearTimeout(stallTimer)
     pause.ended()
     songTime.ended()
@@ -469,16 +469,7 @@ function tickIntro(): void {
   // The clip that keeps the TV awake lets go of the media pipeline first.
   if (keepAwakeWanted && !clipHelps()) setKeepAwakeVideo(false)
   next.load(current)
-  probe(`load ${current.id}, ${current.media.kind}`)
-  if (debug) {
-    lastProbeLine = ''
-    probeTimer = window.setInterval(() => {
-      const line = describe()
-      if (line === lastProbeLine) return
-      lastProbeLine = line
-      probe(line)
-    }, PROBE_MS)
-  }
+  log.watch(current, next)
   armStallCheck(current.id)
   render()
 }
@@ -563,26 +554,6 @@ function onFailed(code: number): void {
   pause.ended()
   connection?.send(outcome)
 }
-
-// ── Probe, only with ?debug=1 ────────────────────────────────
-// A TV browser has no console to read, so the TV sends its player log to the
-// room, which prints it in the server log and shows it on the hosts' phones. So
-// no line says which song it is.
-
-function probe(line: string): void {
-  if (debug) connection?.send({ t: 'log', text: line })
-}
-
-function describe(): string {
-  return player === null ? 'no song' : player.describe() + heapLine()
-}
-
-window.addEventListener('error', (event) => {
-  probe(`page error: ${event.message} (${event.filename}:${event.lineno})`)
-})
-window.addEventListener('unhandledrejection', (event) => {
-  probe(`unhandled rejection: ${String(event.reason)}`)
-})
 
 // ── Actions ──────────────────────────────────────────────────
 
@@ -687,7 +658,7 @@ function setWide(next: boolean): void {
 /** YouTube's terms allow no play nobody can see: a hidden TV page pauses the
  * party until it's in front again. A song called up meanwhile waits. */
 function onVisibility(): void {
-  probe(`page ${document.visibilityState}`)
+  log.say(`page ${document.visibilityState}`)
   const isHidden = document.visibilityState === 'hidden'
   pause.turn(isHidden)
   // Whoever leaves this tab before the room has answered wants another one.
@@ -701,8 +672,7 @@ function onVisibility(): void {
 // ── Page ─────────────────────────────────────────────────────
 
 function notice(now: Screen): string {
-  const said = notices.text() || measure?.thanks()
-  if (said) return said
+  if (notices.text() !== '') return notices.text()
   return troubleOn(now, {
     isOnline: online,
     isBoardStuck: board.isStuck(),
@@ -748,6 +718,7 @@ function render(): void {
     skipArmed: remote.isSkipArmed(),
     stuck,
     notice: notice(now),
+    thanks: measure?.thanks() ?? '',
     introLine: now === 'intro' ? introLine() : '',
     introLeftMs: now === 'intro' ? introLeftMs() : null,
     waiting: now === 'waiting' ? waiting() : null,
@@ -796,7 +767,7 @@ bindRemote({
   isSliding: () => screen() === 'playing' && original.view().hasArrows,
   isOverlayOpen: () => themeHandle !== null && themeHandle.isOpen(),
   onTouch: remote.onTouch,
-  onNote: probe,
+  onNote: log.say,
 })
 keepKeysOnPage()
 document.addEventListener('visibilitychange', onVisibility)
