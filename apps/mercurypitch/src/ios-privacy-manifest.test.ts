@@ -19,7 +19,11 @@
 //
 // NSPrivacyCollectedDataTypes says the same as the App Privacy answers in App
 // Store Connect, type by type (ANSWERS below). Change the three together: the
-// answers there, the manifest and ANSWERS.
+// answers there, the manifest and ANSWERS. App Store Connect names more, from
+// the manifest in Google's sign-in package: Phone Number, Other Usage Data, and
+// App Functionality for Coarse Location. An app's own manifest leaves out what
+// a package's manifest says (Apple: "Describing data use in privacy
+// manifests"); Xcode's privacy report puts them together.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -97,15 +101,18 @@ interface Answer {
   purposes: string[]
 }
 
-/** The App Privacy answers in App Store Connect. */
+/** The App Privacy answers about what our own code and servers do. */
 const ANSWERS: Record<string, Answer> = {
   // The account's address, and the product mail a singer may turn on.
   EmailAddress: {
     linked: true,
     purposes: ['AppFunctionality', 'DeveloperAdvertising'],
   },
-  // What Apple or Google sends at sign-in.
-  Name: { linked: true, purposes: ['AppFunctionality'] },
+  // What Apple or Google sends at sign-in. Product news by email greets by it.
+  Name: {
+    linked: true,
+    purposes: ['AppFunctionality', 'DeveloperAdvertising'],
+  },
   // The account's id, on everything it saves. RevenueCat knows a customer by
   // it and shows what each one bought.
   UserID: { linked: true, purposes: ['Analytics', 'AppFunctionality'] },
@@ -134,6 +141,8 @@ const ANSWERS: Record<string, Answer> = {
   // The country RevenueCat keeps with a customer, from the purchase or from
   // the IP address, which it does not keep.
   CoarseLocation: { linked: true, purposes: ['Analytics'] },
+  // The servers' logs, kept for seven days. A line can name the account.
+  OtherDiagnosticData: { linked: true, purposes: ['AppFunctionality'] },
   // A lyrics lookup, sent from the phone to LRCLIB.
   SearchHistory: { linked: false, purposes: ['AppFunctionality'] },
 }
