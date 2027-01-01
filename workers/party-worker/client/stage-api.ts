@@ -21,6 +21,23 @@ export interface VoiceEnd {
   line: string
 }
 
+/** How the pictures went since somebody last asked. Times are in milliseconds. */
+export interface StagePace {
+  /** So long ago that was. */
+  ms: number
+  pictures: number
+  /** The longest from one picture to the next. */
+  slowest: number
+  /** Pictures that came late: the TV showed the one before them again. */
+  late: number
+  /** The most work that went into one picture. */
+  hardest: number
+  /** The time each part of a picture took, all pictures together. */
+  parts: Record<string, number>
+  /** The canvas, in pixels. */
+  size: string
+}
+
 export interface PartyStage {
   /** Takes a song's notes and lyrics, and its singer's name with the colour
    * that is written in. False if they can't be read. */
@@ -57,6 +74,8 @@ export interface PartyStage {
   idle(): void
   /** How the drawing goes, for the TV log. */
   describe(): string
+  /** Only on a stage that was started to measure. */
+  pace?(): StagePace
 }
 
 /** How much of the lyrics' width the line that comes next may take: the lights
@@ -72,10 +91,12 @@ export type PaintBehind = (
 ) => void
 
 export interface PartyStageModule {
-  /** Draws from here on. Resolves once the page's typeface is there to use. */
+  /** Draws from here on. Resolves once the page's typeface is there to use.
+   * `measures`: and times each picture (tv-measure.ts). */
   start(
     canvas: HTMLCanvasElement,
     paintBehind: PaintBehind,
+    measures?: boolean,
   ): Promise<PartyStage>
 }
 

@@ -189,6 +189,7 @@ export function drawLane(
   state: TvStageState,
   moment: LaneMoment,
   sprites: SpriteCache,
+  drawn?: (part: 'lane' | 'curve') => void,
 ): void {
   const lane = laneGeometry(layout)
   const frame = laneFrame(state, moment.position)
@@ -212,9 +213,11 @@ export function drawLane(
   drawGuideLines(ctx, lane, band)
   drawNotes(ctx, lane, frame, sprites)
   drawMarker(ctx, lane, sprites)
+  drawn?.('lane')
   const end = drawTrail(ctx, lane, frame)
   const dot = singerDot(lane, frame, { end, silentFor: moment.silentFor })
   if (dot !== null) drawDot(ctx, lane, dot, sprites)
+  drawn?.('curve')
   ctx.restore()
   // Not cut to the panel: the fog is the panel's own glass, edge and all,
   // and laid whole over its ends it leaves no sliver of a note at the cut.
