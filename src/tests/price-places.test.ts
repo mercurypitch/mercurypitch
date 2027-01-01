@@ -22,7 +22,7 @@ const SRC = join(process.cwd(), 'src')
 const NOT_ON_SALE: Record<string, string> = {
   'components/billing/PurchaseWithdrawals.tsx':
     'refunds of packs already bought',
-  'db/services/billing-service.ts':
+  'components/billing/tier-price.ts':
     'separation tiers (formatTierPrice), which cost credits, not money',
 }
 
@@ -39,7 +39,7 @@ describe('the places that show a price', () => {
       'components/billing/PricingPanel.tsx',
       'components/billing/PurchaseWithdrawals.tsx',
       'components/billing/plan-credits.ts',
-      'db/services/billing-service.ts',
+      'components/billing/tier-price.ts',
     ])
   })
 

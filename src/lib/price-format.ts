@@ -5,6 +5,13 @@
 // The worker decides who is sent a dated price (seesDatedPrice in
 // workers/db-worker/src/billing-core.ts) and keeps the price lists
 // (workers/db-worker/src/price-list.ts).
+//
+// The words are messages, which most pages have no use for: a service that
+// every page loads takes the types from here and nothing else.
+
+import { formatDay, formatFixed, formatNumber } from '@/lib/i18n/format'
+import { appLocale } from '@/lib/i18n/locale'
+import { PRICE_FORMAT } from './price-format.messages'
 
 /** What a plan cost on a named day. */
 export interface PriceReference {
@@ -28,34 +35,52 @@ export interface PriceLists {
   priceLists?: Array<{ path: string; publishedAt: string }>
 }
 
+/** A sum of money. A page in English writes it as the visitor's own browser
+ *  does, "€5.00" or "5,00 €"; one in another language as that language does. */
+function moneyOf(amount: number, currency: string): string {
+  const style = { style: 'currency', currency } as const
+  return appLocale() === 'en'
+    ? new Intl.NumberFormat(undefined, style).format(amount)
+    : formatNumber(amount, style)
+}
+
 /** Render a price: null → "Soon", 0 → "Free", else a localized currency. */
 export function formatPrice(amount: number | null, currency: string): string {
-  if (amount == null) return 'Soon'
-  if (amount === 0) return 'Free'
+  if (amount == null) return PRICE_FORMAT.soon
+  if (amount === 0) return PRICE_FORMAT.free
+  const code = currency.toUpperCase()
   try {
-    return new Intl.NumberFormat(undefined, {
-      style: 'currency',
-      currency: currency.toUpperCase(),
-    }).format(amount / 100)
+    return moneyOf(amount / 100, code)
   } catch {
-    return `${(amount / 100).toFixed(2)} ${currency.toUpperCase()}`
+    // A currency `Intl` has never heard of.
+    return `${formatFixed(amount / 100, 2)} ${code}`
   }
 }
 
 /**
+ * The day a price is dated by, "10 September 2026". A Croatian page has it in
+ * figures, "10.09.2026.", as the Croatian Ministry of the Economy writes it
+ * in the wording it recommends (price-format.messages.ts `priceOn`).
+ */
+function priceDay(date: string): string {
+  if (appLocale() === 'hr') {
+    const [year, month, day] = date.split('-')
+    return `${day}.${month}.${year}.`
+  }
+  return formatDay(new Date(date), { dateStyle: 'long', timeZone: 'UTC' })
+}
+
+/**
  * The line under a price: "Price on 10 September 2026: €5.00", or null where
- * the worker sends no dated price (seesDatedPrice in billing-core.ts). The app
- * has no Croatian yet; a Croatian page says "Cijena na 10.09.2026.: 5,00 €",
- * the wording the Croatian Ministry of the Economy recommends.
+ * the worker sends no dated price (seesDatedPrice in billing-core.ts).
  */
 export function referencePriceLine(
   plan: DatedPrice & { currency: string },
 ): string | null {
   if (plan.reference == null) return null
   const { amount, date } = plan.reference
-  const day = new Intl.DateTimeFormat('en-GB', {
-    dateStyle: 'long',
-    timeZone: 'UTC',
-  }).format(new Date(date))
-  return `Price on ${day}: ${formatPrice(amount, plan.currency)}`
+  return PRICE_FORMAT.priceOn({
+    day: priceDay(date),
+    price: formatPrice(amount, plan.currency),
+  })
 }

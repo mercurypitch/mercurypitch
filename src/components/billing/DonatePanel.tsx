@@ -15,16 +15,18 @@ import { createResource, For, onMount, Show } from 'solid-js'
 import { SupporterBadge } from '@/components/billing/SupporterBadge'
 import { fetchMe, isRegisteredProvider, restoreAuth, } from '@/db/services/auth-service'
 import type { PricingPlan } from '@/db/services/billing-service'
-import { fetchBillingMe, fetchPricing, formatSupportDuration, startCheckout, supporterEntitlement, supporterPlanId, } from '@/db/services/billing-service'
+import { fetchBillingMe, fetchPricing, startCheckout, supporterEntitlement, supporterPlanId, } from '@/db/services/billing-service'
 import { trackEvent } from '@/lib/analytics'
 import { GITHUB_SPONSORS_URL, KOFI_URL, SPONSORS_LIVE, } from '@/lib/contact-links'
 import { colorTokenVars } from '@/lib/css-color-token'
-import { failureLine } from '@/lib/no-answer-copy'
 import { leaveFor } from '@/lib/page-leave'
 import { formatPrice, referencePriceLine } from '@/lib/price-format'
+import { PRICE_FORMAT } from '@/lib/price-format.messages'
 import { balanceVersion } from '@/stores/billing-store'
 import { showNotification } from '@/stores/notifications-store'
 import { openAuthModal } from '@/stores/ui-store'
+import { billingFailureLine } from './billing-refusals'
+import { DONATE_PANEL } from './donate-panel.messages'
 import styles from './DonatePanel.module.css'
 
 // Warmer accents than the credit cards, cycled by position — donations should
@@ -100,34 +102,40 @@ export const DonatePanel: Component = () => {
       leaveFor(url)
     } catch (err) {
       showNotification(
-        failureLine(err, 'Could not start the donation'),
+        billingFailureLine(err, DONATE_PANEL.notStarted),
         'error',
       )
     }
   }
 
-  /** A custom amount only sets the FLOOR — the grant scales with what is
-   *  actually paid, so "1 month" alone would undersell a generous donation. */
+  /** How long a donation's perks last, in the roundest words that fit: in
+   *  months once it divides evenly, so "90 days" reads as "3 months". A
+   *  custom amount only sets the FLOOR, as the grant scales with what is
+   *  paid: "1 month" alone would undersell a generous donation. */
   const durationLabel = (plan: PricingPlan): string => {
-    const base = formatSupportDuration(plan.entitlementDays ?? null)
-    if (base === '') return ''
-    return plan.customAmount === true ? `From ${base}` : base
+    const days = plan.entitlementDays ?? 0
+    if (days <= 0) return ''
+    const atLeast = plan.customAmount === true
+    if (days % 30 === 0) {
+      const months = days / 30
+      return atLeast
+        ? DONATE_PANEL.fromMonths(months)
+        : DONATE_PANEL.months(months)
+    }
+    return atLeast ? DONATE_PANEL.fromDays(days) : DONATE_PANEL.days(days)
   }
 
   const priceLabel = (plan: PricingPlan): string => {
     if (plan.customAmount === true) {
-      return plan.purchasable ? 'You choose' : 'Soon'
+      return plan.purchasable ? DONATE_PANEL.youChoose : PRICE_FORMAT.soon
     }
     return formatPrice(plan.amount, plan.currency)
   }
 
   return (
     <div class={styles.panel} data-testid="donate-panel">
-      <h4 class={styles.heading}>Not here for credits? Support the work</h4>
-      <p class={styles.intro}>
-        Core singing and practice tools stay free. Supporter status funds the
-        work and adds optional backgrounds, recognition and early Lab access.
-      </p>
+      <h4 class={styles.heading}>{DONATE_PANEL.title}</h4>
+      <p class={styles.intro}>{DONATE_PANEL.intro}</p>
 
       <Show when={supporter()}>
         {(grant) => (
@@ -143,10 +151,10 @@ export const DonatePanel: Component = () => {
       </Show>
 
       <Show when={pricing.loading}>
-        <p class={styles.note}>Loading support options…</p>
+        <p class={styles.note}>{DONATE_PANEL.loading}</p>
       </Show>
       <Show when={!pricing.loading && donations().length === 0}>
-        <p class={styles.note}>Supporter tiers are coming soon.</p>
+        <p class={styles.note}>{DONATE_PANEL.comingSoon}</p>
       </Show>
 
       <Show when={donations().length > 0}>
@@ -204,7 +212,7 @@ export const DonatePanel: Component = () => {
                       onClick={() => openAuthModal('register')}
                       data-testid="donate-signin"
                     >
-                      Create an account
+                      {DONATE_PANEL.createAccount}
                     </button>
                   }
                 >
@@ -215,10 +223,10 @@ export const DonatePanel: Component = () => {
                     data-testid="donate-button"
                   >
                     {!plan.purchasable
-                      ? 'Soon'
+                      ? PRICE_FORMAT.soon
                       : isManagedTestAccount()
-                        ? 'Managed account'
-                        : 'Donate'}
+                        ? DONATE_PANEL.managed
+                        : DONATE_PANEL.donate}
                   </button>
                 </Show>
               </div>

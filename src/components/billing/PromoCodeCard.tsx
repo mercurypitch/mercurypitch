@@ -20,9 +20,10 @@
 
 import type { Component } from 'solid-js'
 import { createEffect, createResource, createSignal, onMount, Show, } from 'solid-js'
+import { VERIFY_EMAIL } from '@/components/account/verify-email.messages'
 import { fetchMe, resendVerificationEmail } from '@/db/services/auth-service'
 import { fetchBillingMe, redeemPromoCode } from '@/db/services/billing-service'
-import { giftCount, giftOfferLine } from '@/lib/launch-gift-copy'
+import { giftOfferLine } from '@/lib/launch-gift-copy'
 import { failureLine } from '@/lib/no-answer-copy'
 import { balanceVersion, refreshBalance } from '@/stores/billing-store'
 import { recordPromoClaim } from '@/stores/launch-gift-store'
@@ -30,28 +31,30 @@ import { showNotification } from '@/stores/notifications-store'
 import { loadFeaturedPromo, offeredPromo } from '@/stores/promo-store'
 import { theme } from '@/stores/theme-store'
 import { openAuthModal } from '@/stores/ui-store'
+import { shortDay } from './billing-days'
+import { billingFailureLine } from './billing-refusals'
+import { PROMO_CODE_CARD } from './promo-code-card.messages'
 import styles from './PromoCodeCard.module.css'
-
-/** A phrase opening a line: "Up to 5 song separations". */
-function upperFirst(words: string): string {
-  return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
-/** "1 free credit" or "5 free credits": this card is about the balance. */
-function freeCredits(credits: number): string {
-  return credits === 1 ? '1 free credit' : `${credits} free credits`
-}
-
-/** What those credits buy, without "free" (the title above already says
- *  it): "1 song separation" or "up to 5 song separations". */
-function songSeparations(credits: number): string {
-  return credits === 1
-    ? '1 song separation'
-    : `up to ${credits} song separations`
-}
 
 export interface PromoCodeCardProps {
   initialCode?: string
+}
+
+/** What came of redeeming a code. The words are put to it where it is drawn. */
+type Outcome =
+  | { kind: 'empty' }
+  | { kind: 'redeemed'; code: string; credits: number }
+  | { kind: 'failed'; error: unknown }
+
+function outcomeLine(outcome: Outcome): string {
+  switch (outcome.kind) {
+    case 'empty':
+      return PROMO_CODE_CARD.empty
+    case 'redeemed':
+      return PROMO_CODE_CARD.redeemed(outcome.credits, { code: outcome.code })
+    case 'failed':
+      return billingFailureLine(outcome.error, PROMO_CODE_CARD.notRedeemed)
+  }
 }
 
 export const PromoCodeCard: Component<PromoCodeCardProps> = (props) => {
@@ -64,10 +67,7 @@ export const PromoCodeCard: Component<PromoCodeCardProps> = (props) => {
   const [code, setCode] = createSignal(props.initialCode ?? '')
   const [busy, setBusy] = createSignal(false)
   const [resendingEmail, setResendingEmail] = createSignal(false)
-  const [message, setMessage] = createSignal<{
-    text: string
-    type: 'success' | 'error'
-  } | null>(null)
+  const [outcome, setOutcome] = createSignal<Outcome | null>(null)
 
   createEffect(() => {
     const init = props.initialCode
@@ -96,16 +96,8 @@ export const PromoCodeCard: Component<PromoCodeCardProps> = (props) => {
   const claimedLabel = (code: string): string => {
     const claim = billingMe()?.promoClaims?.find((c) => c.code === code)
     const at = claim === undefined ? Number.NaN : Date.parse(claim.claimedAt)
-    if (!Number.isFinite(at)) return 'Claimed'
-    const date = new Date(at)
-    const day = date.toLocaleDateString(undefined, {
-      day: 'numeric',
-      month: 'short',
-      ...(date.getFullYear() !== new Date().getFullYear()
-        ? { year: 'numeric' }
-        : undefined),
-    })
-    return `Claimed on ${day}`
+    if (!Number.isFinite(at)) return PROMO_CODE_CARD.claimed
+    return PROMO_CODE_CARD.claimedOn({ day: shortDay(new Date(at)) })
   }
 
   /** What using the code on offer earns, while the server states it. */
@@ -126,12 +118,12 @@ export const PromoCodeCard: Component<PromoCodeCardProps> = (props) => {
   async function handleRedeem(targetCode: string): Promise<void> {
     const clean = targetCode.trim()
     if (clean === '') {
-      setMessage({ text: 'Please enter a promo code.', type: 'error' })
+      setOutcome({ kind: 'empty' })
       return
     }
 
     setBusy(true)
-    setMessage(null)
+    setOutcome(null)
     try {
       const res = await redeemPromoCode(clean)
       // Said here already; the store keeps the header in step and counts it.
@@ -140,22 +132,20 @@ export const PromoCodeCard: Component<PromoCodeCardProps> = (props) => {
         credits: res.creditsGranted,
         claimedAt: new Date().toISOString(),
       })
-      setMessage({
-        text: `Promo code ${res.code} redeemed! +${freeCredits(res.creditsGranted)} added.`,
-        type: 'success',
+      setOutcome({
+        kind: 'redeemed',
+        code: res.code,
+        credits: res.creditsGranted,
       })
-      showNotification(
-        `+${freeCredits(res.creditsGranted)} added to your account!`,
-        'info',
-      )
+      showNotification(PROMO_CODE_CARD.added(res.creditsGranted), 'info')
       setCode('')
       refreshBalance()
       refetchBilling()
       refetchUser()
     } catch (err) {
-      const errText = failureLine(err, 'Failed to redeem promo code')
-      setMessage({ text: errText, type: 'error' })
-      showNotification(errText, 'error')
+      const failed: Outcome = { kind: 'failed', error: err }
+      setOutcome(failed)
+      showNotification(outcomeLine(failed), 'error')
     } finally {
       setBusy(false)
     }
@@ -167,12 +157,9 @@ export const PromoCodeCard: Component<PromoCodeCardProps> = (props) => {
     setResendingEmail(true)
     try {
       await resendVerificationEmail()
-      showNotification('Verification email sent! Check your inbox.', 'info')
+      showNotification(PROMO_CODE_CARD.resent, 'info')
     } catch (err) {
-      showNotification(
-        failureLine(err, 'Failed to send verification email'),
-        'error',
-      )
+      showNotification(failureLine(err, PROMO_CODE_CARD.notResent), 'error')
     } finally {
       setResendingEmail(false)
     }
@@ -182,7 +169,7 @@ export const PromoCodeCard: Component<PromoCodeCardProps> = (props) => {
     <div class={styles.promoContainer} data-testid="promo-code-card">
       <div class={styles.promoHeader}>
         <div class={styles.promoTitleGroup}>
-          <h4 class={styles.promoTitle}>Promo Codes</h4>
+          <h4 class={styles.promoTitle}>{PROMO_CODE_CARD.title}</h4>
           <Show when={offeredPromo()}>
             {(promo) => <span class={styles.promoBadge}>{promo().code}</span>}
           </Show>
@@ -193,11 +180,11 @@ export const PromoCodeCard: Component<PromoCodeCardProps> = (props) => {
           target="_blank"
           rel="noopener noreferrer"
           class={styles.phBadgeLink}
-          title="MercuryPitch on Product Hunt"
+          title={PROMO_CODE_CARD.productHunt}
         >
           <img
             src={`https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1201891&theme=${phTheme()}&t=1789577241428`}
-            alt="MercuryPitch on Product Hunt"
+            alt={PROMO_CODE_CARD.productHunt}
             width="180"
             height="38"
             class={styles.phBadgeImg}
@@ -206,17 +193,14 @@ export const PromoCodeCard: Component<PromoCodeCardProps> = (props) => {
       </div>
 
       <p class={styles.promoDesc}>
-        <Show
-          when={offeredPromo()}
-          fallback="Redeem a promotional code for cloud vocal separation credits."
-        >
+        <Show when={offeredPromo()} fallback={PROMO_CODE_CARD.lead}>
           {/* In JSX, not a returned string: Show calls its child untracked,
               and the account answers after the first render. */}
           {(promo) => (
             <>
               {isAuthenticated()
-                ? `Claim ${freeCredits(promo().credits)} for separating songs on the Cloud GPU, or redeem a code you were given.`
-                : `Claim ${giftCount(promo().credits)} on the Cloud GPU, or redeem a code you were given.`}
+                ? PROMO_CODE_CARD.leadGift(promo().credits)
+                : PROMO_CODE_CARD.leadGiftVisitor(promo().credits)}
             </>
           )}
         </Show>
@@ -225,22 +209,19 @@ export const PromoCodeCard: Component<PromoCodeCardProps> = (props) => {
       {/* 1. Signed-out state */}
       <Show when={!isAuthenticated()}>
         <div class={styles.alertBox}>
-          <span class={styles.alertTitle}>Account Required</span>
+          <span class={styles.alertTitle}>{PROMO_CODE_CARD.accountTitle}</span>
           <span>
-            <Show
-              when={offeredPromo()}
-              fallback="Create a free account and verify your email to redeem promo codes."
-            >
-              {(promo) =>
-                `Create a free account and verify your email to claim ${giftCount(promo().credits)}.`
-              }
+            <Show when={offeredPromo()} fallback={PROMO_CODE_CARD.accountFirst}>
+              {(promo) => (
+                <>{PROMO_CODE_CARD.accountForGift(promo().credits)}</>
+              )}
             </Show>{' '}
             <button
               type="button"
               class={styles.alertLink}
               onClick={() => openAuthModal('register')}
             >
-              Sign up or log in
+              {PROMO_CODE_CARD.signUpOrIn}
             </button>
           </span>
           <Show when={giftOffer()}>
@@ -256,9 +237,9 @@ export const PromoCodeCard: Component<PromoCodeCardProps> = (props) => {
       {/* 2. Unverified email state */}
       <Show when={isAuthenticated() && !isEmailVerified()}>
         <div class={styles.alertBox}>
-          <span class={styles.alertTitle}>Email Verification Required</span>
+          <span class={styles.alertTitle}>{PROMO_CODE_CARD.confirmTitle}</span>
           <span>
-            Please verify your email address before redeeming promo codes.{' '}
+            {PROMO_CODE_CARD.confirmFirst}{' '}
             <button
               type="button"
               class={styles.alertLink}
@@ -267,7 +248,7 @@ export const PromoCodeCard: Component<PromoCodeCardProps> = (props) => {
                 void handleResendVerification()
               }}
             >
-              {resendingEmail() ? 'Sending…' : 'Resend verification link'}
+              {resendingEmail() ? VERIFY_EMAIL.sending : PROMO_CODE_CARD.resend}
             </button>
           </span>
         </div>
@@ -279,10 +260,10 @@ export const PromoCodeCard: Component<PromoCodeCardProps> = (props) => {
           <div class={styles.claimCard}>
             <div class={styles.claimInfo}>
               <span class={styles.claimTitle}>
-                {freeCredits(promo().credits)}
+                {PROMO_CODE_CARD.gift(promo().credits)}
               </span>
               <span class={styles.claimSub}>
-                {upperFirst(songSeparations(promo().credits))} on the Cloud GPU
+                {PROMO_CODE_CARD.giftBuys(promo().credits)}
               </span>
               <Show when={!hasRedeemed(promo().code) && giftOffer()}>
                 {(line) => (
@@ -310,7 +291,9 @@ export const PromoCodeCard: Component<PromoCodeCardProps> = (props) => {
                 }}
                 data-testid="claim-promo-btn"
               >
-                {busy() ? 'Claiming…' : `Claim ${freeCredits(promo().credits)}`}
+                {busy()
+                  ? PROMO_CODE_CARD.claiming
+                  : PROMO_CODE_CARD.claim(promo().credits)}
               </button>
             </Show>
           </div>
@@ -329,12 +312,12 @@ export const PromoCodeCard: Component<PromoCodeCardProps> = (props) => {
           <input
             type="text"
             class={styles.input}
-            placeholder="Enter promo code"
+            placeholder={PROMO_CODE_CARD.codeHint}
             value={code()}
             onInput={(e) => setCode(e.currentTarget.value)}
             disabled={busy()}
             data-testid="promo-input"
-            aria-label="Promo code"
+            aria-label={PROMO_CODE_CARD.code}
           />
           <button
             type="submit"
@@ -342,23 +325,23 @@ export const PromoCodeCard: Component<PromoCodeCardProps> = (props) => {
             disabled={busy() || code().trim() === ''}
             data-testid="promo-submit-btn"
           >
-            {busy() ? 'Redeeming…' : 'Redeem'}
+            {busy() ? PROMO_CODE_CARD.redeeming : PROMO_CODE_CARD.redeem}
           </button>
         </form>
       </Show>
 
       {/* Feedback messaging */}
-      <Show when={message()}>
-        {(msg) => (
+      <Show when={outcome()}>
+        {(what) => (
           <div
             class={
-              msg().type === 'success'
+              what().kind === 'redeemed'
                 ? styles.successMessage
                 : styles.errorMessage
             }
             role="status"
           >
-            {msg().text}
+            {outcomeLine(what())}
           </div>
         )}
       </Show>

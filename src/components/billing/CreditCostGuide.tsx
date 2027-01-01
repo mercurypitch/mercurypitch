@@ -11,9 +11,25 @@ import type { Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, createUniqueId, Show, } from 'solid-js'
 import { ChevronDown, Info } from '@/components/icons'
 import type { Pricing } from '@/db/services/billing-service'
+import { PRICE_FORMAT } from '@/lib/price-format.messages'
 import { creditCostGuideRequested, setCreditCostGuideRequested, } from '@/stores/ui-store'
-import { creditCosts, creditCount } from './credit-cost-model'
+import { CREDIT_COST_GUIDE } from './credit-cost-guide.messages'
+import type { CreditCosts } from './credit-cost-model'
+import { creditCosts } from './credit-cost-model'
 import styles from './CreditCostGuide.module.css'
+
+/** The worked example: "A 15-minute song counts twice: 2 credits as 2 stems,
+ *  6 as the full band." */
+function exampleLine(example: CreditCosts['example']): string {
+  const { minutes, times, twoStems, fullBand } = example
+  return CREDIT_COST_GUIDE.example(fullBand === null ? 'stems' : 'band', {
+    minutes,
+    times:
+      times === 2 ? CREDIT_COST_GUIDE.twice : CREDIT_COST_GUIDE.times(times),
+    credits: CREDIT_COST_GUIDE.credits(twoStems),
+    band: fullBand ?? '',
+  })
+}
 
 export const CreditCostGuide: Component<{ pricing: Pricing }> = (props) => {
   const [open, setOpen] = createSignal(false)
@@ -58,7 +74,7 @@ export const CreditCostGuide: Component<{ pricing: Pricing }> = (props) => {
             <span class={styles.infoMark} aria-hidden="true">
               <Info size={10} />
             </span>
-            <span>How credits are spent</span>
+            <span>{CREDIT_COST_GUIDE.open}</span>
             <span
               class={styles.chevron}
               classList={{ [styles.chevronOpen]: open() }}
@@ -74,66 +90,61 @@ export const CreditCostGuide: Component<{ pricing: Pricing }> = (props) => {
               class={styles.panel}
               data-testid="credit-cost-guide"
             >
-              <p class={styles.lead}>What one song costs</p>
+              <p class={styles.lead}>{CREDIT_COST_GUIDE.title}</p>
               <ul class={styles.rows}>
                 <li class={styles.row}>
                   <div class={styles.rowHead}>
-                    <span class={styles.rowLabel}>2&nbsp;stems</span>
+                    <span class={styles.rowLabel}>
+                      {CREDIT_COST_GUIDE.twoStems}
+                    </span>
                     <span class={styles.price}>
-                      {creditCount(c().twoStems)}
+                      {CREDIT_COST_GUIDE.credits(c().twoStems)}
                     </span>
                   </div>
-                  <p class={styles.rowDesc}>Your voice and the band, apart.</p>
+                  <p class={styles.rowDesc}>{CREDIT_COST_GUIDE.twoStemsText}</p>
                 </li>
                 <Show when={c().fullBand}>
                   {(band) => (
                     <li class={styles.row}>
                       <div class={styles.rowHead}>
-                        <span class={styles.rowLabel}>Full band</span>
-                        <span class={styles.price}>{creditCount(band())}</span>
+                        <span class={styles.rowLabel}>
+                          {CREDIT_COST_GUIDE.fullBand}
+                        </span>
+                        <span class={styles.price}>
+                          {CREDIT_COST_GUIDE.credits(band())}
+                        </span>
                       </div>
                       <p class={styles.rowDesc}>
-                        Voice, drums, bass, guitar, piano and the rest, each on
-                        its own.
+                        {CREDIT_COST_GUIDE.fullBandText}
                       </p>
                     </li>
                   )}
                 </Show>
                 <li class={styles.row}>
                   <div class={styles.rowHead}>
-                    <span class={styles.rowLabel}>Long songs</span>
+                    <span class={styles.rowLabel}>
+                      {CREDIT_COST_GUIDE.longSongs}
+                    </span>
                   </div>
                   <p class={styles.rowDesc}>
-                    Up to {c().includedMinutes}&nbsp;minutes, a song counts
-                    once. Every&nbsp;{c().extraBlockMinutes}&nbsp;minutes past
-                    that, even part of it, counts again.
+                    {CREDIT_COST_GUIDE.included(c().includedMinutes)}{' '}
+                    {CREDIT_COST_GUIDE.beyond(c().extraBlockMinutes)}
                   </p>
                   <p class={styles.example} data-testid="credit-cost-example">
-                    A {c().example.minutes}-minute song counts{' '}
-                    {c().example.times === 2
-                      ? 'twice'
-                      : `${c().example.times} times`}
-                    : {creditCount(c().example.twoStems)} as 2&nbsp;stems
-                    <Show when={c().example.fullBand}>
-                      {(band) => <>, {band()} as the full band</>}
-                    </Show>
-                    .
+                    {exampleLine(c().example)}
                   </p>
                 </li>
                 <li class={styles.row}>
                   <div class={styles.rowHead}>
-                    <span class={styles.rowLabel}>On this device</span>
-                    <span class={styles.price}>Free</span>
+                    <span class={styles.rowLabel}>
+                      {CREDIT_COST_GUIDE.onDevice}
+                    </span>
+                    <span class={styles.price}>{PRICE_FORMAT.free}</span>
                   </div>
-                  <p class={styles.rowDesc}>
-                    A split your own device runs never uses credits.
-                  </p>
+                  <p class={styles.rowDesc}>{CREDIT_COST_GUIDE.onDeviceText}</p>
                 </li>
               </ul>
-              <p class={styles.note}>
-                If a Cloud GPU split fails, or you cancel it before it starts,
-                the credits come back.
-              </p>
+              <p class={styles.note}>{CREDIT_COST_GUIDE.comeBack}</p>
             </div>
           </Show>
         </div>

@@ -3,9 +3,11 @@
 // ============================================================
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { formatSupporterExpiry } from '@/components/billing/billing-days'
+import { formatTierPrice } from '@/components/billing/tier-price'
 import * as AuthService from '@/db/services/auth-service'
 import type { Pricing, PricingPlan } from '@/db/services/billing-service'
-import { fetchAppGift, fetchFeaturedPromo, fetchPricing, formatSupporterExpiry, formatTierPrice, isTierSoon, redeemPromoCode, startCheckout, stashExpectedCredits, supporterPlanId, takeExpectedCredits, withModelCredits, } from '@/db/services/billing-service'
+import { fetchAppGift, fetchFeaturedPromo, fetchPricing, isTierSoon, redeemPromoCode, startCheckout, stashExpectedCredits, supporterPlanId, takeExpectedCredits, withModelCredits, } from '@/db/services/billing-service'
 import * as UserService from '@/db/services/user-service'
 import { formatPrice, referencePriceLine } from '@/lib/price-format'
 import { UVR_MODEL_CREDIT_MULTIPLIERS } from '../../workers/db-worker/src/billing-core'

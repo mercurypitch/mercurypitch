@@ -1,5 +1,5 @@
 // ============================================================
-// The launch offer in the app: its words, and what this browser remembers
+// The launch offer in the app: its lines, and what this browser remembers
 // ============================================================
 //
 // GET /api/billing/me says where the account stands (LaunchOffer,
@@ -8,7 +8,7 @@
 // not expire, so no line here names an end for it (owner decision D4).
 //
 // The progress block (LaunchOfferProgress) and the reward sheet
-// (LaunchOfferRewardSheet) share these words. The sheet opens once per
+// (LaunchOfferRewardSheet) share these lines. The sheet opens once per
 // account in this browser; the progress counts as seen once a page session.
 // "See the packs" asks Settings › Credits to open at the packs.
 
@@ -17,6 +17,7 @@ import { currentAccountId } from '@/db/services/auth-service'
 import type { LaunchOffer } from '@/db/services/billing-service'
 import { trackEvent } from '@/lib/analytics'
 import { offerDay } from '@/lib/launch-gift-copy'
+import { LAUNCH_OFFER } from '@/lib/launch-offer.messages'
 
 // The day is formatted where the gift's offer line formats it, so the line
 // before the claim and the progress after it name the same day alike.
@@ -26,12 +27,15 @@ export { offerDay }
  *  gift's own line (LAUNCH_GIFT.offer) says "credit pack": who reads that one
  *  has not met the packs yet. */
 export function offerProgressLine(offer: LaunchOffer): string {
-  return `Use all ${offer.goal} by ${offerDay(offer.deadline)} and your next pack comes with ${offer.bonusCredits} extra credits.`
+  return LAUNCH_OFFER.progress(offer.bonusCredits, {
+    goal: offer.goal,
+    day: offerDay(offer.deadline),
+  })
 }
 
 /** Once it is earned. */
 export function offerRewardLine(offer: LaunchOffer): string {
-  return `Your next pack comes with ${offer.bonusCredits} extra credits.`
+  return LAUNCH_OFFER.reward(offer.bonusCredits)
 }
 
 /** The offer when there is something to show of it: counting, or earned and
