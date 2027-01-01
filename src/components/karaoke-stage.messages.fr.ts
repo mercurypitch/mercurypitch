@@ -98,10 +98,10 @@ export const MESSAGES = registerCatalog(
     // ── Notices ──
     micQuietens: select({
       phone:
-        'Tant que le micro est actif, ton téléphone atténue le bruit et baisse l’accompagnement. Remonte-le avec le bouton de la musique, à côté du\u00a0micro.',
-      iPad: 'Tant que le micro est actif, ton iPad atténue le bruit et baisse l’accompagnement. Remonte-le avec le bouton de la musique, à côté du\u00a0micro.',
+        'Tant que le micro est actif, ton téléphone atténue le bruit et baisse l’accompagnement. Remonte-le avec le bouton de la\u00a0musique.',
+      iPad: 'Tant que le micro est actif, ton iPad atténue le bruit et baisse l’accompagnement. Remonte-le avec le bouton de la\u00a0musique.',
       tablet:
-        'Tant que le micro est actif, ta tablette atténue le bruit et baisse l’accompagnement. Remonte-le avec le bouton de la musique, à côté du\u00a0micro.',
+        'Tant que le micro est actif, ta tablette atténue le bruit et baisse l’accompagnement. Remonte-le avec le bouton de la\u00a0musique.',
     }),
     micUnavailable: 'Micro indisponible',
     micLost: 'Le micro a été déconnecté.',

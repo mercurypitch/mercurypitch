@@ -19,12 +19,29 @@
     color-mix(in srgb, currentColor 22%, transparent)
   );
   overflow: hidden;
+  transform-origin: 50% 50%;
+  transition:
+    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 120ms linear;
 }
 
 .fill {
   height: 100%;
   border-radius: inherit;
   background: var(--scrubber-fill, currentColor);
+  transition: opacity 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.scrubber[data-controls-hidden='true'] .track {
+  transform: scaleY(0.6);
+  transition:
+    transform 480ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 120ms linear;
+}
+
+.scrubber[data-controls-hidden='true'] .fill {
+  opacity: 0.8;
+  transition: opacity 480ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* The A-B loop, drawn over the track's centre line. Takes no taps. */
@@ -35,6 +52,26 @@
   left: 0;
   height: 0;
   pointer-events: none;
+  transition: opacity 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.knob {
+  position: absolute;
+  top: 50%;
+  width: calc(var(--scrubber-height, 4px) * 3.5);
+  height: calc(var(--scrubber-height, 4px) * 3.5);
+  border-radius: 50%;
+  background: var(--scrubber-fill, currentColor);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: opacity 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.scrubber[data-controls-hidden='true'] .knob,
+.scrubber[data-controls-hidden='true'] .loop,
+.scrubber[data-controls-hidden='true'] .mark {
+  opacity: 0;
+  transition: opacity 480ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .loopSpan {
@@ -69,4 +106,25 @@
   border-radius: 3px;
   background: var(--scrubber-mark, #ffb98a);
   pointer-events: none;
+  transition: opacity 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .fill,
+  .knob,
+  .loop,
+  .mark,
+  .scrubber[data-controls-hidden='true'] .track,
+  .scrubber[data-controls-hidden='true'] .fill,
+  .scrubber[data-controls-hidden='true'] .knob,
+  .scrubber[data-controls-hidden='true'] .loop,
+  .scrubber[data-controls-hidden='true'] .mark {
+    transition: opacity 120ms linear;
+  }
+
+  .scrubber[data-controls-hidden='true'] .track {
+    transform: none;
+    opacity: 0.72;
+  }
 }

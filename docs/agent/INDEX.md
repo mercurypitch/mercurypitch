@@ -231,6 +231,7 @@ These are the rules that break things when ignored.
 | [midi-song.ts](../../src/lib/midi-song.ts) | 450 | MIDI Song Parser — multi-track import with instrument names Unlike importMelodyFromMIDI (which flattens everything into one melody), this... |
 | [pwa-service-worker.ts](../../src/lib/pwa-service-worker.ts) | 450 | pwa-service-worker — register src/sw.ts and route its updates to the user The worker (src/sw.ts) serves the app from a precache, one buil... |
 | [sound-start.ts](../../src/lib/sound-start.ts) | 450 | Sound start: on an iPhone's browser, a start made so that it is heard An iPhone can play a page's sound into nothing. |
+| [stage-controls-hider.ts](../../src/lib/stage-controls-hider.ts) | 450 | Stage controls hider: one place that decides when controls hide or stay Shared by Karaoke Night's web zen stage and the native app's run... |
 | [transcription-alignment-utils.ts](../../src/lib/transcription-alignment-utils.ts) | 450 | Shared transcription + alignment utilities. |
 | [uvr-song-preparation.ts](../../src/lib/uvr-song-preparation.ts) | 450 | UVR song preparation — durable file-to-session orchestration shared by every upload surface UI remains outside this module. |
 
@@ -497,13 +498,13 @@ Grep for the symbol and read the surrounding range instead.
 | [src/features/piano-night/usePianoNightController.ts](../../src/features/piano-night/usePianoNightController.ts) | 2.0k |
 | [src/stores/uvr-store.ts](../../src/stores/uvr-store.ts) | 2.0k |
 | [src/components/icons.tsx](../../src/components/icons.tsx) | 1.9k |
+| [src/components/KaraokeMobileStage.tsx](../../src/components/KaraokeMobileStage.tsx) | 1.9k |
 | [src/features/guitar-night/useGuitarListeningController.ts](../../src/features/guitar-night/useGuitarListeningController.ts) | 1.9k |
 | [src/features/mirror/MirrorApp.tsx](../../src/features/mirror/MirrorApp.tsx) | 1.9k |
 | [src/features/stem-mixer/useStemMixerCanvasController.ts](../../src/features/stem-mixer/useStemMixerCanvasController.ts) | 1.9k |
 | [workers/games-worker/games/debate/content-hr.ts](../../workers/games-worker/games/debate/content-hr.ts) | 1.9k |
 | [src/features/guitar/backing/guitar-room-band.ts](../../src/features/guitar/backing/guitar-room-band.ts) | 1.8k |
 | [src/stores/melody-store.ts](../../src/stores/melody-store.ts) | 1.8k |
-| [src/components/KaraokeMobileStage.tsx](../../src/components/KaraokeMobileStage.tsx) | 1.7k |
 | [src/features/drum-night/audio/drum-kit-player.ts](../../src/features/drum-night/audio/drum-kit-player.ts) | 1.7k |
 | [src/features/glass/GlassApp.tsx](../../src/features/glass/GlassApp.tsx) | 1.7k |
 | [src/features/guitar-night/GuitarNightRoom.tsx](../../src/features/guitar-night/GuitarNightRoom.tsx) | 1.7k |

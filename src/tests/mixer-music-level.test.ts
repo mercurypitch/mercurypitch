@@ -185,7 +185,7 @@ describe('the note when the mic goes on', () => {
     // The old wording said "up top", which was true of the mixer header and
     // has never been true of the stage the phone actually shows.
     for (const note of notes) {
-      expect(note).toContain('music button next to the mic')
+      expect(note).toContain('The music button turns it back up.')
       expect(note).not.toMatch(/up top/)
     }
   })

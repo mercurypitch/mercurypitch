@@ -3054,6 +3054,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
             scrubberMark={() =>
               mic.micActive() ? (props.run?.mark() ?? null) : null
             }
+            controlsHeld={() => key.voiceTypePickerOpen() || mic.showScore()}
           />
           <StemMixerScoreModal
             overStage

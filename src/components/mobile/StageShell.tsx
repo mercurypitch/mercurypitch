@@ -31,6 +31,10 @@ interface StageShellProps {
   testId?: string
   /** What the stage is, for assistive technology: the song being sung. */
   label?: string
+  /** True while the stage's chrome is auto-hidden during playback. */
+  controlsHidden?: boolean
+  /** Receives the rendered stage root element once mounted inside the portal. */
+  stageRef?: (el: HTMLDivElement) => void
   children: JSX.Element
 }
 
@@ -97,6 +101,7 @@ export const StageShell: Component<StageShellProps> = (props) => {
 
   onMount(() => {
     if (shell === undefined) return
+    props.stageRef?.(shell)
     onCleanup(isolateFromPage(shell))
   })
 
@@ -107,6 +112,9 @@ export const StageShell: Component<StageShellProps> = (props) => {
         class={`${styles.shell} ${props.class ?? ''}`}
         style={props.style}
         data-testid={props.testId}
+        data-controls-hidden={
+          props.controlsHidden === true ? 'true' : undefined
+        }
         role="dialog"
         aria-modal="true"
         aria-label={props.label}

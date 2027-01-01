@@ -174,7 +174,7 @@ describe('the note the first time the mic goes on', () => {
     })
     const note = notes.shown.find((m) => /noise cancelling/.test(m))!
     expect(note).toContain('turns the backing track down')
-    expect(note).toContain('music button next to the mic')
+    expect(note).toContain('The music button turns it back up.')
     expect(note).not.toMatch(/up top/)
   })
 

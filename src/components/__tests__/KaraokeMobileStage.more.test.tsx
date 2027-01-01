@@ -186,8 +186,12 @@ describe('the lyrics options, in More', () => {
     )
 
     expect([without, withNotes, glyphs()]).toEqual([
-      ['Play the next song automatically'],
-      ['Show notes over the lyrics', 'Play the next song automatically'],
+      ['Hide controls while singing', 'Play the next song automatically'],
+      [
+        'Show notes over the lyrics',
+        'Hide controls while singing',
+        'Play the next song automatically',
+      ],
       ['D4', 'E4', 'F#4'],
     ])
   })

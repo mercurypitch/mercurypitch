@@ -1137,14 +1137,13 @@ test('keeps a reachable music level that survives a reload @smoke', async ({
 // The zen stage lines up
 // ============================================================
 //
-// Two reports, both about placement rather than behaviour. The level was
-// across the transport from the mic — "should it not be next to the mic icon,
-// so users easily connect the dots" — and it hung above the row it belonged
-// to: its slot held nothing but an absolutely-placed capsule, so the slot
-// measured 0px tall and `bottom: 0` landed on the row's centre line, leaving
-// the capsule 22px high at every width. And on a wide screen the header's
-// buttons sat mid-column, because desktop zen stops the title from growing
-// and nothing else pushed them right.
+// The music level's place is the one drawn for controls that lie over the
+// words (Dec 2026): upright it stands over the song's line at the left, above
+// your microphone, and on a wide screen in Play's row, right of it, beside the
+// singer's. Before that it stood next to the microphone. It once hung 22px too
+// high, because its slot held nothing but an absolutely-placed capsule. And
+// on a wide screen the header's buttons sat mid-column, because desktop zen
+// stops the title from growing and nothing else pushed them right.
 //
 // None of it is visible to jsdom: no layout, no computed geometry. This is
 // the test that can actually see it.
@@ -1155,7 +1154,7 @@ const ZEN_LAYOUTS = [
   { width: 1024, height: 768, label: 'desktop zen', zenToggle: true },
 ] as const
 
-test('lines the level up with the mic, and the header up with its column @smoke', async ({
+test('gives the level its place, and lines the header up with its column @smoke', async ({
   page,
 }) => {
   for (const layout of ZEN_LAYOUTS) {
@@ -1184,6 +1183,8 @@ test('lines the level up with the mic, and the header up with its column @smoke'
         const play = rect('[aria-label="Play"], [aria-label="Pause"]')
         const level = rect('[data-testid="mobile-music-level"]')
         const bar = rect('[class*="bottomBar"]')
+        const line = rect('[aria-label="Playback position"]')
+        const singer = rect('[class*="singPill"]')
         const actionsElement = document.querySelector(
           '[class*="headerActions"]',
         )
@@ -1198,11 +1199,15 @@ test('lines the level up with the mic, and the header up with its column @smoke'
                 getComputedStyle(actionsElement.parentElement).paddingRight,
               )
         return {
-          micCentreY: mic === null ? -1 : mic.y + mic.height / 2,
           playCentreY: play === null ? -1 : play.y + play.height / 2,
           levelCentreY: level === null ? -1 : level.y + level.height / 2,
-          micRight: mic?.right ?? -1,
+          micLeft: mic?.x ?? -1,
           levelLeft: level?.x ?? -1,
+          levelRight: level?.right ?? -1,
+          levelBottom: level?.bottom ?? -1,
+          lineCentreY: line === null ? -1 : line.y + line.height / 2,
+          singerLeft: singer?.x ?? -1,
+          playRight: play?.right ?? -1,
           playCentreX: play === null ? -1 : play.x + play.width / 2,
           barCentreX: bar === null ? -1 : bar.x + bar.width / 2,
           actionsRight: actions?.right ?? -1,
@@ -1262,35 +1267,36 @@ test('lines the level up with the mic, and the header up with its column @smoke'
       .toBe(true)
     const geometry = previous
 
-    // One row: the mic, the level and the play button share a centre line.
-    expect(
-      geometry.levelCentreY,
-      `${layout.label}: level centred with the mic`,
-    ).toBeCloseTo(geometry.micCentreY, 0)
-    expect(
-      geometry.levelCentreY,
-      `${layout.label}: level centred with play`,
-    ).toBeCloseTo(geometry.playCentreY, 0)
+    if (layout.zenToggle) {
+      // Wide: in Play's row, right of it and left of the singer's level.
+      expect(
+        geometry.levelCentreY,
+        `${layout.label}: level centred with play`,
+      ).toBeCloseTo(geometry.playCentreY, 0)
+      expect(
+        geometry.levelLeft,
+        `${layout.label}: level right of play`,
+      ).toBeGreaterThan(geometry.playRight)
+      expect(
+        geometry.levelRight,
+        `${layout.label}: level left of the singer's`,
+      ).toBeLessThan(geometry.singerLeft)
+    } else {
+      // Upright: over the song's line, at the left edge the mic stands on.
+      expect(
+        geometry.levelBottom,
+        `${layout.label}: level above the song's line`,
+      ).toBeLessThan(geometry.lineCentreY)
+      expect(
+        Math.abs(geometry.levelLeft - geometry.micLeft),
+        `${layout.label}: level above the mic`,
+      ).toBeLessThanOrEqual(6)
+    }
 
-    // Beside the mic, not across the transport from it.
     expect(
-      geometry.levelLeft - geometry.micRight,
-      `${layout.label}: level sits next to the mic`,
-    ).toBeGreaterThan(0)
-    expect(
-      geometry.levelLeft - geometry.micRight,
-      `${layout.label}: level sits next to the mic`,
-    ).toBeLessThanOrEqual(16)
-
-    // Play stays centred where there is room for the empty slot to mirror
-    // the pair. On a phone there is not: two 44px controls plus a 226px
-    // transport want 498px of a 354px bar, so the pair keeps its natural
-    // width and play lands a little right of centre — no further right than
-    // it already sat with one control in the slot.
-    const drift = Math.abs(geometry.playCentreX - geometry.barCentreX)
-    expect(drift, `${layout.label}: play centred`).toBeLessThanOrEqual(
-      layout.width < 560 ? 24 : 1,
-    )
+      Math.abs(geometry.playCentreX - geometry.barCentreX),
+      `${layout.label}: play centred`,
+    ).toBeLessThanOrEqual(1)
 
     // The header group is flush with the right edge of its own column.
     expect(

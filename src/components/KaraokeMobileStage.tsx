@@ -25,6 +25,8 @@ import { KeyShiftControl } from '@/components/key-shift/KeyShiftControl'
 import { LyricsSongPicker } from '@/components/LyricsSongPicker'
 import type { LyricsUploadResult } from '@/components/LyricsUploader'
 import { LyricsUploader, LyricsUploaderStyles, } from '@/components/LyricsUploader'
+import type { OverTheWords } from '@/components/mobile/cut-lines'
+import { createFrameTask, markCutLines, scrollClearOfEdge, } from '@/components/mobile/cut-lines'
 import { GuideVocalMic } from '@/components/mobile/GuideVocalMic'
 import { ChevronLeftIcon, EllipsisIcon, MicIcon, MusicLevelIcon, NextIcon, PauseIcon, PlayGlyphIcon, PlayIcon, PrevIcon, SongListIcon, } from '@/components/mobile/icons'
 import type { KaraokeMoreBinding, KaraokeMoreLyrics, } from '@/components/mobile/KaraokeMoreSheet'
@@ -47,6 +49,7 @@ import type { RibbonNote } from '@/features/stem-mixer/zen-pitch-ribbon'
 import { useBackgroundSurfaceController } from '@/lib/backgrounds/background-surface'
 import { getRestDotCount, leadInProgress } from '@/lib/canonical-lrc'
 import { deviceNoun } from '@/lib/device-noun'
+import { isTvDevice } from '@/lib/device-tier'
 import { formatBytes } from '@/lib/fetch-progress'
 import { PAGE_COLUMN_SPACE, PAGE_DOCK_SPACE, publishFootSpace, } from '@/lib/foot-space'
 import { formatHundredths, percentSign } from '@/lib/i18n/format'
@@ -60,9 +63,12 @@ import { shownSongName } from '@/lib/saved-names'
 import type { Press } from '@/lib/second-press'
 import { byHand, isSecondPress } from '@/lib/second-press'
 import type { ClosestSong } from '@/lib/song-name/find-song'
+import { createStageControlsHider } from '@/lib/stage-controls-hider'
 import { createPersistedSignal } from '@/lib/storage'
-import { isNarrow, isShortTouchLandscape } from '@/lib/use-viewport'
-import { currentIndex, getPlaylistsReactive, isPlaylistActive, nextSong, perSongScores, queue, startPlaylist, } from '@/stores/karaoke-playlist-store'
+import { createReactiveMatch, isNarrow, isShortTouchLandscape, } from '@/lib/use-viewport'
+import { currentIndex, getPlaylistsReactive, isPlaylistActive, nextSong, perSongScores, phase, queue, startPlaylist, } from '@/stores/karaoke-playlist-store'
+import { notifications, toastsBesideStage } from '@/stores/notifications-store'
+import { hideControlsWhileSinging, setHideControlsWhileSinging, } from '@/stores/settings-store'
 import { getAllUvrSessionsReactive } from '@/stores/uvr-store'
 import { KARAOKE_STAGE } from './karaoke-stage.messages'
 import styles from './KaraokeMobileStage.module.css'
@@ -278,9 +284,22 @@ export interface KaraokeMobileStageProps {
       Developer screen, at Karaoke audio. Given only for a song refused
       because it cannot stream, and only where there is such a screen. */
   onOpenAudioSettings?: () => void
+  /** The host has something of its own over the stage (the voice picker, the
+      score card): the controls stay meanwhile. */
+  controlsHeld?: () => boolean
 }
 
 const DEFAULT_VOCAL_VOLUME = 0.8
+
+/** A window the stage fills as it fills a television: a computer's, or a
+    tablet's lying down. Any lower is a phone on its side. */
+const WIDE_STAGE_QUERY =
+  '(min-width: 1024px) and (min-height: 480px) and (orientation: landscape)'
+
+/** How far down that stage's head reaches, as `.wide` lays it out: the
+    notices in the same corner stand under it (Notifications.module.css). */
+const WIDE_HEAD_SPACE =
+  'max(calc(min(100vw / 1920, 100vh / 1080) * 54 + 44px), calc(min(100vw / 1920, 100vh / 1080) * 134))'
 
 /**
  * How long an arriving stage waits out of sight for its song before it shows
@@ -416,12 +435,24 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+  // What lies over the words: no sung line stands half under it, and the one
+  // being sung never does (cut-lines.ts).
+  let headRef: HTMLDivElement | undefined
+  let stripRef: HTMLDivElement | undefined
+  const overTheWords = (): OverTheWords => ({
+    scroller: scrollerRef,
+    head: overlaid() ? headRef : undefined,
+    headAway: controlsHidden(),
+    strip: ribbonVisible() ? stripRef : undefined,
+  })
+
   const centerLine = (idx: number, smooth: boolean): void => {
     const el = lineEls.get(idx)
-    el?.scrollIntoView({
-      block: 'center',
-      behavior: smooth && !prefersReducedMotion ? 'smooth' : 'auto',
-    })
+    if (el === undefined) return
+    const behavior = smooth && !prefersReducedMotion ? 'smooth' : 'auto'
+    const top = scrollClearOfEdge(overTheWords(), el)
+    if (top === null) el.scrollIntoView({ block: 'center', behavior })
+    else scrollerRef?.scrollTo({ top, behavior })
   }
 
   const scrollLyricsToTop = (): void => {
@@ -447,6 +478,35 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
     ),
   )
 
+  const markCut = (): void => {
+    markCutLines(overTheWords(), lineEls, props.currentLineIdx())
+  }
+  const cutLines = createFrameTask(markCut)
+  onCleanup(cutLines.stop)
+  createEffect(
+    on(
+      () => [
+        overlaid(),
+        controlsHidden(),
+        ribbonVisible(),
+        props.currentLineIdx(),
+        lines(),
+        lyricsSize(),
+      ],
+      cutLines.ask,
+    ),
+  )
+  // The strip comes in the middle of a line, with the microphone.
+  createEffect(
+    on(
+      () => ribbonVisible(),
+      () => {
+        if (!userScrolled()) centerLine(props.currentLineIdx(), true)
+      },
+      { defer: true },
+    ),
+  )
+
   // A resize leaves the sheet where its old size put it. Back from Android's
   // picture-in-picture window, where it was a few centimetres tall, the line
   // being sung sat off screen until the next line started (owner, 3 Oct); a
@@ -469,6 +529,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
       const changed = box.width !== width || box.height !== height
       width = box.width
       height = box.height
+      cutLines.ask()
       if (first || !changed || userScrolled()) return
       const idx = props.currentLineIdx()
       if (idx < 0) scroller.scrollTo({ top: 0, behavior: 'auto' })
@@ -556,6 +617,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
   const [sheetOpen, setSheetOpen] = createSignal(false)
   const [keySheetOpen, setKeySheetOpen] = createSignal(false)
   const [moreOpen, setMoreOpen] = createSignal(false)
+  const [pickerOpen, setPickerOpen] = createSignal(false)
   // Open, the key sheet holds "find my key"'s notices and says them itself:
   // a phone's toasts sit where the sheet is. Let go as it shuts, and as the
   // stage goes with it open (a phone turned to the desktop mixer).
@@ -570,6 +632,73 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
 
   // ── Add-lyrics fallback sheet (shown from the no-lyrics state) ──
   const [addLyricsOpen, setAddLyricsOpen] = createSignal(false)
+
+  // ── Controls that hide while a song plays (the website) ──────
+  // With lyrics the controls lie over them, and go. Without, the finder has
+  // the stage between them: nothing lies over it, and nothing goes.
+  const finderShown = (): boolean =>
+    lines().length === 0 && !props.lyricsLoading()
+  const overlaid = (): boolean => hosting === undefined && !finderShown()
+  const wideWindow = createReactiveMatch(WIDE_STAGE_QUERY)
+  const wide = (): boolean => isTvDevice() || wideWindow()
+  // A playlist's own cards: "get ready" and the count-in before a song of it,
+  // and the sum after the last. While a song of it plays there is none.
+  const playlistCardUp = (): boolean =>
+    phase() === 'summary' ||
+    (props.playlistOverlayActive() &&
+      (phase() === 'ready' || phase() === 'countdown'))
+  const sheetUp = (): boolean =>
+    moreOpen() ||
+    keySheetOpen() ||
+    sheetOpen() ||
+    addLyricsOpen() ||
+    pickerOpen() ||
+    playlistCardUp() ||
+    props.controlsHeld?.() === true
+
+  const hider =
+    hosting === undefined
+      ? createStageControlsHider({
+          enabled: hideControlsWhileSinging,
+          playing: () => props.playing(),
+          tv: isTvDevice,
+          sheetOpen: () => finderShown() || sheetUp(),
+          loading: () => props.loading(),
+          errorOrNotice: () =>
+            props.loadError() !== '' ||
+            notifications().length > 0 ||
+            toastsBesideStage().length > 0,
+        })
+      : null
+  const controlsHidden = (): boolean => hider?.hidden() === true
+
+  createEffect(() => {
+    if (!overlaid() || !wide()) return
+    const root = document.documentElement.style
+    root.setProperty('--page-head-space', WIDE_HEAD_SPACE)
+    onCleanup(() => root.removeProperty('--page-head-space'))
+  })
+
+  let unbindStage: (() => void) | undefined
+  onCleanup(() => unbindStage?.())
+  const bindStage = (stage: HTMLDivElement): void => {
+    unbindStage?.()
+    unbindStage = hider?.bindStage(stage)
+  }
+
+  // A remote's Play/Pause key. It pauses at any time, and starts no song that a
+  // card, a sheet or an error stands in front of.
+  if (hosting === undefined) {
+    const onMediaKey = (event: KeyboardEvent): void => {
+      if (event.defaultPrevented || event.key !== 'MediaPlayPause') return
+      if (props.loading()) return
+      event.preventDefault()
+      if (props.playing()) props.onPause()
+      else if (!sheetUp() && props.loadError() === '') props.onPlay()
+    }
+    window.addEventListener('keydown', onMediaKey)
+    onCleanup(() => window.removeEventListener('keydown', onMediaKey))
+  }
 
   // The library in display order — shared with StemMixer's prev/next stepping
   // (zen-navigation.ts) so the song sheet and the transport agree on order.
@@ -708,6 +837,13 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
 
   // ── Live pitch coach (mic + ribbon) ───────────────────────────
   const micOn = (): boolean => props.micActive?.() === true
+  /** How clearly the mic hears a note, 0 to 1: the ring round it. */
+  const micVoice = (): number => {
+    const pitch = props.micPitch?.()
+    return pitch === null || pitch === undefined || pitch.frequency <= 0
+      ? 0
+      : Math.max(0, Math.min(1, pitch.clarity))
+  }
   const ribbonVisible = (): boolean =>
     micOn() && (props.ribbonNotes?.() ?? []).length > 0
   // The level is the same capsule the guide-vocal pill is: press it and a
@@ -794,7 +930,12 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
 
   // The phone stage's own header, everywhere the stage is not hosted.
   const webHeader = (): JSX.Element => (
-    <div class={styles.header}>
+    <div
+      ref={(el) => {
+        headRef = el
+      }}
+      class={styles.header}
+    >
       <Show when={props.onBack}>
         <button
           class={styles.backBtn}
@@ -826,6 +967,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
             controller={background}
             label="Stage"
             iconOnly
+            onOpenChange={setPickerOpen}
           />
         </Show>
         <Show when={props.onMixer}>
@@ -865,10 +1007,21 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
 
   const content = (): JSX.Element => (
     <>
+      <Show when={overlaid()}>
+        <div class={styles.headGround} aria-hidden="true" />
+        <div class={styles.footGround} aria-hidden="true" />
+        <div class={styles.keptGround} aria-hidden="true" />
+      </Show>
+
       {/* ── Header ─────────────────────────────────────────── */}
       <Show when={hosting} fallback={webHeader()}>
         {(host) => (
-          <div class={styles.songLine}>
+          <div
+            ref={(el) => {
+              headRef = el
+            }}
+            class={styles.songLine}
+          >
             <button
               type="button"
               class={styles.songLineButton}
@@ -963,12 +1116,19 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
 
       {/* ── Live pitch ribbon — your voice riding the notes ── */}
       <Show when={ribbonVisible()}>
-        <ZenPitchRibbon
-          playing={props.playing}
-          elapsed={earElapsed}
-          notes={props.ribbonNotes!}
-          micPitch={props.micPitch ?? (() => null)}
-        />
+        <div
+          ref={(el) => {
+            stripRef = el
+          }}
+          class={styles.ribbonWrap}
+        >
+          <ZenPitchRibbon
+            playing={props.playing}
+            elapsed={earElapsed}
+            notes={props.ribbonNotes!}
+            micPitch={props.micPitch ?? (() => null)}
+          />
+        </div>
       </Show>
 
       {/* ── Lyrics ─────────────────────────────────────────── */}
@@ -992,6 +1152,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
           // follow scrolls by them.
           visibility: lyricsWait() ? 'hidden' : undefined,
         }}
+        onScroll={cutLines.ask}
         onTouchMove={noteUserScroll}
         onWheel={(e) => {
           // Ctrl/Cmd+wheel (trackpad pinch) zooms the presets; it is not a
@@ -1212,13 +1373,13 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
             el,
             PAGE_DOCK_SPACE,
             'self',
-            () => !isShortTouchLandscape(),
+            () => overlaid() || !isShortTouchLandscape(),
           )
           publishFootSpace(
             el,
             PAGE_COLUMN_SPACE,
             'beside',
-            isShortTouchLandscape,
+            () => !overlaid() && isShortTouchLandscape(),
           )
         }}
       >
@@ -1227,7 +1388,13 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
           duration={props.duration()}
           canStart={(press) => !isSecondPress(press, playPress)}
           onSeek={props.seekTo}
-          onScrub={setScrub}
+          onScrub={(t) => {
+            setScrub(t)
+            hider?.hold('scrubber', t !== null)
+          }}
+          class={styles.seek}
+          stay={overlaid()}
+          hidden={controlsHidden()}
           loop={
             props.more && {
               start: props.more.loopStart(),
@@ -1270,6 +1437,11 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
               <button
                 class={styles.micBtn}
                 classList={{ [styles.micBtnOn]: micOn() }}
+                style={{
+                  '--mic-voice': controlsHidden()
+                    ? micVoice().toFixed(2)
+                    : undefined,
+                }}
                 onClick={toggleMic}
                 aria-pressed={micOn()}
                 title={micOn() ? KARAOKE_STAGE.micOn : KARAOKE_STAGE.micOff}
@@ -1277,7 +1449,9 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                 // This stage's mic by name, for the browser checks; the
                 // desktop mixer's keeps the legacy tour's mixer.mic.
                 data-tour="karaoke.mic"
+                data-controls-stay=""
               >
+                <span class={styles.micVoice} aria-hidden="true" />
                 <MicIcon />
                 <Show when={hosting === undefined}>
                   <span class={styles.micName}>You</span>
@@ -1312,6 +1486,11 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                 >
                   <MusicLevelIcon />
                 </PillControl>
+                <Show when={overlaid()}>
+                  <span class={styles.musicName} aria-hidden="true">
+                    Music
+                  </span>
+                </Show>
               </div>
             </Show>
           </div>
@@ -1321,6 +1500,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
               onClick={handleBack}
               title={KARAOKE_STAGE.toStartTip}
               aria-label={KARAOKE_STAGE.toStart}
+              data-controls-stay=""
             >
               <PrevIcon />
             </button>
@@ -1337,6 +1517,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
               aria-label={
                 props.playing() ? KARAOKE_STAGE.pause : KARAOKE_STAGE.play
               }
+              data-controls-stay=""
             >
               <Show when={props.playing()} fallback={<PlayIcon />}>
                 <PauseIcon />
@@ -1348,6 +1529,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
               disabled={!props.hasNextItem()}
               title={KARAOKE_STAGE.nextSong}
               aria-label={KARAOKE_STAGE.nextSong}
+              data-controls-stay=""
             >
               <NextIcon />
             </button>
@@ -1544,6 +1726,10 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
           close={() => setMoreOpen(false)}
           lyrics={moreLyrics}
           binding={props.more}
+          hideControls={{
+            on: hideControlsWhileSinging,
+            toggle: () => setHideControlsWhileSinging((on) => !on),
+          }}
           autoplay={
             props.onPickSession
               ? { on: props.autoplayEnabled, toggle: props.onToggleAutoplay }
@@ -1640,6 +1826,20 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
     </>
   )
 
+  /** The website's shape: with lyrics, the controls over them, as the window
+      is; without, and on its side, two columns. */
+  const stageShape = (): string => {
+    if (!overlaid()) return isShortTouchLandscape() ? styles.sideways! : ''
+    return [
+      styles.hides,
+      styles.overlaid,
+      wide() ? styles.wide : isShortTouchLandscape() ? styles.oneRow : '',
+      showPlaylistCard() ? styles.withCard : '',
+      ribbonVisible() ? styles.withRibbon : '',
+      controlsHidden() ? styles.controlsHidden : '',
+    ].join(' ')
+  }
+
   return (
     <Show
       when={hosting === undefined}
@@ -1655,13 +1855,13 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
         </div>
       }
     >
-      {/* On its side, the room's two columns: the song and the controls
-          on the left, the lyrics the full height on the right. */}
       <StageShell
-        class={`${styles.stage} mp-dark-stage${isShortTouchLandscape() ? ` ${styles.sideways}` : ''}`}
+        class={`${styles.stage} ${stageShape()} mp-dark-stage`}
         style={background.resolvedStyle()}
         testId="karaoke-mobile-stage"
         label={`Karaoke: ${displayTitle()}`}
+        controlsHidden={controlsHidden()}
+        stageRef={bindStage}
       >
         {content()}
       </StageShell>

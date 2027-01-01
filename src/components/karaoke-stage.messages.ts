@@ -138,10 +138,10 @@ const EN = {
   // sound down while it listens.
   micQuietens: select({
     phone:
-      "Your phone's noise cancelling turns the backing track down while the mic is on. The music button next to the mic turns it back up.",
-    iPad: "Your iPad's noise cancelling turns the backing track down while the mic is on. The music button next to the mic turns it back up.",
+      "Your phone's noise cancelling turns the backing track down while the mic is on. The music button turns it back up.",
+    iPad: "Your iPad's noise cancelling turns the backing track down while the mic is on. The music button turns it back up.",
     tablet:
-      "Your tablet's noise cancelling turns the backing track down while the mic is on. The music button next to the mic turns it back up.",
+      "Your tablet's noise cancelling turns the backing track down while the mic is on. The music button turns it back up.",
   }),
   micUnavailable: 'Microphone unavailable',
   micLost: 'Microphone was disconnected.',

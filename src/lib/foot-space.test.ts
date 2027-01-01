@@ -103,6 +103,19 @@ describe('publishFootSpace', () => {
     dispose()
   })
 
+  it("counts what lies under a bar at its stage's foot, when the stage stands on the cookie banner", () => {
+    const el = pinned('0px')
+    el.style.position = 'absolute'
+    el.getBoundingClientRect = () =>
+      ({ bottom: window.innerHeight - 170 }) as DOMRect
+    const dispose = createRoot((done) => {
+      publishFootSpace(el, VAR)
+      return done
+    })
+    expect(read()).toBe('170px')
+    dispose()
+  })
+
   it('publishes only while its condition holds, and follows it as it turns', () => {
     // The Singing stage's transport spans the foot upright, and the notices
     // stand on it; on its side it is in the stage's left column, beside

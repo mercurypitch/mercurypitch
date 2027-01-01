@@ -94,10 +94,10 @@ export const MESSAGES = registerCatalog('i18n:karaoke-stage.hr', {
   // ── Notices ──
   micQuietens: select({
     phone:
-      'Dok je mikrofon uključen, uklanjanje buke na tvom telefonu stišava matricu. Ponovo je pojačaj gumbom za glazbu, pokraj\u00a0mikrofona.',
-    iPad: 'Dok je mikrofon uključen, uklanjanje buke na tvom iPadu stišava matricu. Ponovo je pojačaj gumbom za glazbu, pokraj\u00a0mikrofona.',
+      'Dok je mikrofon uključen, uklanjanje buke na tvom telefonu stišava matricu. Ponovo je pojačaj gumbom za\u00a0glazbu.',
+    iPad: 'Dok je mikrofon uključen, uklanjanje buke na tvom iPadu stišava matricu. Ponovo je pojačaj gumbom za\u00a0glazbu.',
     tablet:
-      'Dok je mikrofon uključen, uklanjanje buke na tvom tabletu stišava matricu. Ponovo je pojačaj gumbom za glazbu, pokraj\u00a0mikrofona.',
+      'Dok je mikrofon uključen, uklanjanje buke na tvom tabletu stišava matricu. Ponovo je pojačaj gumbom za\u00a0glazbu.',
   }),
   micUnavailable: 'Mikrofon nije dostupan',
   micLost: 'Mikrofon više nije povezan.',
