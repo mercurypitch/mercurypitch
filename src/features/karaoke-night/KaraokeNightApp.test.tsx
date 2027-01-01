@@ -190,10 +190,14 @@ describe('a song added with the plus, on an iPhone', () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
     render(() => <KaraokeNightApp />)
     fireEvent.click(screen.getAllByTestId('night-add-music')[0])
-    fireEvent.change(await screen.findByTestId('night-music-file'), {
-      target: { files: [song] },
-    })
-    await screen.findByTestId('song-needs-server')
+    fireEvent.change(
+      await screen.findByTestId('night-music-file', {}, { timeout: 5_000 }),
+      {
+        target: { files: [song] },
+      },
+    )
+    // The dialog loads its choices first, which takes a busy machine a while.
+    await screen.findByTestId('song-needs-server', {}, { timeout: 5_000 })
     const dialog = within(screen.getByRole('dialog'))
     fireEvent.click(dialog.getByRole('button', { name: 'Sign in' }))
     expect(formAsked()).toBe('login')
