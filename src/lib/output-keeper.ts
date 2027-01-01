@@ -146,6 +146,13 @@ interface Asked {
   readonly pressed: boolean
 }
 
+/** A look at the clocks that run, and the start that may come of it. */
+interface Look {
+  /** Somebody asked for sound, as it began or while it went on. */
+  asked: boolean
+  over: Promise<void>
+}
+
 /** A touch, a press of play or the app's word for a clock counts this long. */
 const PRESS_MS = 1500
 /** With no context running for this long, the page may have lost its right to
@@ -233,7 +240,7 @@ function createKeeper(options: OutputKeeperOptions): {
     })
   }
   awaitDeparture()
-  let looking = false
+  let looking: Look | null = null
   /** Every context was closed for a new output, and none has moved since. */
   let builtNew = false
   /** Whether the output was started with no element heard: it may be silent,
@@ -505,19 +512,37 @@ function createKeeper(options: OutputKeeperOptions): {
   }
 
   /** Looks at the clocks that run, and starts the output again if they
-   *  stand, unless nobody asked for sound: then the next press does. */
+   *  stand, unless nobody asked for sound: then the next press does. Sound
+   *  asked for while they are looked at waits for that look, and has the
+   *  start made: a room whose microphone was allowed as the app came back
+   *  asks a moment after WebKit has started the clocks by itself. */
   const lookAfter = async (
     why: string,
     asked: boolean,
     ms = LOOK_MS,
   ): Promise<void> => {
-    if (looking || starting !== null || running().length === 0) return
-    looking = true
+    if (looking !== null) {
+      looking.asked ||= asked
+      return looking.over
+    }
+    if (starting !== null || running().length === 0) return
+    const one: Look = { asked, over: Promise.resolve() }
+    looking = one
+    one.over = lookOnce(why, one, ms)
+    return one.over
+  }
+
+  const lookOnce = async (
+    why: string,
+    one: Look,
+    ms: number,
+  ): Promise<void> => {
     const end = await look(ms, departures).finally(() => {
-      looking = false
+      looking = null
     })
     if (end === 'sounds') alive()
     if (end !== 'stands' || starting !== null) return
+    const { asked } = one
     report('stands', { why, asked, clocks: running().length }, true)
     inDoubt = true
     if (pressedNow() || (asked && !waitsForPress)) await start(why)

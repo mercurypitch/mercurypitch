@@ -651,6 +651,25 @@ describe('an output that died', () => {
     expect(await moves(clock)).toBe(true)
   })
 
+  it('comes back with no tap for a room that asks while its clock is looked at', async () => {
+    const { clock } = await openTheApp()
+    clock.interrupt()
+    await pass(30_000)
+    clock.release()
+    await pass(100)
+    // The mic allowed just now: the room wants its clock, which says it runs.
+    let heard: boolean | null = null
+    void clock.resume().then(() => {
+      heard = clock.sounds
+    })
+    await pass(3000)
+
+    // And hears back once it sounds, not before.
+    expect(heard).toBe(true)
+    expect(await moves(clock)).toBe(true)
+    expect(said('stands').at(-1)?.detail).toMatchObject({ asked: true })
+  })
+
   it('is thrown away when two starts leave it standing, and built new', async () => {
     const { engine, clock, onStuck } = await openTheApp()
     phone.wreck()

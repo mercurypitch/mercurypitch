@@ -197,6 +197,31 @@ describe('an exercise after half a minute in another app', () => {
     expect(await moves(room.runningAudio())).toBe(true)
   })
 
+  it.each([3000, 9500, 20_000, 60_000])(
+    'hears the singer with the one tap, where the phone asked for the mic for %i ms',
+    async (ms) => {
+      await openTheApp()
+      const room = openExercise()
+      const open = vi.mocked(micManager.acquire).getMockImplementation()!
+      let allow = (): void => undefined
+      vi.mocked(micManager.acquire).mockImplementationOnce(async (...who) => {
+        await new Promise<void>((resolve) => {
+          allow = resolve
+        })
+        return open(...who)
+      })
+      phone.tap()
+      const asked = room.acquire()
+      await pass(50)
+      await trip(ms)
+      allow()
+      await done(asked, 5000)
+
+      expect(room.held()).toBe(true)
+      expect(await moves(room.runningAudio())).toBe(true)
+    },
+  )
+
   it('starts no clock and plays nothing until the singer does something', async () => {
     const engine = await openTheApp()
     const room = openExercise()
