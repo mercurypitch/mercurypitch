@@ -67,8 +67,13 @@ const DEFINITION_FILES = new Set([
   'studio-tour.ts',
 ])
 
-function sourceText(): string {
-  const chunks: string[] = []
+/**
+ * Every name that stands in quotes in the app's source. One pass over each
+ * file: a search through the whole source for each hook took nearly all of
+ * this file's time.
+ */
+function quotedNames(): Set<string> {
+  const names = new Set<string>()
   const walk = (dir: string): void => {
     for (const entry of readdirSync(dir)) {
       // The tour and tutorial definitions, and this test, are where the
@@ -81,12 +86,15 @@ function sourceText(): string {
         continue
       }
       if (entry.endsWith('.ts') || entry.endsWith('.tsx')) {
-        chunks.push(readFileSync(path, 'utf8'))
+        const source = readFileSync(path, 'utf8')
+        for (const match of source.matchAll(/(["'])(?=([^"'\n]+)\1)/g)) {
+          names.add(match[2]!)
+        }
       }
     }
   }
   walk(join(process.cwd(), 'src'))
-  return chunks.join('\n')
+  return names
 }
 
 /**
@@ -106,10 +114,9 @@ const DYNAMIC_HOOKS = new Set([
  * value in quotes is what is actually checked. Deleting the control takes
  * the string with it, which is the failure this is here to catch.
  */
-function isPresent(hook: string, source: string): boolean {
+function isPresent(hook: string, names: Set<string>): boolean {
   if (DYNAMIC_HOOKS.has(hook)) return true
-  const value = hook.slice(hook.indexOf(':') + 1)
-  return source.includes(`"${value}"`) || source.includes(`'${value}'`)
+  return names.has(hook.slice(hook.indexOf(':') + 1))
 }
 
 const ALL_TOURS: Record<string, readonly WalkthroughStep[]> = {
@@ -172,15 +179,16 @@ function coachSelectors(): NamedSelector[] {
 }
 
 describe('tour selectors', () => {
+  const names = quotedNames()
+
   it('names only hooks that exist in the app', () => {
-    const source = sourceText()
     const missing: string[] = []
 
     for (const [tour, steps] of Object.entries(ALL_TOURS)) {
       for (const step of steps ?? []) {
         for (const selector of selectorsOf(step)) {
           for (const hook of hooksIn(selector)) {
-            if (!isPresent(hook, source)) {
+            if (!isPresent(hook, names)) {
               missing.push(`${tour} — "${step.title}" wants ${hook}`)
             }
           }
@@ -192,11 +200,10 @@ describe('tour selectors', () => {
   })
 
   it("names only hooks that exist in the app, in Merc's tours and the showcase", () => {
-    const source = sourceText()
     const named = coachSelectors()
     const missing = named.flatMap(({ tour, title, selector }) =>
       hooksIn(selector)
-        .filter((hook) => !isPresent(hook, source))
+        .filter((hook) => !isPresent(hook, names))
         .map((hook) => `${tour} — "${title}" wants ${hook}`),
     )
 
