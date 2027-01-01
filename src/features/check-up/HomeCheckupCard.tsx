@@ -29,8 +29,12 @@ import { accountHeld } from '@/db/services/auth-service'
 import { authVersion } from '@/db/services/user-service'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import { listVoiceprints } from '@/db/services/voiceprint-service'
+import { CHECK_UP_NAME } from '@/lib/check-up/check-up-name.messages'
 import { checkupCardShown, checkupCardWording, dismissCheckupCard, newestTakeMs, readCardDismissal, } from '@/lib/check-up/due'
+import { THEN_AND_NOW } from '@/lib/check-up/then-and-now.messages'
+import { formatDay } from '@/lib/i18n/format'
 import { openAuthModal } from '@/stores/ui-store'
+import { HOME_CHECK_UP } from './home-check-up.messages'
 import styles from './HomeCheckupCard.module.css'
 
 /** Where "Start my Check-up" goes: the Voice Mirror, saying it is the Check-up. */
@@ -44,11 +48,11 @@ export interface HomeCheckupCardProps {
 /** "19 October", with the year when it is not this one. */
 function dayName(ms: number, now: number): string {
   const sameYear = new Date(ms).getFullYear() === new Date(now).getFullYear()
-  return new Intl.DateTimeFormat('en-GB', {
+  return formatDay(ms, {
     day: 'numeric',
     month: 'long',
     ...(sameYear ? {} : { year: 'numeric' }),
-  }).format(ms)
+  })
 }
 
 /** The card's heading and line for a last take at `newest`. */
@@ -59,13 +63,13 @@ export function checkupCardWords(
   const day = dayName(newest, now)
   if (checkupCardWording(newest, now) === 'day') {
     return {
-      heading: `Your last Check-up was on ${day}.`,
-      line: 'Sing the same 90 seconds again, and see what moved.',
+      heading: HOME_CHECK_UP.lastOn({ day }),
+      line: HOME_CHECK_UP.sameAgain,
     }
   }
   return {
-    heading: 'A week since your last Check-up',
-    line: `Sing the same 90 seconds as on ${day}, and see what moved.`,
+    heading: HOME_CHECK_UP.aWeekSince,
+    line: HOME_CHECK_UP.sameAsOn({ day }),
   }
 }
 
@@ -101,14 +105,14 @@ export function HomeCheckupCard(props: HomeCheckupCardProps): JSX.Element {
           aria-labelledby={titleId}
           data-testid="home-checkup-card"
         >
-          <p class={styles.eyebrow}>Weekly Check-up</p>
+          <p class={styles.eyebrow}>{CHECK_UP_NAME.weekly}</p>
           <h2 class={styles.title} id={titleId}>
             {checkupCardWords(last(), now()).heading}
           </h2>
           <p class={styles.line}>{checkupCardWords(last(), now()).line}</p>
           <div class={styles.actions}>
             <a class={styles.start} href={CHECKUP_MIRROR_HREF}>
-              Start my Check-up
+              {HOME_CHECK_UP.start}
             </a>
             <button
               type="button"
@@ -125,19 +129,18 @@ export function HomeCheckupCard(props: HomeCheckupCardProps): JSX.Element {
                   ?.focus({ preventScroll: true })
               }}
             >
-              Not this week
+              {HOME_CHECK_UP.notThisWeek}
             </button>
           </div>
           <Show when={!accountHeld()}>
             <p class={styles.account} data-testid="home-checkup-account">
-              Your Check-ups stay in this browser. A free account keeps every
-              one, on every device.{' '}
+              {`${THEN_AND_NOW.staysHere} `}
               <button
                 type="button"
                 class={styles.accountButton}
                 onClick={() => openAuthModal('register')}
               >
-                Create a free account
+                {THEN_AND_NOW.createAccount}
               </button>
             </p>
           </Show>

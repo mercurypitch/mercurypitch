@@ -73,6 +73,7 @@ import { practiceScope, uiMode } from '@/stores/settings-store'
 import type { PlanDest, PlanStop } from './build-plan'
 import { PLAN_DESTS } from './build-plan'
 import { enterStop, widenMenuFor } from './enter-stop'
+import { HOME_PLAN_CARD } from './home-plan-card.messages'
 import styles from './HomePlanCard.module.css'
 import { PLAN_CARD_SLOT_SETTLE_MS, rememberPlanCardSlot, } from './plan-card-slot'
 import { KICKER, PLAN_PLACES } from './plan-copy'
@@ -109,8 +110,8 @@ function HideButton(props: {
       ref={(el) => props.keepX(el)}
       type="button"
       class={styles.hide}
-      aria-label="Hide your plan"
-      title="Hide your plan"
+      aria-label={HOME_PLAN_CARD.hide}
+      title={HOME_PLAN_CARD.hide}
       onClick={() => props.onHide()}
     >
       <X />
@@ -147,7 +148,7 @@ function PlanRow(props: {
           <span
             class={styles.tick}
             role="img"
-            aria-label="Done"
+            aria-label={HOME_PLAN_CARD.done}
             data-part="tick"
           >
             <CheckSmall size={14} />
@@ -177,7 +178,7 @@ function PlanCard(props: {
     >
       <div class={styles.head}>
         <h2 id={headingId} class={styles.title}>
-          Your plan
+          {HOME_PLAN_CARD.title}
         </h2>
         <HideButton onHide={props.onHide} keepX={props.keepX} />
       </div>
@@ -215,7 +216,7 @@ function AskCard(props: {
     >
       <div class={styles.head}>
         <h2 id={headingId} class={styles.title}>
-          Your plan, in four taps
+          {HOME_PLAN_CARD.offerTitle}
         </h2>
         <HideButton onHide={props.onHide} keepX={props.keepX} />
       </div>
@@ -226,7 +227,7 @@ function AskCard(props: {
           class={styles.start}
           onClick={() => openPlanLayer('skipper')}
         >
-          Start
+          {HOME_PLAN_CARD.start}
         </button>
       </div>
     </section>

@@ -893,8 +893,9 @@ and a lazy room both say.**
 - A Legend comes the same way: its title and its line are drawn through
   `legendTitle` and `legendDescription` beside those three, from
   `src/lib/legends.messages.ts`, by the English title it is sent with. The
-  board, a take and a saved run keep the server's, and the website's own
-  Legend stays in English until its words move. So a row added to
+  board, a take and a saved run keep the server's. The website's card on
+  Home reads them the same way; its past Legends and the stage stay in
+  English until their words move. So a row added to
   `scripts/legend-queue.mjs` needs its two messages in every language, which
   `mark-table.test.ts` asks for, before it is posted: a build without them
   draws that Legend in English.

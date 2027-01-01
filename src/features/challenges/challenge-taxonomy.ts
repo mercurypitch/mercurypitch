@@ -3,8 +3,10 @@
 // ============================================================
 // Shared by the authoring page's pickers and by the check on
 // scripts/legend-queue.mjs, so a queued row can only carry a tag the admin
-// form can show and save back. Home and Past Legends print the tag as it is
-// stored (dashes read as spaces in the archive), so each one is also copy.
+// form can show and save back. Each one is also copy: Home's card says it from
+// a message (`feat` and `level` in legend-hero.messages.ts), so a tag added
+// here has one there, and Past Legends print it as it is stored, with spaces
+// for the dashes.
 
 /** What the line asks of a voice. */
 export const FEAT_TYPES = [

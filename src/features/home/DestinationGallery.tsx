@@ -3,8 +3,9 @@
 // ============================================================
 //
 // `HOME_DESTINATIONS` is the content; the component is the renderer. Adding a
-// card means adding an entry there and, if it needs new artwork, a
-// `DestinationVisual` variant with matching CSS. Tab-targeting cards are
+// card means adding an entry there, its words in the messages beside this
+// file and, if it needs new artwork, a `DestinationVisual` variant with
+// matching CSS. Tab-targeting cards are
 // filtered through `isTabVisible`, so a tab hidden by the current practice
 // scope or simple mode never renders a cover that leads nowhere.
 
@@ -14,11 +15,16 @@ import { Mascot } from '@/components/Mascot'
 import { clickNavigatesThisPage, createPendingAction, } from '@/components/shared/pending-action'
 import { Spinner } from '@/components/shared/Spinner'
 import type { ActiveTab } from '@/features/tabs/constants'
-import { isTabVisible, TAB_ANALYSIS, TAB_EAR_LAB, TAB_EXERCISES, TAB_JAM, TAB_SINGING, TAB_VOICE_HISTORY, } from '@/features/tabs/constants'
+import { isTabVisible, TAB_ANALYSIS, TAB_EAR_LAB, TAB_EXERCISES, TAB_JAM, TAB_KARAOKE, TAB_SINGING, TAB_VOICE_HISTORY, } from '@/features/tabs/constants'
 import { GLASSWORKS_LISTED } from '@/lib/glassworks-listing'
+import { localizeFigures } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { tabName } from '@/lib/tab-names'
 import { practiceScope, uiMode } from '@/stores/settings-store'
 import { setActiveTab } from '@/stores/ui-store'
+import { DESTINATION_GALLERY } from './destination-gallery.messages'
 import styles from './DestinationGallery.module.css'
+import { GLASSWORKS_CARD } from './glassworks-card.messages'
 
 export type DestinationVisual =
   | 'practice'
@@ -54,16 +60,45 @@ export interface HomeDestination {
   action: string
 }
 
-export const HOME_DESTINATIONS: readonly HomeDestination[] = [
-  {
-    target: { kind: 'tab', tab: TAB_SINGING },
-    visual: 'practice',
-    eyebrow: 'Live workspace',
-    title: 'Practice Engine',
-    description:
-      'Shape every note with live pitch guidance and an instrument-grade practice stage.',
-    action: 'Open live practice',
+type Room = Exclude<DestinationVisual, 'glassworks' | 'ascent'>
+
+/** A room's name. Four are called what their tab is, and read it there. */
+const roomName = (visual: Room): string => {
+  switch (visual) {
+    case 'karaoke':
+      return tabName(TAB_KARAOKE)
+    case 'earLab':
+      return tabName(TAB_EAR_LAB)
+    case 'hearYourself':
+      return tabName(TAB_VOICE_HISTORY)
+    case 'exercises':
+      return tabName(TAB_EXERCISES)
+    default:
+      return DESTINATION_GALLERY.title(visual)
+  }
+}
+
+/** A room's card. Its words are getters: each is read where it is drawn, in
+ *  the language of that moment. */
+const room = (visual: Room, target: DestinationTarget): HomeDestination => ({
+  target,
+  visual,
+  get eyebrow() {
+    return DESTINATION_GALLERY.eyebrow(visual)
   },
+  get title() {
+    return roomName(visual)
+  },
+  get description() {
+    return DESTINATION_GALLERY.line(visual)
+  },
+  get action() {
+    return DESTINATION_GALLERY.action(visual)
+  },
+})
+
+export const HOME_DESTINATIONS: readonly HomeDestination[] = [
+  room('practice', { kind: 'tab', tab: TAB_SINGING }),
   // Listed on dev and in `pnpm dev`, not on mercurypitch.com: the museum is
   // Beside Cue's for now. The flag is a build constant, so the production
   // bundle carries no trace of this card (src/lib/glassworks-listing.ts).
@@ -72,95 +107,30 @@ export const HOME_DESTINATIONS: readonly HomeDestination[] = [
         {
           target: { kind: 'page', href: '/glass-game' },
           visual: 'glassworks',
-          eyebrow: 'A museum that listens',
-          title: 'Glassworks',
-          description:
-            'Explore four galleries with Merc, learn the notes that fit your voice, and sing each glass exhibit open.',
-          action: 'Play Glassworks',
+          get eyebrow() {
+            return GLASSWORKS_CARD.eyebrow
+          },
+          get title() {
+            return GLASSWORKS_CARD.title
+          },
+          get description() {
+            return GLASSWORKS_CARD.line
+          },
+          get action() {
+            return GLASSWORKS_CARD.action
+          },
         } satisfies HomeDestination,
       ]
     : []),
-  {
-    target: { kind: 'page', href: '/karaoke-night' },
-    visual: 'karaoke',
-    eyebrow: 'Your song, your stage',
-    title: 'Karaoke',
-    description:
-      'Load a song, separate the vocal, and perform with lyrics and scoring.',
-    action: 'Enter Karaoke',
-  },
-  {
-    target: { kind: 'page', href: '/piano-night' },
-    visual: 'pianoNight',
-    eyebrow: 'New room',
-    title: 'Piano Night',
-    description:
-      'A room for keyboard players: your own music, a connected MIDI keyboard, and falling notes sized for the screen propped on the piano.',
-    action: 'Enter Piano Night',
-  },
-  {
-    target: { kind: 'page', href: '/guitar-night' },
-    visual: 'guitarNight',
-    eyebrow: 'New room',
-    title: 'Guitar Night',
-    description:
-      'A room for guitarists: play along on a 3D stage, a flat fretboard or written tab, with a tuner and a Jam Doctor that listens phrase by phrase.',
-    action: 'Enter Guitar Night',
-  },
-  {
-    target: { kind: 'page', href: '/drum-night' },
-    visual: 'drumNight',
-    eyebrow: 'New room',
-    title: 'Drum Night',
-    description:
-      'Play four drum-kit flavors with touch, keys or an e-kit. Open MIDI or Guitar Pro percussion in Pocket, Drummer Seat or written Score views.',
-    action: 'Enter Drum Night',
-  },
-  {
-    target: { kind: 'tab', tab: TAB_JAM },
-    visual: 'jam',
-    eyebrow: 'Sing together, live',
-    title: 'Jam Rooms',
-    description:
-      'Create a room, share the code, and practice together: synced playback with live pitch from every singer.',
-    action: 'Start a jam',
-  },
-  {
-    target: { kind: 'tab', tab: TAB_EAR_LAB },
-    visual: 'earLab',
-    eyebrow: 'Measured, not scored',
-    title: 'Ear Lab',
-    description:
-      'A chronometer workshop for the ear: thresholds in cents and milliseconds, chords named, one number that moves only when your ear does.',
-    action: 'Open the Ear Lab',
-  },
-  {
-    target: { kind: 'tab', tab: TAB_VOICE_HISTORY },
-    visual: 'hearYourself',
-    eyebrow: 'Private voice history',
-    title: 'Hear Yourself',
-    description:
-      'Keep tiny Glass takes on your device, return to the same practice thread, and hear the space between Earlier and Later.',
-    action: 'Open voice history',
-  },
-  {
-    target: { kind: 'tab', tab: TAB_ANALYSIS },
-    visual: 'analysis',
-    eyebrow: 'Voice lab',
-    title: 'Advanced Vocal Analysis',
-    description:
-      'Inspect pitch traces, harmonics, range and consistency in plain language.',
-    action: 'Open analysis lab',
-  },
-  {
-    target: { kind: 'tab', tab: TAB_EXERCISES },
-    visual: 'exercises',
-    eyebrow: 'Pitch, ear and timing',
-    title: 'Exercises',
-    description:
-      'Train intervals, range, agility and control with focused musical drills.',
-    action: 'Browse exercises',
-  },
+  room('karaoke', { kind: 'page', href: '/karaoke-night' }),
+  room('pianoNight', { kind: 'page', href: '/piano-night' }),
+  room('guitarNight', { kind: 'page', href: '/guitar-night' }),
+  room('drumNight', { kind: 'page', href: '/drum-night' }),
+  room('jam', { kind: 'tab', tab: TAB_JAM }),
+  room('earLab', { kind: 'tab', tab: TAB_EAR_LAB }),
+  room('hearYourself', { kind: 'tab', tab: TAB_VOICE_HISTORY }),
+  room('analysis', { kind: 'tab', tab: TAB_ANALYSIS }),
+  room('exercises', { kind: 'tab', tab: TAB_EXERCISES }),
 ]
 
 function Arrow(): JSX.Element {
@@ -438,7 +408,7 @@ function PracticeVisual(): JSX.Element {
         <Mascot state="singing" size={54} title="" />
       </div>
       <span class={`${styles.visualNugget} ${styles.practiceNugget}`}>
-        Voice · guitar · keys
+        {DESTINATION_GALLERY.caption('practice')}
       </span>
     </div>
   )
@@ -448,9 +418,9 @@ function KaraokeVisual(): JSX.Element {
   return (
     <div class={styles.karaokeVisual} aria-hidden="true">
       <div class={styles.karaokeNuggets}>
-        <span>Live lyrics</span>
-        <span>Pitch score</span>
-        <span>Stem-ready</span>
+        <span>{DESTINATION_GALLERY.karaokeCaption('lyrics')}</span>
+        <span>{DESTINATION_GALLERY.karaokeCaption('score')}</span>
+        <span>{DESTINATION_GALLERY.karaokeCaption('stems')}</span>
       </div>
       <div class={styles.karaokeLight} />
     </div>
@@ -505,7 +475,7 @@ function PianoNightVisual(): JSX.Element {
     <RoomPhoto
       base="/piano-night/afterglow-studio-landscape-card"
       className={styles.pianoNightVisual}
-      nugget="MIDI ready · falling notes"
+      nugget={DESTINATION_GALLERY.caption('pianoNight')}
     />
   )
 }
@@ -515,7 +485,7 @@ function EarLabVisual(): JSX.Element {
     <RoomPhoto
       base="/ear-lab/regulator-room-landscape-card"
       className={styles.earLabVisual}
-      nugget="Cents · milliseconds · chords"
+      nugget={DESTINATION_GALLERY.caption('earLab')}
     />
   )
 }
@@ -525,7 +495,7 @@ function GuitarNightVisual(): JSX.Element {
     <RoomPhoto
       base="/guitar-night/velvet-rehearsal-card"
       className={styles.guitarNightVisual}
-      nugget="Tuner · tab · Jam Doctor"
+      nugget={DESTINATION_GALLERY.caption('guitarNight')}
     />
   )
 }
@@ -535,7 +505,7 @@ function DrumNightVisual(): JSX.Element {
     <RoomPhoto
       base="/drum-night/pocket-console-landscape-card"
       className={styles.drumNightVisual}
-      nugget="Pocket · kit · score"
+      nugget={DESTINATION_GALLERY.caption('drumNight')}
     />
   )
 }
@@ -594,11 +564,11 @@ function ExercisesVisual(): JSX.Element {
           stroke-dasharray="4 5"
         />
         <text x="132" y="60" class={styles.intervalText}>
-          perfect 5th
+          {DESTINATION_GALLERY.interval}
         </text>
       </svg>
       <span class={`${styles.visualNugget} ${styles.exerciseNugget}`}>
-        Hear it · match it · own it
+        {DESTINATION_GALLERY.caption('exercises')}
       </span>
     </div>
   )
@@ -639,13 +609,17 @@ function AnalysisVisual(): JSX.Element {
       </svg>
       <div class={styles.analysisMetrics}>
         <span>
-          <b>A4</b> 440.0 Hz
+          <b>A4</b>
+          {localizeFigures(' 440.0 Hz')}
         </span>
         <span>
-          <b>+6</b> cents
+          {withSlots(DESTINATION_GALLERY.cents(6, slots('n')), {
+            n: () => <b>+6</b>,
+          })}
         </span>
         <span>
-          <b>H2</b> 0.48
+          <b>H2</b>
+          {localizeFigures(' 0.48')}
         </span>
       </div>
     </div>
@@ -717,7 +691,9 @@ function AscentVisual(): JSX.Element {
           )}
         </For>
       </svg>
-      <div class={styles.visualNugget}>Seven weeks · one orb at a time</div>
+      <div class={styles.visualNugget}>
+        {DESTINATION_GALLERY.caption('ascent')}
+      </div>
     </div>
   )
 }
@@ -728,10 +704,10 @@ function JamVisual(): JSX.Element {
       <div class={styles.jamNuggets}>
         <span>
           <i class={styles.liveDot} />
-          Live rooms
+          {DESTINATION_GALLERY.jamCaption('rooms')}
         </span>
-        <span>Synced pitch</span>
-        <span>Chat + camera</span>
+        <span>{DESTINATION_GALLERY.jamCaption('pitch')}</span>
+        <span>{DESTINATION_GALLERY.jamCaption('talk')}</span>
       </div>
       <div class={styles.jamLight} />
     </div>
@@ -804,37 +780,36 @@ export function DestinationArtwork(props: {
 // ── The sixth cover: a veiled entry to local take history ──────────
 // At rest it is a slow-breathing question mark. Hovering reveals the
 // proposition on desktop; activating it always opens the local vault.
-function MysteryCover(): JSX.Element {
+function MysteryCover(props: { destination: HomeDestination }): JSX.Element {
   return (
     <button
       type="button"
       class={`${styles.cover} ${styles.mystery}`}
       data-destination="mystery"
-      aria-label="Open Hear Yourself take history"
+      aria-label={DESTINATION_GALLERY.veiledCard}
       onClick={() => setActiveTab(TAB_VOICE_HISTORY)}
     >
       <span class={styles.mysteryScene} aria-hidden="true">
         <span class={styles.mysteryBackdrop} />
         <span class={styles.coverShade} />
         <span class={`${styles.coverCopy} ${styles.mysteryCopy}`}>
-          <span class={styles.coverEyebrow}>Private take history</span>
-          <span class={styles.coverTitle}>Hear Yourself</span>
+          <span class={styles.coverEyebrow}>{props.destination.eyebrow}</span>
+          <span class={styles.coverTitle}>{props.destination.title}</span>
           <span class={styles.coverDescription}>
-            Keep voice and Night-stage takes on your device, return to familiar
-            practice contexts, and replay the performances you chose.
+            {props.destination.description}
           </span>
-          <span class={styles.mysteryStatus}>Open take history</span>
+          <span class={styles.mysteryStatus}>{props.destination.action}</span>
         </span>
       </span>
 
       <span class={styles.mysteryVeil} aria-hidden="true">
         <span class={styles.mysteryMark}>?</span>
-        <span class={styles.mysteryWhisper}>Something new is being tuned</span>
+        <span class={styles.mysteryWhisper}>{DESTINATION_GALLERY.veil}</span>
         <span class={styles.mysteryHint} data-hint-hover>
-          Hover to peek
+          {DESTINATION_GALLERY.veilHint('hover')}
         </span>
         <span class={styles.mysteryHint} data-hint-tap>
-          Tap to open
+          {DESTINATION_GALLERY.veilHint('tap')}
         </span>
       </span>
     </button>
@@ -848,6 +823,11 @@ function DestinationCover(props: {
   // a full page load — seconds on a slow connection with nothing on screen
   // admitting the tap landed. The arrow becomes a spinner for that wait.
   const navigation = createPendingAction()
+  const name = (): string =>
+    DESTINATION_GALLERY.card({
+      action: props.destination.action,
+      room: props.destination.title,
+    })
 
   const content = () => (
     <>
@@ -862,7 +842,12 @@ function DestinationCover(props: {
         <span class={styles.coverAction}>
           {props.destination.action}
           <Show when={navigation.pending()} fallback={<Arrow />}>
-            <Spinner size={18} label={`Opening ${props.destination.title}…`} />
+            <Spinner
+              size={18}
+              label={DESTINATION_GALLERY.opening({
+                room: props.destination.title,
+              })}
+            />
           </Show>
         </span>
       </span>
@@ -882,7 +867,7 @@ function DestinationCover(props: {
               ? 'home.glassworks'
               : undefined
           }
-          aria-label={`${props.destination.action}: ${props.destination.title}`}
+          aria-label={name()}
           onClick={() => {
             const target = props.destination.target
             if (target.kind === 'tab') setActiveTab(target.tab)
@@ -906,7 +891,7 @@ function DestinationCover(props: {
             : undefined
         }
         aria-busy={navigation.pending() ? 'true' : undefined}
-        aria-label={`${props.destination.action}: ${props.destination.title}`}
+        aria-label={name()}
         onClick={(event) => {
           if (clickNavigatesThisPage(event)) navigation.begin()
         }}
@@ -935,13 +920,10 @@ export const DestinationGallery: Component = () => {
     >
       <div class={styles.heading}>
         <div>
-          <p class={styles.headingEyebrow}>Explore MercuryPitch</p>
-          <h2 id="destination-heading">Choose your next room</h2>
+          <p class={styles.headingEyebrow}>{DESTINATION_GALLERY.explore}</p>
+          <h2 id="destination-heading">{DESTINATION_GALLERY.heading}</h2>
         </div>
-        <p class={styles.headingCopy}>
-          Move from daily practice into performance, focused drills, or a deeper
-          look at your voice.
-        </p>
+        <p class={styles.headingCopy}>{DESTINATION_GALLERY.intro}</p>
       </div>
 
       <div class={styles.gallery}>
@@ -958,7 +940,7 @@ export const DestinationGallery: Component = () => {
           {(destination) => (
             <Show
               when={destination.visual !== 'hearYourself'}
-              fallback={<MysteryCover />}
+              fallback={<MysteryCover destination={destination} />}
             >
               <DestinationCover destination={destination} />
             </Show>

@@ -17,7 +17,6 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { exerciseTitle } from '@/features/exercises/ExerciseMenu'
-import { LESSONS_TITLE } from '@/lib/current-lesson'
 import { drillNamed } from '@/lib/domain/drill-names'
 import { LESSON_DONE_KEY } from '@/lib/lesson-done'
 import type { MirrorResult } from '@/lib/mirror/metrics'
@@ -366,7 +365,9 @@ describe("the Map's lessons", () => {
     if (card) fireEvent.click(card)
 
     // Assert
-    expect(card?.textContent).toBe(`LessonsWhat is a note?${LESSONS_TITLE}`)
+    expect(card?.textContent).toBe(
+      'LessonsWhat is a note?Find Your Pitch: free lessons on notes and singing',
+    )
     expect(card?.querySelector('img')?.getAttribute('src')).toBe(
       '/learn/lesson-01-og.jpg',
     )

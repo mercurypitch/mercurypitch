@@ -19,6 +19,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { RUN_KIND_WORDS } from '@/features/progress/run-kinds.messages'
 
 function repoFile(path: string): string {
   return readFileSync(resolve(process.cwd(), path), 'utf8')
@@ -50,6 +51,7 @@ function withoutComments(source: string): string {
 
 const SURFACES = [
   'src/features/challenges/WeeklyLegendHero.tsx',
+  'src/features/challenges/legend-hero.messages.ts',
   'src/features/challenges/ChallengeStage.tsx',
   'src/features/challenges/ChallengeResultCard.tsx',
   'src/features/challenges/PastWeeklyChallenges.tsx',
@@ -98,7 +100,10 @@ describe('what a user reads about a challenge', () => {
 
   it('calls it a Legend Attempt on the home card', () => {
     const hero = repoFile('src/features/challenges/WeeklyLegendHero.tsx')
-    expect(hero).toContain('<span class={styles.eyebrow}>Legend Attempt</span>')
+    expect(hero).toContain(
+      "<span class={styles.eyebrow}>{RUN_KIND_WORDS.run('weekly')}</span>",
+    )
+    expect(RUN_KIND_WORDS.run('weekly')).toBe('Legend Attempt')
   })
 
   it('calls it the same thing on the stage', () => {

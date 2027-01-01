@@ -18,6 +18,7 @@ import { theme, themeSource } from '@/stores/theme-store'
 import { setActiveTab } from '@/stores/ui-store'
 import type { RoomTarget } from '../rooms'
 import { isMuseumTabVisible } from '../rooms'
+import { HOME_MUSEUM_CARD } from './home-museum-card.messages'
 import styles from './HomeMuseumCard.module.css'
 import type { AtmosphereChoice, MuseumBay, MuseumDockRoom, ResolvedAtmosphere, } from './museum-data'
 import { CRYSTAL_ANCHORS, MUSEUM_BAYS, MUSEUM_DOCK_ROOMS, resolveAtmosphere, } from './museum-data'
@@ -255,8 +256,11 @@ export function HomeMuseumCard(): JSX.Element {
     })
   }
 
+  /** The sky the switch turns the hall to. */
+  const otherSky = (): ResolvedAtmosphere =>
+    atmosphere() === 'night' ? 'day' : 'night'
   const handleToggleAtmosphere = (): void => {
-    setAtmoChoice(atmosphere() === 'night' ? 'day' : 'night')
+    setAtmoChoice(otherSky())
   }
 
   onMount(() => {
@@ -425,7 +429,7 @@ export function HomeMuseumCard(): JSX.Element {
       class={styles.card}
       data-home-museum-card
       data-atmosphere={atmosphere()}
-      aria-label="MercuryPitch Room Hall"
+      aria-label={HOME_MUSEUM_CARD.card}
     >
       <div class={styles.viewportWrap}>
         {/* Layer 0: Parallax live animated Day / Starry Night sky */}
@@ -491,7 +495,7 @@ export function HomeMuseumCard(): JSX.Element {
             <div
               class={styles.baysLayer}
               role="group"
-              aria-label="Practice rooms"
+              aria-label={HOME_MUSEUM_CARD.arches}
             >
               <For each={visibleBays()}>
                 {(bay) => {
@@ -502,7 +506,10 @@ export function HomeMuseumCard(): JSX.Element {
                       class={styles.bay}
                       data-home-museum-bay={bay.key}
                       data-active={isFocused() ? 'true' : 'false'}
-                      aria-label={`Enter ${bay.label}, ${bay.venue}`}
+                      aria-label={HOME_MUSEUM_CARD.enter({
+                        room: bay.label,
+                        venue: bay.venue,
+                      })}
                       style={{
                         left: `${bay.left}%`,
                         top: `${bay.top}%`,
@@ -574,7 +581,7 @@ export function HomeMuseumCard(): JSX.Element {
         {/* Top-left crisp hall badge */}
         <div class={styles.topBadge} aria-hidden="true">
           <span class={styles.badgeDot} />
-          Room Hall
+          {HOME_MUSEUM_CARD.badge}
         </div>
 
         {/* Top-right compact Day/Night switch + Full Hall expand */}
@@ -583,12 +590,8 @@ export function HomeMuseumCard(): JSX.Element {
             type="button"
             class={styles.iconBtn}
             onClick={handleToggleAtmosphere}
-            aria-label={
-              atmosphere() === 'night'
-                ? 'Switch hall sky to daylight'
-                : 'Switch hall sky to starry night'
-            }
-            title={atmosphere() === 'night' ? 'Daylight sky' : 'Starry night'}
+            aria-label={HOME_MUSEUM_CARD.switchSky(otherSky())}
+            title={HOME_MUSEUM_CARD.sky(otherSky())}
           >
             <Show when={atmosphere() === 'night'} fallback={<MoonGlyph />}>
               <SunGlyph />
@@ -598,10 +601,10 @@ export function HomeMuseumCard(): JSX.Element {
             type="button"
             class={styles.expandBtn}
             onClick={() => openMuseumHall()}
-            aria-label="Open full-screen room hall"
+            aria-label={HOME_MUSEUM_CARD.openFullHall}
           >
             <ExpandGlyph />
-            Full hall
+            {HOME_MUSEUM_CARD.fullHall}
           </button>
         </div>
 
@@ -610,7 +613,7 @@ export function HomeMuseumCard(): JSX.Element {
           type="button"
           class={`${styles.nudgeBtn} ${styles.nudgeLeft}`}
           data-no-drag
-          aria-label="Pan hall left"
+          aria-label={HOME_MUSEUM_CARD.pan('left')}
           aria-disabled={canScrollLeft() ? 'false' : 'true'}
           onClick={() => nudgeScroll(-240)}
         >
@@ -620,7 +623,7 @@ export function HomeMuseumCard(): JSX.Element {
           type="button"
           class={`${styles.nudgeBtn} ${styles.nudgeRight}`}
           data-no-drag
-          aria-label="Pan hall right"
+          aria-label={HOME_MUSEUM_CARD.pan('right')}
           aria-disabled={canScrollRight() ? 'false' : 'true'}
           onClick={() => nudgeScroll(240)}
         >
@@ -642,7 +645,11 @@ export function HomeMuseumCard(): JSX.Element {
         </button>
 
         <div class={styles.footerRight}>
-          <div class={styles.dockPills} role="group" aria-label="More rooms">
+          <div
+            class={styles.dockPills}
+            role="group"
+            aria-label={HOME_MUSEUM_CARD.moreRooms}
+          >
             <For each={visibleDockRooms()}>
               {(room) => (
                 <button

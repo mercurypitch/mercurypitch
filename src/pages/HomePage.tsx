@@ -23,17 +23,22 @@ import { dismissNudge, satisfyNudge, shouldShowNudge, } from '@/features/onboard
 import { AscentCard } from '@/features/path/AscentCard'
 import { manualCompletePrompt, segmentSelfReports, } from '@/features/routines/manual-complete'
 import { exerciseLabel, segmentVariantLabel, } from '@/features/routines/segment-labels'
-import type { RoutineSegment, SegmentKind } from '@/features/routines/types'
+import type { RoutineSegment } from '@/features/routines/types'
 import type { RoutineLength } from '@/features/routines/use-daily-routine'
 import { launchRoutineSegment, routinePrefs, setRoutinePrefs, useDailyRoutine, } from '@/features/routines/use-daily-routine'
-import { currentLessonHref, LESSONS_TITLE } from '@/lib/current-lesson'
+import { THEN_AND_NOW } from '@/lib/check-up/then-and-now.messages'
+import { currentLessonHref } from '@/lib/current-lesson'
+import { CURRENT_LESSON } from '@/lib/current-lesson.messages'
 import { navigateTo } from '@/lib/hash-router'
+import { formatDate, percentSign } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { copyShareUrl, encodeRoutineForShare } from '@/lib/share-codec'
 import { exerciseHistory } from '@/stores/exercise-history-store'
 import { showNotification } from '@/stores/notifications-store'
 import { openMuseumHall } from '@/stores/onboarding-store'
 import { openAuthModal } from '@/stores/ui-store'
+import { HOME_PAGE } from './home-page.messages'
 import { HomeCheckupCardMount } from './HomeCheckupCardMount'
 import styles from './HomePage.module.css'
 import { HomePlanCardMount, startPlannedSession } from './HomePlanCardMount'
@@ -65,13 +70,6 @@ function IconSnowflake(props: { size?: number }): JSX.Element {
   )
 }
 
-const segmentLabels: Record<SegmentKind, string> = {
-  warmup: 'Warm-up',
-  exercise: 'Exercise',
-  'challenge-prep': 'Challenge',
-  cooldown: 'Cool-down',
-}
-
 function IconRoomArch(): JSX.Element {
   return (
     <svg
@@ -94,10 +92,17 @@ function IconRoomArch(): JSX.Element {
 
 function greeting(): string {
   const h = new Date().getHours()
-  if (h < 12) return 'Good morning'
-  if (h < 18) return 'Good afternoon'
-  return 'Good evening'
+  if (h < 12) return HOME_PAGE.greeting('morning')
+  if (h < 18) return HOME_PAGE.greeting('afternoon')
+  return HOME_PAGE.greeting('evening')
 }
+
+/** A message around its count. The count stays a text of its own, as the page
+ *  has always drawn it: in one text with the words, the line moves a hair. */
+const counted = (
+  message: (n: number, values: { n: string }) => string,
+  n: number,
+): JSX.Element => withSlots(message(n, slots('n')), { n: () => n })
 
 const HomePage: Component = () => {
   const routine = useDailyRoutine()
@@ -128,7 +133,7 @@ const HomePage: Component = () => {
     const result = await repairStreak()
     void refetchStreak()
     if (result.ok) {
-      showNotification(`Streak restored: ${result.streak} days`, 'success')
+      showNotification(HOME_PAGE.repaired(result.streak), 'success')
       return
     }
     // Each reason gets its own sentence, because they need different things
@@ -136,8 +141,8 @@ const HomePage: Component = () => {
     // while the page sat open, and a refetch has just corrected the card.
     showNotification(
       result.reason === 'not-repairable'
-        ? 'That streak can no longer be repaired. The 72-hour window has passed.'
-        : 'The streak could not be repaired. Nothing was changed; try again in a moment.',
+        ? HOME_PAGE.repairTooLate
+        : HOME_PAGE.repairFailed,
       'error',
     )
   }
@@ -180,7 +185,7 @@ const HomePage: Component = () => {
           landmark list is empty, and Rooms is the app's first screen. */}
       <Show when={IS_NATIVE_BUILD}>
         <h1 class={styles.srOnly} data-testid="home-heading">
-          Rooms
+          {HOME_PAGE.rooms}
         </h1>
       </Show>
 
@@ -207,7 +212,7 @@ const HomePage: Component = () => {
           <div class={styles.headText}>
             <p class={styles.greeting}>{greeting()}</p>
             <p class={styles.date}>
-              {new Date().toLocaleDateString(undefined, {
+              {formatDate(new Date(), {
                 weekday: 'long',
                 month: 'long',
                 day: 'numeric',
@@ -229,19 +234,19 @@ const HomePage: Component = () => {
               type="button"
               class={`${styles.headAction} ${styles.headActionHall}`}
               onClick={() => openMuseumHall()}
-              title="Open the interactive room hall"
+              title={HOME_PAGE.roomsTip}
               data-testid="home-rooms-hall"
             >
               <IconRoomArch />
-              Rooms
+              {HOME_PAGE.rooms}
             </button>
             <a
               class={styles.headAction}
               href={currentLessonHref()}
-              title={LESSONS_TITLE}
+              title={CURRENT_LESSON.about}
               data-testid="home-lessons"
             >
-              Lessons
+              {HOME_PAGE.lessons}
             </a>
             <button
               type="button"
@@ -249,7 +254,7 @@ const HomePage: Component = () => {
               onClick={() => navigateTo({ type: 'whats-new' })}
               data-testid="home-whats-new"
             >
-              What's new
+              {HOME_PAGE.whatsNew}
             </button>
           </div>
         </div>
@@ -294,8 +299,11 @@ const HomePage: Component = () => {
                 {streak()?.currentStreak ?? 0}
               </div>
               {/* Invariant on purpose — "5 day streak" reads as a compound,
-                  so there is nothing to pluralise. */}
-              <div class={styles.streakLabel}>day streak</div>
+                  so the English has one form. The count goes with it for a
+                  language that has more. */}
+              <div class={styles.streakLabel}>
+                {HOME_PAGE.dayStreak(streak()?.currentStreak ?? 0)}
+              </div>
             </div>
             {/* Three grey snowflakes read as "three freezes" — the owner read
                 them that way on dev while holding none, then reported the
@@ -306,9 +314,10 @@ const HomePage: Component = () => {
                 colour only reinforces it. */}
             <div
               class={styles.freezes}
-              title={`${streak()?.freezes ?? 0} of ${
-                streak()?.maxFreezes ?? MAX_FREEZES
-              } streak freezes (each covers one missed day)`}
+              title={HOME_PAGE.freezesHeld(
+                streak()?.maxFreezes ?? MAX_FREEZES,
+                { held: streak()?.freezes ?? 0 },
+              )}
             >
               <span
                 class={`${styles.freezeCount} ${
@@ -347,28 +356,28 @@ const HomePage: Component = () => {
             <div class={styles.goalTextRow}>
               <span class={styles.goalText}>
                 {goal().met
-                  ? `Today counts: ${DAILY_GOAL_MIN} min sung`
-                  : `${goal().minutes} of ${DAILY_GOAL_MIN} min today keeps the streak`}
+                  ? HOME_PAGE.todayCounts({ goal: DAILY_GOAL_MIN })
+                  : HOME_PAGE.todaySoFar({
+                      minutes: goal().minutes,
+                      goal: DAILY_GOAL_MIN,
+                    })}
               </span>
               {/* Both forgiveness paths, in the order a singer meets them.
                   It used to describe freezes only, while the repair button sat
                   right below it unexplained — which is how "I clicked extend
                   and my freeze didn't disappear" happened. They are separate
                   currencies and the card now shows one at a time. */}
-              <InfoPopover label="How the streak works">
-                Sing for {DAILY_GOAL_MIN} minutes and the day counts. Anything
-                you practice counts: sessions, exercises and challenges alike.
+              <InfoPopover label={HOME_PAGE.howStreak}>
+                {counted(HOME_PAGE.howADayCounts, DAILY_GOAL_MIN)}
                 <br />
                 <br />
-                Miss a day and a banked freeze covers it automatically, the next
-                time you sing. You start with {STARTING_FREEZES} and earn one
-                more every 30 days, up to {streak()?.maxFreezes ?? MAX_FREEZES}.
+                {withSlots(HOME_PAGE.howFreezes(slots('start', 'max')), {
+                  start: () => STARTING_FREEZES,
+                  max: () => streak()?.maxFreezes ?? MAX_FREEZES,
+                })}
                 <br />
                 <br />
-                If a gap is longer than your freezes can cover, the streak goes
-                back to zero. Then a one-off repair can restore it for free,
-                within 72 hours, once a month. Repair is a separate favour: it
-                never spends a freeze.
+                {HOME_PAGE.howRepair}
               </InfoPopover>
             </div>
           </div>
@@ -381,20 +390,22 @@ const HomePage: Component = () => {
           <div class={styles.weekStats}>
             <div class={styles.stat}>
               <span class={styles.statValue}>{weekStats().runs}</span>
-              <span class={styles.statLabel}>drills this week</span>
+              <span class={styles.statLabel}>
+                {HOME_PAGE.drillsThisWeek(weekStats().runs)}
+              </span>
             </div>
             <div class={styles.stat}>
               <span class={styles.statValue}>
                 {weekStats().avgScore ?? '—'}
-                {weekStats().avgScore !== null ? '%' : ''}
+                {weekStats().avgScore !== null ? percentSign() : ''}
               </span>
-              <span class={styles.statLabel}>avg score</span>
+              <span class={styles.statLabel}>{HOME_PAGE.averageScore}</span>
             </div>
             <div class={styles.stat}>
               <span class={styles.statValue}>
                 {streak()?.longestStreak ?? 0}
               </span>
-              <span class={styles.statLabel}>best streak</span>
+              <span class={styles.statLabel}>{HOME_PAGE.bestStreak}</span>
             </div>
           </div>
 
@@ -409,24 +420,23 @@ const HomePage: Component = () => {
               </span>
               <span>
                 {(streak()?.freezes ?? 0) > 0
-                  ? `Your ${streak()!.currentStreak}-day streak is open today. Sing ${DAILY_GOAL_MIN} minutes to keep it, or a freeze will cover the gap.`
-                  : `Your ${streak()!.currentStreak}-day streak ends today unless you sing. You have no freezes left to cover it.`}
+                  ? HOME_PAGE.openToday(streak()!.currentStreak, {
+                      goal: DAILY_GOAL_MIN,
+                    })
+                  : HOME_PAGE.endsToday(streak()!.currentStreak)}
               </span>
             </div>
           </Show>
 
           <Show when={(streak()?.freezes ?? 0) > 0}>
             <div class={styles.streakMeta}>
-              <span>
-                {streak()!.freezes} freeze
-                {streak()!.freezes === 1 ? '' : 's'} banked
-              </span>
+              <span>{counted(HOME_PAGE.freezesBanked, streak()!.freezes)}</span>
             </div>
           </Show>
 
           <Show when={streak()?.canRepair}>
             <button class={styles.repairBtn} onClick={() => void onRepair()}>
-              Repair streak: restore {streak()!.repairableStreak} days (free)
+              {counted(HOME_PAGE.repair, streak()!.repairableStreak)}
             </button>
           </Show>
 
@@ -442,10 +452,12 @@ const HomePage: Component = () => {
             class={`${styles.sessionInline} home-session-card`}
           >
             <div class={styles.sessionHead}>
-              <h2 class={styles.cardTitle}>Today's session</h2>
+              <h2 class={styles.cardTitle}>{HOME_PAGE.todaysSession}</h2>
               <Show when={routine.template()}>
                 <span class={styles.sessionTime}>
-                  ~{Math.round(routine.totalDurationSec() / 60)} min
+                  {withSlots(HOME_PAGE.aboutMinutes(slots('minutes')), {
+                    minutes: () => Math.round(routine.totalDurationSec() / 60),
+                  })}
                 </span>
               </Show>
             </div>
@@ -459,14 +471,12 @@ const HomePage: Component = () => {
                     themselves, and the "picked for you" part — the only
                     thing the list does not carry — moves to the info. */}
                   <div class={styles.sessionSteps}>
-                    <span>Warm up</span>
-                    <span>Weak spot</span>
-                    <span>New skill</span>
-                    <span>A real phrase</span>
-                    <InfoPopover label="How today's session is chosen">
-                      Four short segments, picked from your practice history.
-                      The weak-spot drill targets whatever you have been missing
-                      most. Pick a length and it builds one for you.
+                    <span>{HOME_PAGE.stepWarmUp}</span>
+                    <span>{HOME_PAGE.stepWeakSpot}</span>
+                    <span>{HOME_PAGE.stepNewSkill}</span>
+                    <span>{HOME_PAGE.stepRealPhrase}</span>
+                    <InfoPopover label={HOME_PAGE.howChosen}>
+                      {HOME_PAGE.chosen}
                     </InfoPopover>
                   </div>
                   <div class={styles.lengthRow}>
@@ -476,7 +486,7 @@ const HomePage: Component = () => {
                         than disappearing — the wrapping <label> was what
                         named this select for a screen reader. */}
                     <select
-                      aria-label="Session length"
+                      aria-label={HOME_PAGE.sessionLength}
                       value={routinePrefs().length}
                       onChange={(e) =>
                         setRoutinePrefs((p) => ({
@@ -485,16 +495,18 @@ const HomePage: Component = () => {
                         }))
                       }
                     >
-                      <option value="short">Short (~5 min)</option>
-                      <option value="standard">Standard (~8 min)</option>
-                      <option value="long">Long (~12 min)</option>
+                      <option value="short">{HOME_PAGE.length('short')}</option>
+                      <option value="standard">
+                        {HOME_PAGE.length('standard')}
+                      </option>
+                      <option value="long">{HOME_PAGE.length('long')}</option>
                     </select>
                   </div>
                   <button
                     class={styles.primaryBtn}
                     onClick={() => routine.generate()}
                   >
-                    Start today's session
+                    {HOME_PAGE.startSession}
                   </button>
                 </div>
               }
@@ -504,9 +516,16 @@ const HomePage: Component = () => {
                   already says what to do. */}
               <Show when={routine.resumable()}>
                 <p class={styles.resumeNote}>
-                  Picking up where you left off:{' '}
-                  {routine.completedSegments().length} of{' '}
-                  {routine.template()!.segments.length} done.
+                  {withSlots(
+                    HOME_PAGE.resuming(
+                      routine.completedSegments().length,
+                      slots('n', 'all'),
+                    ),
+                    {
+                      n: () => routine.completedSegments().length,
+                      all: () => routine.template()!.segments.length,
+                    },
+                  )}
                 </p>
               </Show>
 
@@ -539,7 +558,7 @@ const HomePage: Component = () => {
                       </span>
                       <span class={styles.segBody}>
                         <span class={styles.segName}>
-                          {segmentLabels[item.seg.type]}
+                          {HOME_PAGE.segment(item.seg.type)}
                           <Show when={item.seg.config.exercise}>
                             {(exercise) => (
                               <span class={styles.segExercise}>
@@ -558,8 +577,16 @@ const HomePage: Component = () => {
                               <span class={styles.segVariant}>{variant()}</span>
                             )}
                           </Show>
-                          {Math.max(1, Math.round(item.seg.durationSec / 60))}{' '}
-                          min
+                          {withSlots(
+                            HOME_PAGE.segmentMinutes(slots('minutes')),
+                            {
+                              minutes: () =>
+                                Math.max(
+                                  1,
+                                  Math.round(item.seg.durationSec / 60),
+                                ),
+                            },
+                          )}
                         </span>
                       </span>
                       <Show when={item.current && !item.done}>
@@ -568,14 +595,16 @@ const HomePage: Component = () => {
                           class={styles.segStart}
                           onClick={() => launchRoutineSegment(item.seg)}
                         >
-                          {routine.resumable() ? 'Resume' : 'Start'}
+                          {routine.resumable()
+                            ? HOME_PAGE.resume
+                            : HOME_PAGE.start}
                         </button>
                         <button
                           class={styles.segSkip}
                           title={
                             segmentSelfReports(item.seg)
-                              ? 'Mark done without singing'
-                              : 'Mark done'
+                              ? HOME_PAGE.markDoneUnsung
+                              : HOME_PAGE.markDone
                           }
                           onClick={() => {
                             // A scored drill records itself; ticking it by
@@ -609,15 +638,13 @@ const HomePage: Component = () => {
                       class={styles.linkBtn}
                       onClick={() => routine.reset()}
                     >
-                      Choose a different workout
+                      {HOME_PAGE.another}
                     </button>
                   </div>
                 }
               >
                 <div class={styles.doneBlock}>
-                  <div class={styles.doneMsg}>
-                    Session complete. Nice work today.
-                  </div>
+                  <div class={styles.doneMsg}>{HOME_PAGE.complete}</div>
                   {/* The sidebar panel has offered these all along; Home
                     showed the message and nothing to do next. */}
                   <div class={styles.doneActions}>
@@ -629,13 +656,13 @@ const HomePage: Component = () => {
                         launchRoutineSegment(first)
                       }}
                     >
-                      Practice again
+                      {HOME_PAGE.again}
                     </button>
                     <button
                       class={styles.doneBtn}
                       onClick={() => routine.reset()}
                     >
-                      New routine
+                      {HOME_PAGE.newRoutine}
                     </button>
                     <button
                       class={styles.doneBtn}
@@ -654,15 +681,13 @@ const HomePage: Component = () => {
                         })
                         void copyShareUrl(encoded).then((ok: boolean) => {
                           showNotification(
-                            ok
-                              ? 'Routine link copied.'
-                              : 'Could not copy the link.',
+                            ok ? HOME_PAGE.linkCopied : HOME_PAGE.linkNotCopied,
                             ok ? 'info' : 'error',
                           )
                         })
                       }}
                     >
-                      Share
+                      {HOME_PAGE.share}
                     </button>
                   </div>
                 </div>
@@ -673,9 +698,10 @@ const HomePage: Component = () => {
           <Show when={showStreakNudge()}>
             <div class={styles.accountNudge}>
               <span>
-                {streak()?.currentStreak} days in a row. Right now that lives
-                only in this browser. An account carries it to your phone, and
-                keeps it if you clear your history.
+                {counted(
+                  HOME_PAGE.streakLivesHere,
+                  streak()?.currentStreak ?? 0,
+                )}
               </span>
               <div class={styles.accountNudgeRow}>
                 <button
@@ -689,7 +715,7 @@ const HomePage: Component = () => {
                     openAuthModal('register')
                   }}
                 >
-                  Create a free account
+                  {THEN_AND_NOW.createAccount}
                 </button>
                 <button
                   class={styles.accountNudgeSkip}
@@ -698,7 +724,7 @@ const HomePage: Component = () => {
                     setStreakNudgeOpen(false)
                   }}
                 >
-                  Not now
+                  {HOME_PAGE.notNow}
                 </button>
               </div>
             </div>
@@ -716,7 +742,7 @@ const HomePage: Component = () => {
         open={confirmSeg() !== null}
         title={manualCompletePrompt(confirmSeg() ?? undefined).title}
         message={manualCompletePrompt(confirmSeg() ?? undefined).message}
-        confirmLabel="Mark done"
+        confirmLabel={HOME_PAGE.markDone}
         onConfirm={() => {
           routine.completeSegment()
           setConfirmSeg(null)
