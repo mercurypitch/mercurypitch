@@ -14,14 +14,19 @@ const workflow = vi.hoisted(() => ({
   computeFileHash: vi.fn(),
   runUvrPipeline: vi.fn(),
   cancelUvrPipeline: vi.fn(),
+  resumeServerSession: vi.fn(),
+  isServerPollActive: vi.fn(),
+  refreshUvrSessionFromDb: vi.fn(),
   initSessionStore: vi.fn(),
   persistSessionDurable: vi.fn(),
   saveAllUvrSessions: vi.fn(),
   setCurrentUvrSession: vi.fn(),
   setErrorUvrSession: vi.fn(),
+  setInterruptedUvrSession: vi.fn(),
   cancelUvrSession: vi.fn(),
   completeUvrSession: vi.fn(),
   startUvrSession: vi.fn(),
+  modeChoice: vi.fn<() => 'server' | 'local' | null>(),
 }))
 
 vi.mock('@/db/durable-write', () => ({ hasRoomFor: workflow.hasRoomFor }))
@@ -36,8 +41,16 @@ vi.mock('@/lib/file-hash', () => ({
 vi.mock('@/lib/uvr-processing-pipeline', () => ({
   runUvrPipeline: workflow.runUvrPipeline,
   cancelUvrPipeline: workflow.cancelUvrPipeline,
+  resumeServerSession: workflow.resumeServerSession,
+  isServerPollActive: workflow.isServerPollActive,
+  STEMS_NOT_DOWNLOADED_MESSAGE: 'The download stopped.',
 }))
 vi.mock('@/stores/uvr-store', () => ({
+  refreshUvrSessionFromDb: workflow.refreshUvrSessionFromDb,
+  collectableJob: (song: UvrSession | undefined) =>
+    song?.status === 'error' || song?.status === 'interrupted'
+      ? (song.apiSessionId ?? null)
+      : null,
   initSessionStore: workflow.initSessionStore,
   persistSessionDurable: workflow.persistSessionDurable,
   getAllUvrSessions: () => workflow.sessions,
@@ -50,9 +63,11 @@ vi.mock('@/stores/uvr-store', () => ({
   saveAllUvrSessions: workflow.saveAllUvrSessions,
   setCurrentUvrSession: workflow.setCurrentUvrSession,
   setErrorUvrSession: workflow.setErrorUvrSession,
+  setInterruptedUvrSession: workflow.setInterruptedUvrSession,
   cancelUvrSession: workflow.cancelUvrSession,
   completeUvrSession: workflow.completeUvrSession,
   startUvrSession: workflow.startUvrSession,
+  uvrProcessingModeChoice: workflow.modeChoice,
 }))
 
 import { prepareUvrSong } from './uvr-song-preparation'
@@ -195,6 +210,92 @@ describe('prepareUvrSong', () => {
     ).resolves.toEqual({ status: 'in-flight', sessionId: 'session-server' })
     expect(workflow.startUvrSession).not.toHaveBeenCalled()
     expect(workflow.runUvrPipeline).not.toHaveBeenCalled()
+  })
+
+  const paidSong = (status: UvrSession['status']) =>
+    session('session-paid', {
+      status,
+      fileHash: 'hash-velvet',
+      processingMode: 'server',
+      apiSessionId: 'rp_gpu_paid',
+    })
+  const arrives = async (
+    _sessionId: string,
+    _job: string,
+    callbacks: { onComplete: (song: unknown) => Promise<void> },
+  ) => callbacks.onComplete({ outputs: {}, stemMeta: {} })
+
+  it.each(['error', 'interrupted'] as const)(
+    'collects a paid song that did not arrive (%s), without a new job',
+    async (status) => {
+      workflow.sessions = [paidSong(status)]
+      workflow.resumeServerSession.mockImplementation(arrives)
+      const { signal } = new AbortController()
+
+      await expect(
+        prepareUvrSong(sourceFile(), { mode: 'server', signal }),
+      ).resolves.toEqual({ status: 'completed', sessionId: 'session-paid' })
+      expect(workflow.resumeServerSession).toHaveBeenCalledWith(
+        'session-paid',
+        'rp_gpu_paid',
+        expect.anything(),
+        signal,
+      )
+      expect(workflow.startUvrSession).not.toHaveBeenCalled()
+      expect(workflow.runUvrPipeline).not.toHaveBeenCalled()
+    },
+  )
+
+  it('collects it for an account whose last credit went into it', async () => {
+    // Without a credit the mode falls back to the device by itself.
+    workflow.modeChoice.mockReturnValue(null)
+    workflow.sessions = [paidSong('error')]
+    workflow.resumeServerSession.mockImplementation(arrives)
+
+    await expect(
+      prepareUvrSong(sourceFile(), { mode: 'local' }),
+    ).resolves.toEqual({ status: 'completed', sessionId: 'session-paid' })
+    expect(workflow.startUvrSession).not.toHaveBeenCalled()
+  })
+
+  it('splits it on the device while our server is out of reach', async () => {
+    workflow.modeChoice.mockReturnValue(null)
+    workflow.sessions = [paidSong('error')]
+    workflow.startUvrSession.mockReturnValue('session-here')
+    workflow.resumeServerSession.mockImplementation(
+      async (_id, _job, callbacks: { onError: (message: string) => void }) => {
+        callbacks.onError('No answer.')
+        return Promise.reject(new TypeError('Load failed'))
+      },
+    )
+
+    await prepareUvrSong(sourceFile(), { mode: 'local' })
+    expect(workflow.startUvrSession).toHaveBeenCalledTimes(1)
+    expect(workflow.startUvrSession.mock.calls[0]?.[4]).toBe('local')
+    expect(workflow.cancelUvrPipeline).not.toHaveBeenCalled()
+  })
+
+  it('splits it on the device for somebody who picked that', async () => {
+    workflow.modeChoice.mockReturnValue('local')
+    workflow.sessions = [paidSong('error')]
+
+    await prepareUvrSong(sourceFile(), { mode: 'local' })
+    expect(workflow.resumeServerSession).not.toHaveBeenCalled()
+    expect(workflow.startUvrSession).toHaveBeenCalledTimes(1)
+  })
+
+  it('collects one that another tab left on the server', async () => {
+    workflow.findSessionByFileHash.mockResolvedValue(paidSong('error'))
+    workflow.refreshUvrSessionFromDb.mockImplementation(async () => {
+      workflow.sessions = [paidSong('error')]
+      return true
+    })
+    workflow.resumeServerSession.mockImplementation(arrives)
+
+    await expect(
+      prepareUvrSong(sourceFile(), { mode: 'server' }),
+    ).resolves.toEqual({ status: 'completed', sessionId: 'session-paid' })
+    expect(workflow.startUvrSession).not.toHaveBeenCalled()
   })
 
   it('does not strand a song behind a stale local processing record', async () => {

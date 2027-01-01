@@ -17,10 +17,11 @@ import { sessionSize, sessionSizeLabel } from '@/lib/session-size'
 import { hasStemFingerprint } from '@/lib/shazam/melody-fingerprints'
 import { deleteUvrSessionWithWarning } from '@/lib/uvr-delete'
 import type { RecoveryAvailability } from '@/lib/uvr-session-recovery'
-import { canRetryUvrSession, getRecoveryCopy, interruptedLine, loadRetainedOriginalSong, recoveryAvailabilityOf, } from '@/lib/uvr-session-recovery'
+import { canRetryUvrSession, FETCH_STEMS_LABEL, getRecoveryCopy, interruptedLine, loadRetainedOriginalSong, recoveryAvailabilityOf, separateAgainLabel, } from '@/lib/uvr-session-recovery'
 import type { UvrSession } from '@/stores/app-store'
 import { addSessionToGroup, createGroup, getAllUvrSessionsReactive, getGroupsReactive, removeSessionFromGroup, } from '@/stores/app-store'
 import { showNotification } from '@/stores/notifications-store'
+import { collectableJob } from '@/stores/uvr-store'
 import type { UvrStatus } from '@/types/uvr'
 import { ExampleCredit } from './ExampleCredit'
 import { Box, Calendar, CheckCircle, ChevronDown, Cpu, DeviceSync, Headphones, Loader2, Midi, Music, Play, Plus, Repeat, RotateCcw, Server, Share, SlidersHorizontal, Trash2, Voice, X, XCircle, Zap, } from './icons'
@@ -65,6 +66,8 @@ interface SessionResultProps {
   ) => void
   onPlayAlong?: (sessionId: string, preset: PlayAlongPreset) => void
   onRetry?: (sessionId: string) => void
+  /** The fewest credits that separating the song again costs (web). */
+  retryCost?: number
   /** Why a failed song did not get there, in the app (uvr-studio-hosting.ts). */
   failureOf?: UvrStudioHosting['failureOf']
   onClose?: () => void
@@ -364,8 +367,21 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
     const s = session()
     return s?.status === 'error' ? props.failureOf?.(s) : undefined
   }
+  // The web's: the app's card says its own words (uvr-studio-hosting.ts).
+  const canCollect = () =>
+    !IS_NATIVE_BUILD && collectableJob(session()) !== null
+  const retryLabel = (): string => {
+    if (canCollect()) return FETCH_STEMS_LABEL
+    if (!IS_NATIVE_BUILD && session()?.processingMode === 'server')
+      return separateAgainLabel(props.retryCost)
+    return session()?.status === 'error'
+      ? KARAOKE_SONG_CARD.retry
+      : KARAOKE_SONG_CARD.processAgain
+  }
   const canProcessAgain = () => {
     if (failure()?.canRetry === false) return false
+    // Fetching a paid song needs no copy of the file it was made from.
+    if (canCollect()) return props.onRetry !== undefined
     return canRetryUvrSession(
       session()?.status,
       session()?.originalFile !== undefined,
@@ -1012,10 +1028,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                 props.onRetry?.(props.sessionId)
               }}
             >
-              <RotateCcw />{' '}
-              {session()?.status === 'error'
-                ? KARAOKE_SONG_CARD.retry
-                : KARAOKE_SONG_CARD.processAgain}
+              <RotateCcw /> {retryLabel()}
             </button>
           </Show>
         </div>

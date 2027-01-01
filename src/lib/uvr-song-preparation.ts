@@ -12,10 +12,11 @@ import { audioUploadValidationError, LOCAL_MAX_UPLOAD_BYTES, SERVER_MAX_UPLOAD_B
 import { computeFileHash } from '@/lib/file-hash'
 import { failureText } from '@/lib/no-answer-copy'
 import { offlineCloudSeparationMessage } from '@/lib/uvr-api'
-import type { ProcessingResult } from '@/lib/uvr-processing-pipeline'
-import { cancelUvrPipeline, runUvrPipeline, } from '@/lib/uvr-processing-pipeline'
+import { cancelSong, startCollecting, stopCollecting, } from '@/lib/uvr-paid-song'
+import type { ProcessingCallbacks, ProcessingResult, } from '@/lib/uvr-processing-pipeline'
+import { isServerPollActive, resumeServerSession, runUvrPipeline, } from '@/lib/uvr-processing-pipeline'
 import type { UvrProcessingMode, UvrSession } from '@/stores/uvr-store'
-import { cancelUvrSession, completeUvrSession, getAllUvrSessions, getUvrSession, getUvrSessionByHash, initSessionStore, persistSessionDurable, saveAllUvrSessions, setCurrentUvrSession, setErrorUvrSession, startUvrSession, } from '@/stores/uvr-store'
+import { collectableJob, completeUvrSession, getAllUvrSessions, getUvrSession, getUvrSessionByHash, initSessionStore, persistSessionDurable, refreshUvrSessionFromDb, saveAllUvrSessions, setCurrentUvrSession, setErrorUvrSession, startUvrSession, uvrProcessingModeChoice, } from '@/stores/uvr-store'
 
 export type UvrSongPreparationPhase =
   | 'checking-library'
@@ -142,6 +143,71 @@ function failSession(
   return { status: 'error', sessionId, message }
 }
 
+/** Ends a run once, however often it is asked: the job, then the session. */
+function cancellation(
+  sessionId: string,
+  options: UvrSongPreparationOptions,
+): () => Extract<UvrSongPreparationResult, { status: 'cancelled' }> {
+  let issued = false
+  return () => {
+    if (!issued) {
+      issued = true
+      cancelSong(sessionId, options.mode, options.focus ?? false)
+    }
+    return { status: 'cancelled', sessionId }
+  }
+}
+
+/**
+ * The paid job to collect before a new one is started, or null. It comes first
+ * on the device as well, where an account lands that spent its last credit on
+ * this very song. Only somebody who picked the device themselves gets it: that
+ * is the way out while our server can't be reached.
+ */
+function jobToCollect(
+  session: UvrSession | undefined,
+  mode: UvrProcessingMode,
+): string | null {
+  if (mode === 'local' && uvrProcessingModeChoice() === 'local') return null
+  return collectableJob(session)
+}
+
+/** Collects a paid song. `later` says that it could not be asked for now. */
+async function collect(
+  song: UvrSession,
+  job: string,
+  options: UvrSongPreparationOptions,
+): Promise<{ result: UvrSongPreparationResult; later: boolean }> {
+  const { sessionId } = song
+  if (isServerPollActive(job))
+    return { result: { status: 'in-flight', sessionId }, later: false }
+  if (offlineInServerMode(options.mode)) {
+    const message = offlineCloudSeparationMessage()
+    return { result: { status: 'error', sessionId, message }, later: true }
+  }
+  startCollecting(song)
+  let answered = true
+  const result = await separate(
+    sessionId,
+    { ...options, mode: 'server' },
+    async (callbacks) => {
+      try {
+        await resumeServerSession(sessionId, job, callbacks, options.signal)
+      } catch (error) {
+        answered = false
+        throw error
+      }
+    },
+  )
+  // A job that is gone for good has lost its id, which is an answer too.
+  const later =
+    !answered &&
+    result.status === 'error' &&
+    collectableJob(getUvrSession(sessionId)) !== null
+  stopCollecting(sessionId, !later)
+  return { result, later }
+}
+
 /**
  * Run a known session from its supplied or durably retained source file.
  * Retry surfaces can use this without creating another session record.
@@ -150,21 +216,13 @@ export async function runUvrSessionPreparation(
   sessionId: string,
   options: UvrSessionPreparationOptions,
 ): Promise<UvrSongPreparationResult> {
-  const focus = options.focus ?? false
+  const song = getUvrSession(sessionId)
+  const job = jobToCollect(song, options.mode)
+  if (song !== undefined && job !== null)
+    return (await collect(song, job, options)).result
+
   const cancelled = () => options.signal?.aborted === true
-  let cancellationIssued = false
-  const cancelRun = (): Extract<
-    UvrSongPreparationResult,
-    { status: 'cancelled' }
-  > => {
-    if (!cancellationIssued) {
-      cancellationIssued = true
-      const apiSessionId = getUvrSession(sessionId)?.apiSessionId
-      cancelUvrPipeline(options.mode, apiSessionId)
-      cancelUvrSession(sessionId, focus)
-    }
-    return { status: 'cancelled', sessionId }
-  }
+  const cancelRun = cancellation(sessionId, options)
   let file = options.file ?? null
 
   if (file === null) {
@@ -206,7 +264,24 @@ export async function runUvrSessionPreparation(
   }
   if (cancelled()) return cancelRun()
 
-  if (markProcessing(sessionId, focus) === null) {
+  const source = file
+  return separate(sessionId, options, (callbacks) =>
+    runUvrPipeline(source, sessionId, options.mode, callbacks, {
+      signal: options.signal,
+    }),
+  )
+}
+
+/** Sees one separation through to a saved song, a cancel or a reason. */
+async function separate(
+  sessionId: string,
+  options: UvrSongPreparationOptions,
+  run: (callbacks: ProcessingCallbacks) => Promise<void>,
+): Promise<UvrSongPreparationResult> {
+  const cancelled = () => options.signal?.aborted === true
+  const cancelRun = cancellation(sessionId, options)
+
+  if (markProcessing(sessionId, options.focus ?? false) === null) {
     return {
       status: 'error',
       sessionId,
@@ -227,73 +302,64 @@ export async function runUvrSessionPreparation(
 
   try {
     report(options, 'preparing', null)
-    await runUvrPipeline(
-      file,
-      sessionId,
-      options.mode,
-      {
-        onProgress: (progress) => {
-          if (cancelled()) return
-          const normalized = Math.max(0, Math.min(100, progress))
-          report(
-            options,
-            normalized <= 0
-              ? 'preparing'
-              : normalized >= 100
-                ? 'finalizing'
-                : 'separating',
-            normalized,
-          )
-        },
-        onComplete: async (result) => {
-          if (cancelled()) {
-            outcome = cancelRun()
-            return
-          }
-          completionStarted = true
-          report(options, 'finalizing', 100)
-          const persisted = await completeUvrSession(
-            sessionId,
-            result.outputs,
-            result.stemMeta,
-          )
-          if (cancelled()) {
-            outcome = { status: 'cancelled', sessionId }
-            return
-          }
-          if (!persisted) {
-            warn(options, {
-              code: 'session-not-saved',
-              message: SESSION_NOT_SAVED_MESSAGE,
-            })
-            outcome = {
-              status: 'error',
-              sessionId,
-              message: SESSION_NOT_SAVED_MESSAGE,
-            }
-            return
-          }
-          outcome = { status: 'completed', sessionId }
-          try {
-            await options.onCompleted?.(sessionId, result)
-          } catch (error) {
-            console.error(
-              '[uvr-song-preparation] completion hook failed:',
-              error,
-            )
-          }
-        },
-        onError: (rawMessage) => {
-          if (cancelled()) {
-            outcome = cancelRun()
-            return
-          }
-          const message = humanizeUvrPreparationError(rawMessage, options.mode)
-          outcome = failSession(sessionId, message)
-        },
+    await run({
+      onProgress: (progress) => {
+        if (cancelled()) return
+        const normalized = Math.max(0, Math.min(100, progress))
+        report(
+          options,
+          normalized <= 0
+            ? 'preparing'
+            : normalized >= 100
+              ? 'finalizing'
+              : 'separating',
+          normalized,
+        )
       },
-      { signal: options.signal },
-    )
+      onComplete: async (result) => {
+        if (cancelled()) {
+          outcome = cancelRun()
+          return
+        }
+        completionStarted = true
+        report(options, 'finalizing', 100)
+        const persisted = await completeUvrSession(
+          sessionId,
+          result.outputs,
+          result.stemMeta,
+        )
+        if (cancelled()) {
+          outcome = { status: 'cancelled', sessionId }
+          return
+        }
+        if (!persisted) {
+          warn(options, {
+            code: 'session-not-saved',
+            message: SESSION_NOT_SAVED_MESSAGE,
+          })
+          outcome = {
+            status: 'error',
+            sessionId,
+            message: SESSION_NOT_SAVED_MESSAGE,
+          }
+          return
+        }
+        outcome = { status: 'completed', sessionId }
+        try {
+          await options.onCompleted?.(sessionId, result)
+        } catch (error) {
+          console.error('[uvr-song-preparation] completion hook failed:', error)
+        }
+      },
+      onError: (rawMessage) => {
+        if (cancelled()) {
+          outcome = cancelRun()
+          return
+        }
+        const message = humanizeUvrPreparationError(rawMessage, options.mode)
+        outcome = failSession(sessionId, message)
+      },
+    })
 
     if (outcome !== null) return outcome
     return failSession(sessionId, INCOMPLETE_MESSAGE)
@@ -378,6 +444,28 @@ export async function prepareUvrSong(
         sessionId: existing.sessionId,
         message: SESSION_NOT_SAVED_MESSAGE,
       }
+    }
+
+    // Another tab may have left it there, after this one read its list.
+    if (
+      dbMatch !== null &&
+      collectableJob(dbMatch) !== null &&
+      getUvrSession(dbMatch.sessionId) === undefined
+    ) {
+      await refreshUvrSessionFromDb(dbMatch.sessionId)
+    }
+    const waiting = getAllUvrSessions().find(
+      (session) =>
+        session.fileHash === hash &&
+        jobToCollect(session, options.mode) !== null,
+    )
+    const job = jobToCollect(waiting, options.mode)
+    if (waiting !== undefined && job !== null) {
+      options.onSessionCreated?.(waiting.sessionId)
+      const { result, later } = await collect(waiting, job, options)
+      // While our server is out of reach, the device splits the song, and the
+      // paid one stays where it can be collected.
+      if (!later || options.mode === 'server') return result
     }
 
     if (dbMatch !== null) {

@@ -43,15 +43,16 @@ import { isNarrow, isPhoneStage } from '@/lib/use-viewport'
 import { getProcessStatus, LOCAL_MAX_UPLOAD_BYTES, offlineCloudSeparationMessage, SERVER_MAX_UPLOAD_BYTES, UVR_DEFAULT_MULTI_STEM_MODEL, uvrLengthFactor, } from '@/lib/uvr-api'
 import { startManagedStemSplit } from '@/lib/uvr-auto-resume'
 import { deleteUvrSessionWithWarning } from '@/lib/uvr-delete'
+import { cancelSong, startCollecting, stopCollecting, } from '@/lib/uvr-paid-song'
 import type { ProcessingCallbacks } from '@/lib/uvr-processing-pipeline'
-import { cancelUvrPipeline, destroyPipeline, getActiveProvider, isServerPollActive, preInitModel, resumeServerSession, runUvrPipeline, } from '@/lib/uvr-processing-pipeline'
+import { destroyPipeline, getActiveProvider, isServerPollActive, preInitModel, resumeServerSession, runUvrPipeline, } from '@/lib/uvr-processing-pipeline'
 import { prepareUvrSong } from '@/lib/uvr-song-preparation'
 import type { StemSplitPart } from '@/lib/uvr-stem-split'
 import { PART_STEM_DISPLAY, StemSplitError } from '@/lib/uvr-stem-split'
 import type { UvrUploadQueueWorkerContext } from '@/lib/uvr-upload-queue'
 import { isTerminalUploadQueueStatus, MAX_UVR_UPLOAD_QUEUE_ITEMS, } from '@/lib/uvr-upload-queue'
 import type { UvrProcessingMode, UvrSession } from '@/stores/app-store'
-import { addSessionToGroup, cancelUvrSession, clearUvrProcessingMode, completeUvrSession, createGroup, currentUvrSession, deleteAllUvrSessions, getAllUvrSessions, getAllUvrSessionsReactive, getGroupsReactive, getUvrProcessingMode, getUvrSession, isSessionStoreReady, karaokeActiveGroupId, resumableServerSessions, retryUvrSession, saveAllUvrSessions, sessionLostOnLeave, setCurrentUvrSession, setErrorUvrSession, setKaraokeActiveGroupId, setUvrForceWebGpu, setUvrProcessingMode, setUvrSessionResuming, startTour, startUvrSession, STEM_MIXER_TOUR_STEPS, stemMixerTourRunning, updateUvrSessionOutputs, uvrForceWebGpu, uvrModelError, uvrModelStatus, uvrProcessingMode, uvrProcessingModeChoice, uvrProcessingModeKnown, } from '@/stores/app-store'
+import { addSessionToGroup, cancelUvrSession, clearUvrProcessingMode, collectableJob, completeUvrSession, createGroup, currentUvrSession, deleteAllUvrSessions, getAllUvrSessions, getAllUvrSessionsReactive, getGroupsReactive, getUvrProcessingMode, getUvrSession, isSessionStoreReady, karaokeActiveGroupId, resumableServerSessions, retryUvrSession, saveAllUvrSessions, sessionLostOnLeave, setCurrentUvrSession, setErrorUvrSession, setKaraokeActiveGroupId, setUvrForceWebGpu, setUvrProcessingMode, setUvrSessionResuming, startTour, startUvrSession, STEM_MIXER_TOUR_STEPS, stemMixerTourRunning, updateUvrSessionOutputs, uvrForceWebGpu, uvrModelError, uvrModelStatus, uvrProcessingMode, uvrProcessingModeChoice, uvrProcessingModeKnown, } from '@/stores/app-store'
 import { balanceVersion, refreshBalance } from '@/stores/billing-store'
 import { currentIndex, goesWithStage, isPlaylistActive, jumpTo, madeOnStage, stopPlaylist, } from '@/stores/karaoke-playlist-store'
 import { karaokeAutoIndexShazam, karaokeStemDenoise, } from '@/stores/karaoke-settings-store'
@@ -1030,6 +1031,8 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     const split = splitCost()
     return base !== undefined && split !== undefined ? base + split : undefined
   }
+  const retryCost = (s: UvrSession): number | undefined =>
+    s.bandSplit === true ? bandCost() : songCost()
 
   // Upload-time stem choice: plain vocal/instrumental, or the full band
   // (server chains a demucs-6s split of the instrumental after separation).
@@ -1350,7 +1353,11 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
       setCurrentUvrSession(session)
       setCurrentView('processing')
     }
+    // Fetched by hand, a song that did not arrive must not be lost by a cancel.
+    const byHand = collectableJob(session) !== null && opts?.focus === true
+    const signal = byHand ? startCollecting(session) : undefined
     setUvrSessionResuming(sessionId)
+    let answered = true
     try {
       await resumeServerSession(
         sessionId,
@@ -1360,12 +1367,15 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
           session.originalFile?.name ?? 'audio',
           'server',
         ),
+        signal,
       )
     } catch (err) {
+      answered = false
       // pollForCompletion already routed a terminal failure through onError
       // (the card reflects it); just don't leave the rejection unhandled.
       console.warn('[UvrPanel] resume server session failed:', err)
     }
+    if (byHand) stopCollecting(sessionId, answered)
   }
 
   /** On load / foreground / reconnect, re-attach to every server job we can
@@ -2274,15 +2284,11 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
    *  the Karaoke room's queue (uvr-studio-hosting.ts, onRetry). */
   const handleRetry = (sessionId: string): void => {
     const s = getUvrSession(sessionId)
-    // Still in flight (e.g. mid auto-resume) → re-attach for
-    // free rather than spawning a duplicate paid job. A
-    // failed/interrupted job means "start over" → fresh run.
-    if (
-      s?.processingMode === 'server' &&
-      s.apiSessionId !== undefined &&
-      s.apiSessionId !== '' &&
-      (s.status === 'processing' || s.status === 'finalizing')
-    ) {
+    // A paid job that is still there is re-attached to for free, whether it
+    // runs or its song did not arrive. Only one that is gone starts over.
+    const running = s?.status === 'processing' || s?.status === 'finalizing'
+    const job = running ? s.apiSessionId : collectableJob(s)
+    if (s?.processingMode === 'server' && (job ?? '') !== '') {
       void handleResumeServer(sessionId, { focus: true })
       return
     }
@@ -3048,6 +3054,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                         onRetry={
                           IS_NATIVE_BUILD ? props.studio?.onRetry : handleRetry
                         }
+                        retryCost={retryCost(s)}
                         failureOf={
                           IS_NATIVE_BUILD ? props.studio?.failureOf : undefined
                         }
@@ -3118,19 +3125,11 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                           // One upfront read: the calls below mutate the session
                           // signal mid-handler.
                           const s = sess()
-                          cancelUvrPipeline(
-                            s.processingMode ?? 'server',
-                            s.apiSessionId,
-                          )
-                          cancelUvrSession(s.sessionId)
+                          cancelSong(s.sessionId, s.processingMode ?? 'server')
                           setCurrentView('upload')
                         }}
-                        onRetry={() => {
-                          const s = sess()
-                          if (offeredServer(s)) return
-                          retryUvrSession(s.sessionId)
-                          void handleProcessStart(s.sessionId, s.processingMode)
-                        }}
+                        onRetry={() => handleRetry(sess().sessionId)}
+                        retryCost={retryCost(sess())}
                         onNewSession={() => setCurrentView('upload')}
                         onViewResults={() => {
                           setCurrentView('results')
@@ -3140,17 +3139,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                           void deleteUvrSessionWithWarning(sess().sessionId)
                           setCurrentView('upload')
                         }}
-                        onFetchStems={
-                          sess().processingMode === 'server' &&
-                          sess().apiSessionId !== undefined &&
-                          sess().apiSessionId !== ''
-                            ? () => {
-                                void handleResumeServer(sess().sessionId, {
-                                  focus: true,
-                                })
-                              }
-                            : undefined
-                        }
+                        canCollect={collectableJob(sess()) !== null}
                       />
                     )}
                   </Show>

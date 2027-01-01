@@ -196,6 +196,36 @@ describe('UvrSessionResult Component', () => {
       expect(screen.getByText('Processing failed')).toBeInTheDocument()
     })
 
+    it('fetches a paid song on the web, and names the price of a new one', () => {
+      const failed = {
+        sessionId: 'session-123',
+        status: 'error',
+        progress: 0,
+        processingMode: 'server',
+        error: 'Storage is full. Free up space and try again.',
+        originalFile: { name: 'song.mp3', size: 5, mimeType: 'audio/mpeg' },
+        createdAt: Date.now() - 3600000,
+      }
+      seedSession({ ...failed, apiSessionId: 'rp_gpu_paid' })
+      const paid = render(() => (
+        <UvrSessionResult {...defaultProps} retryCost={2} />
+      ))
+      expect(screen.getByText(failed.error)).toBeInTheDocument()
+      fireEvent.click(
+        screen.getByRole('button', { name: /Fetch my stems \(free\)/ }),
+      )
+      expect(defaultProps.onRetry).toHaveBeenCalledWith('session-123')
+      paid.unmount()
+
+      seedSession(failed)
+      render(() => <UvrSessionResult {...defaultProps} retryCost={2} />)
+      expect(
+        screen.getByRole('button', {
+          name: /Separate again \(from 2 credits\)/,
+        }),
+      ).toBeInTheDocument()
+    })
+
     it('says on the web what was saved with a song that stopped short', () => {
       for (const status of ['error', 'interrupted'] as const) {
         seedSession({
@@ -352,7 +382,9 @@ describe('UvrSessionResult Component', () => {
         createdAt: Date.now() - 3600000,
       })
     const retryButton = () =>
-      screen.queryByRole('button', { name: /Process again|Retry/ })
+      screen.queryByRole('button', {
+        name: /Process again|Separate again|Retry/,
+      })
 
     afterEach(() => {
       build.native = false
@@ -360,9 +392,9 @@ describe('UvrSessionResult Component', () => {
       original.kept = false
     })
 
-    for (const [where, native] of [
-      ['on the web', false],
-      ['in a native build with Cloud', true],
+    for (const [where, native, again] of [
+      ['on the web', false, /Separate again/],
+      ['in a native build with Cloud', true, /Process again/],
     ] as const) {
       it(`offers to process a kept original again ${where}`, async () => {
         build.native = native
@@ -383,7 +415,7 @@ describe('UvrSessionResult Component', () => {
         expect(document.querySelector('.session-recovery')).not.toHaveClass(
           'session-recovery--unavailable',
         )
-        fireEvent.click(screen.getByRole('button', { name: /Process again/ }))
+        fireEvent.click(screen.getByRole('button', { name: again }))
         expect(defaultProps.onRetry).toHaveBeenCalledWith('session-123')
       })
     }
@@ -419,7 +451,7 @@ describe('UvrSessionResult Component', () => {
     it('offers Retry on a failed song with its original on the web, and none in a native build without Cloud', () => {
       seedUnfinished('error')
       const web = render(() => <UvrSessionResult {...defaultProps} />)
-      fireEvent.click(screen.getByRole('button', { name: /Retry/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Separate again/ }))
       expect(defaultProps.onRetry).toHaveBeenCalledWith('session-123')
       web.unmount()
 

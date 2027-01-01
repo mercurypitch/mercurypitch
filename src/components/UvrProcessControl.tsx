@@ -5,6 +5,7 @@
 import type { Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, } from 'solid-js'
 import { CAN_TAKE_PAYMENT } from '@/lib/native-build'
+import { FETCH_STEMS_LABEL, separateAgainLabel, } from '@/lib/uvr-session-recovery'
 import { openSettingsSection } from '@/stores/ui-store'
 import type { UvrStatus } from '@/types/uvr'
 import { CheckCircle, Cpu, FilePlus, Loader2, Music, RotateCcw, Server, Settings, Trash2, XCircle, Zap, } from './icons'
@@ -55,10 +56,11 @@ interface ProcessControlProps {
   onNewSession?: () => void
   onDeleteAndNew?: () => void
   onViewResults?: () => void
-  /** Re-attach to an already-paid server job and re-fetch its stems (no new
-   *  charge). Passed only for server sessions whose RunPod id we still hold, so
-   *  a lost/backgrounded job can be recovered instead of re-run. */
-  onFetchStems?: () => void
+  /** The song is paid for and may still be on our server: trying again fetches
+   *  it there, and never starts a second paid job beside it. */
+  canCollect?: boolean
+  /** The fewest credits that separating it again costs. */
+  retryCost?: number
   phase?: 'queued' | 'processing'
 }
 
@@ -392,26 +394,31 @@ export const UvrProcessControl: Component<ProcessControlProps> = (props) => {
           </button>
         </Show>
         <Show when={props.status === 'error' || props.status === 'interrupted'}>
-          <Show when={props.onFetchStems}>
+          <Show
+            when={props.canCollect === true}
+            fallback={
+              <button
+                class="process-btn-icon process-btn-retry"
+                onClick={() => props.onRetry?.()}
+              >
+                <span class="process-btn-icon-svg">
+                  <RotateCcw />
+                </span>
+                <span class="process-btn-icon-label">
+                  {props.processingMode === 'server'
+                    ? separateAgainLabel(props.retryCost)
+                    : 'Retry'}
+                </span>
+              </button>
+            }
+          >
             <button
               class="process-btn process-btn-primary"
-              onClick={() => props.onFetchStems?.()}
-              title="Re-fetch the stems from your already-paid job, no new charge."
+              onClick={() => props.onRetry?.()}
             >
-              <RotateCcw /> Fetch my stems
+              <RotateCcw /> {FETCH_STEMS_LABEL}
             </button>
           </Show>
-          <button
-            class="process-btn-icon process-btn-retry"
-            onClick={() => props.onRetry?.()}
-          >
-            <span class="process-btn-icon-svg">
-              <RotateCcw />
-            </span>
-            <span class="process-btn-icon-label">
-              {props.processingMode === 'server' ? 'Separate again' : 'Retry'}
-            </span>
-          </button>
           <button
             class="process-btn-icon process-btn-new"
             onClick={() => props.onNewSession?.()}
