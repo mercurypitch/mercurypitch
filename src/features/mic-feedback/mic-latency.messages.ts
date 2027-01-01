@@ -130,20 +130,22 @@ export const MIC_LATENCY_ENGLISH: MicLatencyMessages = EN
  * width over the wider of an English and a Spanish sample's average advance
  * in its font. The panel is 350 px inside its padding.
  *
- *   the title       320 px of Inter 700 at 13.6 px (6.88 px a character),
- *                   beside the 22 px close button and an 8 px gap
+ *   the title       298 px of Inter 700 at 20 px (10.12 px a character),
+ *                   beside the 44 px close button and an 8 px gap
  *   the buttons     two share a row, which puts the second under the first
- *                   when they do not fit: 140.2 px each of Inter 600 at
- *                   12.8 px (6.43), half of 350 px less an 8 px gap, less a
- *                   button's padding
+ *                   when they do not fit: 274 px of Inter 600 at 15 px
+ *                   (7.53) for both labels, 350 px less an 8 px gap and two
+ *                   buttons' padding and edges. That is 36 characters, 21
+ *                   for the wider one of a pair and 15 for the other; the
+ *                   one that stands alone keeps the wider one's
  */
 const BUDGETS = {
-  title: 46,
-  start: 21,
+  title: 29,
+  start: 15,
   clear: 21,
   tryAgain: 21,
   useThis: 21,
-  measureAgain: 21,
+  measureAgain: 15,
 } as const
 
 export const MIC_LATENCY = /* @__PURE__ */ defineCopy(
