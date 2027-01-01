@@ -660,6 +660,7 @@
   .studio {
     overflow-y: auto;
     overscroll-behavior: contain;
+    scroll-padding-bottom: var(--pushed-foot, 0px);
   }
 
   .studioImport {

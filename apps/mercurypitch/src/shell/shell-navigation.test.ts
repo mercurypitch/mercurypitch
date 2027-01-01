@@ -3,7 +3,7 @@
 // ============================================================
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { TAB_EAR_LAB, TAB_GUITAR, TAB_HOME, TAB_PIANO, TAB_PROGRESS, TAB_SINGING, } from '@/features/tabs/constants'
+import { TAB_EAR_LAB, TAB_GUITAR, TAB_HOME, TAB_KARAOKE, TAB_PIANO, TAB_PROGRESS, TAB_SINGING, } from '@/features/tabs/constants'
 import { registerRoomBack, registerRunControls, } from '@/stores/native-shell-store'
 import { setPlaybackState } from '@/stores/playback-state-store'
 import { setActiveTab } from '@/stores/ui-store'
@@ -99,6 +99,34 @@ describe('going somewhere', () => {
 
     expect(controls.park).toHaveBeenCalledTimes(1)
     expect(window.location.hash).toContain('progress')
+  })
+
+  it('leaves the song alone for the tab the singer is on', () => {
+    // Karaoke has a bar of its own, so the tabs stand over a screen opened
+    // over it. More, Karaoke leads back to the room, and the song plays on.
+    setActiveTab(TAB_KARAOKE)
+    const controls = {
+      tab: TAB_KARAOKE,
+      roomLabel: 'Karaoke',
+      ownsTransport: true,
+      isPlaying: () => true,
+      isPaused: () => false,
+      pause: vi.fn(),
+      resume: vi.fn(),
+      stop: vi.fn(),
+      park: vi.fn(),
+    }
+    unregister = registerRunControls(controls)
+    pushScreen('settings')
+
+    goToTab(TAB_KARAOKE)
+
+    expect(pushed()).toBeNull()
+    expect(controls.park).not.toHaveBeenCalled()
+
+    goToTab(TAB_PROGRESS)
+
+    expect(controls.park).toHaveBeenCalledTimes(1)
   })
 
   it('parks nothing when there is no run', () => {
