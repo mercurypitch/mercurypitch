@@ -6,6 +6,8 @@ import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './PartyScreen'
 import { TAB_HOME, TAB_SINGING } from '@/features/tabs/constants'
+import { loadLocale } from '@/lib/i18n/copy'
+import { setAppLocale } from '@/lib/i18n/locale'
 import { registerRunControls, setExerciseFocus, } from '@/stores/native-shell-store'
 import { setActiveTab } from '@/stores/ui-store'
 import type { PublicState } from '../../../../../workers/party-worker/src/protocol'
@@ -57,6 +59,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  setAppLocale('en')
   view?.unmount()
   view = null
   leaveParty()
@@ -90,6 +93,24 @@ describe('a running party, in sight', () => {
 
     socket.says({ t: 'state', s: state() } as never)
     expect(says()).toBe('PartyThe stage is free')
+  })
+
+  it("says the server's own English in the app's language", async () => {
+    await loadLocale('es')
+    setAppLocale('es')
+    const current = item('a', {
+      guestId: OTHER,
+      guestName: 'Unassigned',
+      unassigned: true,
+      media: { kind: 'youtube', id: 'abcdefghijk' },
+      title: 'YouTube video',
+    })
+    const socket = await inParty(state({ current }))
+    expect(says()).toContain('Vídeo de YouTube · Sin asignar')
+
+    const nameless = item('b', { guestId: OTHER, guestName: 'Guest' })
+    socket.says({ t: 'state', s: state({ current: nameless }) } as never)
+    expect(says()).toContain('Song b · Sin nombre')
   })
 
   it('says when the TV waits for its remote, or is gone', async () => {

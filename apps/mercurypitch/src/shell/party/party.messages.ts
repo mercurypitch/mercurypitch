@@ -148,6 +148,15 @@ const EN = {
   endAsk: 'End the party?',
   endBody: 'It ends for everybody, on the TV too.',
   leaveParty: 'Leave party',
+  // Somebody who typed no name.
+  guest: 'Guest',
+  // In a singer's place, for a song that nobody has yet.
+  unassigned: 'Unassigned',
+  // The title of a video whose own title nobody could look up.
+  youtubeVideo: 'YouTube video',
+  // A row under Join: the page on what a party stores and for how long. It is
+  // in English, and the row says so in every other language, as in About.
+  privacy: 'Privacy',
 } as const
 
 export type PartyMessages = typeof EN

@@ -14,10 +14,10 @@
 import { hapticTap } from '@irchiinnuss/mobile-runtime/platform'
 import type { JSX } from 'solid-js'
 import { createEffect, createMemo, onCleanup, Show } from 'solid-js'
-import { displayTitle } from '../../../../../workers/party-worker/src/title-text'
 import { ChevronIcon } from '../icons'
 import { locked, pushed, pushScreen, quietRunForRoom, transportVisible, } from '../run-shell-store'
 import { PARTY } from './party.messages'
+import { shownSinger, shownTitle } from './party-names'
 import { isMine, online, party } from './party-state'
 import { PARTY_WAY } from './party-way.messages'
 
@@ -44,11 +44,11 @@ function saying(): Saying {
   if (!now.tvReady) {
     return { look: 'still', words: PARTY.waitingForOk, asks: true }
   }
-  const title = displayTitle(song.title)
+  const title = shownTitle(song)
   if (now.paused) {
     return { look: 'still', title, words: PARTY.paused }
   }
-  const who = isMine(song) ? PARTY.youAreOn : song.guestName
+  const who = isMine(song) ? PARTY.youAreOn : shownSinger(song)
   return { look: 'on', title, words: who }
 }
 

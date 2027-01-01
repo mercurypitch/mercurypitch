@@ -61,6 +61,8 @@ describe('party-playlist', () => {
     })
     expect(pub1.queue[1].guestName).toBe('Marko')
     expect(pub1.queue[2].guestName).toBe('Unassigned')
+    // The phone app goes by the mark and writes its own word.
+    expect(pub1.queue[2].unassigned).toBe(true)
     expect(pub1.queue[2].unassigned).toBe(true)
 
     // When Marko joins later, his named song auto-binds while preserving host as uploader.

@@ -24,6 +24,7 @@ import { SettingsGroup, SettingsRow } from '../settings/SettingsList'
 import { registerPushedBack } from '../shell-navigation'
 import { PARTY } from './party.messages'
 import { canSing, micLevel, micPhase, micTrouble, toggleMic } from './party-mic'
+import { shownName, shownSinger, shownTitle } from './party-names'
 import { endParty, leaveParty } from './party-session'
 import type { SongNews, SongRefusal } from './party-songs'
 import { dropRefusal, packedPercent, picked, readAgain, refusal, retry, songNews, } from './party-songs'
@@ -196,10 +197,8 @@ function Stage(props: {
       <Show when={shown()}>
         {(song) => (
           <div class="mp-party-stage__song">
-            <strong data-testid="party-now">
-              {displayTitle(song().title)}
-            </strong>
-            <span>{song().guestName}</span>
+            <strong data-testid="party-now">{shownTitle(song())}</strong>
+            <span>{shownSinger(song())}</span>
           </div>
         )}
       </Show>
@@ -268,8 +267,8 @@ function QueueRow(props: {
     <div class="mp-set-row mp-party-row" data-party-song={props.item.id}>
       <span class="mp-party-row__place">{props.place}</span>
       <span class="mp-set-row__label">
-        {displayTitle(props.item.title)}
-        <span class="mp-set-row__sub">{props.item.guestName}</span>
+        {shownTitle(props.item)}
+        <span class="mp-set-row__sub">{shownSinger(props.item)}</span>
         <Show when={news()}>
           {(now) => (
             <span
@@ -285,7 +284,7 @@ function QueueRow(props: {
           <button
             type="button"
             class="mp-party-row__retry"
-            aria-label={`${PARTY.tryAgain}, ${displayTitle(props.item.title)}`}
+            aria-label={`${PARTY.tryAgain}, ${shownTitle(props.item)}`}
             onClick={() =>
               news()?.kind === 'unpacked'
                 ? readAgain(props.item.media.id)
@@ -300,7 +299,7 @@ function QueueRow(props: {
         <button
           type="button"
           class="mp-party-row__more"
-          aria-label={PARTY.moreFor({ title: props.item.title })}
+          aria-label={PARTY.moreFor({ title: shownTitle(props.item) })}
           onClick={() => props.onMenu()}
           data-testid="party-more"
         >
@@ -336,7 +335,7 @@ function SongMenu(props: {
   return (
     <div class={roomSheet.sheet} data-testid="party-song-menu">
       <RoomSheetHead
-        title={displayTitle(props.item.title)}
+        title={shownTitle(props.item)}
         onClose={() => props.close()}
       />
       <div class={roomSheet.songMenu}>
@@ -384,6 +383,8 @@ export function PartyRoom(props: { party: PublicState }): JSX.Element {
     const song = props.party.current
     return song !== null && song.id === skipFor() ? song : null
   }
+  const titleOf = (song: PublicItem | null): string =>
+    song === null ? '' : shownTitle(song)
 
   // Back closes what lies over the room before it leaves it.
   const closeTopmost = (): boolean => {
@@ -484,7 +485,7 @@ export function PartyRoom(props: { party: PublicState }): JSX.Element {
             <SettingsRow
               id={`party-guest-${guest.id}`}
               icon={<PersonIcon />}
-              label={guest.name}
+              label={shownName(guest.name)}
               sub={isMe(guest) ? PARTY.you : undefined}
               value={
                 !guest.online
@@ -521,7 +522,7 @@ export function PartyRoom(props: { party: PublicState }): JSX.Element {
       <Sheet
         isOpen={menuSong() !== null}
         close={() => setMenuFor(null)}
-        ariaLabel={menuSong()?.title ?? ''}
+        ariaLabel={titleOf(menuSong())}
       >
         <Show when={menuSong()}>
           {(song) => (
@@ -537,7 +538,7 @@ export function PartyRoom(props: { party: PublicState }): JSX.Element {
       <ConfirmDialog
         open={skipSong() !== null}
         title={PARTY.skipAsk}
-        message={displayTitle(skipSong()?.title ?? '')}
+        message={titleOf(skipSong())}
         confirmLabel={PARTY.skip}
         confirmIcon=""
         tone="primary"

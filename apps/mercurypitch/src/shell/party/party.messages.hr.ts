@@ -109,4 +109,8 @@ export const MESSAGES = registerCatalog('i18n:party.hr', {
   endAsk: 'Završiti zabavu?',
   endBody: 'Završava za sve, i na televizoru.',
   leaveParty: 'Napusti zabavu',
+  guest: 'Gost',
+  unassigned: 'Nije dodijeljeno',
+  youtubeVideo: 'Video s YouTubea',
+  privacy: 'Privatnost (na\u00a0engleskom)',
 } satisfies Translation<PartyMessages>)
