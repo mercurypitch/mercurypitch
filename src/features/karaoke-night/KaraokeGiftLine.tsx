@@ -18,6 +18,7 @@
 
 import { onMount, Show } from 'solid-js'
 import { giftCount, giftOfferLine } from '@/lib/launch-gift-copy'
+import { splitsHere } from '@/lib/splits-here'
 import { rememberGiftOffered } from '@/stores/launch-gift-store'
 import { loadFeaturedPromo, offeredPromo } from '@/stores/promo-store'
 import { trackKaraoke } from './funnel'
@@ -33,15 +34,18 @@ export function KaraokeGiftLine() {
       when={offeredPromo()}
       fallback={
         <p class="kn-card-sub">
-          All data stays on your device. Higher-quality separation is available
-          as a paid option. Sign in to use it.
+          {splitsHere()
+            ? 'All data stays on your device. Higher-quality separation is available as a paid option. Sign in to use it.'
+            : 'Our servers separate it, in studio quality.'}
         </p>
       }
     >
       {(promo) => (
         <div class="kn-gift" data-testid="kn-launch-gift">
           <p class="kn-card-sub">
-            Splitting on this device is free. For studio quality, get{' '}
+            {splitsHere()
+              ? 'Splitting on this device is free. For studio quality, get'
+              : 'Our servers separate it, in studio quality. Get'}{' '}
             <span class="kn-gift-credits">{giftCount(promo().credits)}</span>{' '}
             with a free account.
           </p>

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-l
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setUvrProcessingMode } from '@/stores/uvr-store'
+import { actAsIphone } from '@/tests/helpers/iphone-navigator'
 import { nightAudioActions } from './night-audio-actions'
 import { readNightAudioPreferences } from './night-audio-preferences'
 import { NightMusicImport } from './NightMusicImport'
@@ -147,6 +148,44 @@ beforeEach(() => {
   port.setKnown(true)
 })
 afterEach(cleanup)
+
+describe('Night audio choices on an iPhone', () => {
+  let leave: () => void
+  // The store sends every song to our servers there (splits-here.test.ts).
+  beforeEach(() => {
+    leave = actAsIphone()
+    setUvrProcessingMode('server')
+  })
+  afterEach(() => leave())
+
+  it('says why and how to go on, in place of the choices', async () => {
+    const { controller } = setup()
+    await screen.findByText(/more memory than an iPhone gives a web page/u)
+    await screen.findByText(/separate it for 2 credits\./u)
+    expect(screen.queryByRole('group', { name: 'Processing method' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Prepare vocals/ })).toBeNull()
+    expect(screen.queryByText(/Local/u)).toBeNull()
+    expect(filled()).toEqual(['Sign in'])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(port.resolveAccess).toHaveBeenCalledWith('account')
+    expect(controller.file()?.name).toBe('idea.wav')
+    port.signedIn = true
+    port.bumpAuth()
+    controller.open()
+    await waitFor(() => expect(vocals()).toBeEnabled())
+    expect(screen.queryByTestId('song-needs-server')).toBeNull()
+    expect(port.prepare).not.toHaveBeenCalled()
+  })
+
+  it('leads an account without credits to them', async () => {
+    port.signedIn = true
+    port.balance = 0
+    setup()
+    fireEvent.click(await screen.findByRole('button', { name: 'Get credits' }))
+    expect(port.resolveAccess).toHaveBeenCalledWith('credits')
+  })
+})
 
 describe('Night audio choices', () => {
   it('fills the first choice that can run, or else the press that opens the way to one', async () => {

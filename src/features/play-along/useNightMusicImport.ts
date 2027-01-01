@@ -17,6 +17,9 @@ export interface NightMusicImportOptions {
   actions?: NightMusicActions
   loadActions?: () => Promise<NightMusicActions>
   onResolveAccess?: (section: 'account' | 'credits') => void
+  /** What starts an example song, for a song this device can't separate;
+   *  undefined while the room has none. */
+  example?: () => (() => void) | undefined
 }
 
 export function useNightMusicImport(options: NightMusicImportOptions) {
@@ -242,6 +245,16 @@ export function useNightMusicImport(options: NightMusicImportOptions) {
     dragging,
     file,
     resolveAccess,
+    example: () => {
+      const sing = options.example?.()
+      return (
+        sing &&
+        (() => {
+          close()
+          sing()
+        })
+      )
+    },
     // Claim once per newly selected file, not on reopening, sign-in or preference changes.
     claimAutoImport: () => {
       const pending = autoImportPending

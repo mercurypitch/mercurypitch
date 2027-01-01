@@ -2,8 +2,11 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, untrack, } from 'solid-js'
 import { Cloud, Cpu } from '@/components/icons'
 import { MercuryCheckbox } from '@/components/MercuryCheckbox'
+import { SongNeedsServer } from '@/components/SongNeedsServer'
 import { accountHeld, currentAccountId } from '@/db/services/auth-service'
 import { authVersion } from '@/db/services/user-service'
+import { creditsForSong } from '@/lib/song-credits'
+import { splitsHere } from '@/lib/splits-here'
 import { balanceVersion } from '@/stores/billing-store'
 import { setUvrProcessingMode, uvrProcessingMode, uvrProcessingModeKnown, } from '@/stores/uvr-store'
 import { loadNightAudioFacts } from './night-audio-access'
@@ -166,6 +169,29 @@ export function NightAudioChoices(props: {
       setPreferenceNotice('Auto-separation unavailable. Choose another option.')
   })
 
+  /** On an iPhone or iPad: what our servers still need before a picked song can
+   *  be separated there, an account or credits. Null while a choice can run,
+   *  and for a band split, which is our servers' on every device. */
+  const needs = createMemo(() => {
+    if (splitsHere()) return null
+    if (!actions().some((action) => action.audio?.target === 'vocals'))
+      return null
+    const choices = actions().map(access)
+    if (choices.some((choice) => choice?.available === true)) return null
+    return (
+      choices.find(
+        (choice) =>
+          choice?.recovery === 'account' || choice?.recovery === 'credits',
+      ) ?? null
+    )
+  })
+  const [cost, setCost] = createSignal<number | null>(null)
+  createEffect(() => {
+    const file = props.controller.file()
+    setCost(null)
+    if (needs() === null || file === null) return
+    void creditsForSong(file).then(setCost)
+  })
   const checking = () => facts() === undefined && failure() === ''
   /** The filled button: the first choice that can run, or will once the check
    *  is back. With none, it is the press that opens the way to one. */
@@ -186,6 +212,22 @@ export function NightAudioChoices(props: {
 
   return (
     <section class={styles.audioChoices} aria-label="Audio preparation options">
+      <Show when={needs()}>
+        {(way) => (
+          <SongNeedsServer
+            signedIn={way().recovery !== 'account'}
+            balance={facts()?.balance ?? null}
+            cost={way().cost ?? cost()}
+            onSignIn={() => recover('account')}
+            onGetCredits={() => recover('credits')}
+            onSeparate={checkAgain}
+            onExample={props.controller.example()}
+            mainClass={`${shared.pill} ${shared.main}`}
+            buttonClass={shared.pill}
+          />
+        )}
+      </Show>
+      <Show when={splitsHere()}>
       <div
         class={styles.method}
         data-mode={uvrProcessingMode()}
@@ -222,6 +264,7 @@ export function NightAudioChoices(props: {
           ? 'First use downloads the separation model.'
           : 'Audio uploads to our cloud GPU for processing.'}
       </p>
+      </Show>
       <Show when={failure()}>
         <div class={styles.access} role="alert">
           <span class={styles.failure}>{failure()}</span>
@@ -240,7 +283,7 @@ export function NightAudioChoices(props: {
           Checking saved parts and preparation options…
         </p>
       </Show>
-      <Show when={sharedAccess()?.message}>
+      <Show when={needs() === null && sharedAccess()?.message}>
         <div class={styles.access} role="status">
           <span>{sharedAccess()!.message}</span>
           <Show when={sharedAccess()!.recovery}>
@@ -254,7 +297,7 @@ export function NightAudioChoices(props: {
           </Show>
         </div>
       </Show>
-      <Show when={props.controller.file()}>
+      <Show when={needs() === null && props.controller.file()}>
         <div class={styles.autoChoice}>
           <MercuryCheckbox
             checked={preferences().auto}
@@ -275,7 +318,7 @@ export function NightAudioChoices(props: {
           {preferenceNotice()}
         </p>
       </Show>
-      <div class={shared.actions}>
+      <div class={shared.actions} hidden={needs() !== null}>
         <For each={actions()}>
           {(action, index) => (
             <NightMusicActionButton

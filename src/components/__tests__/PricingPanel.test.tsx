@@ -37,6 +37,7 @@ import { fetchBillingMe, fetchPricing, fetchWithdrawals, } from '@/db/services/b
 import { askForPacks, packsAsked, packsShown } from '@/lib/launch-offer'
 import { setUvrProcessingMode } from '@/stores/app-store'
 import { authModalMode, closeAuthModal, creditCostGuideRequested, setCreditCostGuideRequested, } from '@/stores/ui-store'
+import { actAsIphone } from '@/tests/helpers/iphone-navigator'
 
 const PRICING: Pricing = {
   currency: 'eur',
@@ -177,6 +178,21 @@ describe('PricingPanel', () => {
     ) as HTMLButtonElement
     expect(cpuCard.textContent).toContain('Soon')
     expect(cpuCard.disabled).toBe(true)
+  })
+
+  it('leaves the device out of the cards on an iPhone, and says why', async () => {
+    vi.mocked(fetchPricing).mockResolvedValue(PRICING)
+    const leave = actAsIphone()
+    try {
+      render(() => <PricingPanel />)
+      await screen.findByTestId('pricing-tier-tier-runpod-gpu')
+      expect(screen.queryByTestId('pricing-tier-tier-ondevice')).toBeNull()
+      expect(
+        screen.getByText(/more memory than an iPhone gives a web page, so our/u),
+      ).toBeInTheDocument()
+    } finally {
+      leave()
+    }
   })
 
   it('explains what a song costs under the processing cards', async () => {

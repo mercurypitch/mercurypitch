@@ -2531,6 +2531,20 @@
   border-color: rgba(155, 124, 246, 0.3);
 }
 
+.uvr-pick-again {
+  margin: 0.75rem 0;
+  font-size: 0.88rem;
+}
+
+.uvr-queue-instead {
+  padding: 0 0.85rem 0.9rem;
+}
+
+.uvr-queue-instead .uvr-queue-button {
+  border-color: var(--border);
+  font-size: 0.85rem;
+}
+
 .uvr-queue-footer {
   display: flex;
   align-items: center;

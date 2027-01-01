@@ -30,6 +30,7 @@ import type { PracticeScope, UiMode } from '@/features/tabs/constants'
 import { activeVoiceCommands } from '@/features/voice-control/voice-command-registry'
 import { GITHUB_URL } from '@/lib/contact-links'
 import { APP_VERSION, COMMIT_SHA, IS_DEV } from '@/lib/defaults'
+import { deviceNoun } from '@/lib/device-noun'
 import type { PerformanceMode } from '@/lib/device-tier'
 import { deviceClass, deviceTier, PERFORMANCE_MODE_DESCRIPTIONS, PERFORMANCE_MODE_LABELS, PERFORMANCE_MODES, performanceMode, refreshDeviceTierAttributes, setPerformanceMode, } from '@/lib/device-tier'
 import { formatFixed, formatHundredths, formatPlain } from '@/lib/i18n/format'
@@ -41,6 +42,7 @@ import { CAN_TAKE_PAYMENT, IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { ResetScope } from '@/lib/reset-app-data'
 import { resetAppData } from '@/lib/reset-app-data'
 import { isScoreMode, SCORE_MODES } from '@/lib/score-window'
+import { splitsHere } from '@/lib/splits-here'
 import { TAB_NAMES } from '@/lib/tab-names.messages'
 import { adsr, gridLinesVisible, playbackSpeed, reverbConfig, setAttack, setBand, setDecay, setDetectionThreshold, setGridLinesVisible, setMinAmplitude, setMinConfidence, setPlaybackSpeed, setRelease, setReverbType, setReverbWetness, setSensitivity, setShowFocusBall, setShowHistoryPanel, setShowMascot, setShowPitchDisplay, setShowPlaybackBall, setShowPlaybackSetup, setShowPlayhead, setShowStats, setSustain, settings, setTonicAnchor, showFocusBall, showHistoryPanel, showMascot, showPitchDisplay, showPlaybackBall, showPlaybackSetupInfo, showPlayhead, showStats, } from '@/stores'
 import { deleteAllSessionGroups, deleteAllUvrSessions, showNotification, startVoiceTour, } from '@/stores'
@@ -66,6 +68,7 @@ import { SETTINGS_PRACTICE as PRACTICE } from './settings-practice.messages'
 import { SETTINGS_SOUND as SOUND } from './settings-sound.messages'
 import { SETTINGS_VOICE_CONTROL as VOICE } from './settings-voice-control.messages'
 import styles from './SettingsPanel.module.css'
+import { SONG_NEEDS_SERVER } from './song-needs-server.messages'
 
 /**
  * Credit packs and the supporter tiers, ABSENT from the store binary.
@@ -1275,6 +1278,15 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             <h3 class={styles.settingsSectionTitle}>{KARAOKE.preparation}</h3>
             <div class={styles.settingsDivider} />
 
+            {/* No choice on an iPhone or iPad: only our servers can do it. */}
+            <Show
+              when={IS_NATIVE_BUILD || splitsHere()}
+              fallback={
+                <p class={styles.settingsDesc}>
+                  {SONG_NEEDS_SERVER.whyServers(deviceNoun())}
+                </p>
+              }
+            >
             <p class={styles.settingsDesc}>{KARAOKE.preparationText}</p>
 
             <div class={styles.settingsRow}>
@@ -1296,6 +1308,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
               </SafeSelect>
               <small>{KARAOKE.separationText}</small>
             </div>
+            </Show>
           </div>
 
           {/* Shazam & Sing */}

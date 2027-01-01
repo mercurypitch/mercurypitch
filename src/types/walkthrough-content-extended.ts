@@ -135,7 +135,7 @@ Each note is graded on how closely your pitch matches. Your score, combo, and ac
       content: `
 ## Separate a song
 
-Upload an audio file and the vocal separator splits it into **vocal** and **instrumental** stems (it runs in your browser). Processed songs are saved so you can reopen them any time.
+Upload an audio file and the vocal separator splits it into **vocal** and **instrumental** stems. Processed songs are saved so you can reopen them any time.
 
 ## The mixer
 

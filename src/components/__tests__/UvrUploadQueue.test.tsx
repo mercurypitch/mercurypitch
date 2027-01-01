@@ -233,4 +233,33 @@ describe('UvrUploadQueue background full-band split step', () => {
     expect(screen.queryByText(/full band/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/band stems/i)).not.toBeInTheDocument()
   })
+
+  it('shows what stands in for Process, with what the songs cost together', () => {
+    const queue = (running: boolean) => (
+      <UvrUploadQueue
+        items={() => [
+          song('one', 'one.mp3', 'queued'),
+          song('two', 'two.mp3', running ? 'processing' : 'queued'),
+        ]}
+        running={() => running}
+        mode={() => 'server'}
+        costPerSong={() => 1}
+        insteadOfStart={(cost) => <p>Our servers, {cost} credits</p>}
+        onStart={vi.fn()}
+        onRemove={vi.fn()}
+        onSkip={vi.fn()}
+        onSkipRemaining={vi.fn()}
+        onCancel={vi.fn()}
+        onRetryFailed={vi.fn()}
+        onClear={vi.fn()}
+      />
+    )
+    const waiting = render(() => queue(false))
+    expect(screen.getByText('Our servers, 2 credits')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^process/i })).toBeNull()
+    expect(screen.getByRole('button', { name: /clear/i })).toBeInTheDocument()
+    waiting.unmount()
+    render(() => queue(true))
+    expect(screen.queryByText(/Our servers/u)).toBeNull()
+  })
 })

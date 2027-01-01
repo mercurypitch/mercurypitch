@@ -23,6 +23,7 @@ import type * as StandaloneAccount from '@/lib/standalone-account'
 import type * as SyncUi from '@/stores/sync-ui-store'
 import type { SyncSessionSummary } from '@/stores/sync-ui-store'
 import { setSyncSummary } from '@/stores/sync-ui-store'
+import { actAsIphone } from '@/tests/helpers/iphone-navigator'
 
 /** Hoisted so the vi.mock factories can close over it. */
 const store = vi.hoisted(() => ({
@@ -41,7 +42,9 @@ vi.mock('@/components/GroupDeleteConfirmDialog', () => ({
 }))
 vi.mock('@/components/icons', () => ({
   DeviceSync: () => null,
+  MusicNote: () => null,
   Trash2: () => null,
+  X: () => null,
 }))
 vi.mock('@/features/stem-mixer/karaoke-playlist-runner', () => ({
   ensureSessionHydrated: vi.fn(),
@@ -73,6 +76,7 @@ vi.mock('./demo-song', () => ({ isDemoSessionId: () => false }))
 // be sent and backed up (uvr-song-preparation.test.ts pins that half).
 const preparation = vi.hoisted(() => ({ prepareUvrSong: vi.fn() }))
 vi.mock('@/lib/uvr-song-preparation', () => preparation)
+vi.mock('@/lib/song-credits', () => ({ creditsForSong: async () => 1 }))
 vi.mock('./funnel', () => ({ trackKaraoke: vi.fn() }))
 
 // The real modal drags WebRTC signaling and the bundle machinery in; the
@@ -92,6 +96,7 @@ vi.mock('@/stores/sync-ui-store', async (importOriginal) => {
 })
 vi.mock('@/lib/standalone-account', async (importOriginal) => ({
   ...(await importOriginal<typeof StandaloneAccount>()),
+  accountReady: () => true,
   credits: () => store.credits,
   offer: () => store.offer,
   refreshCredits: vi.fn(),
@@ -525,6 +530,47 @@ describe('a song the singer brings in', () => {
 
   beforeEach(() => {
     preparation.prepareUvrSong.mockReset()
+  })
+
+  describe('on an iPhone', () => {
+    let leave: () => void
+    beforeEach(() => {
+      leave = actAsIphone()
+      store.mode = 'server'
+    })
+    afterEach(() => leave())
+
+    it('waits for an account, and no separator is asked for', async () => {
+      const { container } = render(() => <KaraokeRailPanels {...railProps} />)
+      expect(container.textContent).not.toMatch(/on (this|your) device/iu)
+      pick(container, file)
+      await screen.findByTestId('song-needs-server')
+      expect(screen.getByText('Tonight.mp3')).toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Choose a song' }),
+      ).toBeNull()
+      expect(preparation.prepareUvrSong).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: /^Remove/u }))
+      screen.getByRole('button', { name: 'Choose a song' })
+    })
+
+    it('goes to our servers at once with credits, and offers no switch', async () => {
+      store.signedIn = true
+      store.credits = 2
+      preparation.prepareUvrSong.mockResolvedValue({ status: 'cancelled' })
+      const { container } = render(() => <KaraokeRailPanels {...railProps} />)
+      expect(
+        screen.queryByTitle(/Switch between on-device/u),
+      ).toBeNull()
+      pick(container, file)
+      await waitFor(() =>
+        expect(preparation.prepareUvrSong).toHaveBeenCalledWith(
+          file,
+          expect.objectContaining({ mode: 'server' }),
+        ),
+      )
+      expect(screen.queryByTestId('song-needs-server')).toBeNull()
+    })
   })
 
   // The same line as under the app's own upload box.

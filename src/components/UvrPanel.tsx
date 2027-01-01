@@ -6,7 +6,10 @@ import type { Component } from 'solid-js'
 import { batch, createEffect, createMemo, createResource, createSignal, For, lazy, on, onCleanup, Show, Suspense, untrack, } from 'solid-js'
 import { OptionsSheet } from '@/components/mobile/OptionsSheet'
 import { BusyLink, FancyDivider } from '@/components/shared'
+import { SONG_NEEDS_SERVER } from '@/components/song-needs-server.messages'
+import { SongNeedsServer } from '@/components/SongNeedsServer'
 import { hasRoomFor } from '@/db/durable-write'
+import { accountHeld } from '@/db/services/auth-service'
 import { fetchBillingMe, fetchPricing } from '@/db/services/billing-service'
 import type { SessionExportStemType, SessionZipInspection, } from '@/db/services/session-export-service'
 import { exportAllSessions, exportGroup, importSessionsFromZip, inspectSessionLibraryExport, inspectSessionZip, isZipFile, } from '@/db/services/session-export-service'
@@ -19,16 +22,21 @@ import { offerTourOnce } from '@/features/tours/offerTourOnce'
 import { formatFileSize } from '@/lib/audio-accept'
 import { stripAudioExtension } from '@/lib/audio-file-name'
 import { IS_DIAGNOSTIC_BUILD } from '@/lib/defaults'
+import { deviceNoun } from '@/lib/device-noun'
 import { isTvDevice } from '@/lib/device-tier'
 import { fuzzyScore } from '@/lib/fuzzy-match'
-import { KARAOKE_NIGHT_PATH, karaokeNightSessionUrl, } from '@/lib/karaoke-night-link'
+import { KARAOKE_NIGHT_PATH, KARAOKE_VERSE_HREF, karaokeNightSessionUrl, } from '@/lib/karaoke-night-link'
 import { extractTitle } from '@/lib/lyrics-service'
 import { generateVocalMidi } from '@/lib/midi-generator'
 import { CAN_TAKE_PAYMENT, IS_NATIVE_BUILD } from '@/lib/native-build'
 import { failureText } from '@/lib/no-answer-copy'
+import { leaveFor } from '@/lib/page-leave'
 import { addStemFingerprint } from '@/lib/shazam/melody-fingerprints'
 import { extractStemFingerprint } from '@/lib/shazam/stem-fingerprinter'
 import type { LivePitchContour, MatchCandidate } from '@/lib/shazam/types'
+import { creditsForSong } from '@/lib/song-credits'
+import { pickSongAgain } from '@/lib/song-to-pick-again'
+import { splitsHere } from '@/lib/splits-here'
 import { createPersistedSignal } from '@/lib/storage'
 import { isE2ETestMode } from '@/lib/test-utils'
 import { isNarrow, isPhoneStage } from '@/lib/use-viewport'
@@ -50,7 +58,7 @@ import { karaokeAutoIndexShazam, karaokeStemDenoise, } from '@/stores/karaoke-se
 import { showActionNotification, showNotification, } from '@/stores/notifications-store'
 import { syncCodeToJoin } from '@/stores/sync-store'
 import { openSyncModal, syncModalOpen } from '@/stores/sync-ui-store'
-import { openSettingsSection } from '@/stores/ui-store'
+import { openAuthModal, openSettingsSection } from '@/stores/ui-store'
 import { karaokeFocus } from '@/stores/ui-store'
 import { activeUvrUploadQueueMode, setActiveUvrUploadQueueMode, uvrUploadQueue, } from '@/stores/uvr-upload-queue-store'
 import { KaraokePlaylistGallery, SessionGroupTabs, StemMixer, UvrGuide, UvrLibraryElsewhere, UvrProcessControl, UvrResultViewer, UvrSessionResult, UvrStemUploadControl, UvrUploadControl, UvrUploadQueue, } from '.'
@@ -1092,6 +1100,42 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
         : 'Credits'
   }
 
+  /** An iPhone's browser can't separate a song, and our servers can't yet
+   *  either: nobody is signed in, or the account can't pay for one song. */
+  const songsNeedServer = (): boolean => {
+    if (splitsHere()) return false
+    if (!accountHeld()) return true
+    const balance = billingMe.latest?.creditBalance
+    return balance !== undefined && balance < (songCost() ?? 1)
+  }
+
+  /** Trying again what a browser began, where this one can't: offers our
+   *  servers instead, by their price. False where it can go on as it was. */
+  const offeredServer = (s: UvrSession | undefined): boolean => {
+    if (IS_NATIVE_BUILD || splitsHere() || s?.processingMode !== 'local')
+      return false
+    const why = SONG_NEEDS_SERVER.why(deviceNoun())
+    void (async () => {
+      const original = await getOriginalFileBlob(s.sessionId)
+      const cost = original ? await creditsForSong(original) : null
+      // Nobody spends credits before the price stands there.
+      if (cost === null) {
+        showNotification(`${why} ${SONG_NEEDS_SERVER.oursNoPrice}`, 'info')
+        return
+      }
+      let taken = false
+      showActionNotification(`${why} ${SONG_NEEDS_SERVER.ours(cost)}`, 'info', {
+        label: SONG_NEEDS_SERVER.separate,
+        onClick: () => {
+          if (taken) return
+          taken = true
+          void handleRerunHq(s.sessionId, 'same', hasActiveSeparation())
+        },
+      })
+    })()
+    return true
+  }
+
   /** Server processing needs a signed-in account (the worker's JWT gate
    *  rejects anonymous requests with a bare 401). Gate it client-side with
    *  a friendly action toast instead of letting the upload fail. */
@@ -1131,6 +1175,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     }
     if (
       !IS_NATIVE_BUILD &&
+      splitsHere() &&
       /temporarily offline|no GPU workers|not available right now|appear to be offline|Couldn't reach/i.test(
         message,
       )
@@ -2203,6 +2248,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
       void handleResumeServer(sessionId, { focus: true })
       return
     }
+    if (offeredServer(s)) return
     retryUvrSession(sessionId)
     setCurrentView('processing')
     void handleProcessStart(sessionId, s?.processingMode)
@@ -2269,6 +2315,8 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
             tint alone, so the ARIA snapshot read the same before and after
             a change. */}
         <div class="uvr-mode-toggle" role="radiogroup" aria-label="Processing">
+          {/* No choice where the browser can't separate a song. */}
+          <Show when={IS_NATIVE_BUILD || splitsHere()}>
           <button
             role="radio"
             aria-checked={uvrProcessingMode() === 'server'}
@@ -2293,6 +2341,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
           >
             Browser
           </button>
+          </Show>
           <Show when={uvrProcessingMode() === 'server'}>
             <div
               class="uvr-device-toggle"
@@ -2667,12 +2716,18 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                   }
                   maxSizeNote={
                     uvrProcessingMode() === 'server'
-                      ? 'Cloud GPU upload limit: for larger files use Browser mode'
+                      ? splitsHere()
+                        ? 'Cloud GPU upload limit: for larger files use Browser mode'
+                        : 'Cloud GPU upload limit'
                       : undefined
                   }
                 />
 
-                <Show when={uploadQueue.items().length > 0}>
+                <Show when={uploadQueue.items().length > 0} fallback={
+                  <Show when={!IS_NATIVE_BUILD && pickSongAgain() && accountHeld()}>
+                    <p class="uvr-pick-again" role="status">{SONG_NEEDS_SERVER.pickAgain}</p>
+                  </Show>
+                }>
                   <div ref={uploadQueueAnchor} data-testid="uvr-upload-queue">
                     <UvrUploadQueue
                       items={uploadQueue.items}
@@ -2686,6 +2741,25 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                         bandSplitChoice() ? bandCost() : songCost()
                       }
                       onStart={() => void startUploadQueue()}
+                      insteadOfStart={
+                        IS_NATIVE_BUILD || !songsNeedServer()
+                          ? undefined
+                          : (cost) => (
+                              <SongNeedsServer
+                                signedIn={accountHeld()}
+                                balance={
+                                  billingMe.latest?.creditBalance ?? null
+                                }
+                                cost={cost ?? null}
+                                onSignIn={() => openAuthModal('login')}
+                                onGetCredits={seeThePacks}
+                                onSeparate={() => void startUploadQueue()}
+                                onExample={() => leaveFor(KARAOKE_VERSE_HREF)}
+                                mainClass="uvr-queue-button uvr-queue-button--primary"
+                                buttonClass="uvr-queue-button"
+                              />
+                            )
+                      }
                       onRemove={uploadQueue.remove}
                       onSkip={uploadQueue.skipQueued}
                       onSkipRemaining={uploadQueue.skipRemaining}
@@ -3014,6 +3088,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                         }}
                         onRetry={() => {
                           const s = sess()
+                          if (offeredServer(s)) return
                           retryUvrSession(s.sessionId)
                           void handleProcessStart(s.sessionId, s.processingMode)
                         }}

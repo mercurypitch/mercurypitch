@@ -214,6 +214,9 @@ export const KARAOKE_FUNNEL_EVENTS = [
   'karaoke_demo_start',
   'karaoke_demo_complete',
   'karaoke_upload_start',
+  // A song picked on an iPhone or iPad, where our servers have to separate it
+  // and this account can't pay for that yet (splits-here.ts).
+  'karaoke_song_needs_server',
   'karaoke_upload_done',
   'karaoke_upload_error',
   // Two staging events, deliberately. `karaoke_song_staged` is the one
