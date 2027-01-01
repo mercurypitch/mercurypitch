@@ -17,14 +17,18 @@ import { hasNoSongs, knowsThePlace } from './newcomer'
 export interface OneSongPart {
   /** It is still to come in this run. */
   due: () => boolean
-  /** The room somebody left it in before. */
-  startRoom: string | undefined
+  /** The room somebody left it in before. Who has just turned down singing
+   *  is not asked to sing again: they begin at the singer's slider. */
+  startRoom: () => string | undefined
   /** Left by "Not now" (`later`), or from the last room (`over`). */
   handleLeave: (end: 'later' | 'over', room?: string) => void
 }
 
 export function createOneSongPart(host: {
   replay: () => boolean
+  /** "Not now" was the answer to singing in this run, or the microphone was
+   *  refused. */
+  turnedSingingDown: () => boolean
   /** The sign-up opened from Keep lies over it. */
   held: () => boolean
   /** On to what comes after it. */
@@ -69,7 +73,8 @@ export function createOneSongPart(host: {
 
   return {
     due,
-    startRoom: before?.room,
+    startRoom: () =>
+      before?.room ?? (host.turnedSingingDown() ? 'karaoke' : undefined),
     handleLeave(end, room) {
       keepOneSong(end, room)
       if (end === 'over') trackOnboarding('onboarding_one_song_done')

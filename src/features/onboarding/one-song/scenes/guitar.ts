@@ -1,5 +1,5 @@
 // ============================================================
-// One song: Guitar Night, the melody as frets on six strings
+// One song: Guitar Night, the melody on six strings
 // ============================================================
 
 import { clamp, setFont, TONES } from '../canvas-ink'
@@ -9,17 +9,18 @@ import { chordAt, CHORDS, until } from '../song'
 import type { Drawing, Scene } from './scene'
 import { laneTime } from './scene'
 
-/** Where the melody is played, an octave down: the string, highest first, and
- *  the fret. */
-const TAB: Readonly<Record<number, readonly [number, number]>> = {
-  50: [3, 0],
-  52: [3, 2],
-  54: [3, 4],
-  55: [2, 0],
-  57: [2, 2],
-  59: [1, 0],
-  60: [1, 1],
-  62: [1, 3],
+/** The string the melody is played on, an octave down; the highest is 0. The
+ *  disc has the word that is sung and no fret: an open string's 0 read as no
+ *  points. */
+const STRING_OF: Readonly<Record<number, number>> = {
+  50: 3,
+  52: 3,
+  54: 3,
+  55: 2,
+  57: 2,
+  59: 1,
+  60: 1,
+  62: 1,
 }
 
 /** How long a struck string is seen to swing, seconds. */
@@ -83,9 +84,8 @@ export const guitar: Scene = {
     const strings = layout.strings
     const ahead = until(note.at, laneTime(at))
     const left = until(note.at, at.now)
-    const [string, fret] = TAB[note.midi - 12]
     look.x = strings.x + strings.nowX + ahead * strings.perSec
-    look.y = strings.y + string * strings.gap
+    look.y = strings.y + STRING_OF[note.midi - 12] * strings.gap
     look.w = strings.disc
     look.h = strings.disc
     look.radius = strings.disc / 2
@@ -95,9 +95,9 @@ export const guitar: Scene = {
       laneEdge(look.x, strings.disc, { ...strings, h: 0 }) *
       (left < -0.15 ? 0.35 : 1)
     look.glow = left < 0.1 && left > -0.25 ? 1 : 0
-    look.text = String(fret)
+    look.text = 'oh'
     look.textAlpha = 1
-    look.textSize = strings.disc * 0.56
+    look.textSize = strings.disc * 0.48
   },
 
   under(d) {

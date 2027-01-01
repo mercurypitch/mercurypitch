@@ -160,8 +160,10 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
       return isReplay()
     },
   }
+  let hasTurnedSingingDown = false
   const oneSong = createOneSongPart({
     replay: isReplay,
+    turnedSingingDown: () => hasTurnedSingingDown,
     held: () => authModalMode() !== null,
     passBy: () => afterFirstLight(),
     settlePlan: () => markPlanShown('first-light'),
@@ -267,6 +269,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
   const handleForkNotNow = () => {
     chooseTrack('short')
     trackOnboarding(TRACK_EVENT.short)
+    hasTurnedSingingDown = voiceprint() === null
     afterFirstLight()
   }
 
@@ -309,6 +312,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
    */
   const handleMicDenied = () => {
     trackOnboarding('onboarding_mic_denied')
+    hasTurnedSingingDown = true
     markMicDenied()
     advanceBeat()
   }
@@ -431,6 +435,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
    */
   const handleNotNow = () => {
     trackOnboarding('onboarding_skipped')
+    hasTurnedSingingDown = voiceprint() === null
     afterFirstLight()
   }
 
@@ -719,7 +724,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
             <OneSongDoor
               heardBefore={firstNote() !== null}
               held={authModalMode() !== null}
-              startRoom={oneSong.startRoom}
+              startRoom={oneSong.startRoom()}
               onLeave={oneSong.handleLeave}
             />
           </Match>

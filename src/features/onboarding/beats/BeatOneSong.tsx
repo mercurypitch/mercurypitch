@@ -225,7 +225,6 @@ export function BeatOneSong(props: BeatOneSongProps) {
             >
               <InstrumentPick song={song} />
             </Show>
-            <span class={styles.free}>{ONE_SONG.free}</span>
           </div>
           <h1 ref={heading} tabIndex={-1} aria-live="polite">
             {title()}

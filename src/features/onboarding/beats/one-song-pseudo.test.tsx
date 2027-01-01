@@ -31,7 +31,7 @@ import { begin, clearAway, open, settle } from './one-song.fixture'
 import { mic } from './one-song-stand-ins.fixture'
 
 /** The app, and the guests of the party. */
-const NAMES = ['MercuryPitch', 'Mila', 'Luka', 'Nora', 'Ivo']
+const NAMES = ['MercuryPitch', 'Grace', 'Jack', 'Emily', 'Noah']
 
 const tab = async (index: number): Promise<void> => {
   const rooms = document.querySelectorAll('[role="group"] button')
