@@ -4,9 +4,6 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import solid from 'vite-plugin-solid'
 import { i18nChunk, i18nLanguages, offersLanguageChoice, } from '../../scripts/vite-i18n-languages.mjs'
-// @ts-expect-error -- a plain .mjs helper with no types, like api-base.mjs:
-// scripts/assert-bundle.mjs checks what it writes (third-party-check.mjs).
-import { thirdPartyNotices } from './scripts/third-party-notices.mjs'
 // @ts-expect-error -- the same kind of plain .mjs helper, shared with
 // scripts/assert-bundle.mjs, which must stay dependency-free.
 import { portableConsoleFor, readEnvFiles, resolveApiBase, resolveUvrOrigin, } from './api-base.mjs'
@@ -17,6 +14,9 @@ import { foldPremiumAssets } from './premium-asset-fold'
 // @ts-expect-error -- a plain .mjs helper with no types, on purpose: it runs
 // under bare node for a one-off sync as well as inside this config.
 import { NATIVE_PUBLIC_DIR, pitchEngineBytes, syncNativeAssets, } from './scripts/sync-native-assets.mjs'
+// @ts-expect-error -- a plain .mjs helper with no types, like api-base.mjs:
+// scripts/assert-bundle.mjs checks what it writes (third-party-check.mjs).
+import { thirdPartyNotices } from './scripts/third-party-notices.mjs'
 // @ts-expect-error -- a plain .mjs helper with no types, like api-base.mjs:
 // scripts/assert-bundle.mjs reads the same table.
 import { completeLocales, languagesLine, resolveContents, shapeLine, shippedLocales, SWITCHES, } from './store-contents.mjs'
@@ -116,6 +116,10 @@ const KARAOKE_STAGE_2 = [
   // the module is made, and the row's words, which only the row reads.
   '/apps/mercurypitch/src/shell/community/community-store.ts',
   '/apps/mercurypitch/src/shell/more-community.messages.ts',
+  // And the party on a TV (PARTY_HOST): the words of its row in the Karaoke
+  // room's options and of its screen's title, which the shell imports
+  // statically.
+  '/apps/mercurypitch/src/shell/party/party-way.messages.ts',
 ]
 
 /**

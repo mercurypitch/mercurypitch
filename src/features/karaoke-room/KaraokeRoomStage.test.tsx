@@ -2271,6 +2271,58 @@ describe('the Karaoke options', () => {
     }
   })
 
+  describe('with a party on a TV', () => {
+    const inShell = async (
+      run: (open: Mock, press: () => Promise<void>) => Promise<void>,
+    ): Promise<void> => {
+      const open = vi.fn()
+      const unregisterShell = registerShellApi({
+        pushSettings: vi.fn(),
+        party: { label: 'Party on a TV', hint: '', open },
+      })
+      try {
+        await mountRoom()
+        await run(open, async () => {
+          await openOptions()
+          fireEvent.click(await screen.findByTestId('karaoke-options-party'))
+        })
+      } finally {
+        unregisterShell()
+      }
+    }
+
+    it('stop the song and let the microphone go before they open it', async () => {
+      await inShell(async (open, press) => {
+        current().setLoading(false)
+        current().setPlaying(true)
+        await press()
+
+        expect(current().by).toEqual(['pause by=party'])
+        expect(current().releaseMic).toHaveBeenCalledTimes(1)
+        expect(open).toHaveBeenCalledTimes(1)
+      })
+    })
+
+    it('keep a song that is still loading from starting under it', async () => {
+      await inShell(async (_open, press) => {
+        current().setLoading(false)
+        current().setPlaying(true)
+        current().hosted.stage.onOpenLibrary()
+        const sheet = await screen.findByTestId('karaoke-library')
+        fireEvent.click(
+          within(sheet).getByRole('button', { name: /^Nothing in the Dark/u }),
+        )
+        await vi.waitFor(() => {
+          expect(current().sessionId).toBe(DARK.sessionId)
+        })
+        expect(current().autoPlayNow()).toBe(true)
+        await press()
+
+        expect(current().autoPlayNow()).toBe(false)
+      })
+    })
+  })
+
   it('offer no Manage songs where nothing can open the studio', async () => {
     const unregisterShell = registerShellApi({ pushSettings: vi.fn() })
     try {

@@ -151,3 +151,6 @@ function listen(
 
 const module: PhoneMicModule = { listen }
 window.PartyPhoneMic = module
+
+// For the phone app, which has this in its own bundle.
+export { module as phoneMic }

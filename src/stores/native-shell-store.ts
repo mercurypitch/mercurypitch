@@ -181,6 +181,13 @@ export interface LegendWay {
   readonly open: () => void
 }
 
+/** The party on a TV as a way in, for the Karaoke room's options. */
+export interface PartyWay {
+  readonly label: string
+  readonly hint: string
+  readonly open: () => void
+}
+
 /** What a room can ask the shell for. */
 export interface NativeShellApi {
   /**
@@ -236,6 +243,13 @@ export interface NativeShellApi {
    * that offers it draws no row for it.
    */
   openKaraokeStudio?: () => void
+  /**
+   * A karaoke party on a TV, on a build with it (PARTY_HOST): the row in the
+   * Karaoke room's options, its words and the screen it pushes. The shell
+   * words the row, so the room carries none of it. Optional, like
+   * `openKaraokeStudio`.
+   */
+  party?: PartyWay
   /**
    * Push a premium exercise over the room (Long note first): the Sing
    * room's exercise row, its picker and its options open one by id.

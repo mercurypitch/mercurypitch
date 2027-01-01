@@ -1,0 +1,168 @@
+/* ============================================================
+   Party on a TV: what the settings' kit doesn't have
+   ============================================================
+
+   The screen is the kit's own cards, rows, fields and buttons
+   (settings.css). Here stand the stage's card, the code field, a song's
+   place and menu in the queue, and the mic on its line. */
+
+.mp-party-join {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* As the TV shows it, and every letter told from the next. */
+.mp-party-code {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-party-code::placeholder {
+  color: var(--text-muted);
+}
+
+.mp-party-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 0 4px;
+}
+
+.mp-party-head strong {
+  font: 600 20px/26px var(--font-body, sans-serif);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.mp-party-head__tv {
+  font: 500 13px/18px var(--font-body, sans-serif);
+  color: var(--text-muted);
+}
+
+.mp-party-head__tv[data-up] {
+  color: var(--accent);
+}
+
+.mp-party-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mp-party-stage__kicker {
+  margin: 0;
+  font: 500 13px/18px var(--font-body, sans-serif);
+  color: var(--text-secondary);
+}
+
+.mp-party-stage__song {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font: 400 14px/19px var(--font-body, sans-serif);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.mp-party-stage__song strong {
+  font: 600 20px/26px var(--font-body, sans-serif);
+  color: var(--text-primary);
+  text-wrap: pretty;
+}
+
+.mp-party-stage__run {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* The two share the card's width, and Skip has it alone while nothing plays. */
+.mp-party-stage__run .mp-set-button {
+  width: 100%;
+}
+
+/* The mic and its words are one button. The circles reach past the disc and
+   take no room, so the line leaves it to them. */
+.mp-party-mic {
+  --mic-size: 44px;
+  --mic-icon: 22px;
+  --mic-ground: var(--bg-secondary);
+  --mic-ink: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 56px;
+  margin: 0;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: 600 16px/21px var(--font-body, sans-serif);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mp-party-mic:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 14px;
+}
+
+.mp-party-row {
+  align-items: flex-start;
+}
+
+.mp-party-row__place {
+  flex: 0 0 auto;
+  min-width: 1.2em;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-party-row .mp-set-row__label {
+  overflow-wrap: anywhere;
+}
+
+.mp-party-row__trouble {
+  color: var(--red);
+}
+
+.mp-party-row__retry {
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 600 14px/19px var(--font-body, sans-serif);
+  cursor: pointer;
+}
+
+/* 44 px to press, with the row's own padding around the dots. */
+.mp-party-row__more {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -10px -8px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.mp-party-empty {
+  color: var(--text-muted);
+}

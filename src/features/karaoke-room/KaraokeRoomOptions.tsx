@@ -16,7 +16,8 @@
 //            the song's own and Find my key (the stage's landscape column
 //            has no room for it); the music level and its way back to
 //            100% (the pill on the stage stays the everyday control).
-//   More     the one option pinned beside the gear (owner, 27 Sep); the
+//   More     a party on a TV, where the build has it (PARTY_HOST); the
+//            one option pinned beside the gear (owner, 27 Sep); the
 //            songs left, where songs can be imported (Stage 2), which push
 //            Settings, Karaoke; Manage songs, which pushes the studio (D8
 //            A); and All settings, which pushes Settings as Sing's does.
@@ -33,6 +34,7 @@ import roomSheet from '@/components/room-stage/room-sheet.module.css'
 import { RoomOptionRow, RoomSheetHead, RoomSwitch, } from '@/components/room-stage/RoomSheet'
 import { ZEN_LYRICS_SIZES } from '@/features/stem-mixer/zen-navigation'
 import { formatHundredths } from '@/lib/i18n/format'
+import type { PartyWay } from '@/stores/native-shell-store'
 import { KARAOKE_ROOM } from './karaoke-room.messages'
 import styles from './karaoke-room.module.css'
 import type { KaraokePinned } from './karaoke-room-store'
@@ -89,6 +91,8 @@ interface KaraokeRoomOptionsProps {
   onSongs?: () => void
   /** Open the studio. Absent where nothing can: the row is then not drawn. */
   onManageSongs?: () => void
+  /** The party on a TV, worded by the shell. Absent on a build without it. */
+  party?: PartyWay
   /** The singer's key, once the mixer has handed it over (else no row). */
   keyControl?: () => KeyShiftBinding | null
 }
@@ -215,6 +219,24 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
         </OptionSection>
 
         <OptionSection label={KARAOKE_STUDIO.more}>
+          <Show when={props.party}>
+            {(party) => (
+              <RoomOptionRow label={party().label} sub={party().hint}>
+                <button
+                  type="button"
+                  class={styles.optionButton}
+                  aria-label={party().label}
+                  data-testid="karaoke-options-party"
+                  onClick={() => {
+                    props.close()
+                    party().open()
+                  }}
+                >
+                  {KARAOKE_ROOM.open}
+                </button>
+              </RoomOptionRow>
+            )}
+          </Show>
           <RoomOptionRow
             label={KARAOKE_ROOM.besideGear}
             sub={KARAOKE_ROOM.besideGearHint}

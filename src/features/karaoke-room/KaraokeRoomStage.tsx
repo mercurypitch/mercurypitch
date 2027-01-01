@@ -119,6 +119,7 @@ import { KaraokeRoomPicker } from './KaraokeRoomPicker'
 import { KaraokeSoundStopped } from './KaraokeSoundStopped'
 import { isMissing, sayMissingSong } from './missing-song'
 import { useKaraokeNotesReading } from './useKaraokeNotesReading'
+import { useKaraokeParty } from './useKaraokeParty'
 import { useKaraokePictureInPicture, windowShowsThePage, } from './useKaraokePictureInPicture'
 import { useKaraokeTvLyricsClock } from './useKaraokeTvLyricsClock'
 import { useKaraokeTvStage } from './useKaraokeTvStage'
@@ -184,6 +185,7 @@ export const KaraokeRoomStage: Component = () => {
 
   let alive = true
   let cueToken = 0
+  const party = useKaraokeParty(mixer, () => cueToken)
   onCleanup(() => {
     alive = false
     cueToken += 1
@@ -398,8 +400,7 @@ export const KaraokeRoomStage: Component = () => {
   // Manage songs (plan S8 §5): the studio, pushed over the room. The song
   // stops first; the studio is a list to work on, not a stage.
   const openStudio = (): void => {
-    const controls = mixer()
-    asPlaybackCause('studio', () => controls?.pause())
+    asPlaybackCause('studio', () => mixer()?.pause())
     nativeShellApi()?.openKaraokeStudio?.()
   }
 
@@ -737,7 +738,7 @@ export const KaraokeRoomStage: Component = () => {
               requestedStems={{ vocal: true, instrumental: true }}
               preset="performance"
               showStageSettings={false}
-              autoPlay={entry.autoPlay && !find.isOpen()}
+              autoPlay={entry.autoPlay && !find.isOpen() && !party.held(entry)}
               initialSeekSec={entry.seekSec}
               hosted={hostingFor(entry)}
             />
@@ -788,6 +789,7 @@ export const KaraokeRoomStage: Component = () => {
             ? undefined
             : openStudio
         }
+        party={party.way()}
       />
       <KaraokeRoomPicker
         isOpen={pickerOpen()}

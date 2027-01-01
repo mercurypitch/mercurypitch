@@ -26,14 +26,19 @@ const ANSWER_MS = 5000
 /** From the first knock to an open connection. */
 const OPEN_MS = 10000
 
-/** One reconnecting WebSocket to a party or game room. */
+/** One reconnecting WebSocket to a party or game room. `server` is the room's
+ * origin for a page that lives elsewhere, as the phone app's does. */
 export function connectRoom<TClient, TServer>(
   wsPath: string,
   infoPath: string,
   handlers: RoomHandlers<TServer>,
+  server = '',
 ): RoomConnection<TClient> {
   const scheme = window.location.protocol === 'https:' ? 'wss://' : 'ws://'
-  const url = `${scheme}${window.location.host}${wsPath}`
+  const url =
+    server === ''
+      ? `${scheme}${window.location.host}${wsPath}`
+      : `${server.replace(/^http/, 'ws')}${wsPath}`
   let socket: WebSocket | null = null
   let failures = 0
   let pingTimer = 0
@@ -54,7 +59,7 @@ export function connectRoom<TClient, TServer>(
 
   function checkRoomExists(): void {
     // A refused upgrade reads as a plain drop, so ask the API directly.
-    fetch(infoPath)
+    fetch(`${server}${infoPath}`)
       .then((response) => {
         if (response.status === 404) giveUp(4404)
       })

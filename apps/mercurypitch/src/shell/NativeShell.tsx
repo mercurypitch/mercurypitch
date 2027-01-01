@@ -28,7 +28,7 @@ import './shell.css'
 import { SingerSheetHost } from '@/components/moderation/SingerSheetHost'
 import { NoticePill } from '@/components/notice-pill/NoticePill'
 import { TAB_HOME } from '@/features/tabs/constants'
-import { KARAOKE_IMPORT, NATIVE_COMMUNITY, NATIVE_LEAGUES, NATIVE_ONBOARDING, NATIVE_PROGRESS, PREMIUM_EXERCISES, } from '@/lib/native-build'
+import { KARAOKE_IMPORT, NATIVE_COMMUNITY, NATIVE_LEAGUES, NATIVE_ONBOARDING, NATIVE_PROGRESS, PARTY_HOST, PREMIUM_EXERCISES, } from '@/lib/native-build'
 import { exposeForE2E } from '@/lib/test-utils'
 import { nativeRunControls, registerShellApi, setShellOwnsTransport, } from '@/stores/native-shell-store'
 import { onUnlockShown, setNotificationPresenter, showActionNotification, showNotification, } from '@/stores/notifications-store'
@@ -47,6 +47,7 @@ import { installLegendCard } from './legend/legend-card-wiring'
 import { installLegendRefresh } from './legend/legend-store'
 import { MoreSheet } from './MoreSheet'
 import { installNoteBNotice } from './note-b-notice'
+import { PARTY_WAY } from './party/party-way.messages'
 import { pickTab } from './pick-tab'
 import { installPortraitLock } from './portrait-lock'
 import { installPremiumExercises } from './premium-exercise-wiring'
@@ -68,7 +69,7 @@ import type { StageRoom } from './shell-navigation'
 import { performBack, railItems, returnToRun, selectedRailItem, shellBackHost, stageFor, } from './shell-navigation'
 import { ShellCloudOffer } from './ShellCloudOffer'
 import { ShellRoot } from './ShellRoot'
-import type { ShellScreensProps } from './ShellScreens'
+import type { PartyScreenWay, ShellScreensProps } from './ShellScreens'
 import { ShellScreens } from './ShellScreens'
 import { Transport } from './Transport'
 import { installTvChoice } from './tv/tv-choice'
@@ -268,6 +269,22 @@ const COMMUNITY_SCREENS: Pick<
   : {}
 
 /**
+ * The party on a TV, pushed from the Karaoke room's options, on a build with
+ * it (`PARTY_HOST`) and no other: the same ternary as Long note's, with the
+ * title beside it, so a build without the party keeps no chunk and no word.
+ */
+const PARTY_SCREEN: PartyScreenWay | undefined = PARTY_HOST
+  ? {
+      Screen: lazy(async () =>
+        import('./party/PartyScreen').then((module) => ({
+          default: module.PartyScreen,
+        })),
+      ),
+      title: () => PARTY_WAY.label,
+    }
+  : undefined
+
+/**
  * The native onboarding (src/onboarding), on a build with it
  * (`NATIVE_ONBOARDING`) and no other: the same ternary as Long note's. It
  * loads as a new install's first Sing door is picked (onboarding-layer.ts
@@ -406,6 +423,23 @@ export const NativeShell: Component = () => {
         openKaraokeStudio: () => {
           pushScreen('karaoke-studio')
         },
+        // Its "Party on a TV", on a build with it (PARTY_HOST). Getters, so
+        // the row follows the app's language.
+        ...(PARTY_HOST
+          ? {
+              party: {
+                get label() {
+                  return PARTY_WAY.label
+                },
+                get hint() {
+                  return PARTY_WAY.hint
+                },
+                open: () => {
+                  pushScreen('party')
+                },
+              },
+            }
+          : {}),
         // The Sing room opens a premium exercise by id: from its row, its
         // picker and its options. Absent on a build without them, so the
         // room draws no way in (premium-exercise-wiring.ts).
@@ -630,6 +664,7 @@ export const NativeShell: Component = () => {
               NATIVE_PROGRESS ? ConstellationScreen : undefined
             }
             {...COMMUNITY_SCREENS}
+            party={PARTY_SCREEN}
           />
 
           {/* Inside the root, not beside it: the sheet copies the custom

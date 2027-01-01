@@ -16,13 +16,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Every screen the stack can hold is pushed here: Leagues and the Legend
-// (NATIVE_LEAGUES), Community's two (NATIVE_COMMUNITY), Voice Constellation
-// (NATIVE_PROGRESS) and Language (LANGUAGE_CHOICE).
+// (NATIVE_LEAGUES), Community's two (NATIVE_COMMUNITY), the party on a TV
+// (PARTY_HOST), Voice Constellation (NATIVE_PROGRESS) and Language (LANGUAGE_CHOICE).
 vi.mock('@/lib/native-build', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   NATIVE_LEAGUES: true,
   NATIVE_COMMUNITY: true,
   NATIVE_PROGRESS: true,
+  PARTY_HOST: true,
 }))
 vi.mock('@/lib/i18n/locale', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -103,6 +104,7 @@ import { actAsIpad } from '@/tests/helpers/ipad-navigator'
 import { plainEnglish } from '@/tests/helpers/pseudo-sweep'
 import { CornerTabs } from './CornerTabs'
 import { KeepAlert } from './KeepAlert'
+import { PARTY_WAY } from './party/party-way.messages'
 import { Rail } from './Rail'
 import type { RenderedShell } from './render-for-test'
 import { renderShell } from './render-for-test'
@@ -383,6 +385,7 @@ describe("the pushed screens' titles in the pseudo-language", () => {
     'legend',
     'community',
     'community-result',
+    'party',
     'voice-constellation',
   ]
 
@@ -398,7 +401,8 @@ describe("the pushed screens' titles in the pseudo-language", () => {
   }
 
   it("titles every screen in the layer's words, but Developer, a test build's", () => {
-    const container = mount(() => <ShellScreens />)
+    const party = { Screen: () => null, title: () => PARTY_WAY.label }
+    const container = mount(() => <ShellScreens party={party} />)
     const found: Record<string, string[]> = {}
     for (const screen of SCREENS) {
       pushScreen(screen)

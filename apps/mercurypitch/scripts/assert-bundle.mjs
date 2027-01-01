@@ -844,6 +844,17 @@ export const KARAOKE_STAGE_2 = [
   // The row's two-people chip (PeopleIcon, shell/icons.tsx): its last
   // stroke's path data, written verbatim into the template that draws it.
   ['M17.6 13.7a6.5 6.5 0 0 1 3.4 5.8', "the Community row's chip"],
+  // The party on a TV (PARTY_HOST), held back from the store build while the
+  // live party's server doesn't let the app in: its screen is a lazy chunk
+  // behind it, with the party's own sending and listening
+  // (workers/party-worker/stage), and the words of the way in are on the
+  // native config's list of modules free of side effects.
+  carriedWith('PARTY_HOST'),
+  ['party-screen', "the party's screen"],
+  ['PartyPhoneSongs', "the party's sending of a song"],
+  ['PartyPhoneMic', "the party's microphone"],
+  ['i18n:party', "the party's words"],
+  ['i18n:party-way', "the words of the party's row and title"],
   // The Piano and Guitar rooms (PIANO_GUITAR), which App.tsx folds out of a
   // build without them. What they play on stays in
   // every build (App owns both controllers), and so do the web tours, which
