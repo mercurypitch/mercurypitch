@@ -1,0 +1,764 @@
+/* Party scoreboard — everybody who sang, with portraits behind them. The TV page
+   loads this file with the scoreboard itself (client/tv-board.ts).
+
+   Drawn for 1920x1080: --u is one of those pixels on this screen, which
+   client/board.ts sets. Flexbox and margins only, as in tv.css: no grid, no
+   flex gap, no inset, so 2018 TV engines (Chromium 53) lay it out too. */
+
+.board {
+  overflow: hidden;
+  background-image: linear-gradient(
+    180deg,
+    #160928 0,
+    #0e051b 50%,
+    #090313 100%
+  );
+  color: #f3ecff;
+  font-size: calc(26 * var(--u));
+  font-weight: 600;
+  line-height: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── The sky ── */
+.board-sky {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Hair or a shoulder at the edge of the screen goes over into the dark. */
+.board-sky::before,
+.board-sky::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  width: calc(34 * var(--u));
+  background: linear-gradient(90deg, #0e051b 0%, rgba(14, 5, 27, 0) 100%);
+}
+.board-sky::after {
+  right: 0;
+  left: auto;
+  background: linear-gradient(270deg, #0e051b 0%, rgba(14, 5, 27, 0) 100%);
+}
+.board-face {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+  animation: board-drift 8s ease-in-out infinite alternate;
+}
+.board-face:nth-of-type(2n) {
+  animation-duration: 9.5s;
+  animation-direction: alternate-reverse;
+}
+.board-portrait,
+.board-glow {
+  position: absolute;
+  display: block;
+}
+@keyframes board-drift {
+  from {
+    transform: translate3d(calc(-4 * var(--u)), calc(4 * var(--u)), 0);
+  }
+  to {
+    transform: translate3d(calc(4 * var(--u)), calc(-4 * var(--u)), 0);
+  }
+}
+.board-stars,
+.board-stars > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.board-stars > div {
+  animation: board-stars 18s ease-in-out infinite alternate;
+}
+.board-stars > .is-other {
+  animation-duration: 22s;
+  animation-direction: alternate-reverse;
+}
+.board-stars > div > div {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(242, 232, 255, 0.78);
+  box-shadow: 0 0 calc(6 * var(--u)) rgba(210, 190, 255, 0.62);
+}
+.board-stars > div > .is-warm {
+  background: rgba(255, 236, 184, 0.86);
+  box-shadow: 0 0 calc(8 * var(--u)) rgba(255, 208, 120, 0.7);
+}
+@keyframes board-stars {
+  from {
+    opacity: 0.45;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0.88;
+    transform: translate3d(calc(14 * var(--u)), calc(-10 * var(--u)), 0);
+  }
+}
+
+/* ── The page ── */
+.board-page {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: calc(18 * var(--u)) calc(50 * var(--u)) calc(14 * var(--u));
+}
+.board-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.board-brand,
+.board-totals {
+  border-radius: 999px;
+  background: rgba(13, 5, 25, 0.82);
+}
+.board-brand {
+  display: flex;
+  align-items: center;
+  padding: calc(6 * var(--u)) calc(18 * var(--u)) calc(6 * var(--u))
+    calc(12 * var(--u));
+  font-size: calc(27 * var(--u));
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #f9f5ff;
+}
+.board-brand .mark {
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+  margin-right: calc(12 * var(--u));
+}
+.board-tag {
+  margin-left: calc(14 * var(--u));
+  padding-left: calc(14 * var(--u));
+  border-left: 1px solid rgba(218, 200, 248, 0.28);
+  font-weight: 600;
+  color: #ffe2a8;
+}
+.board-totals {
+  padding: calc(7 * var(--u)) calc(18 * var(--u));
+  color: #f2ebff;
+}
+.board-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  max-width: calc(1820 * var(--u));
+  margin: calc(10 * var(--u)) auto 0;
+}
+.board-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: calc(53 * var(--u));
+  margin-top: calc(8 * var(--u));
+  padding-top: calc(6 * var(--u));
+}
+.board-pages {
+  display: flex;
+  align-items: center;
+  padding: calc(4 * var(--u)) calc(6 * var(--u));
+  border-radius: 999px;
+  background: rgba(13, 5, 25, 0.86);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #eee6ff;
+}
+.board-pages:empty {
+  display: none;
+}
+.board-pages span {
+  padding: calc(5 * var(--u)) calc(15 * var(--u));
+  border-radius: 999px;
+}
+.board-pages .is-on {
+  background: #58a6ff;
+  color: #0b111a;
+}
+
+/* Words over a portrait: the sky's own colour behind them, without an edge. */
+.board-dim {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  max-width: 100%;
+  text-shadow:
+    0 calc(2 * var(--u)) calc(7 * var(--u)) rgba(8, 3, 18, 0.96),
+    0 0 calc(16 * var(--u)) rgba(8, 3, 18, 0.84);
+}
+.board-dim::before {
+  content: '';
+  position: absolute;
+  top: calc(-3 * var(--u));
+  right: calc(-8 * var(--u));
+  bottom: calc(-3 * var(--u));
+  left: calc(-8 * var(--u));
+  z-index: -1;
+  border-radius: calc(22 * var(--u));
+  background: rgba(14, 5, 27, 0.84);
+  filter: blur(calc(10 * var(--u)));
+  pointer-events: none;
+}
+.board-dim.is-tight::before {
+  border-radius: 999px;
+  background: rgba(14, 5, 27, 0.42);
+}
+
+/* ── The first three ── */
+.board-podium {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 39%;
+  padding-right: calc(36 * var(--u));
+}
+.board-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+/* One em is the bubble's width (client/board-html.ts). */
+.board-bubble {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8em;
+  height: 1.44em;
+}
+.is-other .board-bubble {
+  height: 1.48em;
+}
+.board-orb {
+  position: relative;
+  width: 1em;
+  height: 1em;
+}
+.board-voice {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.8em;
+  height: 1.8em;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.board .orb-unit {
+  display: none;
+}
+.board .orb-text {
+  transform: translateY(-50%);
+}
+/* One liquid that moves is enough for a TV. */
+.is-other .orb.is-landed .orb-liquid,
+.is-other .orb.is-landed .orb-wave {
+  animation: none;
+}
+.board-plate {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  margin-top: calc(4 * var(--u));
+  transform: translateZ(0);
+}
+.board-plate .board-dim {
+  padding: calc(6 * var(--u)) calc(16 * var(--u)) calc(8 * var(--u));
+}
+.board-who {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(46 * var(--u));
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: #faf6ff;
+}
+.board-name {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.board-medal {
+  flex: none;
+  width: calc(50 * var(--u));
+  height: calc(54 * var(--u));
+  margin-right: calc(11 * var(--u));
+}
+.board-tally {
+  margin-top: calc(4 * var(--u));
+}
+.board-song {
+  margin-top: calc(3 * var(--u));
+  /* A file's name can be one long word. */
+  overflow-wrap: break-word;
+  color: #ffe4ab;
+}
+.board-bar {
+  width: calc(244 * var(--u));
+  height: calc(9 * var(--u));
+  margin: calc(10 * var(--u)) auto 0;
+  border-radius: 999px;
+  background: rgba(226, 212, 255, 0.24);
+  overflow: hidden;
+}
+.board-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.board-others {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-top: calc(12 * var(--u));
+}
+.board-others .board-card {
+  width: 48.5%;
+}
+.board-others .board-dim {
+  padding: calc(5 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u));
+}
+.board-others .board-who {
+  font-size: calc(36 * var(--u));
+  font-weight: 700;
+}
+.board-others .board-medal {
+  width: calc(41 * var(--u));
+  height: calc(45 * var(--u));
+  margin-right: calc(8 * var(--u));
+}
+
+/* ── Everybody else ── */
+.board-list {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: calc(6 * var(--u)) calc(20 * var(--u));
+  transform: translateZ(0);
+}
+.board-row {
+  flex: 1;
+  min-height: 0;
+  max-height: calc(232 * var(--u));
+  display: flex;
+  align-items: center;
+  padding: calc(6 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u))
+    calc(6 * var(--u));
+  animation: board-come 0.5s ease-out;
+}
+@keyframes board-come {
+  from {
+    opacity: 0;
+  }
+}
+/* Two or three rows stand in the middle, not far apart. */
+.board-list.is-roomy {
+  justify-content: center;
+}
+.board-place {
+  flex: none;
+  width: calc(56 * var(--u));
+  font-size: calc(32 * var(--u));
+  font-weight: 800;
+  text-align: center;
+}
+.board-small {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.56em;
+  height: 1.56em;
+  margin: 0 0.35em 0 0.12em;
+}
+.board-ball {
+  position: relative;
+  width: 1em;
+  height: 1em;
+  border: calc(2 * var(--u)) solid rgba(var(--ball), 0.72);
+  border-radius: 50%;
+  background:
+    url('/party/orb/glass.webp') center / 100% 100% no-repeat,
+    radial-gradient(
+      circle at 34% 26%,
+      rgba(255, 255, 255, 0.24),
+      rgba(255, 255, 255, 0) 44%
+    ),
+    radial-gradient(
+      circle at 50% 58%,
+      rgba(var(--ball), 0.24),
+      rgba(14, 6, 28, 0.88) 78%
+    );
+  box-shadow: 0 0 0.34em rgba(var(--ball), 0.48);
+}
+.board-ball.is-scored {
+  border: 0;
+  background: none;
+}
+.board-ball.is-scored::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: calc(2 * var(--u)) solid rgba(var(--ball), 0.9);
+  border-radius: 50%;
+  background: url('/party/orb/glass.webp') center / 100% 100% no-repeat;
+  box-shadow: inset 0 0 0.18em rgba(var(--ball), 0.45);
+}
+.board-ball-glass {
+  position: absolute;
+  top: 3%;
+  left: 3%;
+  width: 94%;
+  height: 94%;
+  border-radius: 50%;
+  overflow: hidden;
+  /* Chromium up to 80 clips to the circle only in a layer of its own. */
+  transform: translateZ(0);
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(22, 10, 44, 0.92) 0%,
+    rgba(13, 6, 28, 0.96) 75%,
+    rgba(var(--ball), 0.22) 100%
+  );
+}
+.board-ball-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.board-ball-fill svg {
+  position: absolute;
+  bottom: 99%;
+  left: -15%;
+  display: block;
+  width: 130%;
+  overflow: visible;
+}
+.board-what {
+  flex: 1;
+  min-width: 0;
+  padding-right: calc(16 * var(--u));
+}
+.board-what .board-dim {
+  padding: calc(4 * var(--u)) calc(12 * var(--u)) calc(5 * var(--u));
+}
+.board-what .board-dim::before {
+  background: rgba(14, 5, 27, 0.58);
+  filter: blur(calc(13 * var(--u)));
+}
+.board-row .board-who {
+  justify-content: flex-start;
+  font-size: calc(38 * var(--u));
+  font-weight: 700;
+  line-height: 1.12;
+}
+.is-roomy .board-who {
+  font-size: calc(42 * var(--u));
+}
+.board-row .board-name {
+  white-space: nowrap;
+}
+.board-dot {
+  flex: none;
+  width: calc(11 * var(--u));
+  height: calc(11 * var(--u));
+  margin-right: calc(12 * var(--u));
+  border-radius: 50%;
+  box-shadow: 0 0 calc(10 * var(--u)) currentColor;
+}
+.board-row .board-tally {
+  margin-top: calc(3 * var(--u));
+  padding-left: calc(23 * var(--u));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.board-result {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: calc(170 * var(--u));
+}
+.board-result .board-dim {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: calc(5 * var(--u)) calc(10 * var(--u));
+}
+.board-result .board-dim::before {
+  background: rgba(14, 5, 27, 0.64);
+  filter: blur(calc(11 * var(--u)));
+}
+.board-score {
+  font-size: calc(42 * var(--u));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: #faf6ff;
+}
+.board-score.is-gold {
+  color: #ffe3a0;
+}
+.board-score.is-none {
+  font-size: calc(28 * var(--u));
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.board-row .board-bar {
+  width: calc(146 * var(--u));
+  height: calc(8 * var(--u));
+  margin: calc(8 * var(--u)) 0 0;
+}
+/* Nine rows on one page. */
+.board-list.is-full .board-row {
+  padding-top: calc(2 * var(--u));
+  padding-bottom: calc(2 * var(--u));
+}
+.board-list.is-full .board-who {
+  font-size: calc(34 * var(--u));
+}
+.board-list.is-full .board-tally {
+  margin-top: 0;
+  font-size: calc(24 * var(--u));
+}
+
+/* ── One, two or three ── */
+.has-few .board-podium {
+  width: 44%;
+  padding-right: calc(44 * var(--u));
+}
+.is-solo .board-podium {
+  width: 100%;
+  padding-right: 0;
+}
+.has-few .is-first .board-bubble {
+  height: 1.6em;
+}
+.has-few .board-list {
+  justify-content: space-around;
+  padding: calc(12 * var(--u)) calc(24 * var(--u));
+}
+.has-few .is-other {
+  flex-direction: row;
+  padding: calc(16 * var(--u)) calc(20 * var(--u));
+  text-align: left;
+}
+.has-few .is-other .board-bubble {
+  height: 1.56em;
+  margin-right: 0.156em;
+}
+.has-few .is-other .board-plate {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+}
+.has-few .is-other .board-dim {
+  padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(10 * var(--u));
+}
+.has-few .is-other .board-dim::before {
+  background: rgba(14, 5, 27, 0.42);
+  filter: blur(calc(14 * var(--u)));
+}
+.has-few .is-other .board-who {
+  justify-content: flex-start;
+}
+.has-few .is-other .board-medal {
+  width: calc(52 * var(--u));
+  height: calc(56 * var(--u));
+  margin-right: calc(12 * var(--u));
+}
+.has-few .is-other .board-song {
+  margin-top: calc(7 * var(--u));
+  font-size: calc(28 * var(--u));
+}
+.has-few .is-other .board-bar {
+  width: calc(280 * var(--u));
+  max-width: 100%;
+  margin-left: 0;
+}
+
+/* ── A phone held upright ── One pixel of 390 then. */
+.board.is-tall {
+  font-size: calc(14 * var(--u));
+}
+.is-tall .board-page {
+  padding: calc(8 * var(--u)) calc(10 * var(--u));
+}
+.is-tall .board-brand {
+  padding: calc(4 * var(--u)) calc(10 * var(--u)) calc(4 * var(--u))
+    calc(8 * var(--u));
+  font-size: calc(15 * var(--u));
+}
+.is-tall .board-brand .mark {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+  margin-right: calc(7 * var(--u));
+}
+/* The name of the page is enough there, the totals need the room. */
+.is-tall .mark + span {
+  display: none;
+}
+.is-tall .board-tag {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+.is-tall .board-totals {
+  padding: calc(4 * var(--u)) calc(10 * var(--u));
+  font-size: calc(13 * var(--u));
+}
+.is-tall .board-main {
+  flex-direction: column;
+  margin-top: calc(14 * var(--u));
+}
+.is-tall .board-foot {
+  height: calc(30 * var(--u));
+  margin-top: calc(4 * var(--u));
+  padding-top: 0;
+}
+.is-tall .board-pages span {
+  padding: calc(4 * var(--u)) calc(10 * var(--u));
+}
+.is-tall .board-dim::before {
+  top: calc(-2 * var(--u));
+  right: calc(-5 * var(--u));
+  bottom: calc(-2 * var(--u));
+  left: calc(-5 * var(--u));
+  filter: blur(calc(6 * var(--u)));
+}
+.is-tall .board-podium {
+  width: 100%;
+  margin-bottom: calc(4 * var(--u));
+  padding-right: 0;
+}
+.is-tall .is-first .board-bubble {
+  height: 1.3em;
+}
+.is-tall .is-other .board-bubble {
+  height: 1.24em;
+}
+.is-tall .board-plate {
+  margin-top: calc(-2 * var(--u));
+}
+.is-tall .board-plate .board-dim {
+  padding: calc(2 * var(--u)) calc(8 * var(--u)) calc(3 * var(--u));
+}
+.is-tall .board-who {
+  font-size: calc(20 * var(--u));
+}
+.is-tall .board-medal {
+  width: calc(26 * var(--u));
+  height: calc(28 * var(--u));
+  margin-right: calc(6 * var(--u));
+}
+.is-tall .board-song,
+.is-tall .board-tally,
+.is-tall .has-few .is-other .board-song {
+  margin-top: calc(1 * var(--u));
+  font-size: calc(14 * var(--u));
+}
+.is-tall .board-bar,
+.is-tall .has-few .is-other .board-bar {
+  width: calc(140 * var(--u));
+  height: calc(5 * var(--u));
+  margin-top: calc(5 * var(--u));
+}
+.is-tall .board-others {
+  margin-top: calc(4 * var(--u));
+}
+.is-tall .board-others .board-who {
+  font-size: calc(17 * var(--u));
+}
+.is-tall .board-others .board-medal,
+.is-tall .has-few .is-other .board-medal {
+  width: calc(24 * var(--u));
+  height: calc(26 * var(--u));
+  margin-right: calc(5 * var(--u));
+}
+.is-tall .board-list {
+  padding: calc(2 * var(--u)) 0 0;
+}
+.is-tall .board-row {
+  max-height: calc(96 * var(--u));
+  padding: calc(4 * var(--u)) calc(2 * var(--u)) calc(4 * var(--u)) 0;
+}
+.is-tall .board-place {
+  width: calc(20 * var(--u));
+  font-size: calc(16 * var(--u));
+}
+.is-tall .board-dot,
+.is-tall .board-row .board-bar {
+  display: none;
+}
+.is-tall .board-what {
+  padding-right: calc(6 * var(--u));
+}
+.is-tall .board-what .board-dim {
+  padding: calc(1 * var(--u)) calc(6 * var(--u));
+}
+.is-tall .board-row .board-who {
+  font-size: calc(17 * var(--u));
+}
+.is-tall .board-row .board-tally {
+  margin-top: calc(1 * var(--u));
+  padding-left: 0;
+  font-size: calc(13 * var(--u));
+}
+.is-tall .board-result {
+  min-width: calc(56 * var(--u));
+}
+.is-tall .board-result .board-dim {
+  padding: calc(1 * var(--u)) calc(5 * var(--u));
+}
+.is-tall .board-score {
+  font-size: calc(19 * var(--u));
+}
+.is-tall .board-score.is-none {
+  font-size: calc(13 * var(--u));
+}
+.is-tall .has-few .is-other {
+  padding: calc(8 * var(--u)) calc(4 * var(--u));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-face,
+  .board-stars > div,
+  .board-row,
+  .board .orb-liquid,
+  .board .orb-wave {
+    animation: none;
+  }
+}

@@ -70,7 +70,7 @@ export const stepSec = (places: number): number =>
 
 export interface Turns {
   /** Seconds have passed: the place that begins to change now, or null. One
-   * that isn't `ready` is waited for. */
+   * that isn't `ready` misses its turn, and the others keep their time. */
   after(seconds: number, ready: (place: number) => boolean): number | null
 }
 
@@ -82,11 +82,14 @@ export function createTurns(places: number): Turns {
   return {
     after(seconds, ready) {
       left -= seconds
-      if (places === 0 || left > 0 || !ready(next)) return null
+      if (places === 0 || left > 0) return null
+      const isReady = ready(next)
+      // Alone it has nobody to hold up.
+      if (!isReady && places === 1) return null
       const place = next
       next = (next + places - 1) % places
       left = step
-      return place
+      return isReady ? place : null
     },
   }
 }

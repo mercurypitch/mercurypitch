@@ -71,7 +71,8 @@ export function shouldStageSong(
   return pendingOutcomeItemId === null || pendingOutcomeItemId !== current.id
 }
 
-/** True when Back should stay on /tv (full screen, open slider, or any end card). */
+/** True when Back should stay on /tv (full screen, open slider, the scoreboard
+ * or any end card). */
 export function needsBackEntry(
   screen: string,
   started: boolean,
@@ -79,13 +80,18 @@ export function needsBackEntry(
   wide: boolean,
   sliding: boolean,
 ): boolean {
-  return screen === 'score' || (started && hasCurrent && (wide || sliding))
+  return (
+    screen === 'score' ||
+    screen === 'board' ||
+    (started && hasCurrent && (wide || sliding))
+  )
 }
 
 export interface TvRemoteHost {
   screen(): string
   inLobby(): boolean
   isStarted(): boolean
+  isOnline(): boolean
   isWide(): boolean
   setWide(next: boolean): void
   isStuck(): boolean
@@ -106,6 +112,8 @@ export interface TvRemoteHost {
   startIntroNow(): void
   tryVideosAgain(): void
   toggleHostCode(): void
+  /** The scoreboard can come up here: between two songs, once somebody sang. */
+  hasBoard(): boolean
   setPaused(paused: boolean): boolean
   togglePause(): boolean
   originalAct(action: RemoteAction): boolean
@@ -116,6 +124,9 @@ export interface TvRemoteHost {
 
 export interface TvRemoteActions {
   onAction(action: RemoteAction): boolean
+  /** A press has just put the scoreboard up or taken it down. What comes right
+   * after it does nothing, and Back doesn't leave the page. */
+  isHasty(): boolean
   actOnScore(want: ScoreWant): boolean
   onTouch(): void
   isSkipArmed(): boolean
@@ -124,6 +135,8 @@ export interface TvRemoteActions {
 
 export function createTvRemoteActions(host: TvRemoteHost): TvRemoteActions {
   const okGuard = createOkGuard()
+  /** Runs from the press that put the scoreboard up or took it down. */
+  const boardGuard = createOkGuard()
   /** The first press on skip: which song it was for, and how long it counts. */
   let skipArmed = { itemId: '', until: 0 }
   let skipTimer = 0
@@ -158,9 +171,25 @@ export function createTvRemoteActions(host: TvRemoteHost): TvRemoteActions {
     }
   }
 
+  /** The scoreboard up, or down again. */
+  function setBoard(open: boolean): boolean {
+    if (open && !host.hasBoard()) return false
+    if (!host.isStarted()) host.start()
+    host.send({ t: 'scoreboard', open })
+    // Without the room nothing comes of it, and Back stays free to leave.
+    if (!host.isOnline()) return true
+    boardGuard.arm()
+    host.render()
+    window.setTimeout(host.render, OK_GUARD_MS + 50)
+    return true
+  }
+
   function onOk(): void {
     if (okGuard.isBlocked()) return
     switch (host.screen()) {
+      case 'board':
+        setBoard(false)
+        return
       case 'welcome':
         okGuard.arm()
         host.start()
@@ -215,6 +244,10 @@ export function createTvRemoteActions(host: TvRemoteHost): TvRemoteActions {
   }
 
   function onSkip(): void {
+    if (host.screen() === 'board') {
+      setBoard(false)
+      return
+    }
     if (host.screen() === 'score') {
       actOnScore('continue')
       return
@@ -236,6 +269,7 @@ export function createTvRemoteActions(host: TvRemoteHost): TvRemoteActions {
 
   function onBack(): boolean {
     const now = host.screen()
+    if (now === 'board') return setBoard(false)
     if (now === 'score') return actOnScore('continue')
     if (now !== 'playing' || !host.isWide()) return false
     host.setWide(false)
@@ -253,6 +287,7 @@ export function createTvRemoteActions(host: TvRemoteHost): TvRemoteActions {
   }
 
   function onMediaKey(action: 'play' | 'pause' | 'toggle'): boolean {
+    if (host.screen() === 'board') return action === 'pause' || setBoard(false)
     if (host.screen() === 'score') {
       const want: ScoreWant = action === 'pause' ? 'hold' : action
       return actOnScore(want)
@@ -263,6 +298,13 @@ export function createTvRemoteActions(host: TvRemoteHost): TvRemoteActions {
   }
 
   function onAction(action: RemoteAction): boolean {
+    // A hasty second press of any key would start the next song, or close what
+    // has just come up. Back has used up its step in the history, and the
+    // drawing gives it a new one.
+    if (boardGuard.isBlocked()) {
+      host.render()
+      return true
+    }
     if (action !== 'ok') okGuard.clear()
     switch (action) {
       case 'ok':
@@ -288,6 +330,14 @@ export function createTvRemoteActions(host: TvRemoteHost): TvRemoteActions {
       case 'pause':
       case 'toggle':
         return onMediaKey(action)
+      case 'scoreboard':
+        return setBoard(host.screen() !== 'board')
+      case 'slide':
+        // The left arrow: the original singer's slider during a song, the
+        // scoreboard between two.
+        return host.screen() === 'playing'
+          ? host.originalAct(action)
+          : setBoard(host.screen() !== 'board')
       default:
         return host.screen() === 'playing' && host.originalAct(action)
     }
@@ -309,5 +359,6 @@ export function createTvRemoteActions(host: TvRemoteHost): TvRemoteActions {
     onTouch,
     isSkipArmed,
     areControlsHidden: () => Date.now() >= controlsUntil,
+    isHasty: () => boardGuard.isBlocked(),
   }
 }

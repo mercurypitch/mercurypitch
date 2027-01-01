@@ -212,6 +212,43 @@
         <div id="score-next-box" class="score-next"></div>
         <div id="score-act-box" class="score-act">
           <button
+            id="score-board"
+            class="pill is-hidden"
+            type="button"
+            tabindex="-1"
+            data-action="scoreboard"
+          >
+            <span class="pill-icon">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M9 21V6h6v15M3 21v-9h6M15 21v-6h6v6M2 21h20" />
+              </svg>
+            </span>
+            <span class="pill-label">Scoreboard</span>
+            <span class="keycap">
+              <svg
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M13.5 8h-10M7.5 4l-4 4 4 4" />
+              </svg>
+            </span>
+          </button>
+          <button
             id="score-act"
             class="pill"
             type="button"
@@ -252,6 +289,7 @@
           </button>
         </div>
       </div>
+      <div id="board"></div>
       <div class="body">
         <div class="columns">
           <main class="stage">
@@ -513,6 +551,19 @@
                       focusable="false"
                     >
                       <polygon points="6 3 20 12 6 21 6 3" />
+                    </svg>
+                    <svg
+                      class="icon-close"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M6 6l12 12M18 6L6 18" />
                     </svg>
                     <svg
                       class="icon-again"
@@ -790,6 +841,43 @@
                   <span class="pill-label">Sing again</span>
                   <span id="pill-again-title" class="pill-sub"></span>
                   <span class="keycap">OK</span>
+                </button>
+                <button
+                  id="pill-board"
+                  class="pill is-hidden"
+                  type="button"
+                  tabindex="-1"
+                  data-action="scoreboard"
+                >
+                  <span class="pill-icon">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M9 21V6h6v15M3 21v-9h6M15 21v-6h6v6M2 21h20" />
+                    </svg>
+                  </span>
+                  <span class="pill-label">Scoreboard</span>
+                  <span class="keycap">
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M13.5 8h-10M7.5 4l-4 4 4 4" />
+                    </svg>
+                  </span>
                 </button>
                 <button
                   id="pill-host"

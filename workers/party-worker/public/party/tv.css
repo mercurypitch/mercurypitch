@@ -356,6 +356,85 @@ p {
 .screen-playing.is-wide .top {
   display: none;
 }
+/* The scoreboard has the whole screen to itself, and its own style sheet
+   (scoreboard.css). The row with its button stands over it. */
+#board {
+  display: none;
+}
+.screen-board #board {
+  display: block;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  background-color: #0e051b;
+}
+.screen-board .top,
+.screen-board .columns {
+  visibility: hidden;
+}
+.screen-board .hint {
+  visibility: visible;
+  position: fixed;
+  right: 2.6vw;
+  bottom: 1.3vh;
+  z-index: 4;
+  margin: 0;
+}
+.screen-board .controls,
+.screen-board .pill {
+  margin: 0;
+}
+.screen-board .controls {
+  flex: none;
+}
+/* Beside the button. */
+.screen-board .hint-text {
+  max-width: 44vw;
+  margin: 0 1vw 0 0;
+  padding: 0.9vh 1vw;
+  border-radius: 12px;
+  background-color: rgba(14, 5, 27, 0.9);
+  font-size: 1.25vw;
+}
+/* A phone held upright has no OK key, and no room for small print. */
+@media (max-aspect-ratio: 1/1) {
+  .screen-board .pill {
+    height: 32px;
+    padding: 0 12px 0 4px;
+    font-size: 13px;
+  }
+  .screen-board .pill-icon {
+    width: 24px;
+    height: 24px;
+    margin-right: 6px;
+  }
+  .screen-board .pill-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+  .screen-board .keycap {
+    display: none;
+  }
+}
+/* No phone has room beside the button either way round, so there the words lie
+   over the head. */
+@media (max-aspect-ratio: 1/1), (max-height: 500px) {
+  .screen-board .hint-text {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    max-width: none;
+    margin: 0;
+    padding: 8px 14px;
+    border-radius: 0;
+    background-color: #0e051b;
+    font-size: 13px;
+  }
+}
 .screen-idle #start {
   display: none;
 }
@@ -612,6 +691,9 @@ p {
 }
 .score-act .pill {
   margin: 0;
+}
+.score-act .pill + .pill {
+  margin-left: 0.7vw;
 }
 .top:not(.is-online) + .score-bar .score-act {
   visibility: hidden;
@@ -2017,14 +2099,17 @@ p {
   height: 2.1vh;
 }
 .pill .icon-play,
+.pill .icon-close,
 .pill .icon-again,
 .pill .icon-shrink,
 .pill.shows-play .icon-pause,
+.pill.shows-close .icon-pause,
 .pill.shows-again .icon-pause,
 .pill.is-on .icon-expand {
   display: none;
 }
 .pill.shows-play .icon-play,
+.pill.shows-close .icon-close,
 .pill.shows-again .icon-again,
 .pill.is-on .icon-shrink {
   display: block;

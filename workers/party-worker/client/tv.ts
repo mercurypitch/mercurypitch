@@ -20,9 +20,11 @@ import type { Trouble } from './song-link'
 import type { MicSignState } from './stage-api'
 import { createAfterSong } from './tv-after'
 import { createTvRemoteActions, needsBackEntry, shouldStageSong, } from './tv-after-keys'
+import { boardShown, canShowBoard, createTvBoard } from './tv-board'
 import { createCheerLights } from './tv-cheers'
 import { checkTypeface, fillScreen, heapLine, holdScreen, setKeepAwakeVideo, } from './tv-device'
 import { tvMicSignState } from './tv-mic-state'
+import { createNotices, troubleOn } from './tv-notice'
 import { stageIsHere } from './tv-on-phone'
 import { createOriginal } from './tv-original'
 import { createPause } from './tv-pause'
@@ -45,7 +47,6 @@ import { createYouTubePlayer } from './tv-youtube'
 import type { VoicePrint } from './voice-print'
 
 const INTRO_MS = 6000
-const NOTICE_MS = 8000
 /** How long the host code stays up before the party code comes back. */
 const HOST_CODE_MS = 30000
 /** A TV that got no party asks again this often. */
@@ -110,17 +111,13 @@ let tried = ''
 const wideFor = { video: false, song: true }
 const wideEntry = createWideEntry(() => {
   if (original.cancel()) return
-  if (screen() === 'score') {
-    remote.actOnScore('continue')
-    return
-  }
-  setWide(false)
+  const now = screen()
+  if (remote.isHasty() || now === 'score' || now === 'board')
+    remote.onAction('back')
+  else setWide(false)
 })
 
-let seenFirstState = false
-let shownNoticeId = 0
-let noticeText = ''
-let noticeTimer = 0
+const notices = createNotices(() => render())
 let themeHandle: ThemeSwitcherHandle | null = null
 
 /** A player that gave its song up may still report; only the one on stage counts. */
@@ -202,6 +199,12 @@ const after = createAfterSong({
   light: lights.up,
 })
 
+const board = createTvBoard({
+  printOf: (itemId) => prints[itemId] ?? null,
+  onNote: probe,
+  onChange: () => render(),
+})
+
 const playerFor = (item: PublicItem): StagePlayer =>
   item.media.kind === 'youtube' ? youtube : songs
 
@@ -228,6 +231,7 @@ function screen(): Screen {
   if (gone || (party !== null && party.status === 'ended')) return 'ended'
   if (hasMoved) return 'moved'
   if (session === null) return 'loading'
+  if (boardShown(party) !== undefined) return 'board'
   if (after.card() !== null) return 'score'
   if (!started) return 'welcome'
   const current = currentItem()
@@ -276,6 +280,7 @@ function onOpen(): void {
     songIds: receiver.songIds(),
     videos: videos.play(),
     after: true,
+    scoreboard: true,
   })
 }
 
@@ -322,11 +327,11 @@ function onState(now: PublicState): void {
   original.follow(party)
   pause.follow(party)
   // OK was pressed before the room's first word was here.
-  const isEarly = started && !seenFirstState && !pause.isBehind()
+  const isEarly = started && notices.isFirst() && !pause.isBehind()
   if (isBack || isEarly) goOn()
   receiver.follow(party)
   voice.follow(currentItem())
-  takeNotice()
+  notices.take(party)
   follow()
   render()
 }
@@ -346,7 +351,7 @@ function stepAside(): void {
 
 function comeBack(): void {
   comesBack = true
-  seenFirstState = false
+  notices.startOver()
   // They may have played in the other tab since.
   videos.reset()
   onOpen()
@@ -363,24 +368,6 @@ function onGone(): void {
   forgetSession(session)
   unload()
   render()
-}
-
-/** Shows a notice once, and not the stale one a reloaded TV finds. */
-function takeNotice(): void {
-  const notice = party === null ? null : party.notice
-  if (!seenFirstState) {
-    seenFirstState = true
-    shownNoticeId = notice === null ? 0 : notice.id
-    return
-  }
-  if (notice === null || notice.id === shownNoticeId) return
-  shownNoticeId = notice.id
-  noticeText = notice.text
-  window.clearTimeout(noticeTimer)
-  noticeTimer = window.setTimeout(() => {
-    noticeText = ''
-    render()
-  }, NOTICE_MS)
 }
 
 // ── Song ─────────────────────────────────────────────────────
@@ -636,6 +623,7 @@ const remote = createTvRemoteActions({
   screen,
   inLobby,
   isStarted: () => started,
+  isOnline: () => online,
   isWide,
   setWide,
   isStuck: () => stuck,
@@ -648,6 +636,7 @@ const remote = createTvRemoteActions({
   hasCurrent: () => currentItem() !== null,
   hasAgain: () => againItem() !== null,
   hasWaiting: () => waiting() !== null,
+  hasBoard: () => canShowBoard(party, screen()),
   skipItem,
   afterCard: () => after.card(),
   isRoomOwned: () => after.isRoomOwned(),
@@ -695,10 +684,12 @@ function onVisibility(): void {
 // ── Page ─────────────────────────────────────────────────────
 
 function notice(now: Screen): string {
-  if (noticeText !== '') return noticeText
-  return now === 'welcome' && youtube.isMissing()
-    ? 'YouTube didn’t load. This network may block it.'
-    : ''
+  if (notices.text() !== '') return notices.text()
+  return troubleOn(now, {
+    isOnline: online,
+    isBoardStuck: board.isStuck(),
+    hasNoYouTube: youtube.isMissing(),
+  })
 }
 
 function render(): void {
@@ -722,6 +713,7 @@ function render(): void {
     after: after.card(),
     print: (itemId) => prints[itemId] ?? null,
     encore: lights.encore,
+    hasBoard: canShowBoard(party, now),
     online,
     wasOnline,
     wide: isWide(),
@@ -731,7 +723,7 @@ function render(): void {
     bare:
       !pause.isPaused() &&
       !stuck &&
-      noticeText === '' &&
+      notices.text() === '' &&
       !orig.hasArrows &&
       remote.areControlsHidden(),
     hostCode,
@@ -744,12 +736,14 @@ function render(): void {
     isTrying: waiting()?.item.id === tried,
     isStuck: (item) => troubleOf(item) !== null,
   })
+  board.follow(now === 'board' ? boardShown(party) : undefined)
   videoLyrics.follow(now === 'playing', current, party)
   // Not beside a page of this browser that plays now.
   if (keepAwakeWanted)
     setKeepAwakeVideo(now !== 'moved' && (now !== 'playing' || clipHelps()))
   wideEntry.follow(
-    needsBackEntry(now, started, current !== null, isWide(), orig.hasArrows),
+    remote.isHasty() ||
+      needsBackEntry(now, started, current !== null, isWide(), orig.hasArrows),
   )
 }
 
