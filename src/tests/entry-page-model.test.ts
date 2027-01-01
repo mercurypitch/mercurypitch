@@ -251,10 +251,10 @@ describe('entry page model', () => {
 
 // A search snippet or a card is no place for an absolute promise about where
 // audio goes: it has no room for the exceptions elsewhere in the app, such as
-// Jam's peer-to-peer audio and the vocal remover's optional server pass. The
-// snippets say what the page does and that it runs in the browser. The vocal remover FAQ keeps "the file never leaves your machine",
-// which is true of its default path (uvr-store.ts) and is said next to the
-// server option it does not cover.
+// Jam's peer-to-peer audio and separation on our servers. The snippets say
+// what the page does and that it runs in the browser. Where a song is
+// separated depends on the account, and the pages that separate one say so in
+// full (the block below this one).
 describe('what a snippet promises about audio', () => {
   const ABSOLUTE = /\b(?:never leav\w*|stays? on) your (?:own )?device\b/iu
 
@@ -271,6 +271,75 @@ describe('what a snippet promises about audio', () => {
       }
     },
   )
+})
+
+// Without a saved choice a song is separated on our servers while a signed-in
+// account holds credits, and in the browser for everyone else
+// (src/stores/uvr-store.ts, watchDefaultMode; uvr-store.default-mode.test.ts
+// holds the code to it). Whoever reads a page before adding a song is told
+// both, and that they can switch.
+describe('where a song is separated', () => {
+  const answer = (slug: string, q: string): string =>
+    ENTRY_PAGES.find((page) => page.slug === slug)?.faq?.find(
+      (item) => item.q === q,
+    )?.a ?? ''
+
+  it.each([
+    ['vocal-remover', 'Does the separation happen on my device?'],
+    ['karaoke', 'Does it work with any song?'],
+  ])('%s says it for both kinds of account, and how to switch', (slug, q) => {
+    const text = answer(slug, q)
+    expect(text).toMatch(/signed out, or without credits, .* in your browser/i)
+    expect(text).toMatch(/signed in with credits, .* uploaded .* our servers/i)
+    expect(text).toMatch(/switch/i)
+  })
+
+  it('the karaoke app page says it where it says what is free', () => {
+    const text = answer(
+      'karaoke-app',
+      'Is there a free karaoke app that scores your singing?',
+    )
+    expect(text).toMatch(/separating a song on your own device/)
+    expect(text).toMatch(/on our servers uses credits/)
+    expect(text).toMatch(/signed in with credits, unless you choose/)
+  })
+
+  it('llms.txt says the same', () => {
+    const text = repoFile('public/llms.txt').replace(/\s+/g, ' ')
+    expect(text).toMatch(/signed out, or without credits, .* own browser/i)
+    expect(text).toMatch(/signed in with credits, it is uploaded/i)
+  })
+})
+
+// The party at /tv makes a phone the microphone (workers/party-worker,
+// client/guest-mic.ts) and scores our own songs, never a YouTube video. The
+// phone sends the pitch alone. Elsewhere a phone as a microphone is heard from
+// the TV's speakers, so the pages say that here it isn't.
+describe('singing on a TV', () => {
+  it.each([
+    [
+      'the karaoke app page',
+      () =>
+        ENTRY_PAGES.find((page) => page.slug === 'karaoke-app')?.faq?.find(
+          (item) => item.q === 'Does it work on a TV?',
+        )?.a ?? '',
+    ],
+    ['llms.txt', () => repoFile('public/llms.txt').replace(/\s+/g, ' ')],
+  ])('%s names the address, the microphone and what is scored', (_, read) => {
+    const text = read()
+    expect(text).toContain('mercurypitch.com/tv')
+    expect(text).toMatch(
+      /phone of whoever sings is the microphone for the score/,
+    )
+    expect(text).toMatch(/doesn['’]t play the voice/)
+    expect(text).toMatch(/YouTube videos play .*without a score/)
+    // A separated song has notes to be scored against once it was sung with
+    // the microphone on, in the lyrics view (StemMixer.tsx, sungWithoutNotes). Without them the
+    // party has nothing to score (stage/song-file.ts, prepared).
+    expect(text).toMatch(
+      /once .* sung .*there with the microphone on, in Zen or on a phone/,
+    )
+  })
 })
 
 describe('what a page without JavaScript says about the voice', () => {
