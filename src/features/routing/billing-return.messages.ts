@@ -17,13 +17,13 @@ import { defineCopy } from '@/lib/i18n/copy'
 const EN = {
   donated:
     'Thank you for supporting Mercury Pitch. Your supporter perks are being applied.',
-  donationCancelled: 'Donation cancelled.',
+  donationCancelled: 'Donation canceled.',
   // A payment that went through: at once, and then one of the two after it.
   paid: 'Payment received. Credits are being added to your account.',
   creditsAdded: 'Credits added. You are all set.',
   creditsLate:
     'Your payment went through, but the credits are taking longer than usual. They are added automatically. If they have not appeared within a few hours, open Account and use Contact us.',
-  checkoutCancelled: 'Checkout cancelled.',
+  checkoutCancelled: 'Checkout canceled.',
 } as const
 
 export type BillingReturnMessages = typeof EN

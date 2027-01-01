@@ -68,7 +68,7 @@ export const THEME_INFO: Record<ThemeMode, ThemeInfo> = {
     get label(): string {
       return THEME_NAMES.forest
     },
-    description: 'Calming green sanctuary',
+    description: 'Deep forest greens, soft and quiet',
     preview: 'linear-gradient(135deg, #1b2a1b 40%, #142414 60%, #7cb871 100%)',
   },
   ocean: {
@@ -108,7 +108,7 @@ export const THEME_INFO: Record<ThemeMode, ThemeInfo> = {
     get label(): string {
       return THEME_NAMES.slate
     },
-    description: 'Cool blue-gray, calm and focused',
+    description: 'Cool blue-gray, quiet and focused',
     preview: 'linear-gradient(135deg, #141a22 40%, #181e26 60%, #60a0f0 100%)',
   },
 }

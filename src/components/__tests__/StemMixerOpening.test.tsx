@@ -490,7 +490,7 @@ describe('the microphone, turned on from the opening', () => {
 
   it('keeps the noise-cancelling hint off the count, and says it once the song plays', async () => {
     const hint = (): number =>
-      toasts.shown.filter((line) => /noise cancelling/u.test(line)).length
+      toasts.shown.filter((line) => /noise canceling/u.test(line)).length
     const { stage, setOpen } = mountWithOpening()
     await loaded(stage)
     await stage().openMic()

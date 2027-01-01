@@ -136,7 +136,7 @@ function musicSource(
     importMidi: vi.fn<PianoNightMusicSource['importMidi']>(async () => ({
       ok: false,
       code: 'cancelled',
-      message: 'MIDI import was cancelled.',
+      message: 'MIDI import was canceled.',
     })),
     updateProjectSelection: vi.fn<
       PianoNightMusicSource['updateProjectSelection']

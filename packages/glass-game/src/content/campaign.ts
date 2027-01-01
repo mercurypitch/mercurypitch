@@ -38,7 +38,7 @@ export const MUSEUM_CAMPAIGN: readonly GalleryChapter[] = [
     chapter: 'Gallery 02',
     lesson: 'Lower, higher, together',
     description:
-      'Two colours of light, two comfortable notes, and a little conversation between them.',
+      'Two colors of light, two comfortable notes, and a little conversation between them.',
     imageAsset: 'painting-interval-v6',
     level: TWIN_GALLERIES,
   },

@@ -198,7 +198,7 @@ describe('UVR upload queue', () => {
 
     expect(queue.isRunning()).toBe(false)
     expect(queue.items()).toMatchObject([
-      { status: 'cancelled', message: 'Cancelled' },
+      { status: 'cancelled', message: 'Canceled' },
     ])
 
     // Model initialization may still settle later. Its stale callbacks and
@@ -208,7 +208,7 @@ describe('UVR upload queue', () => {
     await Promise.resolve()
     expect(queue.items()[0]).toMatchObject({
       status: 'cancelled',
-      message: 'Cancelled',
+      message: 'Canceled',
     })
 
     queue.clear()

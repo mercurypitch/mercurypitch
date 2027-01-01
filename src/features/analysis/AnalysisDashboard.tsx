@@ -275,7 +275,7 @@ export const AnalysisDashboard: Component = () => {
                   {audio().status === 'error'
                     ? (audio() as { message: string }).message
                     : audio().status === 'loading'
-                      ? `Analysing the vocal… ${(audio() as { pct: number }).pct}%`
+                      ? `Analyzing the vocal… ${(audio() as { pct: number }).pct}%`
                       : 'Read the whole vocal to get a spectrogram and timbre for this take. It runs in the background and takes a few seconds.'}
                 </p>
                 <Show when={audio().status !== 'loading'}>
@@ -286,7 +286,7 @@ export const AnalysisDashboard: Component = () => {
                       class={styles.primaryBtn}
                       onClick={analyzeAudio}
                     >
-                      Analyse audio
+                      Analyze audio
                     </button>
                   </div>
                 </Show>
@@ -326,7 +326,7 @@ export const AnalysisDashboard: Component = () => {
         }
       >
         <section class={styles.card}>
-          <h3 class={styles.cardTitle}>Not analysed yet</h3>
+          <h3 class={styles.cardTitle}>Not analyzed yet</h3>
           <p class={styles.unavailable}>
             This song hasn't been through a pitch pass, so there are no notes to
             plot. Open it in Karaoke and run the pitch analysis. The results

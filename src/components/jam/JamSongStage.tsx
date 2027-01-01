@@ -332,7 +332,7 @@ export const JamSongStage: Component = () => {
   const explainMediaError = (err: MediaError | null): string => {
     switch (err?.code) {
       case MediaError.MEDIA_ERR_ABORTED:
-        return 'Playback was cancelled.'
+        return 'Playback was canceled.'
       case MediaError.MEDIA_ERR_NETWORK:
         return 'The song stopped: the backing track could not be fetched. If somebody shared it with you, ask them to send it again.'
       case MediaError.MEDIA_ERR_DECODE:

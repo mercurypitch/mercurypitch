@@ -146,7 +146,7 @@ export function MelodyRibbon(props: MelodyRibbonProps) {
         class={styles.ribbon}
         viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
         role="img"
-        aria-label="Melody ribbon. The lit portion shows how far you have travelled."
+        aria-label="Melody ribbon. The lit portion shows how far you have traveled."
         preserveAspectRatio="xMidYMid meet"
       >
         <defs>

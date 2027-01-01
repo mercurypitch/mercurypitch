@@ -1613,7 +1613,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
   const refuseStreamedAnalysis = (): boolean => {
     if (!vocalIsStreamed()) return false
     showNotification(
-      'This device streams the song to stay within memory, and vocal analysis needs the whole thing decoded. Open this song on a computer to analyse it.',
+      'This device streams the song to stay within memory, and vocal analysis needs the whole thing decoded. Open this song on a computer to analyze it.',
       'warning',
     )
     return true

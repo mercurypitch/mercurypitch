@@ -268,7 +268,7 @@ export function GuitarRecordingEditor(props: {
               />
             </label>
             <label>
-              Display metre
+              Display meter
               <select
                 value={props.score.timeSignature.join('/')}
                 onChange={(event) => {

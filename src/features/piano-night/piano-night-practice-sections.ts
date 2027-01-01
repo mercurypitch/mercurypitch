@@ -40,7 +40,7 @@ export function createPianoNightPracticeSections(
           : `beats ${formatBeat(startBeat)}–${formatBeat(endBeat)}`,
       guidance:
         'No authored coaching prompt exists for this source. Use this section as a neutral rehearsal boundary.',
-      focus: 'Project section · not analysed',
+      focus: 'Project section · not analyzed',
     })
   })
 }

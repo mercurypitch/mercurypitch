@@ -12,7 +12,7 @@ import { defineCopy, select } from '@/lib/i18n/copy'
 
 const EN = {
   // The visitor closed the browser's window, or left it open too long.
-  cancelled: 'That was cancelled.',
+  cancelled: 'That was canceled.',
   // Making a second passkey on the same device.
   already: 'This device already has a passkey for your account.',
   // The website is open at an address its passkeys are not for.

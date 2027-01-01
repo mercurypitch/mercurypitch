@@ -181,7 +181,7 @@ const SAID: Record<Screen, string[]> = {
     ...waiting('processing'),
     ...waiting('finalizing'),
     ...waiting('error'),
-    ...waiting('cancelled'),
+    ...waiting('canceled'),
     ...waiting('interrupted'),
   ],
   'a set being sung': ['Friday night', 'Blue Moon 1 / 2', 'Next · Encores'],

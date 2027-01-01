@@ -15,7 +15,7 @@ export const TAB_CAMERA_PRESET_CHOICES: readonly TabCameraPresetChoice[] = [
   {
     id: 'flow',
     label: 'Runway',
-    description: 'A calm runway with the next phrase in view.',
+    description: 'A clear runway with the next phrase in view.',
   },
   {
     id: 'player-neck',

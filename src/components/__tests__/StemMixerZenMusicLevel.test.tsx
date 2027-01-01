@@ -170,9 +170,9 @@ describe('the note the first time the mic goes on', () => {
     fireEvent.click(screen.getByLabelText('You: Toggle your microphone'))
 
     await waitFor(() => {
-      expect(notes.shown.join('\n')).toMatch(/noise cancelling/)
+      expect(notes.shown.join('\n')).toMatch(/noise canceling/)
     })
-    const note = notes.shown.find((m) => /noise cancelling/.test(m))!
+    const note = notes.shown.find((m) => /noise canceling/.test(m))!
     expect(note).toContain('turns the backing track down')
     expect(note).toContain('music button next to the mic')
     expect(note).not.toMatch(/up top/)
@@ -185,9 +185,9 @@ describe('the note the first time the mic goes on', () => {
     const mic = screen.getByLabelText('You: Toggle your microphone')
     fireEvent.click(mic)
     await waitFor(() => {
-      expect(
-        notes.shown.filter((m) => /noise cancelling/.test(m)),
-      ).toHaveLength(1)
+      expect(notes.shown.filter((m) => /noise canceling/.test(m))).toHaveLength(
+        1,
+      )
     })
 
     fireEvent.click(mic)
@@ -196,25 +196,25 @@ describe('the note the first time the mic goes on', () => {
     })
     fireEvent.click(mic)
     await waitFor(() => {
-      expect(
-        notes.shown.filter((m) => /noise cancelling/.test(m)),
-      ).toHaveLength(1)
+      expect(notes.shown.filter((m) => /noise canceling/.test(m))).toHaveLength(
+        1,
+      )
     })
   })
 })
 
 describe('the note, on an iPad', () => {
-  it("names the iPad's noise cancelling", async () => {
+  it("names the iPad's noise canceling", async () => {
     const restore = actAsIpad()
     try {
       mountPhone()
       fireEvent.click(screen.getByLabelText('You: Toggle your microphone'))
 
       await waitFor(() => {
-        expect(notes.shown.join('\n')).toMatch(/noise cancelling/)
+        expect(notes.shown.join('\n')).toMatch(/noise canceling/)
       })
-      const note = notes.shown.find((m) => /noise cancelling/.test(m))!
-      expect(note).toContain("Your iPad's noise cancelling")
+      const note = notes.shown.find((m) => /noise canceling/.test(m))!
+      expect(note).toContain("Your iPad's noise canceling")
       expect(note).not.toMatch(/\bphones?\b/iu)
     } finally {
       restore()

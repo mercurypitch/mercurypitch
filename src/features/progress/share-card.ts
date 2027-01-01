@@ -670,7 +670,7 @@ export async function shareProgressCardBlob(
   if (options.shouldDeliver?.() === false) {
     return {
       ...statusFor('dismissed'),
-      message: 'Progress card export cancelled.',
+      message: 'Progress card export canceled.',
     }
   }
   try {

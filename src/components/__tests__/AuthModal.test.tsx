@@ -1193,7 +1193,7 @@ describe('passkey sign-in', () => {
   it('shows a cancelled dialog inline and stays open', async () => {
     armPasskeys()
     passkeyMocks.signInWithPasskey.mockRejectedValue(
-      new Error('That was cancelled.'),
+      new Error('That was canceled.'),
     )
     const onAuthenticated = vi.fn()
     render(() => <AuthModal onAuthenticated={onAuthenticated} />)
@@ -1202,7 +1202,7 @@ describe('passkey sign-in', () => {
     fireEvent.click(await screen.findByTestId('auth-passkey'))
 
     await waitFor(() =>
-      expect(screen.getByText('That was cancelled.')).toBeTruthy(),
+      expect(screen.getByText('That was canceled.')).toBeTruthy(),
     )
     expect(onAuthenticated).not.toHaveBeenCalled()
     expect(screen.getByTestId('auth-modal-overlay')).toBeTruthy()
@@ -1290,7 +1290,7 @@ describe('passkey autofill', () => {
         signals.push(opts?.signal)
         return opts?.conditional === true
           ? new Promise(() => {})
-          : Promise.reject(new Error('That was cancelled.'))
+          : Promise.reject(new Error('That was canceled.'))
       },
     )
     render(() => <AuthModal />)
@@ -1308,7 +1308,7 @@ describe('passkey autofill', () => {
     // The dialog was cancelled and the form is still up: autofill is armed
     // again on a fresh signal, and the abort never showed as an error.
     await waitFor(() =>
-      expect(screen.getByText('That was cancelled.')).toBeTruthy(),
+      expect(screen.getByText('That was canceled.')).toBeTruthy(),
     )
     await waitFor(() => expect(signals).toHaveLength(3))
     expect(signals[2]?.aborted).toBe(false)

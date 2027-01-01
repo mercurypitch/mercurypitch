@@ -22,7 +22,7 @@ function cancelledSong(): UvrUploadQueueItem {
     file: new File(['song'], 'cancelled.mp3', { type: 'audio/mpeg' }),
     status: 'cancelled',
     progress: 0,
-    message: 'Cancelled',
+    message: 'Canceled',
   }
 }
 
@@ -60,7 +60,7 @@ describe('UvrUploadQueue controls and terminal states', () => {
     expect(
       screen.queryByRole('button', { name: /cancel current/i }),
     ).not.toBeInTheDocument()
-    expect(screen.getByText('Processing cancelled')).toBeInTheDocument()
+    expect(screen.getByText('Processing canceled')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /close/i }))
     expect(onClear).toHaveBeenCalledOnce()

@@ -89,7 +89,7 @@ export function useGuitarChordRefinement(options: {
     const blob = options.draft.blob
     if (blob === null) {
       setError(
-        'This take has no saved audio to analyse. Its existing notes are still available.',
+        'This take has no saved audio to analyze. Its existing notes are still available.',
       )
       return
     }

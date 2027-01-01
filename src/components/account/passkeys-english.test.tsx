@@ -88,7 +88,7 @@ const SAYS: Record<keyof typeof PASSKEYS, string[]> = {
     proof: ['Sign out and back in, then add a passkey within ten minutes.'],
   }),
   "one the browser's window was closed on": card({
-    error: ['That was cancelled.'],
+    error: ['That was canceled.'],
   }),
   'one this device already has': card({
     error: ['This device already has a passkey for your account.'],

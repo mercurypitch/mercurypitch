@@ -3213,7 +3213,7 @@ describe('DrumNightApp', () => {
       expect(room.session.contextForGesture).not.toHaveBeenCalled()
       expect(
         within(drawer).getByRole('link', {
-          name: 'Credits and sample licence',
+          name: 'Credits and sample license',
         }),
       ).toHaveAttribute('href', `/drum-night/kits/${kitId}/LICENSE.md`)
       expect(within(drawer).getByText(/Lars Muldjord/)).toBeVisible()
@@ -4881,7 +4881,7 @@ describe('DrumNightApp', () => {
     )
     expect(
       screen.getByText(
-        'Drum part import cancelled. Nothing was partially loaded.',
+        'Drum part import canceled. Nothing was partially loaded.',
       ),
     ).toBeVisible()
     expect(

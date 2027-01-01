@@ -150,7 +150,7 @@ const WINDOW_SAYS: Record<keyof typeof WINDOW, string[]> = {
       "Couldn't reach Mercury Pitch's servers. Check your connection and try again.",
     ],
   }),
-  'the passkey window closed': signIn({ error: ['That was cancelled.'] }),
+  'the passkey window closed': signIn({ error: ['That was canceled.'] }),
   'a passkey at another address': signIn({
     error: ['Passkeys are not available on this address.'],
   }),
@@ -262,7 +262,7 @@ describe('a passkey that did not work', () => {
 
   it.each([
     ['AbortError', ''],
-    ['NotAllowedError', 'That was cancelled.'],
+    ['NotAllowedError', 'That was canceled.'],
     [
       'InvalidStateError',
       'This device already has a passkey for your account.',
@@ -392,7 +392,7 @@ describe('the strip over Home', () => {
     await pressStrip('fails')
 
     expect(said('returning-signin')).toEqual(
-      strip(BUTTON.passkey, 'That was cancelled.'),
+      strip(BUTTON.passkey, 'That was canceled.'),
     )
   })
 })

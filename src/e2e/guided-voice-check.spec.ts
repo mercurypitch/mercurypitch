@@ -162,7 +162,7 @@ test('guides a safe check and keeps pointer seeking silent @smoke', async ({
     .getByRole('status')
     .filter({ hasText: 'Before the hold' })
   await expect(pitchHoldLeadIn).toBeVisible()
-  await expect(pitchHoldLeadIn).toContainText('Take a calm breath')
+  await expect(pitchHoldLeadIn).toContainText('Take a slow breath')
   await expect(pitchHoldLeadIn).toContainText(
     'Recording starts after the count.',
   )

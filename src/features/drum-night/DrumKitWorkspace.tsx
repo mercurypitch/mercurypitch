@@ -168,7 +168,7 @@ export function DrumKitWorkspace(props: DrumKitWorkspaceProps) {
               target="_blank"
               rel="noreferrer"
             >
-              Credits and sample licence
+              Credits and sample license
             </a>
           </p>
         </Show>

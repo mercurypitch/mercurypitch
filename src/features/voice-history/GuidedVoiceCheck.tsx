@@ -768,7 +768,7 @@ export const GuidedVoiceCheck: Component<GuidedVoiceCheckProps> = (props) => {
     voiceCapture.discard()
     startExercise(EXERCISE_PITCH_HOLD, {
       notes: [targetNote],
-      challengeName: 'Pitch Centre focus',
+      challengeName: 'Pitch Center focus',
       guidedPractice,
     })
   }
@@ -1082,7 +1082,7 @@ export const GuidedVoiceCheck: Component<GuidedVoiceCheckProps> = (props) => {
               <Info size={14} />
             </span>
             <p>
-              Analysed on this device. Nothing is kept until you choose Keep
+              Analyzed on this device. Nothing is kept until you choose Keep
               Focus Take. This cannot diagnose vocal health.
             </p>
           </div>

@@ -178,7 +178,7 @@ export async function startGuitarRecordingCapture(
     return done
   }
   const abort = (): void => {
-    void stop('Recording was cancelled or the room was closed.')
+    void stop('Recording was canceled or the room was closed.')
   }
   const stateChange = (): void => {
     if (context.state !== 'running')

@@ -33,13 +33,13 @@ afterEach(() => {
 const SAID: Record<Happened, string> = {
   'a donation that went through':
     'Thank you for supporting Mercury Pitch. Your supporter perks are being applied.',
-  'a donation called off': 'Donation cancelled.',
+  'a donation called off': 'Donation canceled.',
   'a payment whose credits nobody counted':
     'Payment received. Credits are being added to your account.',
   'a payment whose credits came': 'Credits added. You are all set.',
   'a payment whose credits are late':
     'Your payment went through, but the credits are taking longer than usual. They are added automatically. If they have not appeared within a few hours, open Account and use Contact us.',
-  'a checkout called off': 'Checkout cancelled.',
+  'a checkout called off': 'Checkout canceled.',
   'a melody from a link': 'Loaded shared melody: Late set',
   'a melody of no notes': 'Shared melody is empty or invalid',
   'an exercise from a link': 'Loaded shared exercise: Late set',

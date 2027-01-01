@@ -62,7 +62,7 @@ describe('describeWebAuthnError', () => {
     // NotAllowedError is what both "you cancelled" and "it timed out" raise.
     // Showing the DOM name verbatim is how a cancel looks like a broken site.
     expect(describeWebAuthnError(new DOMException('', 'NotAllowedError'))).toBe(
-      'That was cancelled.',
+      'That was canceled.',
     )
   })
 

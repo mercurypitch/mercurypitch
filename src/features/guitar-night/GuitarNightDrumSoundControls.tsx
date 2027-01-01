@@ -139,7 +139,7 @@ export function GuitarNightDrumSoundControls(
             target="_blank"
             rel="noreferrer"
           >
-            Credits and sample licence (CC BY 4.0)
+            Credits and sample license (CC BY 4.0)
           </a>
         </small>
       </Show>

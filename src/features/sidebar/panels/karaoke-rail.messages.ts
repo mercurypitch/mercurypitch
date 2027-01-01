@@ -37,7 +37,7 @@ const EN = {
     processing: 'processing',
     finalizing: 'finalizing',
     error: 'error',
-    cancelled: 'cancelled',
+    cancelled: 'canceled',
     interrupted: 'interrupted',
   }),
 

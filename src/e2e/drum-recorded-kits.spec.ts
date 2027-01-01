@@ -107,7 +107,7 @@ for (const kit of [
       .getByRole('radio', { name: new RegExp(`^${kit.name} `) })
       .click()
     const credits = drawer.getByRole('link', {
-      name: 'Credits and sample licence',
+      name: 'Credits and sample license',
       exact: true,
     })
     await expect(credits).toHaveAttribute(
@@ -170,7 +170,7 @@ for (const kit of [
       .selectOption(kit.id)
     await expect(
       mixer.getByRole('link', {
-        name: 'Credits and sample licence (CC BY 4.0)',
+        name: 'Credits and sample license (CC BY 4.0)',
         exact: true,
       }),
     ).toHaveAttribute('href', `/drum-night/kits/${kit.id}/LICENSE.md`)
