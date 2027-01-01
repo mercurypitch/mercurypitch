@@ -661,4 +661,23 @@ describe('Harmony', () => {
       })
     })
   })
+
+  it('names its first pair alike on the lake, on the chip and in his words', async () => {
+    const flats: string[] = []
+    for (const draw of [0.1, 0.3, 0.7, 0.9]) {
+      vi.spyOn(Math, 'random').mockReturnValue(draw)
+      const view = render(() => <HarmonyRoom onDone={() => undefined} />)
+      await startRun()
+      toTurn()
+      for (let i = 0; i < 3600 && phase() === 'sing'; i++) run(1000 / 60)
+      expect(phase()).toBe('missed')
+      const name = (id: string) => screen.getByTestId(id).textContent
+      const pair = `${name('harmony-merc-name')}, then ${name('harmony-name')}`
+      expect(chip()).toBe(`It was ${name('harmony-name')}`)
+      expect(name('harmony-bubble')).toContain(`${pair} above it`)
+      if (pair.includes('♭')) flats.push(pair)
+      view.unmount()
+    }
+    expect(flats.length).toBeGreaterThan(0)
+  })
 })
