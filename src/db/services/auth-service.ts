@@ -169,14 +169,9 @@ export function accountHeld(): boolean {
 /** The account held was made on this page, in this visit. */
 let madeHere = false
 
-/**
- * The account held was there before this visit: signed in to, here, in another
- * tab, or days ago. Its owner knows the app, where somebody who has just made
- * one may be seeing it for the first time. Reactive, as accountHeld is.
- */
-export function oldAccountHeld(): boolean {
-  return accountHeld() && !madeHere
-}
+/** Whoever made one a moment ago may be seeing the app for the first time
+ *  (oldAccountKnown in account-known.ts). */
+export const accountMadeHere = (): boolean => madeHere
 
 /** The provider the stored token names, expired or not; null without one. */
 export function storedTokenProvider(): string | null {
@@ -422,6 +417,12 @@ async function postSignIn(
     throw refused
   }
   const outcome = (await res.json()) as SignInOutcome
+  // Anonymous device provisioning is not a signup: only real account creation
+  // counts (register / first Google sign-in). Said before anything is noted
+  // down, because a note of a sign-in alone reads as an account from before.
+  const created =
+    !isTwofaChallenge(outcome) && outcome.isNew && route !== 'anonymous'
+  madeHere = created
   // How this device gets in, for the returning-visitor affordance. Recorded on
   // the FIRST factor rather than on the session: an account that owes a code
   // still signs in this way next time, and the hint is about what to offer.
@@ -439,9 +440,6 @@ async function postSignIn(
     return outcome
   }
   const auth = outcome
-  // Anonymous device provisioning is not a signup — only count real
-  // account creation (register / first Google sign-in).
-  const created = auth.isNew && route !== 'anonymous'
   storeIssuedSession(auth.token, created)
   if (created) trackEvent('signup')
   authChanged()
@@ -508,7 +506,7 @@ function setRequiresLogin(value: boolean): void {
 // Verification belongs to one exact credential, not just the current user.
 let serverVerifiedToken: string | null = null
 
-function storeIssuedSession(token: string, created = false): void {
+function storeIssuedSession(token: string, created: boolean): void {
   madeHere = created
   setAuthToken(token)
   setRequiresLogin(false)
@@ -714,7 +712,7 @@ export async function loginWithPassword(
  * this module's private token state — so it hands the response back here.
  */
 export function adoptSession(auth: AuthResponse): void {
-  storeIssuedSession(auth.token)
+  storeIssuedSession(auth.token, auth.isNew)
   authChanged()
 }
 
@@ -1168,7 +1166,7 @@ export async function pollDeviceLink(
   if (!res.ok) return { status: 'expired' }
   const data = (await res.json()) as { status?: string; token?: string }
   if (data.status === 'linked' && data.token != null && data.token !== '') {
-    storeIssuedSession(data.token)
+    storeIssuedSession(data.token, false)
     authChanged()
     return { status: 'linked' }
   }

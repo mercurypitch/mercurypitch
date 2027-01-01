@@ -8,9 +8,23 @@ const adapter = new InMemoryAdapter()
 
 vi.mock('@/db', () => ({ getDb: async () => adapter }))
 
-import { completeUvrSession, getUvrSession, initSessionStore, startUvrSession, } from './uvr-store'
+import { completeUvrSession, getUvrSession, initSessionStore, isSessionStoreRead, isSessionStoreReady, startUvrSession, } from './uvr-store'
 
 describe('UVR session startup', () => {
+  it('says ready after a read that failed, and never that the songs were read', async () => {
+    const repository = adapter.getRepository<UvrSessionRecord>('uvrSessions')
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const read = vi
+      .spyOn(repository, 'findAll')
+      .mockRejectedValue(new Error('storage is locked'))
+    await initSessionStore()
+    expect(isSessionStoreReady()).toBe(true)
+    expect(isSessionStoreRead()).toBe(false)
+
+    read.mockRestore()
+    said.mockRestore()
+  })
+
   it('keeps a newly completed song after overlapping startup callers finish', async () => {
     const repository = adapter.getRepository<UvrSessionRecord>('uvrSessions')
     const findAll = repository.findAll.bind(repository)
@@ -32,6 +46,7 @@ describe('UVR session startup', () => {
     await vi.waitFor(() => expect(releaseSnapshots.length).toBeGreaterThan(0))
     releaseSnapshots.shift()?.()
     await appStartup
+    expect(isSessionStoreRead()).toBe(true)
     const sessionId = startUvrSession(
       'First song.wav',
       64,

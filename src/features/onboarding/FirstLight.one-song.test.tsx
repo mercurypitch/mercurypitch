@@ -40,7 +40,8 @@ vi.mock('@/db/services/auth-service', async (importOriginal) => {
     ...(await importOriginal<object>()),
     accountHeld: () => old() !== null,
     hasUpgradedAccount: () => old() !== null,
-    oldAccountHeld: () => old() === true,
+    accountMadeHere: () => old() === false,
+    storedTokenProvider: () => (old() === null ? null : 'password'),
   }
 })
 vi.mock('./beats/BeatOneSong', () => ({
