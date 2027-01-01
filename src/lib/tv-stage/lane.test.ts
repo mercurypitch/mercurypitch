@@ -22,6 +22,8 @@ import { createSpriteCache } from '@/lib/tv-stage/sprites'
 
 const LAYOUT = tvStageLayout(1920, 1080)
 const LANE: LaneGeometry = laneGeometry(LAYOUT)
+/** Ten seconds in, with nobody singing. */
+const SILENT = { position: 10, silentFor: Infinity }
 
 const NOTES: TvStageNote[] = [
   { t0: 9, t1: 10.5, midi: 64 },
@@ -59,7 +61,14 @@ function stateAt(trail: readonly TvStageReading[]): TvStageState {
 function draw(trail: readonly TvStageReading[], position = 10) {
   const recording = recordingContext()
   const sprites = createSpriteCache(recordingSprites().factory)
-  drawLane(recording.ctx, LAYOUT, stateAt(trail), position, sprites)
+  const silentFor = position - (trail.at(-1)?.[0] ?? -Infinity)
+  drawLane(
+    recording.ctx,
+    LAYOUT,
+    stateAt(trail),
+    { position, silentFor },
+    sprites,
+  )
   return recording
 }
 
@@ -150,8 +159,8 @@ describe('the singer', () => {
     expect(dots(sung(9.2, 9.95, 65.2))).toEqual(['off'])
     // Between two notes: sung, not judged.
     expect(dots(sung(10.51, 10.57, 64.1), 10.58)).toEqual(['free'])
-    // Stopped singing more than half a second ago: no dot.
-    expect(dots(sung(9, 9.3, 64.1))).toEqual([])
+    // Stopped singing a while ago: it waits for the next note, judged no more.
+    expect(dots(sung(9, 9.3, 64.1))).toEqual(['free'])
   })
 })
 
@@ -179,7 +188,7 @@ describe('the names', () => {
     const recording = recordingContext()
     const sprites = createSpriteCache(recordingSprites().factory)
 
-    drawLane(recording.ctx, bigLyrics, stateAt([]), 10, sprites)
+    drawLane(recording.ctx, bigLyrics, stateAt([]), SILENT, sprites)
 
     const leftFog = recording.images.find((image) =>
       image.key.startsWith('fog:left:'),
@@ -290,7 +299,7 @@ describe('the names', () => {
     })
     const compactLane = laneGeometry(compact4k)
     const rec = recordingContext()
-    drawLane(rec.ctx, compact4k, stateAt([]), 10, sprites)
+    drawLane(rec.ctx, compact4k, stateAt([]), SILENT, sprites)
     const leftFog = rec.images.find((image) =>
       image.key.startsWith('fog:left:'),
     )

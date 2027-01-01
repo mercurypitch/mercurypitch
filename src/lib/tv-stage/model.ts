@@ -22,6 +22,11 @@
 // new position, so the lane does not show a take from a moment that has not
 // come round again yet.
 //
+// It also keeps where the song was when the singer was last heard
+// (`heardAt`). The readings are moved back to the moment they were sung for,
+// by a delay the stage doesn't know and that can be anything up to a second,
+// so their own times don't say whether somebody is singing now.
+//
 // Tests: src/lib/tv-stage/model.test.ts.
 
 import type { TvStageFrame, TvStageMessage, TvStageReading, TvStageScore, TvStageSong, } from './protocol'
@@ -48,6 +53,8 @@ export interface TvStageState {
   readonly clock: TvStageClock | null
   /** The singer's recent pitch, oldest first. */
   readonly trail: readonly TvStageReading[]
+  /** Where the song was when the newest of it came; none before the first. */
+  readonly heardAt?: number
   readonly score: TvStageScore | null
   readonly turn: TvStageTurn
   /** What the stage writes by itself, from a phone that says it. */
@@ -94,13 +101,30 @@ export function tvStagePosition(state: TvStageState, nowMs: number): number {
   return clock.position + Math.min(ran, Math.max(0, length - clock.position))
 }
 
+/** How long the singer has been silent with the song at `position`, in seconds. */
+export function silentFor(state: TvStageState, position: number): number {
+  return state.heardAt === undefined ? Infinity : position - state.heardAt
+}
+
+/** Whether the song went back by more than jitter: a seek, a line tapped. */
+function jumpsBack(state: TvStageState, frame: TvStageFrame): boolean {
+  const previous = state.clock?.position ?? frame.position
+  return frame.position < previous - JUMP_BACK_SECONDS
+}
+
+function heardAfterFrame(
+  state: TvStageState,
+  frame: TvStageFrame,
+): number | undefined {
+  if (frame.singer.length > 0) return frame.position
+  return jumpsBack(state, frame) ? undefined : state.heardAt
+}
+
 function trailAfterFrame(
   state: TvStageState,
   frame: TvStageFrame,
 ): readonly TvStageReading[] {
-  const previous = state.clock?.position ?? frame.position
-  const jumpedBack = frame.position < previous - JUMP_BACK_SECONDS
-  const kept = jumpedBack
+  const kept = jumpsBack(state, frame)
     ? state.trail.filter(([time]) => time <= frame.position)
     : state.trail
   const from = frame.position - TRAIL_SECONDS
@@ -119,6 +143,7 @@ function applyFrame(state: TvStageState, frame: TvStageFrame): TvStageState {
       rate: frame.rate > 0 ? frame.rate : 1,
     },
     trail: trailAfterFrame(state, frame),
+    heardAt: heardAfterFrame(state, frame),
     score: frame.score,
     turn: turned ? { at: frame.at, position: frame.position } : state.turn,
   }

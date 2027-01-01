@@ -12,8 +12,8 @@ import { describe, expect, it } from 'vitest'
 import { judgeSinger } from '@/features/stem-mixer/zen-pitch-ribbon'
 import { sortedNotes } from '@/lib/tv-stage/lane-band'
 import type { TrailPoint } from '@/lib/tv-stage/lane-judge'
-import { foldCents, JUDGE_TOLERANCE_CENTS, judgeReading, litSpans, nearestOctave, strokesOf, trailPoints, } from '@/lib/tv-stage/lane-judge'
-import type { TvStageNote } from '@/lib/tv-stage/protocol'
+import { foldCents, JUDGE_TOLERANCE_CENTS, judgeReading, litSpans, strokesOf, trailPoints, } from '@/lib/tv-stage/lane-judge'
+import type { TvStageNote, TvStageReading } from '@/lib/tv-stage/protocol'
 
 const NOTE: TvStageNote = { t0: 10, t1: 12, midi: 64 }
 
@@ -65,7 +65,6 @@ describe('a reading', () => {
 
 describe('the trail', () => {
   const sorted = sortedNotes([NOTE])
-  const band = { low: 56, high: 70 }
 
   it('judges each reading against the note sounding at its moment', () => {
     const points = trailPoints(
@@ -76,7 +75,6 @@ describe('the trail', () => {
         [10.2, 66],
       ],
       { from: 9, position: 11 },
-      band,
     )
 
     expect(points.map((p) => p.verdict)).toEqual(['free', 'hit', 'off'])
@@ -84,16 +82,79 @@ describe('the trail', () => {
     expect(points[1]?.note).toBe(NOTE)
   })
 
-  it('draws a free reading in the octave nearest the band’s middle', () => {
-    const [free] = trailPoints(
-      sorted,
-      [[9.5, 39.5]],
-      { from: 9, position: 11 },
-      band,
-    )
+  it('draws a voice that begins on no note in the octave of the note to come', () => {
+    // The one before it is in the octave below.
+    const notes = sortedNotes([
+      { t0: 5, t1: 6, midi: 62 },
+      { t0: 10, t1: 11, midi: 76 },
+    ])
+    const [early] = trailPoints(notes, [[9.5, 63.5]], { from: 9, position: 11 })
 
-    expect(free?.midi).toBe(63.5)
-    expect(nearestOctave(75, 63)).toBe(63)
+    expect(early?.midi).toBe(75.5)
+  })
+
+  it('draws it as it is sung where the song has no notes, over an octave’s leap too', () => {
+    const tune: TvStageReading[] = []
+    for (let n = 0; n <= 40; n += 1)
+      tune.push([9 + n * 0.05, n < 20 ? 55 + n * 0.2 : 71 - (n - 20) * 0.3])
+
+    const points = trailPoints(sortedNotes([]), tune, {
+      from: 9,
+      position: 11,
+    })
+
+    expect(points.map((p) => p.midi)).toEqual(tune.map(([, midi]) => midi))
+  })
+
+  it('leaves a note held too long in the octave it was sung in, for as long as it is held', () => {
+    // Sung at the top of a wide band, an octave below the record.
+    const wide = sortedNotes([{ t0: 10, t1: 11, midi: 76 }])
+    const held: TvStageReading[] = []
+    for (let time = 10.5; time < 15; time += 0.05) held.push([time, 64.2])
+
+    for (const position of [11.2, 12.5, 14.9]) {
+      const points = trailPoints(wide, held, {
+        from: position - 1.75,
+        position,
+      })
+      expect(points.at(-1)?.verdict).toBe('free')
+      expect(points.at(-1)?.midi).toBeCloseTo(76.2, 6)
+    }
+  })
+
+  it('keeps that octave when the lane no longer shows where it began, and the next note is elsewhere', () => {
+    const notes = sortedNotes([
+      { t0: 10, t1: 11, midi: 76 },
+      { t0: 16, t1: 17, midi: 62 },
+    ])
+    const held: TvStageReading[] = []
+    for (let time = 10.5; time < 15; time += 0.05) held.push([time, 64.2])
+
+    const points = trailPoints(notes, held, { from: 13, position: 14.9 })
+
+    expect(points[0]?.time).toBeCloseTo(13, 6)
+    for (const { midi } of points) expect(midi).toBeCloseTo(76.2, 6)
+  })
+
+  it('begins anew by the note to come after a rest, not in the octave sung before it', () => {
+    const notes = sortedNotes([
+      { t0: 5, t1: 6, midi: 76 },
+      { t0: 8, t1: 9, midi: 62 },
+    ])
+    const sung: [number, number][] = [
+      [5.9, 76],
+      [7.5, 63.5],
+    ]
+
+    const points = trailPoints(notes, sung, { from: 5.8, position: 7.5 })
+
+    expect(points.map(({ midi }) => midi)).toEqual([76, 63.5])
+  })
+
+  it('has nothing to draw of what was sung before the lane’s start', () => {
+    expect(
+      trailPoints(sorted, [[10.1, 64]], { from: 12, position: 14 }),
+    ).toEqual([])
   })
 
   it('keeps only the readings between its start and the song’s place', () => {
@@ -105,7 +166,6 @@ describe('the trail', () => {
         [11.5, 64],
       ],
       { from: 9, position: 11 },
-      band,
     )
 
     expect(points.map((p) => p.time)).toEqual([10])
@@ -123,8 +183,8 @@ describe('the trail', () => {
       // A leap of eight semitones: a new stroke, but only 0.05 s long.
       point(1.55, 69),
       point(1.6, 69),
-      // Back down: the newest stroke, kept however short.
-      point(1.65, 61),
+      // Back down, onto a note: the newest stroke, kept however short.
+      { ...point(1.65, 61), note: NOTE },
     ])
 
     expect(strokes.map((stroke) => stroke.map((p) => p.time))).toEqual([
@@ -132,6 +192,15 @@ describe('the trail', () => {
       [1.4, 1.45, 1.5],
       [1.65],
     ])
+  })
+})
+
+describe('a flicker on no note', () => {
+  it('is dropped even while it is the newest, and kept once it lasts', () => {
+    const breath = [point(1, 60), point(1.03, 61)]
+
+    expect(strokesOf(breath)).toEqual([])
+    expect(strokesOf([...breath, point(1.09, 61)])).toHaveLength(1)
   })
 })
 

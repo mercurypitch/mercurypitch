@@ -32,7 +32,7 @@ import { fitText, stageFont as font, tvStageLayout } from './layout'
 import type { LyricPiece, LyricRowsInView, LyricWrap, MeasureAt, } from './lyric-wrap'
 import { ELLIPSIS, lyricRowsInView, pieceFill, wrapLyricLine, } from './lyric-wrap'
 import type { TvStageState } from './model'
-import { tvStagePosition } from './model'
+import { silentFor, tvStagePosition } from './model'
 import { drawNameAlone, drawNoVocals, hasNoVocals } from './no-vocals'
 import { drawPauseScreen } from './pause-paint'
 import { pauseScreenOf } from './pause-screen'
@@ -728,8 +728,11 @@ export function drawTvStage(
   // Neither notes nor words: the song's name has the screen, once.
   const nameAlone = noLane && lyrics.length === 0
   drawHeader(ctx, layout, song.title, state, nameAlone ? 0 : 1 - paused, view)
-  if (!noLane) drawLane(ctx, layout, state, lanePosition, view.sprites)
-  else if (!nameAlone) drawNoVocals(ctx, layout, state.words)
+  if (!noLane) {
+    const quiet = silentFor(state, position)
+    const at = { position: lanePosition, silentFor: quiet }
+    drawLane(ctx, layout, state, at, view.sprites)
+  } else if (!nameAlone) drawNoVocals(ctx, layout, state.words)
   const index = segmentAt(lyrics, lyricPosition)
   const segment = lyrics[index] as LyricWindowSegment | undefined
   const frame = { lyrics, index, position: lyricPosition, size, view }
