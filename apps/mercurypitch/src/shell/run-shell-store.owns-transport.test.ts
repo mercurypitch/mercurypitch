@@ -19,7 +19,7 @@ import type { NativeRunControls } from '@/stores/native-shell-store'
 import { consumeRunParked, registerRunControls, resetRoomArrivalHolds, } from '@/stores/native-shell-store'
 import { setPlaybackState } from '@/stores/playback-state-store'
 import { setActiveTab } from '@/stores/ui-store'
-import { chipVisible, parkRun, railVisible, resetRunShell, runState, transportVisible, } from './run-shell-store'
+import { chipVisible, parkRun, popScreen, pushScreen, railVisible, resetRunShell, runState, transportVisible, } from './run-shell-store'
 
 function room(extra: Partial<NativeRunControls> = {}) {
   const [playing, setPlaying] = createSignal(false)
@@ -130,6 +130,22 @@ describe('a room that owns its transport', () => {
     expect(transportVisible()).toBe(false)
   })
 
+  // The studio and Settings open over the room and cover its own bar with it:
+  // the foot of both was the tabs' empty place.
+  it('gives the rail back on a screen opened over the room, until that closes', () => {
+    const karaoke = room()
+    unregister = registerRunControls(karaoke.controls)
+    karaoke.play()
+    karaoke.controls.pause()
+
+    pushScreen('karaoke-studio')
+    expect(railVisible()).toBe(true)
+    expect(transportVisible()).toBe(false)
+
+    popScreen()
+    expect(railVisible()).toBe(false)
+  })
+
   it('gives the rail back on the other tabs while the song is parked', () => {
     const karaoke = room()
     unregister = registerRunControls(karaoke.controls)
@@ -157,5 +173,17 @@ describe('a room that does not', () => {
     expect(railVisible()).toBe(false)
     expect(transportVisible()).toBe(true)
     expect(chipVisible()).toBe(true)
+  })
+
+  it('keeps it on a screen opened over the room: the Transport is there', () => {
+    setActiveTab(TAB_SINGING)
+    const sing = room({ tab: TAB_SINGING, ownsTransport: undefined })
+    unregister = registerRunControls(sing.controls)
+    sing.play()
+
+    pushScreen('settings')
+
+    expect(railVisible()).toBe(false)
+    expect(transportVisible()).toBe(true)
   })
 })

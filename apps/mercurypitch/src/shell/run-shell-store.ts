@@ -316,10 +316,14 @@ export function setOnboardingShown(on: boolean): void {
  * exercise pushed over the tab holds a note (`exerciseHoldsFocus`): nothing
  * takes the rail's place then, it only steps aside until the note ends.
  * And for as long as a full-bleed room is on top, or the onboarding is up.
+ *
+ * A screen opened over a room that is its own transport covers the room's bar
+ * with it (the studio and Settings over a paused song). The rail is there
+ * then: with neither, the foot of the screen was an empty strip.
  */
 export const railVisible = createMemo<boolean>(
   () =>
-    !runOnScreen() &&
+    (!runOnScreen() || (roomOwnsTransport() && pushed() !== null)) &&
     !exerciseHoldsFocus() &&
     !fullBleedOnTop() &&
     !onboardingOver(),
