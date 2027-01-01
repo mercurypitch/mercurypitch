@@ -14,6 +14,8 @@ import type { Arrival, PublicItem, PublicState } from './protocol'
 import { publicScoreboard, singerCount } from './scoreboard'
 import type { Attachment } from './screens'
 import { readAttachment } from './screens'
+import type { SaidTime } from './song-time'
+import { publicTime } from './song-time'
 import { readStageLayout, STAGE_LAYOUT_AT_FIRST } from './stage-layout'
 import { sanitizeVideoLyrics } from './video-lyrics'
 
@@ -30,6 +32,8 @@ export interface Presence {
   tvScoreboard?: boolean
   /** The song on stage whose original singer the TV has. */
   originalOf?: string
+  /** What the TVs last said about where their song stands. */
+  songTimes?: readonly SaidTime[]
   /** Guests whose phone is connected now, by id. */
   online: ReadonlySet<string>
   /** Guests with at least one connected tab that can offer a microphone. */
@@ -62,6 +66,7 @@ export function readPresence(
     tvAfter: tvs.some((tv) => tv.after === true),
     tvScoreboard: tvs.some((tv) => tv.scoreboard === true),
     originalOf: tvs.find((tv) => tv.originalOf !== undefined)?.originalOf,
+    songTimes: tvs.flatMap((tv) => tv.time ?? []),
     online: new Set(guests.map((page) => page.guestId)),
     canMic: new Set(
       guests
@@ -127,6 +132,7 @@ export function toPublicState(
     }),
     current: state.current === null ? null : toPublic(state.current),
     paused: state.paused,
+    songTime: publicTime(presence.songTimes ?? [], state.current?.id, now),
     original: {
       on: (state.original ?? ORIGINAL_AT_FIRST).on,
       level: (state.original ?? ORIGINAL_AT_FIRST).level,

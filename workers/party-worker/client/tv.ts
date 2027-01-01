@@ -35,6 +35,7 @@ import { bindRemote, keepKeysOnPage } from './tv-remote'
 import type { TvSession } from './tv-saved'
 import { forgetSession, renderJoinCodes, resumeOrCreate } from './tv-session'
 import { createSongPlayer } from './tv-song'
+import { createTvSongTime } from './tv-song-time'
 import { createTvVideoLyrics } from './tv-video-lyrics'
 import { createVideos } from './tv-videos'
 import type { Screen } from './tv-view'
@@ -171,6 +172,7 @@ const songs = createSongPlayer(
 )
 
 const pause = createPause(send, document.visibilityState === 'hidden')
+const songTime = createTvSongTime(send, () => player?.spot() ?? null)
 
 const voice = createTvVoice({
   send,
@@ -294,6 +296,7 @@ function onMessage(message: ServerMessage): void {
     if (outcome !== null) connection?.send(outcome)
     receiver.onWelcome()
     original.tellAgain()
+    songTime.tellAgain()
     return
   }
   if (message.t === 'signal')
@@ -400,6 +403,7 @@ function unload(): void {
     lastProbeLine = ''
     window.clearTimeout(stallTimer)
     pause.ended()
+    songTime.ended()
     stuck = false
     outcome = null
     loadedId = null
@@ -452,6 +456,7 @@ function tickIntro(): void {
   player = next
   after.next()
   pause.began(next, current.id)
+  songTime.began(current.id)
   // The clip that keeps the TV awake lets go of the media pipeline first.
   if (keepAwakeWanted && !clipHelps()) setKeepAwakeVideo(false)
   next.load(current)
@@ -505,11 +510,13 @@ function onPlaying(): void {
   stuck = false
   window.clearTimeout(stallTimer)
   pause.onPlayer(false)
+  songTime.turn(true)
   render()
 }
 
 function onPaused(): void {
   pause.onPlayer(true)
+  songTime.turn(false)
   render()
 }
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Arrival, PublicItem } from '../src/protocol'
 import { phone } from './guest-state'
-import { myTurn } from './guest-turn'
+import { isFirst, myTurn, nextUp } from './guest-turn'
 
 let seq = 0
 const song = (guestId: string, arrival: Arrival = 'here'): PublicItem => {
@@ -50,6 +50,30 @@ describe('how long until my next song', () => {
     const none = { line: '', next: null, top: null }
     expect(myTurn(null, [])).toEqual(none)
     expect(myTurn(song('mia'), [song('ben')])).toEqual(none)
+  })
+
+  it('counts no song on a phone that isn’t here, except on that phone', () => {
+    const mine = song('mia')
+    expect(myTurn(null, [song('ben', 'missing'), mine]).next).toBe(mine)
+    const lost = song('mia', 'missing')
+    expect(myTurn(null, [lost, song('ben')]).next).toBe(lost)
+    // Somebody else's phone holds the song I'm to sing: I can't bring it.
+    const theirs = { ...lost, addedBy: 'ana' }
+    expect(myTurn(null, [theirs, song('ben')])).toMatchObject({
+      line: '',
+      next: null,
+      top: theirs,
+    })
+    // On the phone that only brings it, it has no place either.
+    phone.guestId = 'ana'
+    expect(nextUp([theirs, mine])).toBe(mine)
+  })
+
+  it('is sure only when no phone in front may come back', () => {
+    const mine = song('mia')
+    expect(isFirst([mine, song('ben')], mine)).toBe(true)
+    expect(isFirst([song('ben', 'refused'), mine], mine)).toBe(true)
+    expect(isFirst([song('ben', 'missing'), mine], mine)).toBe(false)
   })
 
   it('counts no video that waits for YouTube', () => {

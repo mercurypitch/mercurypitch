@@ -28,11 +28,13 @@ export function byId<T extends HTMLElement = HTMLElement>(id: string): T {
   return element as T
 }
 
+const lastHtml: Record<string, string> = {}
+
 export function setText(id: string, text: string): void {
+  // Or setHtml would skip what it wrote before this, and the text would stay.
+  delete lastHtml[id]
   byId(id).textContent = text
 }
-
-const lastHtml: Record<string, string> = {}
 
 /** Replaces an element's content only when it changed, so a state broadcast
  * doesn't swap out the button a finger is on. */

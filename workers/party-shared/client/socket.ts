@@ -262,9 +262,12 @@ export function connectRoom<TClient, TServer>(
     if (ws.readyState === 0) {
       // A try from before the phone slept can hang until its time is up. One
       // beside it would wait for it: Chromium opens one connection to an
-      // address at a time. The one that follows has its full time, so somebody
-      // who keeps coming back can't stop every try.
-      if (isFollowUp || Date.now() - openingSince < SPARE_MS) return
+      // address at a time. The one that follows has its full time, so looking
+      // at the page again and again doesn't stop every try. A phone that slept
+      // through that time starts over: its timer may still be far from it, and
+      // the connection is most likely dead.
+      const fair = isFollowUp ? OPEN_MS : SPARE_MS
+      if (Date.now() - openingSince < fair) return
       isFollowUp = true
     }
     // Hung, or closed though the page wasn't told yet.

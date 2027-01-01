@@ -203,7 +203,7 @@ async function behind(browser) {
   }
   // Whoever wants the video to go on would press the only button there is.
   const stopped =
-    /^Paused .* You The TV is showing something else\. Go back to the party there\.$/
+    /^Paused .* You( You (are next|in about \d+ min|in under a minute))? The TV is showing something else\. Go back to the party there\.$/
   const paused = await phoneSays(stopped)
   check(
     'the phone says why the video stopped, and offers no button',
@@ -218,14 +218,16 @@ async function behind(browser) {
   check('and nothing starts there if it is pressed', still === true, still)
   await turn('visible')
   const goesOn = await phoneSays(
-    /^You’re on .* You Pause Skip( Lyrics on the TV Off Beside Below)?$/,
+    /^You’re on .* You( You (are next|in about \d+ min|in under a minute))? Pause Skip( Lyrics on the TV Off Beside Below)?$/,
   )
   check('in front again, the video goes on by itself', goesOn === true, goesOn)
 
   /** A browser that calls the page hidden while somebody uses the remote. */
   const pressed = async () => {
     await turn('hidden')
-    await phoneSays(/^Paused .* You The TV is showing something else/)
+    await phoneSays(
+      /^Paused .* You( You (are next|in about \d+ min|in under a minute))? The TV is showing something else/,
+    )
     await tv.keyboard.press('Enter')
     await tv.waitForTimeout(1500)
     return phoneSays(
@@ -237,13 +239,13 @@ async function behind(browser) {
   // YouTube's own buttons, under a TV's pointer.
   await tv.evaluate(() => window.__press('pause'))
   const byHand = await phoneSays(
-    /^Paused .* You Resume Skip( Lyrics on the TV Off Beside Below)?$/,
+    /^Paused .* You( You (are next|in about \d+ min|in under a minute))? Resume Skip( Lyrics on the TV Off Beside Below)?$/,
   )
   // As slow as a hand.
   await tv.waitForTimeout(400)
   await tv.evaluate(() => window.__press('play'))
   const andOn = await phoneSays(
-    /^You’re on .* You Pause Skip( Lyrics on the TV Off Beside Below)?$/,
+    /^You’re on .* You( You (are next|in about \d+ min|in under a minute))? Pause Skip( Lyrics on the TV Off Beside Below)?$/,
   )
   check(
     'the phones hear of a press on YouTube’s own buttons',

@@ -67,6 +67,7 @@ function makeFakeDom() {
   let stateCb: ((event: { data: number }) => void) | null = null
   let errorCb: ((event: { data: number }) => void) | null = null
   let playerState = -1
+  const now = { time: 0, duration: 0, videoId: '', isLive: false }
   const stopVideo = vi.fn()
   const loadVideoById = vi.fn()
   const FakeYT = {
@@ -102,11 +103,11 @@ function makeFakeDom() {
           playVideo: vi.fn(),
           pauseVideo: vi.fn(),
           getPlayerState: () => playerState,
-          getCurrentTime: () => 0,
-          getDuration: () => 0,
+          getCurrentTime: () => now.time,
+          getDuration: () => now.duration,
           getVideoLoadedFraction: () => 0,
           getPlaybackQuality: () => 'default',
-          getVideoData: () => ({ video_id: '' }),
+          getVideoData: () => ({ video_id: now.videoId, isLive: now.isLive }),
         })
         opts.events?.onReady?.()
       }
@@ -125,6 +126,7 @@ function makeFakeDom() {
   return {
     win,
     container,
+    now,
     FakeYT,
     created: () => created,
     destroyed: () => destroyed,
@@ -310,5 +312,23 @@ describe('a skipped video', () => {
     yt.stop()
     expect(dom.destroyed()).toBe(1)
     expect(dom.container.child.tagName).toBe('DIV')
+  })
+})
+
+describe('where a video stands', () => {
+  it('is its own time, and unknown in an ad or a live stream', () => {
+    const { dom, yt } = playVideo()
+    Object.assign(dom.now, { time: 42, duration: 200, videoId: 'vid11111111' })
+    expect(yt.spot()).toEqual({ at: 42, of: 200 })
+    Object.assign(dom.now, { time: 3, duration: 15, videoId: 'some-ad' })
+    expect(yt.spot()).toBeNull()
+    // Some TVs never tell the number.
+    Object.assign(dom.now, { time: 43, duration: 200, videoId: '' })
+    expect(yt.spot()).toEqual({ at: 43, of: 200 })
+    dom.now.isLive = true
+    expect(yt.spot()).toBeNull()
+    dom.now.isLive = false
+    yt.stop()
+    expect(yt.spot()).toBeNull()
   })
 })

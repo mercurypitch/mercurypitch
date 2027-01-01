@@ -37,6 +37,7 @@ vi.mock('./song-sound', () => ({
       pause: () => undefined,
       stop: () => undefined,
       position: () => 5,
+      seconds: () => 60,
       isOn: () => true,
       isRunning: () => true,
       isWaiting: () => false,
@@ -135,6 +136,8 @@ describe('song ending while the original-singer slider is open', () => {
     player.prepare(item)
     await vi.advanceTimersByTimeAsync(50)
     player.load(item)
+    // What the phones' line is drawn from.
+    expect(player.spot()).toEqual({ at: 5, of: 60 })
     await vi.advanceTimersByTimeAsync(150)
     expect(original.view().here).toBe(true)
 

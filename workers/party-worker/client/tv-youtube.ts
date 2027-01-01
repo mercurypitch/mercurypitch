@@ -69,8 +69,8 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
   /** Runs while a stopped player's frame waits for the next video. */
   let restTimer = 0
   const isResting = (): boolean => restTimer !== 0
-  /** A video was loaded since the player was last stopped. */
-  let isLoaded = false
+  /** The video that was loaded since the player was last stopped. */
+  let loadedId: string | null = null
 
   /** Fetches YouTube's script. It does nothing a second time as long as it finds
    * what the first one left. */
@@ -139,10 +139,10 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
           events.onReady()
         },
         onStateChange: (event) => {
-          if (player === made && isLoaded) onState(event.data)
+          if (player === made && loadedId !== null) onState(event.data)
         },
         onError: (event) => {
-          if (player !== made || !isLoaded) return
+          if (player !== made || loadedId === null) return
           events.onNote(`error ${event.data} | ${describe()}`)
           events.onFailed(event.data)
         },
@@ -177,6 +177,18 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
     else if (state === ENDED) events.onEnded()
   }
 
+  function playback(): VideoPlayback | null {
+    if (player === null || loadedId === null) return null
+    const data =
+      typeof player.getVideoData === 'function' ? player.getVideoData() : null
+    return {
+      time: player.getCurrentTime(),
+      duration: player.getDuration(),
+      videoId:
+        data !== null && typeof data.video_id === 'string' ? data.video_id : '',
+    }
+  }
+
   function describe(): string {
     if (player === null) return 'player not ready'
     const loaded = (player.getVideoLoadedFraction() * 100).toFixed(1)
@@ -208,14 +220,14 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
     isReady: () => player !== null,
     isMissing: () => missing,
     load: (item) => {
-      isLoaded = true
-      player?.loadVideoById(item.media.id)
+      loadedId = item.media.id
+      player?.loadVideoById(loadedId)
     },
     play: () => player?.playVideo(),
     pause: () => player?.pauseVideo(),
     stop() {
       wantPlayer = false
-      isLoaded = false
+      loadedId = null
       if (isResting() || (player === null && pending === null)) return
       // Over by itself: an end card comes next, and no frame stays behind it.
       const isOver = player?.getPlayerState() === ENDED
@@ -239,19 +251,16 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
       const state = player === null ? null : player.getPlayerState()
       return state === -1 || state === 5
     },
-    playback: () => {
-      if (player === null || !isLoaded) return null
-      const data =
-        typeof player.getVideoData === 'function' ? player.getVideoData() : null
-      return {
-        time: player.getCurrentTime(),
-        duration: player.getDuration(),
-        videoId:
-          data !== null && typeof data.video_id === 'string'
-            ? data.video_id
-            : '',
-      }
+    spot() {
+      const now = playback()
+      // An ad counts its own time, under its own number.
+      if (now === null || (now.videoId !== '' && now.videoId !== loadedId))
+        return null
+      // What goes on without end is nowhere on its way.
+      if (player?.getVideoData?.().isLive === true) return null
+      return { at: now.time, of: now.duration }
     },
+    playback,
     describe,
   }
 }

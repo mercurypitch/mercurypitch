@@ -8,6 +8,7 @@
 
 import type { PublicItem } from '../src/protocol'
 import type { VoiceEnd } from './stage-api'
+import type { SongSpot } from './tv-song-time'
 import type { VoicePrint } from './voice-print'
 
 /** So long without a sound, a song that was told to play is stuck. */
@@ -23,6 +24,8 @@ export interface StagePlayer {
   pause(): void
   /** Lets go of the song, and of the TV's one media pipeline. */
   stop(): void
+  /** Where the song is and how long it takes, or null while nobody knows. */
+  spot(): SongSpot | null
   /** It stands still in the middle of a song, whoever paused it. */
   isPaused(): boolean
   /** The song sits there: the browser refused to start it by itself. */

@@ -44,6 +44,8 @@ export interface SongSound {
   pause(): void
   stop(): void
   position(): number
+  /** How long the song is, or 0 while nobody knows. */
+  seconds(): number
   /** It should sound: not paused, not over. */
   isOn(): boolean
   /** It does sound. */
@@ -107,6 +109,8 @@ export function createSongSound(events: SoundEvents): SongSound {
 
   const isOver = (): boolean =>
     pieces === null ? audio.ended : pieces.hasEnded()
+  const seconds = (): number =>
+    pieces === null ? audio.duration || 0 : (read?.seconds ?? 0)
   const isPaused = (): boolean =>
     loaded && !isOver() && (pieces !== null || changing ? paused : audio.paused)
 
@@ -300,6 +304,7 @@ export function createSongSound(events: SoundEvents): SongSound {
       read = null
       letGo()
     },
+    seconds,
     position: () => (pieces === null ? audio.currentTime : pieces.position()),
     isOn: () => loaded && !isPaused() && !isOver(),
     isRunning: () =>
@@ -317,10 +322,8 @@ export function createSongSound(events: SoundEvents): SongSound {
     },
     context: () => (pieces === null ? null : pieces.context),
     describe: () => {
-      const seconds =
-        pieces === null ? audio.duration || 0 : (read?.seconds ?? 0)
       const at = pieces === null ? audio.currentTime : pieces.position()
-      return `${way} t=${at.toFixed(1)}/${Math.round(seconds)}s ready=${audio.readyState}`
+      return `${way} t=${at.toFixed(1)}/${Math.round(seconds())}s ready=${audio.readyState}`
     },
   }
 }

@@ -8,6 +8,7 @@
 import type { PartyThemeId } from '../../party-shared/src/themes'
 import type { AfterVoice, PublicAfter } from './after-song'
 import type { OriginalSinger } from './original'
+import type { SongTime } from './song-time'
 import type { StageLayout, StageLayoutState } from './stage-layout'
 import type { VideoLyricsMode, VideoLyricsState } from './video-lyrics'
 
@@ -151,6 +152,9 @@ export interface PublicState {
   guests: PublicGuest[]
   current: PublicItem | null
   paused: boolean
+  /** Where that song stands. Absent until the TV has said it, and always from
+   * an older TV or room. */
+  songTime?: SongTime
   /** Waiting songs in play order. */
   queue: PublicItem[]
   played: number
@@ -317,6 +321,9 @@ export type ClientMessage =
   | { t: 'videoLyricsCustom'; itemId: string; text: string }
   /** TV only: it has the original singer of this song on stage, or of none. */
   | { t: 'originalHere'; itemId: string }
+  /** TV only: where the song on stage stands, each time it starts, stops or
+   * goes on. */
+  | ({ t: 'songTime'; itemId: string } & SongTime)
   /** The phone songs this screen has: a TV to play, a phone to send. */
   | { t: 'have'; songIds: string[] }
   /** TV only: the singer's phone may send this song. `n` counts the TV's

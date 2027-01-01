@@ -34,7 +34,13 @@ declare namespace YT {
     getDuration(): number
     getVideoLoadedFraction(): number
     getPlaybackQuality(): string
-    getVideoData?(): { video_id?: string; title?: string; author?: string }
+    getVideoData?(): {
+      video_id?: string
+      title?: string
+      author?: string
+      /** Not in YouTube's documentation, and there on 1 January 2027. */
+      isLive?: boolean
+    }
   }
 }
 

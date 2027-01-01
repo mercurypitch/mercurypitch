@@ -3,11 +3,13 @@
 // ============================================================
 
 import type { Actor } from './party-core'
+import type { SaidTime } from './song-time'
 
 /** Kept on the screen's socket, where it outlasts the room's sleep. */
 export type Attachment =
   | { role: 'pending' }
-  /** originalOf: the song on stage whose original singer it has. */
+  /** originalOf: the song on stage whose original singer it has. time: where
+   * it last said the song stands. */
   | {
       role: 'tv'
       ready?: boolean
@@ -16,6 +18,7 @@ export type Attachment =
       after?: boolean
       scoreboard?: boolean
       originalOf?: string
+      time?: SaidTime
     }
   /** songIds: the phone songs this page can send. sings: the song it last
    * offered to be the microphone for. canMic: false when this browser has no

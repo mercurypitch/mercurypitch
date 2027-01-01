@@ -215,6 +215,7 @@ export function createSongPlayer(
       sound.stop()
       stage?.idle()
     },
+    spot: () => ({ at: sound.position(), of: sound.seconds() }),
     isPaused: sound.isPaused,
     isStuck: () => refused || sound.position() === 0,
     score: () => (stage === null ? null : stage.score()),
