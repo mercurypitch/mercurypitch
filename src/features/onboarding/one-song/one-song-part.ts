@@ -8,7 +8,7 @@
 // questions and no takeover does on the next visit.
 
 import { createEffect, onCleanup, untrack } from 'solid-js'
-import { oldAccountHeld } from '@/db/services/auth-service'
+import { oldAccountKnown } from '@/db/services/account-known'
 import { currentBeat, setOneSongDue } from '@/stores/onboarding-store'
 import { keepOneSong, oneSongRecord } from '@/stores/one-song-store'
 import { trackOnboarding } from '../funnel'
@@ -41,7 +41,7 @@ export function createOneSongPart(host: {
   const isNew = untrack(
     () => !host.replay() && before === null && !knowsThePlace(),
   )
-  const due = (): boolean => isNew && !oldAccountHeld() && hasNoSongs()
+  const due = (): boolean => isNew && !oldAccountKnown() && hasNoSongs()
   createEffect(() => setOneSongDue(due()))
   onCleanup(() => setOneSongDue(false))
 
@@ -57,7 +57,7 @@ export function createOneSongPart(host: {
     }
     if (isUp) return
     const byThemselves = untrack(host.replay)
-    if (!byThemselves && oldAccountHeld()) return untrack(host.passBy)
+    if (!byThemselves && oldAccountKnown()) return untrack(host.passBy)
     if (host.held()) return
     isUp = true
     if (untrack(oneSongRecord) === null) keepOneSong('shown')

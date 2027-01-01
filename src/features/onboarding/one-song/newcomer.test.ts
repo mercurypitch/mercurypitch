@@ -7,8 +7,8 @@ const facts = vi.hoisted(() => ({
   songs: [] as Array<{ sessionId: string; provider?: string }>,
 }))
 
-vi.mock('@/db/services/auth-service', () => ({
-  accountHeld: () => facts.account,
+vi.mock('@/db/services/account-known', () => ({
+  oldAccountKnown: () => facts.account,
 }))
 vi.mock('@/lib/first-value', () => ({
   firstValueSeen: (kind: string) => facts.first.has(kind),
@@ -36,7 +36,7 @@ describe('somebody new', () => {
     expect(hasNoSongs()).toBe(true)
   })
 
-  it('is nobody with an account', () => {
+  it('is nobody with an account from before', () => {
     facts.account = true
     expect(knowsThePlace()).toBe(true)
   })

@@ -19,7 +19,7 @@
 // still find in the app, which is the cheaper mistake.
 
 import { lastSignInMethod } from '@/lib/last-sign-in'
-import { isRegisteredProvider, needsSignIn, storedTokenProvider, } from './auth-service'
+import { accountMadeHere, isRegisteredProvider, needsSignIn, storedTokenProvider, } from './auth-service'
 import { authVersion } from './user-service'
 
 /**
@@ -38,3 +38,11 @@ export function accountKnownHere(): boolean {
     return false
   }
 }
+
+/**
+ * True when that account was here before this visit: signed in to, signed out
+ * of, or with a second factor still owed. Its owner knows the app, where
+ * somebody who has just made one may be seeing it for the first time.
+ */
+export const oldAccountKnown = (): boolean =>
+  accountKnownHere() && !accountMadeHere()

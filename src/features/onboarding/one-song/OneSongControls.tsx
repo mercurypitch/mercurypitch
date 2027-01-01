@@ -6,7 +6,6 @@
 // a drum is not late), by key, and by a screen reader, which sends a click
 // with no pointer before it.
 
-import type { JSX } from 'solid-js'
 import { createSignal, For, onCleanup, Show } from 'solid-js'
 import { Mic } from '@/components/icons'
 import { formatPercent } from '@/lib/i18n/format'

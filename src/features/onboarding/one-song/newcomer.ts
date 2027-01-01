@@ -8,7 +8,7 @@
 // page (Karaoke Night, a lesson) meets the welcome later, on their first visit
 // to the app.
 
-import { accountHeld } from '@/db/services/auth-service'
+import { oldAccountKnown } from '@/db/services/account-known'
 import { isExampleSession } from '@/lib/example-session'
 import type { FirstValueKind } from '@/lib/first-value'
 import { firstValueSeen } from '@/lib/first-value'
@@ -24,10 +24,11 @@ const ROOMS: Readonly<Record<FirstValueKind, true>> = {
   piano: true,
 }
 
-/** An account, or a first result somewhere. Asked as First Light opens: what
- *  the visitor does in it does not make them an old hand. */
+/** An account from before, signed in or not, or a first result somewhere.
+ *  Asked as First Light opens: what the visitor does in it does not make them
+ *  an old hand. */
 export const knowsThePlace = (): boolean =>
-  accountHeld() ||
+  oldAccountKnown() ||
   (Object.keys(ROOMS) as FirstValueKind[]).some((kind) => firstValueSeen(kind))
 
 /** No song of their own on this device. False until the songs are read, and
