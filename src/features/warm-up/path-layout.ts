@@ -204,6 +204,24 @@ export function placePx(
 }
 
 /**
+ * What shows of the path between two stops: the straight piece from one rim
+ * to the other, `rim` px round each middle. Null where the rims meet.
+ */
+export function gapLine(
+  from: { readonly x: number; readonly y: number },
+  to: { readonly x: number; readonly y: number },
+  rim: number,
+): { x1: number; y1: number; x2: number; y2: number } | null {
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const length = Math.hypot(dx, dy)
+  if (length <= 2 * rim) return null
+  const x = (dx / length) * rim
+  const y = (dy / length) * rim
+  return { x1: from.x + x, y1: from.y + y, x2: to.x - x, y2: to.y - y }
+}
+
+/**
  * The path between two stops, in px: one cubic S-curve from the lower
  * centre to the upper one, leaving and arriving upright (screen 1).
  */

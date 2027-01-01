@@ -100,9 +100,9 @@ describe('the first visit (F1 screen 2)', () => {
     ])
     expect(view.stops.map((s) => s.glyph)).toEqual([
       'wave',
-      'arch',
+      'glide',
       'lantern',
-      'stars',
+      'echo',
       'spotlight',
       'notes',
     ])
@@ -131,7 +131,11 @@ describe('back from a stop (F3)', () => {
       input(sung(fresh(), 0, '86% lit'), { last: { index: 0, state: 'done' } }),
     )
     expect(view.state).toBe('between')
-    expect(view.card).toEqual({ line: 'Lip roll: 86% lit', again: 0 })
+    expect(view.card).toEqual({
+      stop: 0,
+      line: 'Lip roll: 86% lit',
+      again: 0,
+    })
     expect(view.chip).toBeNull()
     expect(view.next).toBe(1)
     expect(view.stops.map((s) => s.orb).slice(0, 2)).toEqual(['done', 'next'])
@@ -142,7 +146,11 @@ describe('back from a stop (F3)', () => {
   it('a skipped stop: its card has no Again, and "Skipped" sits under it', () => {
     const day = skipStop(sung(fresh(), 0, '86% lit'), 1, 0)
     const view = pathView(input(day, { last: { index: 1, state: 'skipped' } }))
-    expect(view.card).toEqual({ line: 'Ng slides skipped', again: null })
+    expect(view.card).toEqual({
+      stop: 1,
+      line: 'Ng slides skipped',
+      again: null,
+    })
     expect(view.stops[1]?.line).toBe('Skipped')
     expect(view.stops[1]?.said).toBe('Ng slides, skipped')
     expect(view.next).toBe(2)

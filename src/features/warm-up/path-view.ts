@@ -59,17 +59,17 @@ export type OrbState = 'waiting' | 'next' | 'done' | 'lit'
 /** The glyph in the orb: one per room, and the song's notes. */
 export type StopGlyph =
   | 'wave'
-  | 'arch'
+  | 'glide'
   | 'lantern'
-  | 'stars'
+  | 'echo'
   | 'spotlight'
   | 'notes'
 
 const ROOM_GLYPHS: Record<WarmUpRoomId, StopGlyph> = {
   [EXERCISE_LIP_ROLL_BAY]: 'wave',
-  [EXERCISE_NG_SLIDES_BRIDGE]: 'arch',
+  [EXERCISE_NG_SLIDES_BRIDGE]: 'glide',
   [EXERCISE_LONG_NOTE_LANTERN]: 'lantern',
-  [EXERCISE_ECHO_STARS]: 'stars',
+  [EXERCISE_ECHO_STARS]: 'echo',
   [EXERCISE_FIRST_NOTE_STAGE]: 'spotlight',
 }
 
@@ -226,6 +226,8 @@ export interface StopView {
 
 /** The card between stops: the stop just finished or skipped. */
 export interface PathCard {
+  /** The stop it speaks of: its own line says the same, so the card has it. */
+  readonly stop: number
   /** "Lip roll: 86% lit", or "Ng slides skipped". */
   readonly line: string
   /** Again runs this stop once more; null for a skipped one. */
@@ -337,9 +339,13 @@ function cardOf(day: WarmUpDay, last: LastMove | null): PathCard | null {
   if (stop === undefined || mark === undefined) return null
   const name = stopName(stop)
   if (mark.state === 'done') {
-    return { line: WARM_UP.card({ name, line: mark.line }), again: last.index }
+    return {
+      stop: last.index,
+      line: WARM_UP.card({ name, line: mark.line }),
+      again: last.index,
+    }
   }
-  return { line: WARM_UP.cardSkipped({ name }), again: null }
+  return { stop: last.index, line: WARM_UP.cardSkipped({ name }), again: null }
 }
 
 function chipOf(input: PathInput, state: PathState): string | null {

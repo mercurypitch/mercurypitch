@@ -30,7 +30,7 @@ import { holdHopInPlace } from './hop-drift'
 import { ORB_SPRITES, SKY_FALLBACK, SKY_FLOOR, SKY_PLATE, SKY_PX, } from './path-art'
 import type { PathFrame, PathMode, StopPlace } from './path-layout'
 import type { MercSpot } from './path-layout'
-import { columnX, columnY, GLYPH_W, MERC_CANVAS_W, MERC_SCALE, mercFeet, NAME_GAP_W, NEXT_RIM_W, ORB_BOX_W, pointClear, RIM_W, segmentD, sparkleCount, sparkles, stopPlaces, } from './path-layout'
+import { columnX, columnY, gapLine, GLYPH_W, MERC_CANVAS_W, MERC_SCALE, mercFeet, NAME_GAP_W, NEXT_RIM_W, ORB_BOX_W, pointClear, RIM_W, segmentD, sparkleCount, sparkles, stopPlaces, } from './path-layout'
 import type { HopPace, PackPhase } from './path-motion'
 import { drawInSchedule, HOP_PACES, ORB_FADE_MS, PACK_EASE, PACK_MS, } from './path-motion'
 import type { OrbState, StopView } from './path-view'
@@ -50,6 +50,11 @@ export interface PathColumnProps {
   drawingIn: boolean
   /** Segments lit from the bottom: up to this stop's index. */
   litTo: number
+  /**
+   * The stop the card over the buttons speaks of: what came of it stands
+   * there, so the small line under its name is left out meanwhile.
+   */
+  carded: number | null
   /** The newest lit segment is still drawing in. */
   trailIn: boolean
   /** The stop just finished, still drawn as it was (next). */
@@ -181,6 +186,9 @@ function Stop(props: {
     props.stop.view.song &&
     props.stop.view.orb === 'lit' &&
     props.column.onSong !== undefined
+  /** Its result under its name, unless the card says it now. */
+  const result = (): string | null =>
+    props.column.carded === props.stop.view.index ? null : props.stop.view.line
   const label = (): JSX.CSSProperties => {
     const gap = `${NAME_GAP_W * unit()}px`
     const size = `${Math.max(NAME_MIN_PX, NAME_W * unit())}px`
@@ -236,7 +244,7 @@ function Stop(props: {
       />
       <span class={styles.label} style={label()} aria-hidden="true">
         <span class={styles.name}>{props.stop.view.label}</span>
-        <Show when={props.stop.view.line}>
+        <Show when={result()}>
           {(line) => (
             <span
               class={styles.result}
@@ -285,7 +293,10 @@ function Stop(props: {
  * of its own and read as a grey tube beside the line; the path still to come
  * has none, and is the plain line.
  */
-const GLOW_W = Array.from({ length: 14 }, (_, i) => 0.118 - 0.0066 * i)
+const GLOW_W = Array.from({ length: 14 }, (_, i) => 0.13 - 0.0066 * i)
+/** The line itself, W: the path still to come, and what is lit. */
+const CORE_W = 0.021
+const LIT_CORE_W = 0.028
 
 /** A segment at rest: an identity in the same form as a move, so the two interpolate. */
 const SEGMENT_STILL = 'translate(0px, 0px) scale(1, 1)'
@@ -374,7 +385,7 @@ function Trail(props: {
               d={segment().d}
               class={styles.trailCore}
               pathLength="1"
-              stroke-width={0.014 * unit()}
+              stroke-width={CORE_W * unit()}
             />
             <Show when={segment().lit}>
               <For each={GLOW_W}>
@@ -393,12 +404,44 @@ function Trail(props: {
                 class={styles.litCore}
                 classList={{ [styles.drawing]: segment().drawing }}
                 pathLength="1"
-                stroke-width={0.019 * unit()}
+                stroke-width={LIT_CORE_W * unit()}
               />
             </Show>
           </g>
         )}
       </Index>
+    </svg>
+  )
+}
+
+/**
+ * The end's lit path, once its stops have packed. They stand so near that
+ * their own light lies over the path between them and dims it: each piece is
+ * drawn again over that light, from rim to rim.
+ */
+function Links(props: {
+  column: PathColumnProps
+  placed: readonly Placed[]
+}): JSX.Element {
+  const unit = (): number => props.column.frame.unit
+  const lines = createMemo(() =>
+    props.placed
+      .slice(1)
+      .map((to, i) => gapLine(props.placed[i]!, to, RIM_W * unit()))
+      .filter((line) => line !== null),
+  )
+  return (
+    <svg
+      class={styles.links}
+      width={props.column.frame.column}
+      height={props.column.frame.height}
+      data-lit={props.column.endLit}
+      aria-hidden="true"
+      data-testid="warm-up-links"
+    >
+      <For each={lines()}>
+        {(line) => <line {...line} stroke-width={LIT_CORE_W * unit()} />}
+      </For>
     </svg>
   )
 }
@@ -645,6 +688,9 @@ export function PathColumn(props: PathColumnProps): JSX.Element {
           )}
         </Index>
       </ol>
+      <Show when={props.mode === 'end' && props.pack === 'settled'}>
+        <Links column={props} placed={placed()} />
+      </Show>
       <Merc column={props} places={places()} />
     </div>
   )
