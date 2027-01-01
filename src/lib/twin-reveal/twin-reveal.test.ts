@@ -154,12 +154,19 @@ const drag = (host: HTMLElement, way: readonly number[]): void => {
   send('pointerup', way[way.length - 1])
 }
 
-/** How far round the card was drawn last, in degrees from the twin's side. */
-const turned = (): number => {
+const lastDrawn = () => {
   const { calls } = world.renderers[0].draw.mock
-  const frame = calls[calls.length - 1][0] as { yaw: number }
-  return Math.round(frame.yaw - lookAt(REVEAL_END).angle)
+  return calls[calls.length - 1][0] as { yaw: number; pitch: number }
 }
+
+/** How far round the card was drawn last, in degrees from the twin's side. */
+const turned = (): number =>
+  Math.round(lastDrawn().yaw - lookAt(REVEAL_END).angle) + 0
+
+/** How far it leaned then, to the right and down, in degrees as well. */
+const leaning = (): number[] =>
+  // Plus nothing: a lean that swung out is a little less than none.
+  [turned(), Math.round(lastDrawn().pitch - lookAt(REVEAL_END).tilt) + 0]
 
 const tabIs = (state: 'visible' | 'hidden'): void => {
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
@@ -312,6 +319,29 @@ describe('the live card', () => {
     expect(done).toEqual([true])
   })
 
+  it('leans to the mouse over it at rest, and straightens as the mouse goes', async () => {
+    const made = make()
+    await settled(made)
+    const { stage, host } = stageOf()
+    made.mount(stage)
+    const point = (type: string, pointerType: string): void => {
+      const e = new MouseEvent(type, { clientX: 390, clientY: 0 })
+      host.dispatchEvent(Object.assign(e, { pointerId: 1, pointerType }))
+      play(16.7)
+    }
+    point('pointermove', 'mouse')
+    expect(leaning()).toEqual([0, 0])
+    point('pointermove', 'mouse')
+    const [right, down] = leaning()
+    expect(right).toBeGreaterThan(4)
+    expect(down).toBeLessThan(-4)
+    point('pointerleave', 'mouse')
+    expect(leaning()).toEqual([0, 0])
+    // A finger on its way over the card is not a mouse.
+    point('pointermove', 'touch')
+    expect(leaning()).toEqual([0, 0])
+  })
+
   it('takes the new measures of a stage that changes its size', async () => {
     const { stage, host } = stageOf()
     let resized = (): void => undefined
@@ -373,6 +403,16 @@ describe('motion switched off', () => {
     expect(done).toEqual([true])
     expect(frames.pending).toBe(0)
     expect(plays).toEqual([false])
+  })
+
+  it('turns over at once for a tap, without the swing', async () => {
+    const made = make({ still: true })
+    await settled(made)
+    const { stage, host } = stageOf()
+    made.mount(stage)
+    drag(host, [100])
+    expect(play(16.7)).toBe(1)
+    expect(turned()).toBe(180)
   })
 
   it('does so too when it was switched off after the printing', async () => {
