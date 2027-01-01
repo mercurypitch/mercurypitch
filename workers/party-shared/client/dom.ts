@@ -90,6 +90,18 @@ export const store = {
       return false
     }
   },
+  keys(): string[] {
+    const keys = Object.keys(refused)
+    try {
+      const { localStorage } = window
+      for (let i = 0; i < localStorage.length; i += 1) {
+        keys.push(localStorage.key(i) ?? '')
+      }
+    } catch {
+      // Blocked for this site.
+    }
+    return keys
+  },
   remove(key: string): void {
     delete refused[key]
     try {

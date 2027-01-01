@@ -10,6 +10,8 @@ export const PARTY_GAME_PACKS_SCHEMA_VERSION = 1
 export const MAX_PARTY_PACK_SCHEMA_VERSION = 99
 export const MAX_PARTY_PACK_ITEMS = 100
 export const MAX_PARTY_COLLECTION_ITEMS = 50
+/** The games page's second copy of somebody's collections, on their device. */
+export const PARTY_COLLECTIONS_DB_NAME = 'mp-games-collections'
 
 export const PARTY_PACK_TEXT_LIMITS = {
   title: 120,
