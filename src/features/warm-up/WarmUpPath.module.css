@@ -743,19 +743,50 @@
     text-align: start;
   }
 
+  /* The end's titles keep the middle, and a badge has the left. */
+  .path:is([data-state='end'], [data-state='done']) .top .unlocks {
+    position: absolute;
+    top: 8px;
+    left: calc(var(--safe-left, 0px) + 16px);
+    width: calc(50% - var(--safe-left, 0px) - 180px);
+  }
+
   /* A badge's chip, in the room there is: its words on a second line. */
-  .path:not([data-state='end'], [data-state='done']) .top .unlocks > div {
+  .top .unlocks > div {
     align-items: flex-start;
   }
 
-  .path:not([data-state='end'], [data-state='done']) .top .unlocks > div > * {
+  .top .unlocks > div > * {
     max-width: 100%;
     border-radius: 19px;
   }
 
-  .path:not([data-state='end'], [data-state='done']) .top .unlocks span {
+  .top .unlocks span {
     text-align: start;
     white-space: normal;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+}
+
+/* The smallest phones on their side: the badge's words have the room of its
+   medallion, and the sentence stays clear of the first name. */
+@media (max-height: 560px) and (max-width: 660px) and (orientation: landscape) {
+  .top .unlocks > div > * {
+    padding-left: 12px;
+    font-size: 13px;
+  }
+
+  .top .unlocks :is(img, span[aria-hidden='true']:empty) {
+    display: none;
+  }
+
+  .path:not([data-state='end'], [data-state='done']) .top {
+    width: calc(50% - var(--safe-left, 0px) - 188px);
+  }
+
+  .path:not([data-state='end'], [data-state='done']) .freeUsed {
+    font-size: 13px;
   }
 }
 
