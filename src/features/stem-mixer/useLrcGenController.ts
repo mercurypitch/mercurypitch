@@ -28,7 +28,8 @@ import { createPersistedSignal } from '@/lib/storage'
 import { syllableBoundaries } from '@/lib/syllable-split'
 import { letterBoundaryCount, letterSplitTimes, progressForLetter, } from '@/lib/word-letters'
 import { autoSyncWordTimings } from './auto-word-sync'
-import { fillBlockInstance } from './block-fill'
+import type { BlockFillPlan, BlockTimings } from './block-fill'
+import { fillBlockInstance, moveOwnWords, openCopiesPastNext, pairSungLines, wordCount, } from './block-fill'
 import { composeGenResult, restoreGenLineTimes, restoreGenMap, } from './lrc-gen-engine'
 import type { GenCursor, LrcGenPass, PreviewWordHighlight, SyllableSuggestState, } from './lrc-gen-passes'
 import { activeLineAt, countWordPassLines, isMappableLine, lineEndTime, nextCursorAfterLine, nextWordPassLine, preRollTarget, PREVIEW_TAIL_SEC, previewWordAt, seedWordPassTimings, wordPassCursorFrom, wordPassLinesBefore, wordSpan, } from './lrc-gen-passes'
@@ -308,8 +309,22 @@ export function useLrcGenController(
     bumpTouched()
   }
 
+  /** The lines whose start, and those of whose words any, were timed by tap or
+   *  marker. A shift of the whole song and a copied block touch lines too. */
+  let startsByHand = new Set<number>()
+  let wordsByHand = new Set<number>()
+
   const unmarkTouched = (idx: number) => {
+    startsByHand.delete(idx)
+    wordsByHand.delete(idx)
     if (!touchedLines.delete(idx)) return
+    bumpTouched()
+  }
+
+  const forgetTouched = () => {
+    touchedLines = new Set()
+    startsByHand = new Set()
+    wordsByHand = new Set()
     bumpTouched()
   }
 
@@ -364,57 +379,107 @@ export function useLrcGenController(
     )
   }
 
-  const autoFillBlockInstance = (
+  const genTimings = (): BlockTimings => ({
+    lineTimes: lrcGenLineTimes(),
+    wordTimings: lrcGenWordTimings(),
+    wordEndTimings: lrcGenWordEndTimings(),
+    wordSweepTimings: lrcGenWordSweepTimings(),
+  })
+
+  const takeGenTimings = (timings: BlockTimings, filled: number[]) => {
+    filled.forEach(markTouched)
+    setLrcGenLineTimes(timings.lineTimes)
+    setLrcGenWordTimings(timings.wordTimings)
+    setLrcGenWordEndTimings(timings.wordEndTimings)
+    setLrcGenWordSweepTimings(timings.wordSweepTimings)
+  }
+
+  /** From the block's first pass to one where it comes again. Its first sung
+   *  line has to have a time, and so has the repeat's. */
+  const blockFillPlan = (
     blockId: string,
     instanceIdx: number,
-    instanceStartTime: number,
-  ) => {
+  ): BlockFillPlan | null => {
     const block = deps.getBlockById(blockId)
-    if (!block) return
+    const instance = deps.blockInstances()[blockId]?.[instanceIdx]
+    if (!block || instance === undefined) return null
+    // The first pass is saved as its rows one by one, not as [start, end):
+    // the block itself has them.
+    const pairs = pairSungLines(getGenLines(), block.lineIndices, [
+      instance[0],
+      instance[1],
+    ])
+    if (pairs.length === 0) return null
+    const from = lrcGenLineTimes()[pairs[0].from]
+    const to = lrcGenLineTimes()[pairs[0].to]
+    if (from === undefined || to === undefined) return null
+    return { pairs, delta: to - from }
+  }
 
-    const instances = deps.blockInstances()[blockId]
-    if (instances === undefined || instanceIdx >= instances.length) return
+  /**
+   * The line just timed may be where a block starts again: then the repeat
+   * is done in that one tap, and the cursor goes on after it. A tap on any
+   * other line of a repeat times that line alone.
+   */
+  const fillRepeatFrom = (lineIdx: number): boolean => {
+    const info = deps.getBlockForLine(lineIdx)
+    if (!info || info.isTemplate || !isTemplateMappedInGen(info.blockId))
+      return false
+    const plan = blockFillPlan(info.blockId, info.instanceIdx)
+    if (plan === null || plan.pairs[0].to !== lineIdx) return false
 
-    const [tplStart, tplEnd] = instances[0]
-    const [instStart] = instances[instanceIdx]
-    const tplBlockStart = lrcGenLineTimes()[tplStart]
-    if (tplBlockStart === undefined) return
-
-    const lineCount = tplEnd - tplStart
-    const filled = fillBlockInstance(
-      {
-        lineTimes: lrcGenLineTimes(),
-        wordTimings: lrcGenWordTimings(),
-        wordEndTimings: lrcGenWordEndTimings(),
-        wordSweepTimings: lrcGenWordSweepTimings(),
-      },
-      {
-        templateStart: tplStart,
-        instanceStart: instStart,
-        lineCount,
-        delta: instanceStartTime - tplBlockStart,
-      },
+    // A first pass mapped in this session is what the singer wants to hear
+    // again. One that came with the song says nothing new: the repeat keeps
+    // the times it came with, and only the tapped line is set anew. What the
+    // singer timed by hand in the repeat stays either way.
+    const mappedNow = plan.pairs.every(({ from }) => startsByHand.has(from))
+    const timings = genTimings()
+    const at = timings.lineTimes[lineIdx] ?? 0
+    const ownWords =
+      wordCount(timings, lineIdx) > 1 &&
+      (!mappedNow || wordsByHand.has(lineIdx))
+    const keeps = (row: number): boolean => {
+      if (row === lineIdx) return ownWords
+      if (!mappedNow) return true
+      const byHand = startsByHand.has(row) || wordsByHand.has(row)
+      return byHand && (timings.lineTimes[row] ?? 0) > at
+    }
+    const end = deps.blockInstances()[info.blockId][info.instanceIdx][1]
+    const done = fillBlockInstance(timings, { ...plan, end }, keeps)
+    takeGenTimings(
+      ownWords ? moveOwnWords(done.timings, lineIdx, end) : done.timings,
+      done.filled,
     )
+    // A line left open is not mapped: at Finish it gets the time it had in
+    // the song, or one between its neighbors.
+    for (const { to } of plan.pairs)
+      if (done.timings.lineTimes[to] === undefined) unmarkTouched(to)
 
-    for (let j = 0; j < lineCount; j++) markTouched(instStart + j)
-    setLrcGenLineTimes(filled.lineTimes)
-    setLrcGenWordTimings(filled.wordTimings)
-    setLrcGenWordEndTimings(filled.wordEndTimings)
-    setLrcGenWordSweepTimings(filled.wordSweepTimings)
+    setLrcGenLineIdx(Math.min(end, getGenLines().length))
+    setLrcGenWordIdx(0)
+    if (end >= getGenLines().length) handleLrcGenFinish()
+    else saveLrcGenProgress()
+    return true
   }
 
   const expandAllBlockInstances = () => {
-    const lineTimes = lrcGenLineTimes()
     for (const block of deps.blocks()) {
       if (!isTemplateMappedInGen(block.id)) continue
-      const instances = deps.blockInstances()[block.id]
-      if (instances === undefined || instances.length <= 1) continue
-      const tplBlockStart = lineTimes[instances[0][0]]
-      if (tplBlockStart === undefined) continue
+      const instances = deps.blockInstances()[block.id] ?? []
       for (let i = 1; i < instances.length; i++) {
-        const instStartTime = lineTimes[instances[i][0]]
-        if (instStartTime === undefined) continue
-        autoFillBlockInstance(block.id, i, instStartTime)
+        const plan = blockFillPlan(block.id, i)
+        if (plan === null) continue
+        const { timings: kept, opened } = openCopiesPastNext(
+          genTimings(),
+          plan,
+          (row) =>
+            touchedLines.has(row) &&
+            !startsByHand.has(row) &&
+            !wordsByHand.has(row),
+        )
+        opened.forEach(unmarkTouched)
+        const { timings, filled } = fillBlockInstance(kept, plan, () => true)
+        if (opened.length + filled.length > 0) takeGenTimings(timings, filled)
       }
     }
   }
@@ -439,6 +504,8 @@ export function useLrcGenController(
       inputMode: lrcGenInputMode(),
       pass: lrcGenPass(),
       touchedLines: [...touchedLines].sort((a, b) => a - b),
+      startsByHand: [...startsByHand],
+      wordsByHand: [...wordsByHand],
       lyricsIdentity: getGenProgressIdentity(),
       timestamp: Date.now(),
     })
@@ -530,6 +597,8 @@ export function useLrcGenController(
     const seed = seedGenTimings(lines)
     const saved = readSavedGenProgress(lines)
     touchedLines = saved?.touchedLines ?? new Set()
+    startsByHand = saved?.startsByHand ?? new Set()
+    wordsByHand = saved?.wordsByHand ?? new Set()
     bumpTouched()
 
     if (saved === null) {
@@ -765,33 +834,22 @@ export function useLrcGenController(
     }
 
     markTouched(idx)
-    setLrcGenLineTimes((prev) => {
-      const next = [...prev]
-      next[idx] = t
-      return next
-    })
-
-    const blockInfo = deps.getBlockForLine(idx)
+    // Left halfway through its words, a line has its start already.
     if (
-      blockInfo &&
-      !blockInfo.isTemplate &&
-      isTemplateMappedInGen(blockInfo.blockId)
+      lrcGenPass() === 'lines' ||
+      lrcGenWordIdx() === 0 ||
+      lrcGenLineTimes()[idx] === undefined
     ) {
-      autoFillBlockInstance(blockInfo.blockId, blockInfo.instanceIdx, t)
-      const instanceEnd =
-        deps.blockInstances()[blockInfo.blockId]?.[
-          blockInfo.instanceIdx
-        ]?.[1] ?? idx + 1
-      if (instanceEnd >= lines.length) {
-        setLrcGenLineIdx(lines.length)
-        setLrcGenWordIdx(0)
-        handleLrcGenFinish()
-        return
-      }
-      setLrcGenLineIdx(instanceEnd)
-      setLrcGenWordIdx(0)
-      saveLrcGenProgress()
-      return
+      startsByHand.add(idx)
+      setLrcGenLineTimes((prev) => {
+        const next = [...prev]
+        next[idx] = t
+        return next
+      })
+      if (fillRepeatFrom(idx)) return
+      // Its words come along: at Finish a line starts with the first one.
+      if (lrcGenWordTimings()[idx] !== undefined)
+        takeGenTimings(moveOwnWords(genTimings(), idx, idx + 1), [idx])
     }
 
     const currentLine = lines[idx]
@@ -842,6 +900,7 @@ export function useLrcGenController(
     const wordIdx = lrcGenWordIdx()
 
     if (wordIdx === 0) {
+      startsByHand.add(lineIdx)
       markTouched(lineIdx)
       setLrcGenLineTimes((prev) => {
         const next = [...prev]
@@ -849,28 +908,9 @@ export function useLrcGenController(
         return next
       })
 
-      const blockInfo = deps.getBlockForLine(lineIdx)
-      if (
-        blockInfo &&
-        !blockInfo.isTemplate &&
-        isTemplateMappedInGen(blockInfo.blockId)
-      ) {
-        autoFillBlockInstance(blockInfo.blockId, blockInfo.instanceIdx, t)
-        const instanceEnd =
-          deps.blockInstances()[blockInfo.blockId]?.[
-            blockInfo.instanceIdx
-          ]?.[1] ?? lineIdx + 1
-        if (instanceEnd >= lines.length) {
-          setLrcGenLineIdx(lines.length)
-          setLrcGenWordIdx(0)
-          handleLrcGenFinish()
-          return
-        }
-        setLrcGenLineIdx(instanceEnd)
-        setLrcGenWordIdx(0)
-        saveLrcGenProgress()
-        return
-      }
+      if (fillRepeatFrom(lineIdx)) return
+    } else {
+      wordsByHand.add(lineIdx)
     }
 
     setLrcGenWordTimings((prev) => {
@@ -892,6 +932,7 @@ export function useLrcGenController(
     wordIdx: number,
     time: number,
   ) => {
+    ;(wordIdx === 0 ? startsByHand : wordsByHand).add(lineIdx)
     markTouched(lineIdx)
     if (wordIdx === 0) {
       setLrcGenLineTimes((prev) => {
@@ -1078,6 +1119,7 @@ export function useLrcGenController(
         return next
       })
     }
+    wordsByHand.delete(lineIdx)
     setLrcGenWordTimings((prev) => {
       const next = structuredClone(prev)
       if (wordPass) {
@@ -1216,8 +1258,7 @@ export function useLrcGenController(
     setLrcGenWordTimings({})
     setLrcGenWordEndTimings({})
     setLrcGenWordSweepTimings({})
-    touchedLines = new Set()
-    bumpTouched()
+    forgetTouched()
     clearLrcGenProgress()
     preGenSnapshot = null
   }
@@ -1330,8 +1371,7 @@ export function useLrcGenController(
     setLetterMode(false)
     setLetterTarget(null)
     setGenShiftMs(0)
-    touchedLines = new Set()
-    bumpTouched()
+    forgetTouched()
     clearLrcGenProgress()
   }
 
@@ -1463,6 +1503,7 @@ export function useLrcGenController(
     // Clicked when the sound was heard, like every other input here, so it
     // carries the same reaction correction.
     const t = Math.max(0, correctedTime(time))
+    wordsByHand.add(lineIdx)
     markTouched(lineIdx)
 
     if (letterIdx <= 0) {
@@ -1630,8 +1671,7 @@ export function useLrcGenController(
     setLrcGenWordTimings({})
     setLrcGenWordEndTimings({})
     setLrcGenWordSweepTimings({})
-    touchedLines = new Set()
-    bumpTouched()
+    forgetTouched()
     preGenSnapshot = null
   }
 
