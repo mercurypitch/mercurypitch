@@ -209,7 +209,7 @@ function unavailableSongCopy(
     return 'The song record is here, but its local audio is missing.'
   }
   if (state.reason === 'encoded-budget') {
-    return playAlongEncodedBudgetCopy(state.requiredBytes, state.budgetBytes)
+    return playAlongEncodedBudgetCopy(state.budgetBytes)
   }
   return 'Your prepared-song library could not be opened. Try again.'
 }
@@ -1895,8 +1895,9 @@ export function GuitarNightApp(props: GuitarNightAppProps) {
                         <strong>Song unavailable here</strong>
                         <span>{unavailableSongCopy(selection())}</span>
                         <small>
-                          Choose another prepared song or select the audio file
-                          again.
+                          {selection().reason === 'encoded-budget'
+                            ? 'Choose another prepared song.'
+                            : 'Choose another prepared song or select the audio file again.'}
                         </small>
                       </>
                     )}

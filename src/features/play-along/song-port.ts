@@ -128,31 +128,22 @@ export function defaultPlayAlongEncodedByteBudget(): number {
 
 /**
  * One sentence both rooms share for the encoded-byte ceiling. It names the
- * ceiling as a size limit, never as missing audio: the files are present, and
- * the same song still opens in the stem mixer, which has no such ceiling.
- * Uncompressed WAV parts reach it far sooner than MP3 or Opus of the same song.
+ * ceiling as a size limit, never as missing audio: the files are present.
+ * It doesn't send anybody to prepare the song again: the parts would come
+ * back as large as they are.
  */
-export function playAlongEncodedBudgetCopy(
-  requiredBytes?: number,
-  budgetBytes?: number,
-): string {
-  const mib = (value: number): number =>
-    Math.max(0, Math.round(value / (1024 * 1024)))
-  const sizes =
-    requiredBytes !== undefined &&
-    Number.isFinite(requiredBytes) &&
-    budgetBytes !== undefined &&
-    Number.isFinite(budgetBytes)
-      ? ` Its parts total about ${mib(requiredBytes)} MB against a ${mib(
-          budgetBytes,
-        )} MB ceiling.`
+export function playAlongEncodedBudgetCopy(budgetBytes?: number): string {
+  const most =
+    budgetBytes !== undefined && Number.isFinite(budgetBytes)
+      ? ` (${Math.max(0, Math.round(budgetBytes / (1024 * 1024)))} MB at most)`
       : ''
-  return `This song's audio is here, but it is too large to open in this room.${sizes} Re-prepare it from a compressed source, or shorten it.`
+  return `This song's parts are saved, but they are too large to open on this device${most}. A shorter song opens.`
 }
 
 export interface PlayAlongBackingLoadOptions {
   signal: AbortSignal
-  /** Cumulative encoded row-size ceiling, before object URLs are allocated. */
+  /** Ceiling for the rows that hold their bytes themselves; stored Blobs are
+   *  played from the disk and count nothing. */
   encodedByteBudget?: number
 }
 
@@ -194,6 +185,27 @@ export type PlayAlongOpenResult<TBacking extends PlayAlongReleasableBacking> =
       requiredBytes: number
       budgetBytes: number
     }
+
+/** Why a song did not open, as the singer reads it. Never the inner code. */
+export function playAlongOpenRefusalCopy(
+  refusal: Extract<
+    PlayAlongOpenResult<PlayAlongReleasableBacking>,
+    { ok: false }
+  >,
+): string {
+  switch (refusal.code) {
+    case 'encoded-budget':
+      return playAlongEncodedBudgetCopy(refusal.budgetBytes)
+    case 'missing-local-audio':
+      return "This song's audio is no longer on this device."
+    case 'not-completed':
+      return 'This song has not finished preparing yet.'
+    case 'not-found':
+      return 'This song is no longer in your library.'
+    case 'aborted':
+      return 'This song did not open.'
+  }
+}
 
 export interface PlayAlongSongCatalogPort<
   TBacking extends PlayAlongReleasableBacking,

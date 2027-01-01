@@ -3,7 +3,7 @@
 
 import type { UvrSessionRecord, UvrStemBlob, UvrStemType } from '@/db/entities'
 import { getLocalDatabase } from '@/db/local-database'
-import { queueStemRowBlobMigration } from '@/db/services/uvr-stem-migration'
+import { queueStemRowBlobMigration, rewrittenStemRows, stemRowMigrationsSettled, } from '@/db/services/uvr-stem-migration'
 
 export interface UvrStemSnapshotEntry {
   kind: UvrStemType
@@ -18,6 +18,7 @@ export type UvrBudgetedStemSelection =
   | {
       ok: true
       snapshot: readonly UvrStemSnapshotEntry[]
+      /** What the selection holds in memory: stored Blobs count nothing. */
       totalBytes: number
     }
   | {
@@ -137,13 +138,52 @@ export async function readUvrStemSelection(
 
 /**
  * Hydrate requested rows sequentially and stop before retaining a selection
- * whose authoritative persisted sizes exceed the caller's encoded budget.
+ * whose bytes in memory exceed the caller's encoded budget.
+ *
+ * Only a row that holds its bytes itself counts: reading it puts all of them
+ * in memory. A stored Blob stays on the disk, and the rooms play it from
+ * there, so a song of any length opens on a phone.
  *
  * This is the explicit-Play path. It intentionally avoids `Promise.all`: at
  * most one not-yet-budgeted stem row is materialized at a time, cancellation
  * is checked between every IndexedDB read, and no object URL is created here.
+ *
+ * Rows from before the Blob migration are rewritten as files once they are
+ * read. A song that doesn't fit because of them is read again as long as that
+ * goes on: a few rows at a time, each round holds no more than the budget.
  */
 export async function readUvrStemSelectionWithinBudget(
+  sessionId: string,
+  requested: readonly UvrStemType[],
+  options: { signal: AbortSignal; budgetBytes: number },
+): Promise<UvrBudgetedStemSelection> {
+  for (;;) {
+    const before = rewrittenStemRows()
+    const selection = await readSelectionOnce(sessionId, requested, options)
+    if (selection.ok) return selection
+    await settledUnlessAborted(stemRowMigrationsSettled(), options.signal)
+    if (rewrittenStemRows() === before) return selection
+  }
+}
+
+/** Wait for `work`, or stop waiting the moment the caller gives up. */
+function settledUnlessAborted(
+  work: Promise<void>,
+  signal: AbortSignal,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const stop = (): void =>
+      reject(new DOMException('The operation was aborted.', 'AbortError'))
+    if (signal.aborted) return stop()
+    signal.addEventListener('abort', stop, { once: true })
+    void work.then(() => {
+      signal.removeEventListener('abort', stop)
+      resolve()
+    })
+  })
+}
+
+async function readSelectionOnce(
   sessionId: string,
   requested: readonly UvrStemType[],
   options: { signal: AbortSignal; budgetBytes: number },
@@ -170,9 +210,12 @@ export async function readUvrStemSelectionWithinBudget(
     }
     if (newest === undefined) continue
 
-    const rowBytes = Number.isFinite(newest.size)
-      ? Math.max(0, Math.ceil(newest.size))
-      : Number.MAX_SAFE_INTEGER
+    const rowBytes =
+      newest.data instanceof Blob
+        ? 0
+        : Number.isFinite(newest.size)
+          ? Math.max(0, Math.ceil(newest.size))
+          : Number.MAX_SAFE_INTEGER
     const requiredBytes = Math.min(
       Number.MAX_SAFE_INTEGER,
       totalBytes + rowBytes,

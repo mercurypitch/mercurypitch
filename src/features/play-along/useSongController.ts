@@ -3,6 +3,7 @@
 
 import { createMemo, createSignal, onCleanup } from 'solid-js'
 import type { PlayAlongBackingLease, PlayAlongReleasableBacking, PlayAlongSongCatalogPort, PlayAlongTargetStemKind, } from './song-port'
+import { playAlongOpenRefusalCopy } from './song-port'
 
 export type PlayAlongLibraryState = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -266,7 +267,7 @@ export function usePlayAlongSongController<
         throw new DOMException('Cancelled', 'AbortError')
       if (!result.ok)
         throw new Error(
-          `This song could not be opened (${result.code}). Your current music is still on stage.`,
+          `${playAlongOpenRefusalCopy(result)} Your current music is still on stage.`,
         )
       // No asynchronous gap between the final admission and adoption.
       task.beforeCommit?.()

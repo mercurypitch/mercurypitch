@@ -502,6 +502,38 @@ describe('GuitarNightApp prepared songs', () => {
     ).toBeInTheDocument()
   })
 
+  it('says why a song is too large to open, and never to select its file again', async () => {
+    const songPort: GuitarNightSongPort = {
+      initialize: vi.fn(async () => undefined),
+      completedSongs: () => [
+        {
+          sessionId: 'session-long',
+          title: 'Long Song.wav',
+          createdAt: Date.UTC(2026, 7, 6),
+        },
+      ],
+      openSession: vi.fn(
+        async (): Promise<GuitarNightOpenBackingResult> => ({
+          ok: false,
+          code: 'encoded-budget',
+          requiredBytes: 300 * 1024 * 1024,
+          budgetBytes: 256 * 1024 * 1024,
+        }),
+      ),
+    }
+    render(() => (
+      <GuitarNightApp loadSongPort={() => Promise.resolve(songPort)} />
+    ))
+    fireEvent.click(screen.getByRole('button', { name: 'Load a song' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Long Song/ }))
+
+    expect(
+      await screen.findByText(/too large to open on this device/),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Choose another prepared song.')).toBeVisible()
+    expect(screen.queryByText(/select the audio file again/)).toBeNull()
+  })
+
   it('detaches measured notes when a different backing session is staged', async () => {
     const songs = [
       {

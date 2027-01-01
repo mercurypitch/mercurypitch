@@ -125,6 +125,50 @@ describe('usePlayAlongSongController', () => {
     },
   )
 
+  it.each([
+    [
+      {
+        code: 'encoded-budget',
+        requiredBytes: 300 * 1024 * 1024,
+        budgetBytes: 256 * 1024 * 1024,
+      },
+      'too large',
+    ],
+    [{ code: 'missing-local-audio' }, 'no longer on this device'],
+    [{ code: 'not-completed' }, 'not finished preparing'],
+    [{ code: 'not-found' }, 'no longer in your library'],
+  ] as const)(
+    'says why a song did not open in words, never with the code: %j',
+    async (refusal, words) => {
+      const port: PlayAlongSongPort<'drums'> = {
+        initialize: async () => undefined,
+        completedSongs: () => [],
+        openSession: async () => ({ ok: false, ...refusal }),
+      }
+      let controller!: ReturnType<typeof usePlayAlongSongController<'drums'>>
+      render(() => {
+        controller = usePlayAlongSongController({
+          loadSongPort: async () => port,
+        })
+        return null
+      })
+
+      const refused = await controller
+        .replaceSession('next', {
+          signal: new AbortController().signal,
+          assertCurrent: () => undefined,
+        })
+        .then(
+          () => '',
+          (error: Error) => error.message,
+        )
+
+      expect(refused).toContain(words)
+      expect(refused).toContain('Your current music is still on stage.')
+      expect(refused).not.toContain(refusal.code)
+    },
+  )
+
   it('stays lazy, then force-restages the same session and releases its lease', async () => {
     const firstRelease = vi.fn()
     const secondRelease = vi.fn()
