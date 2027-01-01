@@ -8,7 +8,7 @@
 // e2e build ships no Google tag: the question is stood in for by the room it
 // publishes while open (ConsentBanner.tsx, CONSENT_SPACE_VAR).
 
-import { expect, test } from '@playwright/test'
+import { devices, expect, test } from '@playwright/test'
 
 /** The question's room in px at these widths. */
 const SIZES = [
@@ -102,3 +102,45 @@ for (const { width, height, room, space } of [
       .toEqual([])
   })
 }
+
+// On an iPhone a picked song waits for our servers, and the microphone goes to
+// the page's end, after the footer: then it is what the question must not cover.
+test.describe('while a picked song waits on an iPhone', () => {
+  test.use({ userAgent: devices['iPhone 13'].userAgent })
+
+  for (const { width, height, room } of SIZES.slice(0, 2)) {
+    test(`the microphone at the page's end can be reached at ${width}x${height} @smoke`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height })
+      await page.goto('/karaoke-night')
+      await page.locator('.kn-file-input').setInputFiles({
+        name: 'Made up.mp3',
+        mimeType: 'audio/mpeg',
+        buffer: Buffer.from('made up'),
+      })
+      await expect(page.locator('.kn-picked')).toBeVisible()
+      await page.evaluate((px) => {
+        document.documentElement.style.setProperty(
+          '--consent-banner-space',
+          `${px}px`,
+        )
+      }, room)
+      const pill = page.getByTestId('voice-control-pill')
+      await expect(pill).toHaveCSS('position', 'static')
+
+      await expect
+        .poll(async () =>
+          pill.evaluate((el) => {
+            window.scrollTo(0, document.documentElement.scrollHeight)
+            return Math.round(el.getBoundingClientRect().bottom)
+          }),
+        )
+        .toBeLessThanOrEqual(height - room)
+      // And it lies on no link there.
+      const foot = await page.locator('.kn-footer').boundingBox()
+      const mic = await pill.boundingBox()
+      expect(foot!.y + foot!.height).toBeLessThanOrEqual(mic!.y)
+    })
+  }
+})
