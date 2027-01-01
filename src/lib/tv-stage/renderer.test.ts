@@ -203,7 +203,8 @@ describe('a frame', () => {
     )
   })
 
-  it('draws a delayed singer trail dot on the now marker when stageLag is provided', () => {
+  it('keeps a delayed singer’s dot at their line’s end, and on the now marker when stageLag is provided', () => {
+    const lane = laneGeometry(LAYOUT)
     const delayedState: TvStageState = {
       ...SONG_STATE,
       clock: { at: 0, position: 10.7, playing: true, rate: 1 },
@@ -212,6 +213,7 @@ describe('a frame', () => {
         [9.9, 64.0],
         [10.0, 64.0],
       ],
+      heardAt: 10.7,
     }
     const { ctx: uncompensatedCtx, images: uncompensated } = recordingContext()
     drawTvStage(
@@ -221,10 +223,12 @@ describe('a frame', () => {
       { width: 1920, height: 1080 },
       VIEW,
     )
-    // Without lag compensation, a 0.7 s delayed trail exceeds DOT_FRESH_SEC and loses its dot.
-    expect(uncompensated.some((image) => image.key.startsWith('dot:'))).toBe(
-      false,
-    )
+    const late = uncompensated.find((image) => image.key.startsWith('dot:'))
+    expect(
+      Math.abs(
+        late!.box.x + late!.box.w / 2 - (lane.nowX - 0.7 * lane.pxPerSec),
+      ),
+    ).toBeLessThanOrEqual(2)
 
     const { ctx: alignedCtx, images: aligned } = recordingContext()
     drawTvStage(
@@ -239,8 +243,39 @@ describe('a frame', () => {
     )
     const dot = aligned.find((image) => image.key.startsWith('dot:'))
     expect(dot).toBeDefined()
-    const lane = laneGeometry(LAYOUT)
     const dotCentreX = dot!.box.x + dot!.box.w / 2
     expect(Math.abs(dotCentreX - lane.nowX)).toBeLessThanOrEqual(2)
+    expect(dot!.alpha).toBe(1)
+  })
+
+  it('counts a singer’s silence by the song, not by the lane that runs behind it', () => {
+    const { ctx, images } = recordingContext()
+    drawTvStage(
+      ctx,
+      {
+        ...SONG_STATE,
+        clock: { at: 0, position: 10.7, playing: true, rate: 1 },
+        trail: [
+          [9.3, 64.0],
+          [9.4, 64.0],
+          [9.5, 64.0],
+        ],
+        heardAt: 9.9,
+      },
+      0,
+      { width: 1920, height: 1080 },
+      {
+        ...createTvStageView(recordingSprites().factory),
+        stageLag: () => ({ lane: 0.7, lyrics: 0.56 }),
+      },
+    )
+
+    // Silent for 0.8 s: back on the marker, and dimmer.
+    const dot = images.find((image) => image.key.startsWith('dot:'))!
+    const lane = laneGeometry(LAYOUT)
+    expect(Math.abs(dot.box.x + dot.box.w / 2 - lane.nowX)).toBeLessThanOrEqual(
+      1,
+    )
+    expect(dot.alpha).toBeLessThan(0.7)
   })
 })

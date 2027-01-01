@@ -14,7 +14,9 @@
 // curve is green, the note lights up where it was sung and flares where the
 // singer meets it; off it, rose; with no note sounding, violet. Behind the
 // marker the curve fades, a note gone by unsung is an empty tube of glass,
-// and at both ends of the panel the glass fogs over what runs off it.
+// and at both ends of the panel the glass fogs over what runs off it. The
+// dot is the curve's end while somebody sings, and waits on the marker at
+// the height of the next note while nobody does (singer-dot.ts).
 //
 // Note names only where they help reading: a line and a label at each C in
 // the band, so a height can be read as a pitch, and the name of the note
@@ -26,10 +28,11 @@
 // is part of the stage's backdrop, one opaque sprite a frame starts from.
 // All of it lies inside the panel, which lies inside the overscan margin.
 //
-// Tests: src/lib/tv-stage/lane.test.ts.
+// Tests: src/lib/tv-stage/lane.test.ts, lane-dot.test.ts.
 
+import { DOT_HOLD_SEC, glided, waitingMidi } from '../singer-dot'
 import type { LaneBand, SortedNotes } from './lane-band'
-import { BAND_MIN_SPAN, LANE_AHEAD_SEC, LANE_BEHIND_SEC, LANE_NOW_RATIO, laneBand, noteAt, noteBand, notesInView, sortedNotes, } from './lane-band'
+import { BAND_MIN_SPAN, LANE_AHEAD_SEC, LANE_BEHIND_SEC, LANE_NOW_RATIO, laneBand, noteAt, noteBand, notesAround, notesInView, sortedNotes, } from './lane-band'
 import type { TrailPoint, Verdict } from './lane-judge'
 import { litSpans, strokesOf, trailPoints } from './lane-judge'
 import { chipSprite, dotSprite, flareSprite, fogSprite, glowSprite, markerSprite, noteSprite, panelSprite, VERDICT_COLORS, } from './lane-paint'
@@ -47,14 +50,14 @@ const BAND_TOP = 84
 const BAND_BOTTOM = 42
 const BIG_LYRICS_BAND_BOTTOM = 26
 
+/** How much of the dot is left while it waits for a singer. */
+const DOT_REST_ALPHA = 0.6
+
 /** How far in from the panel's ends the glass fogs over, in units. */
 const EDGE_FOG = 110
 /** Wider solid left fog in big-lyrics so C4 never sits over a passing note. */
 const BIG_LYRICS_LEFT_FOG = 165
 const BIG_LYRICS_LEFT_SOLID = 0.52
-
-/** A reading older than this, in seconds, is not where the singer is now. */
-const DOT_FRESH_SEC = 0.5
 
 /** Where the lane's things go on this screen. */
 export interface LaneGeometry {
@@ -162,13 +165,21 @@ export function laneFrame(state: TvStageState, position: number): LaneFrame {
   return {
     sorted,
     band,
-    points: trailPoints(sorted, state.trail, { from, position }, band),
+    points: trailPoints(sorted, state.trail, { from, position }),
     position,
   }
 }
 
+/** The moment a lane is drawn for. */
+export interface LaneMoment {
+  /** Where the song is on the lane. */
+  readonly position: number
+  /** How long the singer has been silent, in seconds. */
+  readonly silentFor: number
+}
+
 /**
- * The lane at `position`: the notes, the marker, the singer's curve and dot,
+ * The lane at a moment: the notes, the marker, the singer's curve and dot,
  * the fog at the ends and the names. Its glass panel is already there, in
  * the stage's backdrop (drawStageBackdrop).
  */
@@ -176,11 +187,11 @@ export function drawLane(
   ctx: CanvasRenderingContext2D,
   layout: TvStageLayout,
   state: TvStageState,
-  position: number,
+  moment: LaneMoment,
   sprites: SpriteCache,
 ): void {
   const lane = laneGeometry(layout)
-  const frame = laneFrame(state, position)
+  const frame = laneFrame(state, moment.position)
   const band = frame.band
   ctx.save()
   // A clip on whole pixels, cut inside the panel's edge: an anti-aliased
@@ -201,8 +212,9 @@ export function drawLane(
   drawGuideLines(ctx, lane, band)
   drawNotes(ctx, lane, frame, sprites)
   drawMarker(ctx, lane, sprites)
-  const last = drawTrail(ctx, lane, frame)
-  drawSingerNow(ctx, lane, { last, frame }, sprites)
+  const end = drawTrail(ctx, lane, frame)
+  const dot = singerDot(lane, frame, { end, silentFor: moment.silentFor })
+  if (dot !== null) drawDot(ctx, lane, dot, sprites)
   ctx.restore()
   // Not cut to the panel: the fog is the panel's own glass, edge and all,
   // and laid whole over its ends it leaves no sliver of a note at the cut.
@@ -380,18 +392,30 @@ interface TrailRun {
   readonly pieces: ReturnType<typeof catmullRom>
 }
 
-/** The singer's curve as runs of one verdict each, and where it ends. */
+/** Where the singer's dot is, what color it has and how far it is at rest. */
+interface Dot {
+  readonly verdict: Verdict
+  readonly at: Knot
+  /** From 0, on their line, to 1, waiting for them. */
+  readonly rest: number
+}
+
+/** Where the singer's curve ends. */
+interface TrailEnd {
+  readonly verdict: Verdict
+  readonly at: Knot
+  /** Seconds from there to the newest reading, drawn or not. */
+  readonly before: number
+}
+
+/** The singer's curve as runs of one verdict each, and its end, where there is one. */
 function trailRuns(
   lane: LaneGeometry,
   frame: LaneFrame,
-): {
-  readonly runs: TrailRun[]
-  readonly last: TrailPoint | null
-  readonly lastAt: Knot | null
-} {
+): { readonly runs: TrailRun[]; readonly end: TrailEnd | null } {
   const runs: TrailRun[] = []
-  let last: TrailPoint | null = null
-  let lastAt: Knot | null = null
+  const newest = frame.points.at(-1)?.time ?? 0
+  let end: TrailEnd | null = null
   for (const stroke of strokesOf(frame.points)) {
     const smooth = smoothStroke(stroke)
     const knots = smooth.map((point) => ({
@@ -412,10 +436,17 @@ function trailRuns(
       }
       run.pieces.push(pieces[index])
     }
-    last = smooth.at(-1) ?? last
-    lastAt = knots.at(-1) ?? lastAt
+    // A reading on its own draws no line, so it has no end for the dot.
+    if (pieces.length > 0) {
+      const last = smooth[smooth.length - 1]
+      end = {
+        verdict: last.verdict,
+        at: knots[knots.length - 1],
+        before: newest - last.time,
+      }
+    }
   }
-  return { runs, last, lastAt }
+  return { runs, end }
 }
 
 /** Draws the singer's curve, fading behind the marker; says where it ends. */
@@ -423,8 +454,8 @@ function drawTrail(
   ctx: CanvasRenderingContext2D,
   lane: LaneGeometry,
   frame: LaneFrame,
-): { readonly point: TrailPoint; readonly at: Knot } | null {
-  const { runs, last, lastAt } = trailRuns(lane, frame)
+): TrailEnd | null {
+  const { runs, end } = trailRuns(lane, frame)
   const unit = lane.unit
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
@@ -470,7 +501,7 @@ function drawTrail(
     }
   }
   ctx.globalAlpha = 1
-  return last === null || lastAt === null ? null : { point: last, at: lastAt }
+  return end
 }
 
 type Fade = readonly (readonly [at: number, alpha: number])[]
@@ -536,21 +567,44 @@ function drawFog(
   }
 }
 
-/** A glowing dot where the singer is now, while they are singing. */
-function drawSingerNow(
+/**
+ * The singer's dot: the end of their curve while they sing, then on its way
+ * to the marker and the next note's height, where it waits for them. Null
+ * where nobody sings and there is no note to wait for.
+ */
+function singerDot(
+  lane: LaneGeometry,
+  frame: LaneFrame,
+  singer: { readonly end: TrailEnd | null; readonly silentFor: number },
+): Dot | null {
+  const { end } = singer
+  const rest =
+    end === null ? 1 : glided(singer.silentFor + end.before - DOT_HOLD_SEC)
+  if (end !== null && rest === 0) return { ...end, rest }
+  const midi = waitingMidi(
+    notesAround(frame.sorted, frame.position),
+    frame.position,
+  )
+  if (midi === null) return null
+  const waits = { x: lane.nowX, y: pitchY(lane, frame.band, midi) }
+  const from = end?.at ?? waits
+  return {
+    verdict: 'free',
+    at: {
+      x: from.x + (waits.x - from.x) * rest,
+      y: from.y + (waits.y - from.y) * rest,
+    },
+    rest,
+  }
+}
+
+function drawDot(
   ctx: CanvasRenderingContext2D,
   lane: LaneGeometry,
-  of: {
-    readonly last: { readonly point: TrailPoint; readonly at: Knot } | null
-    readonly frame: LaneFrame
-  },
+  { verdict, at: { x, y }, rest }: Dot,
   sprites: SpriteCache,
 ): void {
-  const last = of.last
-  if (last === null || of.frame.position - last.point.time > DOT_FRESH_SEC)
-    return
-  const { x, y } = last.at
-  if (last.point.verdict === 'hit') {
+  if (verdict === 'hit') {
     // On the note: it flares where the singer meets it.
     const flare = flareSprite(sprites, lane.unit)
     if (flare !== null) {
@@ -561,13 +615,15 @@ function drawSingerNow(
       )
     }
   }
-  const dot = dotSprite(sprites, last.point.verdict, lane.unit)
+  const dot = dotSprite(sprites, verdict, lane.unit)
   if (dot === null) return
+  ctx.globalAlpha = 1 - rest * (1 - DOT_REST_ALPHA)
   ctx.drawImage(
     dot.image,
     Math.round(x - dot.width / 2),
     Math.round(y - dot.height / 2),
   )
+  ctx.globalAlpha = 1
 }
 
 /** The name of the note under the marker, in a chip at the marker's top. */

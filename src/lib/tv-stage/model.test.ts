@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { TvStageState } from '@/lib/tv-stage/model'
-import { applyTvStageMessage, EMPTY_TV_STAGE, LONG_AGO, TRAIL_LIMIT, TRAIL_SECONDS, tvStagePosition, } from '@/lib/tv-stage/model'
+import { applyTvStageMessage, EMPTY_TV_STAGE, LONG_AGO, silentFor, TRAIL_LIMIT, TRAIL_SECONDS, tvStagePosition, } from '@/lib/tv-stage/model'
 import type { TvStageFrame, TvStageReading, TvStageSong, } from '@/lib/tv-stage/protocol'
 import { TV_STAGE_IDLE } from '@/lib/tv-stage/protocol'
 
@@ -212,5 +212,28 @@ describe('the singer’s trail', () => {
     )
 
     expect(fold(song('S'), frame(2, many)).trail).toHaveLength(TRAIL_LIMIT)
+  })
+})
+
+describe('how long the singer has been silent', () => {
+  it('counts from when the voice came, not from the moment it was sung for', () => {
+    const state = fold(song('S'), frame(10, [[9.2, 60]]))
+
+    expect(silentFor(state, 10)).toBe(0)
+    expect(silentFor(fold(song('S')), 10)).toBe(Infinity)
+  })
+
+  it('goes on through frames that bring no voice, and stops at the next that does', () => {
+    const quiet = [song('S'), frame(10, [[9.9, 60]]), frame(11)] as const
+
+    expect(silentFor(fold(...quiet), 11.5)).toBe(1.5)
+    expect(silentFor(fold(...quiet, frame(12, [[11.9, 61]])), 12)).toBe(0)
+  })
+
+  it('starts afresh after a jump back and with another song', () => {
+    const sung = [song('S'), frame(30, [[29.9, 60]])] as const
+
+    expect(silentFor(fold(...sung, frame(5)), 5)).toBe(Infinity)
+    expect(silentFor(fold(...sung, song('T'), frame(5)), 5)).toBe(Infinity)
   })
 })

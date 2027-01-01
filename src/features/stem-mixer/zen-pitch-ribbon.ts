@@ -5,13 +5,15 @@
 // The ribbon is the zen stage's live coach: target notes flow left
 // through a fixed "now" marker while the singer's pitch rides it as a
 // glowing dot — green while the note is held, warm rose when off the
-// pitch, a dim ghost while not singing. All decisions live here as
+// pitch, a dim ghost that waits at the next note while not singing. All
+// decisions live here (and in lib/singer-dot.ts, shared with the TV) as
 // plain data-in/data-out so they are unit-testable; the canvas
 // component only draws what these return. Judgement is octave-agnostic
 // via the same folding the score uses.
 
 import { foldCentsToOctave } from '@/lib/pitch-compare-engine'
 import { midiToFreq } from '@/lib/scale-data'
+import type { NotesAround } from '@/lib/singer-dot'
 
 /** Seconds of song visible behind / ahead of the "now" marker. */
 export const RIBBON_BEHIND_SEC = 1.5
@@ -123,6 +125,31 @@ export function targetNoteAt(
     if (timeSec >= note.startBeat && timeSec < note.endBeat) return note
   }
   return null
+}
+
+/** The notes either side of the playhead, as a silent singer's dot goes by them. */
+export function notesAroundPlayhead(
+  notes: readonly RibbonNote[],
+  timeSec: number,
+): NotesAround {
+  let over: RibbonNote | null = null
+  let next: RibbonNote | null = null
+  for (const note of notes) {
+    if (note.endBeat <= timeSec) {
+      if (over === null || note.endBeat > over.endBeat) over = note
+    } else if (next === null || note.startBeat < next.startBeat) next = note
+  }
+  return {
+    over: over === null ? null : { end: over.endBeat, midi: over.midi },
+    next:
+      next === null
+        ? null
+        : {
+            seen: next.startBeat - RIBBON_AHEAD_SEC,
+            end: next.endBeat,
+            midi: next.midi,
+          },
+  }
 }
 
 export type SingerState = 'hit' | 'off' | 'free' | 'silent'

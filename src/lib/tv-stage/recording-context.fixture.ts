@@ -79,6 +79,7 @@ export function recordingContext() {
   const clips: Box[] = []
   const images: Stamped[] = []
   const blurs: number[] = []
+  const curveEnds: { readonly x: number; readonly y: number }[] = []
   let curves = 0
   let lines = 0
   // The rectangles of the path being built, and the box round its other
@@ -142,6 +143,7 @@ export function recordingContext() {
     },
     bezierCurveTo: (...points: number[]) => {
       curves += 1
+      curveEnds.push({ x: points[4], y: points[5] })
       grow(points[4], points[5])
     },
     arc: (x: number, y: number, r: number) => {
@@ -183,6 +185,8 @@ export function recordingContext() {
     clips,
     images,
     blurs,
+    /** Where each curve piece ended. */
+    curveEnds,
     curves: () => curves,
     lines: () => lines,
     measured: () => measured,
