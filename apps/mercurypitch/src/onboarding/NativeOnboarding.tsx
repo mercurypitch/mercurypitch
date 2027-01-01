@@ -125,7 +125,7 @@ import { lineSaysText, LineView } from './LineView'
 import { createMercWords } from './merc-words'
 import { MercOrStill } from './MercOrStill'
 import { createMicRefused } from './mic-refused'
-import { createMoment, createSkipGuard, RANGE_MOMENT_MS } from './moment'
+import { createMoment, createTapGuard, RANGE_MOMENT_MS } from './moment'
 import styles from './NativeOnboarding.module.css'
 import { NextView } from './NextView'
 import { offerBeat } from './offer-beat'
@@ -230,7 +230,7 @@ export function NativeOnboarding(): JSX.Element {
    * must see the range coming, not Keep still drawn.
    */
   let headed: OnboardingBeat = untrack(beat)
-  const skipGuard = createSkipGuard()
+  const skipGuard = createTapGuard()
   /**
    * On to `next` (beat-swap.ts), or `back` to a beat already seen: by a
    * cross-fade when a sheet comes up with it or goes down before it, so the

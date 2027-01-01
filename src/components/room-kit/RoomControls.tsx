@@ -53,6 +53,8 @@ export interface MicButtonProps {
    */
   still?: boolean
   disabled: boolean
+  /** Not the singer's yet: a tap does nothing, and it does not give under one. */
+  away?: boolean
   label: string
   onClick: () => void
   testId: string
@@ -64,6 +66,7 @@ export function MicButton(props: MicButtonProps): JSX.Element {
       type="button"
       class={styles.mic}
       disabled={props.disabled}
+      aria-disabled={props.away === true ? 'true' : undefined}
       aria-label={props.label}
       onClick={() => props.onClick()}
       data-state={props.state}

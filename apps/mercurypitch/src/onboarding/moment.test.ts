@@ -4,7 +4,7 @@
 
 import { createRoot, createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createMoment, createSkipGuard, MOMENT_MS, RANGE_MOMENT_MS, SKIP_SETTLE_MS, } from './moment'
+import { createMoment, createTapGuard, MOMENT_MS, RANGE_MOMENT_MS, TAP_SETTLE_MS, } from './moment'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -78,16 +78,16 @@ describe('createMoment', () => {
   })
 })
 
-describe('createSkipGuard', () => {
+describe('createTapGuard', () => {
   it('holds Skip for a moment after the last change, and from no change at all', () => {
     createRoot((dispose) => {
-      const guard = createSkipGuard()
+      const guard = createTapGuard()
       expect(guard.settling()).toBe(false)
 
       guard.changed()
-      vi.advanceTimersByTime(SKIP_SETTLE_MS - 100)
+      vi.advanceTimersByTime(TAP_SETTLE_MS - 100)
       guard.changed()
-      vi.advanceTimersByTime(SKIP_SETTLE_MS - 1)
+      vi.advanceTimersByTime(TAP_SETTLE_MS - 1)
       expect(guard.settling()).toBe(true)
       vi.advanceTimersByTime(1)
 

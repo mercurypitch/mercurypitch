@@ -72,7 +72,6 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
     'Cualquier nota cómoda con «uuu» y luego desliza la voz hacia abajo.',
   slideUpNudge: 'La misma nota con «uuu» y luego desliza la voz hacia arriba.',
   listenFirst: 'Primero escucha y luego prueba tú.',
-  mercsTurnSing: 'Turno de Merc. Toca para cantar ya',
   unheard:
     'No he podido seguir tu voz. Toca el micrófono y deslízala con «uuu».',
   narrow:
@@ -157,6 +156,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   threeNotes: 'Tres notas',
   wholeLine: 'La frase entera',
   mercsTurn: 'Turno de Merc',
+  myTurn: 'Me toca',
   humAlong: 'Tararea con Merc si quieres. Esta parte no puntúa.',
   turnNext: 'Justo después es tu turno.',
   getReady: 'Prepárate',

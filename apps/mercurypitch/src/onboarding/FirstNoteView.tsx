@@ -95,7 +95,11 @@ export function FirstNoteView(props: FirstNoteViewProps): JSX.Element {
   const before = () => phase() === 'hello' || phase() === 'missed'
 
   const micLabel = (): string =>
-    phase() === 'starting' ? ONBOARDING_COPY.opening : ONBOARDING_COPY.sing
+    phase() === 'starting'
+      ? ONBOARDING_COPY.opening
+      : props.controller.mercHas()
+        ? ONBOARDING_COPY.mercsTurn
+        : ONBOARDING_COPY.sing
 
   /** The note's name, for somebody who has never read one. */
   const meaning = (): JSX.Element => (
@@ -258,6 +262,8 @@ export function FirstNoteView(props: FirstNoteViewProps): JSX.Element {
               still={props.controller.still()}
               label={micLabel()}
               onTap={() => props.controller.tapMic()}
+              mercHas={props.controller.mercHas()}
+              onMyTurn={() => props.controller.myTurn()}
             >
               <Switch
                 fallback={

@@ -288,12 +288,10 @@ export function LineView(props: LineViewProps): JSX.Element {
 
   /** Under the mic: what is happening, in a word or two. */
   const caption = (): string => {
+    if (props.controller.mercHas()) return ONBOARDING_COPY.mercsTurn
     switch (phase()) {
       case 'starting':
         return ONBOARDING_COPY.opening
-      case 'listen':
-      case 'call':
-        return ONBOARDING_COPY.mercsTurn
       // Until the first note is due: from there it says it is listening.
       case 'turn':
         return ONBOARDING_COPY.getReady
@@ -302,17 +300,10 @@ export function LineView(props: LineViewProps): JSX.Element {
     }
   }
   /** The mic's name, for a screen reader: the caption, and what a tap does. */
-  const micLabel = (): string => {
-    switch (phase()) {
-      case 'listen':
-      case 'call':
-        return ONBOARDING_COPY.mercsTurnSing
-      case 'turn':
-        return ONBOARDING_COPY.getReadyStop
-      default:
-        return caption()
-    }
-  }
+  const micLabel = (): string =>
+    phase() === 'turn' && !props.controller.mercHas()
+      ? ONBOARDING_COPY.getReadyStop
+      : caption()
 
   /** The other tune: three notes for the whole line, or the line again. */
   const otherTune = (disabled: boolean): JSX.Element => (
@@ -449,6 +440,8 @@ export function LineView(props: LineViewProps): JSX.Element {
               label={micLabel()}
               caption={caption()}
               onTap={() => props.controller.tapMic()}
+              mercHas={props.controller.mercHas()}
+              onMyTurn={() => props.controller.myTurn()}
             >
               <Switch>
                 <Match when={phase() === 'listen'}>

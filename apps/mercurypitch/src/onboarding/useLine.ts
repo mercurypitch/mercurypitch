@@ -17,8 +17,12 @@
 // With no clock running as they come (the app was left, and the clock
 // parked), nothing plays until a tap, and the first tap on the mic has him
 // sing first, on the clock it unlocked. Once more has him sing first too, so
-// one tap is a whole round. A tap while he sings is a singer who would
-// rather go now: he stops, and it is their turn.
+// one tap is a whole round. A tap on the mic while he speaks or sings skips
+// nothing, in any hearing, as in the range (useRange.ts): the mic is not the
+// singer's yet, and looks it. One who would rather go now has a button of its
+// own for that, away from the mic: My turn (`myTurn`). A tap while he says a
+// line at rest ("Tap the mic and sing it back") is taken, and he finishes it
+// before the count.
 //
 // CALL AND RESPONSE, NOT A SING-ALONG. The mic is raw (echo cancellation
 // would bend the pitch), so whatever the phone plays while the singer
@@ -72,6 +76,7 @@ import { heardInLine, MAX_LAG_SEC, scoreLine } from './line-score'
 import type { TracePoint } from './line-trace'
 import { createLineTrace } from './line-trace'
 import type { MercWords } from './merc-words'
+import { createTapGuard, WORTH_PASSING_MS } from './moment'
 import type { TimedNote, Tune, TuneId } from './sung-line'
 import { lineNotes, linePhrase, TUNES } from './sung-line'
 import { ONBOARDING_AUDIO_OWNER } from './useFirstNote'
@@ -125,10 +130,15 @@ export interface LineController {
   /** The beat has come: Merc sings it, if the clock is running. */
   readonly arrive: () => void
   /**
-   * The mic: the singer's turn when it is down or while Merc sings; stop in
-   * their turn. One who has not heard it yet hears it first.
+   * The mic: the singer's turn when it is down, stop in their turn, and
+   * nothing while Merc has the line. One who has not heard it yet hears it
+   * first.
    */
   readonly tapMic: () => void
+  /** Merc says what to do, or sings it: the mic is not the singer's yet. */
+  readonly mercHas: Accessor<boolean>
+  /** His part passed over: the count, and the singer's turn. */
+  readonly myTurn: () => void
   /** Hear it: Merc sings it, the mic shut. */
   readonly hear: () => void
   /** The other tune: Merc sings it. */
@@ -165,6 +175,12 @@ interface LiveCall {
 interface Listen {
   readonly clock: AudioContext
   readonly from: number
+}
+
+/** A window about to open: its clock, and whether Merc sings first in it. */
+interface Opening {
+  readonly clock: AudioContext | null
+  readonly first: boolean
 }
 
 export function useLine(options: LineOptions): LineController {
@@ -209,6 +225,12 @@ export function useLine(options: LineOptions): LineController {
   let singsFrom = 0
   /** The wall clock as the window opened, performance.now() ms. */
   let windowAt = 0
+  /** When his singing was last asked for with the mic shut, likewise. */
+  let askedAt = 0
+  const taps = createTapGuard()
+  /** The mic is open, and its window waits: he is saying what he was at the tap. */
+  let waiting: Opening | null = null
+  const [finishing, setFinishing] = createSignal(false)
   /** The frames' clock as the last screen frame read it, s. */
   let clockAt = 0
 
@@ -228,16 +250,24 @@ export function useLine(options: LineOptions): LineController {
     singsFrom = 0
   }
 
-  /** Merc and the count off the speaker, and nothing of either to come. */
-  const quiet = (): void => {
+  /** Merc's singing and the count off the speaker, and neither to come. */
+  const halt = (): void => {
     loop.stop()
-    hushWords()
+    waiting = null
+    setFinishing(false)
+    singsFrom = 0
     call?.stop()
     call = null
     listen = null
     tones.stop()
     level = 0
     voice = SILENT_VOICE
+  }
+
+  /** And what he says with them. */
+  const quiet = (): void => {
+    options.words?.hush()
+    halt()
   }
 
   /** The mic shut, Merc and the count stopped, and the loop with them. */
@@ -302,6 +332,7 @@ export function useLine(options: LineOptions): LineController {
 
   /** The singer's turn from `now`, frames' clock: the count, then the tune. */
   const beginTurn = (now: number): void => {
+    taps.changed()
     // The count is put down on the audio clock, and the speaker plays it a
     // little behind that; the newest frame may be behind both.
     const heard =
@@ -411,11 +442,36 @@ export function useLine(options: LineOptions): LineController {
     loop.start()
   }
 
-  /** The mic, opened inside this tap; `first`: Merc sings it before them. */
-  const start = (first: boolean): void => {
+  /** The window, once he has said what he was saying at the tap. */
+  const openOnceSaid = (opening: Opening): void => {
+    const gate = opening.first ? 0 : RESPONSE_GATE_SECONDS
+    const ms = (options.words?.clearIn(gate) ?? 0) * 1000
+    waiting = ms === 0 ? null : opening
+    if (waiting === null) {
+      setFinishing(false)
+      openWindow(opening.clock, opening.first)
+      return
+    }
+    setFinishing(ms > WORTH_PASSING_MS)
+    life.later(ms, () => {
+      if (waiting !== opening) return
+      waiting = null
+      setFinishing(false)
+      openWindow(opening.clock, opening.first)
+    })
+  }
+
+  /**
+   * The mic, opened inside this tap; `first`: Merc sings it before them;
+   * `heardOut`: a line he says at rest is his to finish.
+   */
+  const start = (first: boolean, heardOut = false): void => {
     if (lineListening(untrack(state).phase)) return
+    taps.changed()
+    if (heardOut) options.words?.finish()
     // Merc, singing with the mic shut, gives way.
-    quiet()
+    if (heardOut) halt()
+    else quiet()
     clear()
     dispatch({ type: 'start', first })
     merc.set('listen')
@@ -427,7 +483,7 @@ export function useLine(options: LineOptions): LineController {
       onOpen: (run, clock) => {
         dispatch({ type: 'mic-ready', run })
         setSingMicGranted(true)
-        openWindow(clock, first)
+        openOnceSaid({ clock, first })
       },
       onFail: (run, block: CaptureFailure) => {
         // It may be open, with no clock to sing on.
@@ -453,6 +509,7 @@ export function useLine(options: LineOptions): LineController {
   /** The same once `clock` answers, for the listen under way as it was asked. */
   const singOnce = (clock: Promise<AudioContext | null>): void => {
     const { run } = untrack(state)
+    askedAt = performance.now()
     void clock
       .catch(() => null)
       .then((found) => {
@@ -501,30 +558,42 @@ export function useLine(options: LineOptions): LineController {
     )
   }
 
+  /**
+   * Merc has the line: saying what to do, singing it, or about to. Not once
+   * his voice, or the clock he sings on, has failed to come: a tap then
+   * starts it over.
+   */
+  const hisPart = (): boolean => {
+    const { phase } = untrack(state)
+    if (phase === 'call' || waiting !== null) return true
+    const late = performance.now() - askedAt > VOICE_WAIT_MS + ARRIVE_MS
+    return phase === 'listen' && (listen !== null || !late)
+  }
+
   /** The mic, tapped. */
   const tapMic = (): void => {
     const { phase, heard } = untrack(state)
-    switch (phase) {
-      case 'starting':
-      case 'turn':
-        stopAll()
-        return
-      // Merc sings with the mic open: he stops, and the count comes once the
+    if (taps.settling() || hisPart()) return
+    if (phase === 'starting' || phase === 'turn') stopAll()
+    else start(!heard, true)
+  }
+
+  /** My turn, tapped: Merc's part is passed over. */
+  const myTurn = (): void => {
+    const { phase } = untrack(state)
+    if (waiting !== null) {
+      const { clock } = waiting
+      hushWords()
+      if (phase === 'call') dispatch({ type: 'turn' })
+      openOnceSaid({ clock, first: false })
+    } else if (phase === 'listen') start(false)
+    else if (phase === 'call' && call !== null && call.notes.length > 0) {
+      // He sings with the mic open: he stops, and the count comes once the
       // last of him has left the speaker.
-      case 'call':
-        if (call === null || call.notes.length === 0) return
-        hushWords()
-        call.stop()
-        call = { ...call, notes: [], endsAt: clockAt }
-        merc.set('listen')
-        return
-      // Or with it shut: the singer's turn, but for one who has not heard a
-      // note of it yet.
-      case 'listen':
-        start(!heard && (untrack(cursor)?.at ?? -1) < 0)
-        return
-      default:
-        start(!heard)
+      hushWords()
+      call.stop()
+      call = { ...call, notes: [], endsAt: clockAt }
+      merc.set('listen')
     }
   }
 
@@ -580,6 +649,11 @@ export function useLine(options: LineOptions): LineController {
     }
   })
 
+  const mercHas = createMemo(() => {
+    const { phase } = state()
+    return phase === 'listen' || phase === 'call' || finishing()
+  })
+
   const says = createMemo(() => lineSays(state()))
 
   return {
@@ -597,6 +671,8 @@ export function useLine(options: LineOptions): LineController {
     still,
     arrive,
     tapMic,
+    mercHas,
+    myTurn,
     hear: () => hear(),
     choose: (id) => hear(id),
     again: () => start(true),

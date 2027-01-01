@@ -169,6 +169,14 @@ export const PlayIcon: Component<ShellIconProps> = (props) => (
   </svg>
 )
 
+/** On past this, to what comes after it. */
+export const SkipOnIcon: Component<ShellIconProps> = (props) => (
+  <svg {...base(props)}>
+    <path d="M6.5 6v12l8.5-6z" />
+    <path d="M18 6v12" />
+  </svg>
+)
+
 export const PauseIcon: Component<ShellIconProps> = (props) => (
   <svg {...base(props)}>
     <rect

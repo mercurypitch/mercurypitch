@@ -11,7 +11,7 @@
 // range is measured, a check in the mic's place and how wide the range is in
 // words a non-singer can picture. The reveal then comes by itself. While
 // Merc shows a slide, he rides the ladder to his own voice and the mic says
-// it is his turn; a tap then is a singer who would rather go now. The
+// it is his turn; a singer who would rather go now has My turn (MicFoot). The
 // controller (useRange.ts) decides; this draws.
 //
 // Merc's line is read out by the layer's one live region (rangeSays); the
@@ -107,7 +107,7 @@ export function RangeView(props: RangeViewProps): JSX.Element {
         return ONBOARDING_COPY.opening
       case 'demo':
       case 'demo-up':
-        return ONBOARDING_COPY.mercsTurnSing
+        return ONBOARDING_COPY.mercsTurn
       default:
         return ONBOARDING_COPY.findRange
     }
@@ -256,6 +256,8 @@ export function RangeView(props: RangeViewProps): JSX.Element {
                 label={micLabel()}
                 caption={caption()}
                 onTap={() => props.controller.tapMic()}
+                mercHas={props.controller.mercHas()}
+                onMyTurn={() => props.controller.myTurn()}
               >
                 <Show
                   when={props.controller.state().range}

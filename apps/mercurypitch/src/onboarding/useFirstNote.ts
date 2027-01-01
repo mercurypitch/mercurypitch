@@ -10,7 +10,8 @@
 // a tap on the Example has Merc hum its note (merc-demos.ts), on the clock
 // that tap unlocks, and the take's window opens only once his hum, and what he
 // was saying (merc-words.ts), have left the speaker, so the mic never hears
-// him as the singer. The tap opens the
+// him as the singer; nor does a tap as his last words die away read them as
+// the note. The tap opens the
 // mic inside itself (room-kit room-mic.ts, REQ-NFL-028), through the room
 // kit's capture, so the mic manager and the mic's watchdog own it
 // (REQ-NFL-036). Then the take is read once a screen frame (first-note.ts):
@@ -64,6 +65,7 @@ import type { NoteEvent, NoteLine, NoteState } from './first-note-machine'
 import { FIRST_NOTE_START, firstNoteLine, firstNoteReducer, } from './first-note-machine'
 import { createMercDemo, humNotes } from './merc-demos'
 import type { MercWords } from './merc-words'
+import { createTapGuard, WORTH_PASSING_MS } from './moment'
 import type { LaneBox } from './note-lane'
 import { DEMO_MIDI, DEMO_SEC, demoClock, demoFrames, laneReference, midiOf, voiceStrokes, } from './note-lane'
 
@@ -110,9 +112,14 @@ export interface FirstNoteController {
   readonly attachLane: (lane: LaneHost) => void
   /**
    * The mic: start in hello or after a miss; while it listens, finish a
-   * note there is enough of, else stop.
+   * note there is enough of, else stop. Nothing in the moment after it
+   * opened, nor while Merc's last words leave the speaker.
    */
   readonly tapMic: () => void
+  /** The mic is tapped and Merc is not done: he is heard out first. */
+  readonly mercHas: Accessor<boolean>
+  /** What he still has to say or hum, passed over: the singer's turn. */
+  readonly myTurn: () => void
   /** The mic's notice's Try again. */
   readonly retry: () => void
   /** The Example tapped: Merc hums its note, the line drawn again with him. */
@@ -265,9 +272,16 @@ export function useFirstNote(
   const loop = createFrameLoop(screenFrame, { alive: life.alive, running })
   /** The mic is open past the named note, for the beat after it. */
   let keeping = false
+  /** The take's window is open: what the mic hears is the singer. */
+  const [hearing, setHearing] = createSignal(false)
+  /** It opened while Merc was not done. */
+  const [waiting, setWaiting] = createSignal(false)
+  const taps = createTapGuard()
 
   /** The take over: the loop stopped, Merc and the lane at rest. */
   const quieten = (): void => {
+    setHearing(false)
+    setWaiting(false)
     hum.cancel()
     loop.stop()
     level = 0
@@ -340,14 +354,33 @@ export function useFirstNote(
     else if (now.kind === 'quiet') missed()
   }
 
+  /** The take's window, once Merc has left the speaker. */
+  const openWindow = (): void => {
+    const { run } = untrack(state)
+    setWaiting(hum.quietIn() > WORTH_PASSING_MS)
+    hum.whenQuiet(() => {
+      const now = untrack(state)
+      if (now.phase !== 'listen' || now.run !== run) return
+      capture.startWindow()
+      // His hum ended meanwhile, and left him standing.
+      merc.set('listen')
+      setWaiting(false)
+      setHearing(true)
+      taps.changed()
+      loop.start()
+    })
+  }
+
   const start = (): void => {
     const { phase } = untrack(state)
     if (phase !== 'hello' && phase !== 'missed' && phase !== 'blocked') return
+    taps.changed()
+    // He is heard out: a tap skips nothing of his.
+    options.words?.finish()
     batch(() => {
       dispatch({ type: 'start' })
       stopExample()
     })
-    hum.stop()
     merc.set('listen')
     openRoomMic({
       capture,
@@ -356,13 +389,7 @@ export function useFirstNote(
       onOpen: (run) => {
         dispatch({ type: 'mic-ready', run })
         setSingMicGranted(true)
-        // The take's window once he has left the speaker.
-        hum.whenQuiet(() => {
-          const now = untrack(state)
-          if (now.phase !== 'listen' || now.run !== run) return
-          capture.startWindow()
-          loop.start()
-        })
+        openWindow()
       },
       onFail: (run, block: CaptureFailure) => {
         dispatch({ type: 'mic-failed', run, block })
@@ -427,7 +454,7 @@ export function useFirstNote(
       case 'starting':
         return 'wait'
       case 'listen':
-        return 'sing'
+        return hearing() ? 'sing' : 'wait'
       case 'heard':
         return 'done'
       default:
@@ -451,10 +478,19 @@ export function useFirstNote(
     },
     tapMic: () => {
       const { phase } = untrack(state)
+      // A second tap with the one that opened it, or one while Merc's words
+      // leave the speaker: the mic has heard nobody else yet.
+      if (taps.settling() || (phase === 'listen' && !untrack(hearing))) return
       const note = phase === 'listen' ? noteSoFar(capture.peekFrames()) : null
       if (note !== null) named(note)
       else if (phase === 'starting' || phase === 'listen') stopListening()
       else start()
+    },
+    mercHas: waiting,
+    myTurn: () => {
+      if (!untrack(waiting)) return
+      hum.stop()
+      openWindow()
     },
     retry: start,
     hearExample: () => {

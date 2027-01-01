@@ -476,6 +476,19 @@
   animation: none;
 }
 
+/* The caption stays under the microphone; "My turn" has the right edge, and
+   moves the caption over only where the two would meet. */
+.captionRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  width: 100%;
+}
+
+.captionRow > .caption {
+  grid-column: 2;
+}
+
 .caption {
   margin: 2px 0 0;
   color: var(--text-primary);
@@ -567,6 +580,38 @@
   .small {
     gap: 5px;
     padding: 0 8px;
+  }
+}
+
+/* My turn, on the caption's row: a pill low enough to stand beside a word, in
+   a button a finger high. */
+.myTurn {
+  position: relative;
+  z-index: 0;
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  gap: 4px;
+  /* Its press area is taller than the line, and takes no room from it. */
+  margin: -12px -8px -12px 8px;
+  padding: 0 10px;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.myTurn::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 6px 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Two languages' captions reach the button's sign on the smallest phone. */
+@media (max-width: 350px) {
+  .myTurn svg {
+    display: none;
   }
 }
 
@@ -1207,6 +1252,16 @@
 
   .stage {
     flex: 1 1 60%;
+  }
+
+  /* No room beside the caption: under it. */
+  .captionRow {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .myTurn {
+    margin: 0;
   }
 
   .foot,

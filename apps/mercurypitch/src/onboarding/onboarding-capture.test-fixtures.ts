@@ -12,7 +12,7 @@ import type { ExerciseCapture } from '@/components/room-kit/useExerciseCapture'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import type { PhraseNote } from '@/lib/sequence/sequence-engine'
 import { HOLD_SEC, QUIET_SEC } from './first-note'
-import { SKIP_SETTLE_MS } from './moment'
+import { TAP_SETTLE_MS } from './moment'
 
 export interface Stand {
   capture: ExerciseCapture
@@ -140,10 +140,27 @@ export async function settle(): Promise<void> {
 
 /** Skip, tapped by somebody who has seen the step it is on. */
 export function tapSkip(): void {
-  vi.advanceTimersByTime(SKIP_SETTLE_MS)
+  vi.advanceTimersByTime(TAP_SETTLE_MS)
   document
     .querySelector<HTMLElement>('[data-testid="onboarding-skip"]')
     ?.click()
+}
+
+const mic = (): HTMLElement | null =>
+  document.querySelector<HTMLElement>('[data-testid="onboarding-mic"]')
+
+/** The mic, tapped by somebody who has seen whose turn it is. */
+export function tapMicAgain(): void {
+  vi.advanceTimersByTime(TAP_SETTLE_MS)
+  mic()?.click()
+}
+
+/** The mic, tapped every 50 ms for `ms`: somebody in a hurry. */
+export function tapMicFor(ms: number): void {
+  for (let at = 0; at < ms; at += 50) {
+    mic()?.click()
+    vi.advanceTimersByTime(Math.min(50, ms - at))
+  }
 }
 
 const RATE = 100
