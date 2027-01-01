@@ -45,44 +45,9 @@ const EN = {
   warmUpWith: 'Warm up with {drill}, or pick any drill below.',
 
   // ── The last five runs ──
-  // A row each: the exercise, its score or a word in its place, and when.
+  // A row each: the exercise by its own name (drill-name.ts), its score or a
+  // word in its place, and when.
   recent: 'Recent Sessions',
-  // The exercise, by the short name the program has for it: English shows
-  // that name as it is, and the stylesheet gives each word a capital, as in
-  // "Long-Note". A translation says the drill's own name, as on its card, and
-  // for the last nine the room's (src/stores/exercise-names.messages.ts).
-  ran: select({
-    warmup: 'warmup',
-    'long-note': 'long-note',
-    vibrato: 'vibrato',
-    slide: 'slide',
-    'pitch-pursuit': 'pitch-pursuit',
-    'mirror-melody': 'mirror-melody',
-    'pitch-hold': 'pitch-hold',
-    'interval-trainer': 'interval-trainer',
-    'scale-runner': 'scale-runner',
-    'arpeggio-jumper': 'arpeggio-jumper',
-    'drone-intonation': 'drone-intonation',
-    siren: 'siren',
-    'call-response': 'call-response',
-    'dynamic-swell': 'dynamic-swell',
-    'chord-stacker': 'chord-stacker',
-    'staccato-precision': 'staccato-precision',
-    'routine-runner': 'routine-runner',
-    'sight-singing': 'sight-singing',
-    'note-reading': 'note-reading',
-    'name-the-cadence': 'name-the-cadence',
-    'sing-in-time': 'sing-in-time',
-    'long-note-lantern': 'long-note-lantern',
-    'echo-stars': 'echo-stars',
-    'warm-up-path': 'warm-up-path',
-    'lip-roll-bay': 'lip-roll-bay',
-    'ng-slides-bridge': 'ng-slides-bridge',
-    'home-note-lighthouse': 'home-note-lighthouse',
-    'first-note-stage': 'first-note-stage',
-    'leap-cliffs': 'leap-cliffs',
-    'harmony-lake': 'harmony-lake',
-  }),
   // In the score's place: a run of under five seconds of singing, and one
   // that was stopped before its end.
   tooShort: 'Too short',
@@ -199,11 +164,11 @@ export type ExerciseMenuMessages = typeof EN
  *               The four words together have room for 29 letters at 390 px.
  *               Beyond that the row scrolls, as it is made to. On a card the
  *               same word, in small capitals, stands behind the drill's name
- *   a run       one pill that never wraps, 244 px for its three texts: `ran`,
- *               Inter 400 at 11.52 px (6.1), the word in the score's place,
- *               Inter 600 at 11.52 px (6.3), and when it was, Inter 400 at
- *               10.56 px (5.5). They hold 20, 10 and 9 letters as they are
- *               drawn, and minutes, hours and days have 10 with their
+ *   a run       one pill that never wraps, 244 px for its three texts: the
+ *               drill's name, Inter 400 at 11.52 px (6.1), the word in the
+ *               score's place, Inter 600 at 11.52 px (6.3), and when it was,
+ *               Inter 400 at 10.56 px (5.5). They hold 22, 10 and 9 letters as
+ *               they are drawn, and minutes, hours and days have 10 with their
  *               placeholder. The list scrolls sideways where a pill is longer
  *   a card      two of `tag` share a line, Inter 600 at 10.56 px (5.9), and
  *               `grade`, `best` and `plays` another, at 11 px (6): 11, 16 and 6
@@ -214,7 +179,6 @@ export type ExerciseMenuMessages = typeof EN
 const BUDGETS = {
   all: 5,
   difficulty: 9,
-  ran: 20,
   tooShort: 10,
   stopped: 10,
   justNow: 9,

@@ -286,11 +286,21 @@ export type Screen = keyof typeof SCREENS
 /** Each notice the panel raises: opens the screen, and gives back what
  *  brings it up. */
 export const NOTICES = {
-  'the link was not copied': async () => {
-    await shared(Promise.resolve(false))
-    return () => vi.advanceTimersByTime(1000)
+  'the link was not copied': () => {
+    let answer: (copied: boolean) => void = () => undefined
+    const copied = new Promise<boolean>((resolve) => {
+      answer = resolve
+    })
+    const panel = openWith([drill('siren')])
+    vi.spyOn(ShareCodec, 'copyShareUrl').mockReturnValue(copied)
+    pressed(panel, 'Share')
+    return async () => {
+      answer(false)
+      await copied
+      await Promise.resolve()
+    }
   },
-} satisfies Record<string, () => Promise<() => void>>
+} satisfies Record<string, () => () => Promise<void>>
 
 /** What the notices on the screen say. */
 export const raised = (): string[] =>

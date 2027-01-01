@@ -9,6 +9,7 @@
 // move.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DRILL_NAMES } from '@/tests/helpers/drill-names'
 
 vi.mock('@/lib/native-build', async (original) => ({
   ...(await original<object>()),
@@ -31,7 +32,6 @@ vi.mock('./rooms/WebRoomHost', async () => {
   }
 })
 
-import type { ExerciseType } from '@/lib/domain/exercise-contracts'
 import { saidIn } from '@/tests/helpers/said-in'
 import type { Screen } from './exercise-menu.fixture'
 import { clearAway, EVERY_ID, recent, SCREENS } from './exercise-menu.fixture'
@@ -185,19 +185,19 @@ const SAID: Record<Screen, string[]> = {
   ],
   'the last five runs': [
     'Recent Sessions',
-    'long-note',
+    'Long Note',
     '92%',
     'just now',
-    'vibrato',
+    'Vibrato',
     '71%',
     '5m ago',
-    'drone-intonation',
+    'Drone Intonation',
     'Stopped',
     '3h ago',
-    'pitch-hold',
+    'Pitch Hold',
     'Too short',
     '2d ago',
-    'siren',
+    'Siren / Range Explorer',
     '8%',
     '41d ago',
   ],
@@ -209,54 +209,19 @@ const SAID: Record<Screen, string[]> = {
   'a room that is opening': ['Opening the room'],
 }
 
-/** What the list of the last runs calls each exercise: its id, which the
- *  style sheet draws with capitals. */
-const CALLED: Record<ExerciseType, string> = {
-  vibrato: 'vibrato',
-  slide: 'slide',
-  'long-note': 'long-note',
-  'pitch-pursuit': 'pitch-pursuit',
-  'mirror-melody': 'mirror-melody',
-  'pitch-hold': 'pitch-hold',
-  'interval-trainer': 'interval-trainer',
-  'scale-runner': 'scale-runner',
-  'arpeggio-jumper': 'arpeggio-jumper',
-  'drone-intonation': 'drone-intonation',
-  siren: 'siren',
-  'call-response': 'call-response',
-  'dynamic-swell': 'dynamic-swell',
-  'chord-stacker': 'chord-stacker',
-  'staccato-precision': 'staccato-precision',
-  'routine-runner': 'routine-runner',
-  'sight-singing': 'sight-singing',
-  'note-reading': 'note-reading',
-  'name-the-cadence': 'name-the-cadence',
-  'sing-in-time': 'sing-in-time',
-  warmup: 'warmup',
-  'long-note-lantern': 'long-note-lantern',
-  'echo-stars': 'echo-stars',
-  'ng-slides-bridge': 'ng-slides-bridge',
-  'lip-roll-bay': 'lip-roll-bay',
-  'home-note-lighthouse': 'home-note-lighthouse',
-  'first-note-stage': 'first-note-stage',
-  'leap-cliffs': 'leap-cliffs',
-  'harmony-lake': 'harmony-lake',
-  'warm-up-path': 'warm-up-path',
-}
-
 describe('the Exercises page, in English', () => {
   it.each(Object.entries(SAID))('says what %s says', async (name, said) => {
     expect(saidIn(await SCREENS[name as Screen]())).toEqual(said)
   })
 
-  it('calls each exercise by its id in the list of the last runs', () => {
+  it('calls each exercise by its own name in the list of the last runs', () => {
     const called = EVERY_ID.map((type) => {
       const list = recent([{ type, score: 80, ago: 0 }])
       const name = list.querySelector('.exercise-recent-type')?.textContent
       clearAway()
       return [type, name]
     })
-    expect(Object.fromEntries(called)).toEqual(CALLED)
+    expect(Object.fromEntries(called)).toEqual(DRILL_NAMES)
   })
 
   it('names an exercise as its card does, and one without a card not at all', () => {

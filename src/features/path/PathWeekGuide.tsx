@@ -15,12 +15,12 @@ import type { WeekState } from '@/features/path/path-progress'
 import { ringFill, startAscent } from '@/features/path/path-progress'
 import { PATH_WEEK_GUIDE } from '@/features/path/path-week-guide.messages'
 import { PATH_WEEKS } from '@/features/path/path-weeks.messages'
-import { exerciseInLine } from '@/features/routines/segment-labels'
 import { launchRoutineSegment, useDailyRoutine, } from '@/features/routines/use-daily-routine'
 import { getZenExercise } from '@/features/zen/exercise-catalog'
 import { ascentGuidedAssignmentsForWeek, refreshGuidedContent, } from '@/features/zen/guided-content-store'
 import { findIdentificationDrill, findThresholdDrill } from '@/lib/ear/drills'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { drillName } from '@/stores/drill-name'
 import { showNotification } from '@/stores/notifications-store'
 import { openSingingZen, startEarDrill, startExercise } from '@/stores/ui-store'
 import styles from './PathWeekGuide.module.css'
@@ -209,10 +209,10 @@ export const PathWeekGuide: Component<PathWeekGuideProps> = (props) => {
                 class={styles.chip}
                 onClick={() => startExercise(exercise)}
                 title={PATH_WEEK_GUIDE.practiceDrill({
-                  exercise: exerciseInLine(exercise),
+                  exercise: drillName(exercise),
                 })}
               >
-                {exerciseInLine(exercise)}
+                {drillName(exercise)}
               </button>
             )}
           </For>

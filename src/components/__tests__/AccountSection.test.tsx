@@ -9,12 +9,14 @@
 
 import { fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { SignOutIcon } from '@/components/account/SignOutIcon'
 import { CloudRequestError } from '@/db/adapters/server-adapter'
 import type * as AuthService from '@/db/services/auth-service'
 import type * as BillingService from '@/db/services/billing-service'
 import type * as BackgroundAccess from '@/lib/backgrounds/background-access'
 import type * as Defaults from '@/lib/defaults'
 import { NO_ANSWER_TEXT } from '@/lib/no-answer-copy'
+import { confirmButton, drawingOf } from '@/tests/helpers/confirm-button'
 
 // Spread the real module rather than replacing it: only API_BASE_URL needs
 // faking, and a bare object breaks the moment the component pulls in anything
@@ -231,6 +233,10 @@ describe('AccountSection', () => {
     fireEvent.click(await screen.findByTestId('logout-button'))
     expect(mocks.logout).not.toHaveBeenCalled()
     expect(screen.getByText('Sign out?')).toBeTruthy()
+    // A door to leave by, as in the header's question, and no trash can.
+    expect(confirmButton(document.body).icon).toBe(
+      drawingOf(() => <SignOutIcon />),
+    )
 
     fireEvent.click(screen.getByTestId('confirm-delete'))
     expect(mocks.logout).toHaveBeenCalledOnce()

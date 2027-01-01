@@ -116,7 +116,7 @@ const EN = {
     // Breath.
     'swell-one-breath': 'Swell a note soft-loud-soft in one breath',
     'steady-pitch': 'Keep pitch steady while volume changes',
-    'longer-exhales': 'Longer, calmer exhales day by day',
+    'longer-exhales': 'Longer, steadier exhales day by day',
     // Range.
     'glide-past-top': 'Glide smoothly past your comfortable top note',
     'octave-leaps': 'Land octave leaps without reaching or strain',

@@ -461,7 +461,6 @@
 }
 
 .exercise-recent-type {
-  text-transform: capitalize;
   color: var(--text-primary);
 }
 

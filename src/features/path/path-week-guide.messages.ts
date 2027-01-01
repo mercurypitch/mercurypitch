@@ -33,8 +33,7 @@ const EN = {
   // Beside a bar that fills: `{done}` of the week's seven days are done.
   days: plural({ other: '{done} / {n} days' }),
   // The tip over a button that opens a drill. The button says the drill's
-  // name alone, and both take it from `exerciseInLine` in
-  // src/features/routines/segment-labels.messages.ts.
+  // name alone, and both take it from src/features/exercises/drill-name.ts.
   practiceDrill: 'Practice {exercise} now',
   // A button that opens a drill of the Ear Lab, and the tip over it.
   // `{drill}` is that drill's name.

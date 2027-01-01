@@ -148,6 +148,14 @@ describe('a copy object, with no translation loaded', () => {
     expect(SAMPLE.keepItHere('iPad')).toBe('Keep it on this iPad')
   })
 
+  // A case can be named by a link or by what is stored. Every object answers
+  // to these two words.
+  it('has nothing to say for a name that is no case', () => {
+    const named = SAMPLE.keepItHere as (name: string) => string
+    expect(named('constructor')).toBe('')
+    expect(named('toString')).toBe('')
+  })
+
   it('calls a function message with its own arguments', () => {
     expect([SAMPLE.sing('E4'), SAMPLE.sing('C4')]).toEqual([
       'Sing an E4',

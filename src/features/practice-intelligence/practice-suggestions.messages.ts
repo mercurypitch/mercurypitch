@@ -27,41 +27,9 @@ const EN = {
   practice: 'Practice',
 
   // ── More of the exercise that scored lowest ──
-  // The exercise by the short name the program has for it, where a translation
-  // says the exercise's own (exercise-titles.messages.ts, and for the last
-  // nine src/stores/exercise-names.messages.ts).
-  focus: select({
-    warmup: 'Warmup Focus',
-    'long-note': 'Long Note Focus',
-    vibrato: 'Vibrato Focus',
-    slide: 'Slide Focus',
-    'pitch-pursuit': 'Pitch Pursuit Focus',
-    'mirror-melody': 'Mirror Melody Focus',
-    'pitch-hold': 'Pitch Hold Focus',
-    'interval-trainer': 'Interval Trainer Focus',
-    'scale-runner': 'Scale Runner Focus',
-    'arpeggio-jumper': 'Arpeggio Jumper Focus',
-    'drone-intonation': 'Drone Intonation Focus',
-    siren: 'Siren Focus',
-    'call-response': 'Call Response Focus',
-    'dynamic-swell': 'Dynamic Swell Focus',
-    'chord-stacker': 'Chord Stacker Focus',
-    'staccato-precision': 'Staccato Precision Focus',
-    'routine-runner': 'Routine Runner Focus',
-    'sight-singing': 'Sight Singing Focus',
-    'note-reading': 'Note Reading Focus',
-    'name-the-cadence': 'Name The Cadence Focus',
-    'sing-in-time': 'Sing In Time Focus',
-    'long-note-lantern': 'Long Note Lantern Focus',
-    'echo-stars': 'Echo Stars Focus',
-    'warm-up-path': 'Warm Up Path Focus',
-    'lip-roll-bay': 'Lip Roll Bay Focus',
-    'ng-slides-bridge': 'Ng Slides Bridge Focus',
-    'home-note-lighthouse': 'Home Note Lighthouse Focus',
-    'first-note-stage': 'First Note Stage Focus',
-    'leap-cliffs': 'Leap Cliffs Focus',
-    'harmony-lake': 'Harmony Lake Focus',
-  }),
+  // {exercise} is its own name, as on its card (drill-name.ts). Where that
+  // does not stand well inside your words, put it behind a colon.
+  focus: '{exercise} Focus',
   focusAbout:
     'Practice this exercise at a reduced difficulty to build accuracy.',
   focusWhy: "You're averaging {percent} on this exercise.",
@@ -72,8 +40,8 @@ const EN = {
   notesAbout: plural({ other: 'Focus on {notes} (your weakest notes).' }),
   // {note} is the worst of them.
   notesWhy: "You're {cents} off on {note}.",
-  // The same with two or three notes: {from} is the last of them and {to} the
-  // worst.
+  // The same with two or three notes: {from} is the lowest of them and {to} the
+  // highest.
   notesWhyRange: "You're {cents} off on {note}. Range: {from}-{to}",
 
   // ── The size of interval that goes worst ──
@@ -95,12 +63,15 @@ const EN = {
   }),
   // {n} is how many runs were counted.
   smallIntervalsWhy: plural({
+    one: 'Only {percent} accuracy on small intervals ({n} session).',
     other: 'Only {percent} accuracy on small intervals ({n} sessions).',
   }),
   mediumIntervalsWhy: plural({
+    one: 'Only {percent} accuracy on medium intervals ({n} session).',
     other: 'Only {percent} accuracy on medium intervals ({n} sessions).',
   }),
   largeIntervalsWhy: plural({
+    one: 'Only {percent} accuracy on large intervals ({n} session).',
     other: 'Only {percent} accuracy on large intervals ({n} sessions).',
   }),
 

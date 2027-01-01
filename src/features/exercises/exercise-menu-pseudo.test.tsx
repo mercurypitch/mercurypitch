@@ -36,7 +36,7 @@ vi.mock('./exercise-menu.messages', async (original) =>
     original,
   ),
 )
-vi.mock('./exercise-titles.messages', async (original) =>
+vi.mock('@/stores/exercise-titles.messages', async (original) =>
   (await import('@/tests/helpers/messages-asked')).noted(
     'i18n:exercise-titles',
     'EXERCISE_TITLES',

@@ -45,6 +45,7 @@ import { HEADER_ACCOUNT } from './header-account.messages'
 import { PasskeySettings } from './PasskeySettings'
 import { PracticeMailRow } from './PracticeMailRow'
 import { SessionList } from './SessionList'
+import { SignOutIcon } from './SignOutIcon'
 import { TwoFactorSettings } from './TwoFactorSettings'
 import { VoiceSection } from './VoiceSection'
 
@@ -772,6 +773,7 @@ export const AccountSection: Component = () => {
         title={HEADER_ACCOUNT.question}
         message={HEADER_ACCOUNT.questionText}
         confirmLabel={HEADER_ACCOUNT.signOut}
+        confirmIcon={<SignOutIcon />}
         onConfirm={handleLogout}
         onCancel={() => setConfirmingSignOut(false)}
       />

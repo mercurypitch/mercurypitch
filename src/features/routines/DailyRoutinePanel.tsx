@@ -14,13 +14,14 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { IconCheck, IconFire, IconTarget, IconTrophy, IconWater, } from '@/components/exercise-icons'
 import { dailyRoutines } from '@/data/routine-templates'
 import { manualCompletePrompt, segmentSelfReports, } from '@/features/routines/manual-complete'
-import { exerciseInLine, exerciseLabel, segmentVariantLabel, } from '@/features/routines/segment-labels'
+import { segmentVariantLabel } from '@/features/routines/segment-labels'
 import type { RoutineSegment } from '@/features/routines/types'
 import { SHARED_LINKS } from '@/features/routing/shared-links.messages'
 import { TAB_CHALLENGES } from '@/features/tabs/constants'
 import { EXERCISE_WARMUP } from '@/lib/domain/exercise-contracts'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { copyShareUrl, encodeRoutineForShare } from '@/lib/share-codec'
+import { drillName } from '@/stores/drill-name'
 import { showNotification } from '@/stores/notifications-store'
 import { setActiveTab, startExercise } from '@/stores/ui-store'
 import { autoContinueEnabled } from './auto-continue'
@@ -190,7 +191,7 @@ export const DailyRoutinePanel: Component = () => {
                           : withSlots(
                               DAILY_ROUTINE.segmentDrill({
                                 ...slots('segment'),
-                                exercise: exerciseLabel(segExercise),
+                                exercise: drillName(segExercise),
                               }),
                               {
                                 segment: () => DAILY_ROUTINE.segment(seg.type),
@@ -291,7 +292,7 @@ export const DailyRoutinePanel: Component = () => {
                               startExercise(segExercise!, { notes: segNotes })
                             }}
                             title={DAILY_ROUTINE.startDrill({
-                              exercise: exerciseInLine(segExercise!),
+                              exercise: drillName(segExercise!),
                             })}
                           >
                             ▶
@@ -374,14 +375,19 @@ export const DailyRoutinePanel: Component = () => {
                       config: s.config as Record<string, unknown>,
                     })),
                   })
+                  const putAway = (): void => {
+                    setIsSharing(false)
+                    setShareProgress(0)
+                  }
                   void copyShareUrl(encoded).then((ok) => {
                     clearInterval(interval)
+                    if (!ok) {
+                      putAway()
+                      showNotification(SHARED_LINKS.notCopied, 'error')
+                      return
+                    }
                     setShareProgress(100)
-                    setTimeout(() => {
-                      setIsSharing(false)
-                      setShareProgress(0)
-                      if (!ok) showNotification(SHARED_LINKS.notCopied, 'error')
-                    }, 1000)
+                    setTimeout(putAway, 1000)
                   })
                 }}
                 title={DAILY_ROUTINE.shareTip}
@@ -447,6 +453,8 @@ export const DailyRoutinePanel: Component = () => {
         title={manualCompletePrompt(confirmSeg() ?? undefined).title}
         message={manualCompletePrompt(confirmSeg() ?? undefined).message}
         confirmLabel={MANUAL_COMPLETE.yes}
+        confirmIcon={<IconCheck size={14} />}
+        tone="primary"
         onConfirm={() => {
           routine.completeSegment()
           setConfirmSeg(null)

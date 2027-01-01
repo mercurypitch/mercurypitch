@@ -57,6 +57,7 @@ import * as ShareCodec from '@/lib/share-codec'
 import { exerciseSessionPayload } from '@/stores/exercise-history-store'
 import type { Screen } from './daily-routine.fixture'
 import { clearAway, named, NAMES, NOTICES, patternRowOf, raised, rowOf, SCREENS, } from './daily-routine.fixture'
+import { DRILL_NAMES } from './helpers/drill-names'
 import { turned } from './helpers/language-turned'
 import { forgetAsked, neverAsked } from './helpers/messages-asked'
 import { holdsPlain } from './helpers/plain-letters'
@@ -67,9 +68,9 @@ const GIVEN = [NAMES.routine]
 
 // Each drill and each pattern of a warm-up, by the ids their names stand
 // under. That every drill has a name there, the types hold.
-const { exercise, pattern } = definedCopies().get('i18n:segment-labels')!
+const { pattern } = definedCopies().get('i18n:segment-labels')!
   .english as SegmentLabelsMessages
-const DRILLS = Object.keys(exercise.cases) as ExerciseType[]
+const DRILLS = Object.keys(DRILL_NAMES) as ExerciseType[]
 const PATTERNS = Object.keys(pattern.cases)
 
 beforeAll(async () => {
@@ -122,9 +123,9 @@ describe('the daily routine, in the pseudo-language', () => {
   })
 
   it.each(EVERY_NOTICE)('turns the notice that %s', async (name) => {
-    const press = await NOTICES[name]()
+    const press = NOTICES[name]()
     setAppLocale('en-XA')
-    press()
+    await press()
     expect(raised()).toHaveLength(1)
     expect(raised().filter((line) => holdsPlain(line))).toEqual([])
   })
@@ -144,7 +145,7 @@ describe('the daily routine, in the pseudo-language', () => {
       clearAway()
     }
     for (const name of EVERY_NOTICE) {
-      ;(await NOTICES[name]())()
+      await NOTICES[name]()()
       clearAway()
     }
     const left = [

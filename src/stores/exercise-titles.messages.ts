@@ -4,8 +4,10 @@
 //
 // TRANSLATOR NOTE. The website's Exercises page is a library of short drills
 // for the voice. Each has a name, drawn on its card there and said wherever
-// the website speaks of the drill. It is two words or so, and says what one
-// does in the drill:
+// the website speaks of the drill (drill-name.ts): in a daily routine, in a
+// week of the path, in the list of the last runs, in a suggestion and inside
+// a few sentences, where it stands as it does here. It is two words or so,
+// and says what one does in the drill:
 //
 //   warmup              a warm-up with a coach, to start the day with
 //   long-note           hold one note, steady
@@ -35,7 +37,9 @@
 import { defineCopy, select } from '@/lib/i18n/copy'
 
 const EN = {
-  // On the card, with the word for how hard the drill is behind it.
+  // On the card, with the word for how hard the drill is behind it. In a row
+  // of a routine it may wrap, but a word of it has room for 10 letters there:
+  // a longer one wants a soft hyphen (\u00ad) where it may part.
   title: select({
     warmup: 'Guided Warmup',
     'long-note': 'Long Note',
@@ -62,6 +66,12 @@ const EN = {
 } as const
 
 export type ExerciseTitlesMessages = typeof EN
+
+/** Whether an exercise's id has a name here. */
+export const isTitledExercise = (
+  id: string,
+): id is keyof (typeof EN)['title']['cases'] =>
+  Object.hasOwn(EN.title.cases, id)
 
 /**
  * One line of a card at 390 px wide, beside a word of nine letters for how

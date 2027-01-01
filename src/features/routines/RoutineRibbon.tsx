@@ -25,12 +25,13 @@ import type { ExerciseType } from '@/features/exercises/types'
 import { TAB_HOME } from '@/features/tabs/constants'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { drillName } from '@/stores/drill-name'
 import { setActiveTab } from '@/stores/ui-store'
 import { AUTO_CONTINUE_SECONDS, autoContinueEnabled, noteAutoContinueDismissed, shouldOfferToDisable, } from './auto-continue'
 import { shownRoutineName } from './routine-names'
 import { ROUTINE_RIBBON } from './routine-ribbon.messages'
 import styles from './RoutineRibbon.module.css'
-import { exerciseLabel, segmentVariantLabel } from './segment-labels'
+import { segmentVariantLabel } from './segment-labels'
 import type { RoutineSegment } from './types'
 import { launchRoutineSegment, segmentRunsExercise, setRoutinePrefs, useDailyRoutine, } from './use-daily-routine'
 
@@ -71,9 +72,7 @@ function segmentTitle(seg: RoutineSegment): string {
   const variant = segmentVariantLabel(seg)
   if (variant !== undefined) return variant
   const exercise = seg.config.exercise
-  return exercise === undefined
-    ? ROUTINE_RIBBON.practice
-    : exerciseLabel(exercise)
+  return exercise === undefined ? ROUTINE_RIBBON.practice : drillName(exercise)
 }
 
 const WebRoutineRibbon: Component<RoutineRibbonProps> = (props) => {

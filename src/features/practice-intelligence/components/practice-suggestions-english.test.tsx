@@ -9,13 +9,13 @@
 // move.
 
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi, } from 'vitest'
+import { DRILL_NAMES } from '@/tests/helpers/drill-names'
 
 vi.mock('../practice-activity', async (original) => ({
   ...(await original<object>()),
   usePracticeActivity: vi.fn(),
 }))
 
-import type { ExerciseType } from '@/lib/domain/exercise-contracts'
 import { saidIn } from '@/tests/helpers/said-in'
 import type { Screen } from './practice-suggestions.fixture'
 import { clearAway, clockRunsAgain, EVERY_ID, levelMoved, ofToday, SCREENS, weakestIs, } from './practice-suggestions.fixture'
@@ -34,13 +34,13 @@ const HEAD = [
 const SAID: Record<Screen, string[]> = {
   'every suggestion': [
     ...HEAD,
-    'Name The Cadence Focus',
+    'Name the Cadence Focus',
     'Practice this exercise at a reduced difficulty to build accuracy.',
     "You're averaging 41% on this exercise.",
     'Practice',
     'Pitch Range Spot Check',
     'Focus on A3, E3, C4 (your weakest notes).',
-    "You're 41¢ off on A3. Range: C4-A3",
+    "You're 41¢ off on A3. Range: E3-C4",
     'Practice',
     'Large Intervals Focus',
     'Practice >8 semitones (m7, M7, octave) (your weakest interval category).',
@@ -76,21 +76,21 @@ const SAID: Record<Screen, string[]> = {
     ...HEAD,
     'Small Intervals Focus',
     'Practice ≤4 semitones (m3, M3, P4) (your weakest interval category).',
-    'Only 38% accuracy on small intervals (1 sessions).',
+    'Only 38% accuracy on small intervals (1 session).',
     'Practice',
   ],
   'intervals of a middle size': [
     ...HEAD,
     'Medium Intervals Focus',
     'Practice 5-8 semitones (P5, m6, M6) (your weakest interval category).',
-    'Only 38% accuracy on medium intervals (1 sessions).',
+    'Only 38% accuracy on medium intervals (1 session).',
     'Practice',
   ],
   'large intervals': [
     ...HEAD,
     'Large Intervals Focus',
     'Practice >8 semitones (m7, M7, octave) (your weakest interval category).',
-    'Only 38% accuracy on large intervals (1 sessions).',
+    'Only 38% accuracy on large intervals (1 session).',
     'Practice',
   ],
   'a week of practice': [
@@ -109,40 +109,6 @@ const SAID: Record<Screen, string[]> = {
   'the line of the last scores': ['name: Score trend sparkline'],
 }
 
-/** The drill offered when each exercise is the weakest. */
-const FOCUS: Record<ExerciseType, string> = {
-  vibrato: 'Vibrato Focus',
-  slide: 'Slide Focus',
-  'long-note': 'Long Note Focus',
-  'pitch-pursuit': 'Pitch Pursuit Focus',
-  'mirror-melody': 'Mirror Melody Focus',
-  'pitch-hold': 'Pitch Hold Focus',
-  'interval-trainer': 'Interval Trainer Focus',
-  'scale-runner': 'Scale Runner Focus',
-  'arpeggio-jumper': 'Arpeggio Jumper Focus',
-  'drone-intonation': 'Drone Intonation Focus',
-  siren: 'Siren Focus',
-  'call-response': 'Call Response Focus',
-  'dynamic-swell': 'Dynamic Swell Focus',
-  'chord-stacker': 'Chord Stacker Focus',
-  'staccato-precision': 'Staccato Precision Focus',
-  'routine-runner': 'Routine Runner Focus',
-  'sight-singing': 'Sight Singing Focus',
-  'note-reading': 'Note Reading Focus',
-  'name-the-cadence': 'Name The Cadence Focus',
-  'sing-in-time': 'Sing In Time Focus',
-  warmup: 'Warmup Focus',
-  'long-note-lantern': 'Long Note Lantern Focus',
-  'echo-stars': 'Echo Stars Focus',
-  'ng-slides-bridge': 'Ng Slides Bridge Focus',
-  'lip-roll-bay': 'Lip Roll Bay Focus',
-  'home-note-lighthouse': 'Home Note Lighthouse Focus',
-  'first-note-stage': 'First Note Stage Focus',
-  'leap-cliffs': 'Leap Cliffs Focus',
-  'harmony-lake': 'Harmony Lake Focus',
-  'warm-up-path': 'Warm Up Path Focus',
-}
-
 describe("what the app reads in a singer's practice, in English", () => {
   it.each(Object.entries(SAID))('says what %s says', (name, said) => {
     expect(saidIn(SCREENS[name as Screen]())).toEqual(said)
@@ -154,7 +120,11 @@ describe("what the app reads in a singer's practice, in English", () => {
       clearAway()
       return [type, title]
     })
-    expect(Object.fromEntries(named)).toEqual(FOCUS)
+    expect(Object.fromEntries(named)).toEqual(
+      Object.fromEntries(
+        Object.entries(DRILL_NAMES).map(([id, name]) => [id, `${name} Focus`]),
+      ),
+    )
   })
 
   it('says what a day on the calendar held', () => {

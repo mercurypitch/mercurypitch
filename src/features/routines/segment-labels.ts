@@ -14,24 +14,7 @@
 
 import { normalizeWarmupPattern } from '@/features/exercises/warmup/warmup-steps'
 import type { RoutineSegment } from '@/features/routines/types'
-import type { ExerciseType } from '@/lib/domain/exercise-contracts'
-import { exerciseRecordName } from '@/lib/exercise-record-name'
-import { isNamedExercise, SEGMENT_LABELS } from './segment-labels.messages'
-
-/**
- * An exercise's name as a row draws it: long-note is Long Note.
- *
- * A routine can come by a link, and a link can name an exercise this version
- * does not know. That one goes by its id in words.
- */
-export const exerciseLabel = (type: ExerciseType | string): string =>
-  isNamedExercise(type)
-    ? SEGMENT_LABELS.exercise(type)
-    : exerciseRecordName(type)
-
-/** The same inside a sentence, which English still says by the id. */
-export const exerciseInLine = (type: ExerciseType | string): string =>
-  isNamedExercise(type) ? SEGMENT_LABELS.exerciseInLine(type) : type
+import { SEGMENT_LABELS } from './segment-labels.messages'
 
 /**
  * Which mode of the exercise this segment runs, or undefined when the
