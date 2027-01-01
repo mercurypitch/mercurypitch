@@ -2,7 +2,7 @@
 // AdminContentStudio Cloudflare Access zero-key bootstrap tests
 // ============================================================
 
-import { render, screen } from '@solidjs/testing-library'
+import { fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AdminContentStudio } from '@/features/admin/AdminContentStudio'
 import { ADMIN_ACCESS_SENTINEL } from '@/lib/admin-api'
@@ -76,9 +76,9 @@ describe('AdminContentStudio Cloudflare Access auth flow', () => {
     const stub = await screen.findByTestId('stub-exercises')
     expect(stub.textContent).toBe(ADMIN_ACCESS_SENTINEL)
     expect(setAdminKeyMock).toHaveBeenCalledWith('')
-    expect(
-      screen.getByText(/Owner access · owner@mercurypitch\.com/),
-    ).toBeTruthy()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Account: owner@mercurypitch.com' }),
+    )
     expect(
       screen.getByRole('button', { name: 'Sign out of Access' }),
     ).toBeTruthy()

@@ -119,19 +119,37 @@ function extractRuleBlock(css: string, rule: RegExp): string {
 describe('Content Studio constrained-width layout', () => {
   it('allocates the authoring console most of the workspace', () => {
     expect(CONTENT_STUDIO_CSS).toMatch(/container-type:\s*inline-size/)
-    const compactStudioBlock = extractRuleBlock(
-      CONTENT_STUDIO_CSS,
-      /@media\s*\(max-width:\s*1100px\)\s*\{/,
-    )
-    expect(compactStudioBlock).toMatch(
-      /\.body\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)/,
+    // The side takes its own column and nothing more; hidden, or as a phone's
+    // sheet, it lies over the page, which then has the whole width.
+    expect(
+      [
+        ...CONTENT_STUDIO_CSS.matchAll(
+          /\.studio\[data-side='(\w+)'\]\s*\{\s*grid-template-columns:\s*(\d+px)/g,
+        ),
+      ].map(([, side, width]) => [side, width]),
+    ).toEqual([
+      ['names', '212px'],
+      ['icons', '72px'],
+      ['captions', '88px'],
+    ])
+    expect(CONTENT_STUDIO_CSS).toMatch(
+      /\.studio\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/,
     )
     expect(CONTENT_STUDIO_CSS).toMatch(
       /\.workspaceWide\s*\{[^}]*max-width:\s*1800px/,
     )
+    expect(CONTENT_STUDIO_CSS).toMatch(
+      /\.workspaceFull\s*\{[^}]*max-width:\s*none/,
+    )
     expect(EXERCISES_PAGE_CSS).toMatch(
       /grid-template-columns:\s*clamp\(220px,\s*22%,\s*270px\)\s+minmax\(0,\s*1fr\)/,
     )
+  })
+
+  it('keeps the layers of a section under the side that lies over it', () => {
+    // The Ascent's week column and the Achievements form have a z-index of
+    // their own; isolated, they only compete with each other.
+    expect(CONTENT_STUDIO_CSS).toMatch(/\.page\s*\{[^}]*isolation:\s*isolate/)
   })
 
   it('stacks the exercise catalogue before nested rails crush the editor', () => {

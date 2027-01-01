@@ -176,6 +176,7 @@ export const WHAT_KEYS_HOLD = {
     'mp.guitarOutputDevice',
     'mp.navCollapsedGroups',
     'mp.usageCounts.v1',
+    'mp_admin_console_side',
     'mp_daily_routine_prefs',
     'mp_device_override',
     'mp_ear_lab_reminder',
