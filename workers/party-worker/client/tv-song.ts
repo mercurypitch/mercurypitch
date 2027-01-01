@@ -135,7 +135,7 @@ export function createSongPlayer(
         events.onReady()
       })
       .catch((error: unknown) => {
-        events.onNote(`song ${id}: ${String(error)}`)
+        events.onNote(`song file: ${String(error)}`)
         if (tries > 1) {
           window.setTimeout(() => loadSong(id, tries - 1), RETRY_MS)
           return

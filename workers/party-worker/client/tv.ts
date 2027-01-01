@@ -469,7 +469,7 @@ function tickIntro(): void {
   // The clip that keeps the TV awake lets go of the media pipeline first.
   if (keepAwakeWanted && !clipHelps()) setKeepAwakeVideo(false)
   next.load(current)
-  probe(`load ${current.id} ${current.title}`)
+  probe(`load ${current.id}, ${current.media.kind}`)
   if (debug) {
     lastProbeLine = ''
     probeTimer = window.setInterval(() => {
@@ -566,7 +566,8 @@ function onFailed(code: number): void {
 
 // ── Probe, only with ?debug=1 ────────────────────────────────
 // A TV browser has no console to read, so the TV sends its player log to the
-// room, which prints it in the server log and shows it on the hosts' phones.
+// room, which prints it in the server log and shows it on the hosts' phones. So
+// no line says which song it is.
 
 function probe(line: string): void {
   if (debug) connection?.send({ t: 'log', text: line })

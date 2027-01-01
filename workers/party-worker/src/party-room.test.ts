@@ -113,13 +113,16 @@ describe('party room', () => {
     const tv = await party.tv()
     const host = await party.guest('Ana')
     const guest = await party.guest('Ben')
-    vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    const printed = vi.spyOn(console, 'log').mockReturnValue(undefined)
     await party.say(tv, { t: 'log', text: 'playing' })
     await party.say(guest, { t: 'log', text: 'not a TV' })
     expect(host.got('log').flatMap((m) => m.lines.map((l) => l.text))).toEqual([
       'playing',
     ])
     expect(guest.got('log')).toEqual([])
+    // Not the party's code: whoever has that can join.
+    expect(printed.mock.calls).toEqual([['[tv 5f0c1d] playing']])
+    printed.mockRestore()
   })
 })
 

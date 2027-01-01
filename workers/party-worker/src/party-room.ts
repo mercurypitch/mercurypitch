@@ -205,9 +205,11 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     await this.ctx.storage.deleteAll()
   }
 
-  /** Prints a TV log line to the dev log and passes it to host phones. */
+  /** Prints a TV log line to the server's log and passes it to host phones.
+   * Whoever reads the party's code there could join it, so the line has the
+   * start of the room's own id: the same for all lines of a party. */
   private relayLog(party: PartyState, line: string): void {
-    console.log(`[tv ${party.code}] ${line}`)
+    console.log(`[tv ${this.ctx.id.toString().slice(0, 6)}] ${line}`)
     const entry: LogLine = { at: Date.now(), text: line }
     this.tvLog.push(entry)
     if (this.tvLog.length > TV_LOG_LINES)
