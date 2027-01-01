@@ -55,6 +55,9 @@ export function KaraokeFindSheet(props: KaraokeFindSheetProps): JSX.Element {
       isOpen={props.isOpen}
       close={() => props.close()}
       ariaLabel={KARAOKE_SONG_CARD.mercurySing}
+      // Its rows come and go as the singer is heard: one height, or the
+      // sheet's top jumps with each of them.
+      snap="tall"
     >
       <div class={roomSheet.sheet} data-testid="karaoke-find">
         <RoomSheetHead

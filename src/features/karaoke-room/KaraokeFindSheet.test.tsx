@@ -11,6 +11,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import sheetKit from '@/components/mobile/Sheet.module.css'
 import type { MercurySingCandidateView, MercurySingLibraryEntry, MercurySingStatus, } from '@/features/mercury-sing/mercury-sing-engine'
 import type { MercurySingHost } from '@/features/mercury-sing/mercury-sing-host'
 import type { FingerprintMiss } from './karaoke-room-find'
@@ -188,6 +189,33 @@ describe('the find sheet', () => {
     setStatus('listening')
     expect(said()).toBe(FIND_STATUS.listening)
     expect(screen.getByTestId('karaoke-find-clock').textContent).toBe('0:07')
+  })
+
+  // Its rows come and go while somebody sings. Sized to them, the sheet's top
+  // jumped twice as it opened, and again with every new match.
+  it('keeps one height, whatever it shows', async () => {
+    await openSheet()
+    const panel = screen
+      .getByTestId('karaoke-find')
+      .closest(`.${sheetKit.panel}`)
+
+    expect(panel?.classList.contains(sheetKit.tall!)).toBe(true)
+  })
+
+  it('holds the sung line its place while the microphone opens, so the rows stay put', async () => {
+    await openSheet()
+    setLibrary([{ sessionId: 'a', name: 'Alpha', ready: true }])
+    const line = () => screen.queryByTestId('karaoke-find-line')
+    const waiting = line()
+    expect(waiting).not.toBeNull()
+    expect(screen.queryByTestId('karaoke-find-clock')).toBeNull()
+
+    setStatus('listening')
+    expect(line()).toBe(waiting)
+
+    // No microphone, no line to wait for.
+    setStatus('mic-denied')
+    expect(line()).toBeNull()
   })
 
   it('lists the songs it listens for until one matches, the findable ones first, a tap playing it from the top', async () => {
