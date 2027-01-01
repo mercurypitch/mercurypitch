@@ -1,15 +1,24 @@
-import type { Component } from 'solid-js'
+import type { Component, JSX } from 'solid-js'
 import { createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { useEngines } from '@/contexts/EngineContext'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { medianFilter } from '@/lib/mirror/metrics'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { useFocusTrap } from '@/lib/use-focus-trap'
+import { VOICE_NAMES } from '@/lib/voice-names.messages'
 import type { VocalRangePreset } from '@/stores/settings-store'
 import { setVocalRangePreset } from '@/stores/settings-store'
+import { VOICE_RANGE } from './voice-range.messages'
 import styles from './VoiceTypeDetectorModal.module.css'
 
 interface VoiceTypeDetectorModalProps {
   onClose: () => void
+}
+
+/** Where a voice sat: near this note, or at it and below, or above. */
+interface Heard {
+  where: 'below' | 'near' | 'above'
+  note: string
 }
 
 // Tuning for the listening loop.
@@ -39,7 +48,7 @@ export const VoiceTypeDetectorModal: Component<VoiceTypeDetectorModalProps> = (
 
   const [detectedPreset, setDetectedPreset] =
     createSignal<VocalRangePreset | null>(null)
-  const [detectedNote, setDetectedNote] = createSignal<string>('')
+  const [detectedNote, setDetectedNote] = createSignal<Heard | null>(null)
 
   let animFrame: number | null = null
 
@@ -141,29 +150,29 @@ export const VoiceTypeDetectorModal: Component<VoiceTypeDetectorModalProps> = (
 
     // Categorize by tessitura (comfortable mid note). MIDI 60 = C4.
     let preset: VocalRangePreset = 'baritone'
-    let noteName = ''
+    let heard: Heard
     if (median <= 52) {
       preset = 'bass'
-      noteName = 'E3 or lower'
+      heard = { where: 'below', note: 'E3' }
     } else if (median <= 56) {
       preset = 'baritone'
-      noteName = 'G3 area'
+      heard = { where: 'near', note: 'G3' }
     } else if (median <= 60) {
       preset = 'tenor'
-      noteName = 'C4 area'
+      heard = { where: 'near', note: 'C4' }
     } else if (median <= 64) {
       preset = 'alto'
-      noteName = 'E4 area'
+      heard = { where: 'near', note: 'E4' }
     } else if (median <= 69) {
       preset = 'mezzo-soprano'
-      noteName = 'A4 area'
+      heard = { where: 'near', note: 'A4' }
     } else {
       preset = 'soprano'
-      noteName = 'C5 or higher'
+      heard = { where: 'above', note: 'C5' }
     }
 
     setDetectedPreset(preset)
-    setDetectedNote(noteName)
+    setDetectedNote(heard)
     setHearing(false)
     setSinging(false)
     setStep('result')
@@ -178,6 +187,19 @@ export const VoiceTypeDetectorModal: Component<VoiceTypeDetectorModalProps> = (
     stopLoop()
     if (!micWasActive) practiceEngine.stopMic()
   })
+
+  const heardLine = (): JSX.Element => {
+    const heard = detectedNote()
+    if (heard === null) return null
+    return withSlots(VOICE_RANGE.around(heard.where, slots('note')), {
+      note: () => heard.note,
+    })
+  }
+
+  const voiceName = (): string => {
+    const preset = detectedPreset()
+    return preset === null ? '' : VOICE_NAMES.nameInLine(preset)
+  }
 
   const handleApply = () => {
     const preset = detectedPreset()
@@ -198,11 +220,11 @@ export const VoiceTypeDetectorModal: Component<VoiceTypeDetectorModalProps> = (
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Voice type detector"
+        aria-label={VOICE_RANGE.typeName}
         onClick={(e) => e.stopPropagation()}
       >
         <div class={styles.modalHeader}>
-          <h2>Find My Voice Type</h2>
+          <h2>{VOICE_RANGE.typeTitle}</h2>
           <button class={styles.closeBtn} onClick={() => props.onClose()}>
             <svg viewBox="0 0 24 24" width="20" height="20">
               <path
@@ -230,7 +252,7 @@ export const VoiceTypeDetectorModal: Component<VoiceTypeDetectorModalProps> = (
                   <line x1="12" x2="12" y1="19" y2="22" />
                 </svg>
               </div>
-              <p>Allow microphone access so we can hear your voice…</p>
+              <p>{VOICE_RANGE.typeWaiting}</p>
             </div>
           </Show>
 
@@ -260,7 +282,9 @@ export const VoiceTypeDetectorModal: Component<VoiceTypeDetectorModalProps> = (
                 </svg>
               </div>
               <h3>
-                Sing a steady <strong>"Ah"</strong>
+                {withSlots(VOICE_RANGE.steady(slots('ah')), {
+                  ah: () => <strong>{VOICE_RANGE.ah}</strong>,
+                })}
               </h3>
               <div class={styles.progressBar}>
                 <div
@@ -272,11 +296,8 @@ export const VoiceTypeDetectorModal: Component<VoiceTypeDetectorModalProps> = (
                 <Show
                   when={singing()}
                   fallback={
-                    <Show
-                      when={hearing()}
-                      fallback="Whenever you're ready — sing a comfortable, steady note."
-                    >
-                      A little louder, and hold a clear note…
+                    <Show when={hearing()} fallback={VOICE_RANGE.ready}>
+                      {VOICE_RANGE.louder}
                     </Show>
                   }
                 >
@@ -284,7 +305,9 @@ export const VoiceTypeDetectorModal: Component<VoiceTypeDetectorModalProps> = (
                     when={liveNote()}
                     fallback="Hold it… we're measuring your voice."
                   >
-                    Hearing {liveNote()} — hold it steady…
+                    {withSlots(VOICE_RANGE.holdSteady(slots('note')), {
+                      note: () => liveNote(),
+                    })}
                   </Show>
                 </Show>
               </p>
@@ -303,13 +326,10 @@ export const VoiceTypeDetectorModal: Component<VoiceTypeDetectorModalProps> = (
                   <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
                 </svg>
               </div>
-              <h3>We heard you around {detectedNote()}!</h3>
-              <p>Based on your comfortable pitch, your likely voice type is:</p>
-              <div class={styles.resultBadge}>{detectedPreset()}</div>
-              <p class={styles.helperText}>
-                Want a precise low-to-high measurement? Run the Full Vocal Range
-                Test in Settings → Singing Voice Range.
-              </p>
+              <h3>{heardLine()}</h3>
+              <p>{VOICE_RANGE.likely}</p>
+              <div class={styles.resultBadge}>{voiceName()}</div>
+              <p class={styles.helperText}>{VOICE_RANGE.precise}</p>
 
               <div class={styles.resultActions}>
                 <button
@@ -317,7 +337,7 @@ export const VoiceTypeDetectorModal: Component<VoiceTypeDetectorModalProps> = (
                   class={styles.secondaryBtn}
                   onClick={() => void begin()}
                 >
-                  Try Again
+                  {VOICE_RANGE.again}
                 </button>
                 <button
                   type="button"
@@ -327,7 +347,7 @@ export const VoiceTypeDetectorModal: Component<VoiceTypeDetectorModalProps> = (
                     handleApply()
                   }}
                 >
-                  Use This Preset
+                  {VOICE_RANGE.apply}
                 </button>
               </div>
             </div>
@@ -350,16 +370,14 @@ export const VoiceTypeDetectorModal: Component<VoiceTypeDetectorModalProps> = (
                   <line x1="4" y1="3" x2="20" y2="21" />
                 </svg>
               </div>
-              <h3>We couldn't access your microphone</h3>
-              <p class={styles.helperText}>
-                Allow microphone access in your browser, then try again.
-              </p>
+              <h3>{VOICE_RANGE.noMic}</h3>
+              <p class={styles.helperText}>{VOICE_RANGE.noMicMore}</p>
               <button
                 type="button"
                 class={styles.actionBtn}
                 onClick={() => void begin()}
               >
-                Allow &amp; retry
+                {VOICE_RANGE.retry}
               </button>
             </div>
           </Show>

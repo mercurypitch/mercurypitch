@@ -30,7 +30,8 @@ import { micLabel } from './mic-state'
 import { MicBlocked, ResultActions } from './RoomControls'
 import { ROUTINE_WORDS, routineChip } from './routine-stop'
 
-// The app: the website's line for a refused microphone is English only.
+// The app: what the website says of a refused microphone is a module of its
+// own (mic-refused.messages.ts), and RoomControls.test.tsx turns it.
 vi.mock('@/lib/native-build', async (importOriginal) => ({
   ...(await importOriginal<typeof NativeBuild>()),
   IS_NATIVE_BUILD: true,

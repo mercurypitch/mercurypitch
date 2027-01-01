@@ -32,6 +32,7 @@ import { VOICE_NAMES } from '@/lib/voice-names.messages'
 import type { VocalRangePreset } from '@/stores/settings-store'
 import { VOCAL_RANGES } from '@/stores/settings-store'
 import { KEY_SHIFT } from './key-shift.messages'
+import { VOICE_TYPE_PICKER } from './voice-type-picker.messages'
 import styles from './VoiceTypePicker.module.css'
 
 // Declaration order is highest voice first.
@@ -102,7 +103,7 @@ export const VoiceTypePicker: Component<VoiceTypePickerProps> = (props) => {
                   ? fitsLine(props.fits)
                   : IS_NATIVE_BUILD
                     ? KEY_SHIFT.voiceHint
-                    : 'Find my key moves the song into your range. Pick the voice closest to yours, or measure your range with Voice Mirror.'}
+                    : VOICE_TYPE_PICKER.hint}
               </p>
               <div class={styles.voices}>
                 <For each={VOICE_TYPES}>
@@ -128,16 +129,18 @@ export const VoiceTypePicker: Component<VoiceTypePickerProps> = (props) => {
                 </For>
               </div>
               <div class={`${confirmStyles.actions} ${styles.actions}`}>
-                <Show when={!IS_NATIVE_BUILD}>
+                {/* A ternary, which the app's build folds: a <Show> keeps its
+                    link and the link's words in the bundle. */}
+                {IS_NATIVE_BUILD ? null : (
                   <a
                     class={`${confirmStyles.secondary} ${styles.measure}`}
                     href="/mirror"
                     target="_blank"
                     rel="noopener"
                   >
-                    Measure my range
+                    {VOICE_TYPE_PICKER.measure}
                   </a>
-                </Show>
+                )}
                 <Show
                   when={
                     props.fits != null &&

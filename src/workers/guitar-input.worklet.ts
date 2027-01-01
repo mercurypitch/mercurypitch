@@ -15,7 +15,7 @@
 // there against real waveforms. This file is the deliberately thin shell that
 // feeds it.
 
-import { createNoiseFloorFollower } from '@/lib/audio-input/level-health'
+import { createNoiseFloorFollower } from '@/lib/audio-input/level-state'
 import { createAttackDetector } from '@/lib/guitar/attack-detector'
 
 declare const currentFrame: number

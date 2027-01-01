@@ -12,10 +12,17 @@
 // vanished device outranks a muted one, which outranks digital silence (a
 // muted track reads as silence too, and the mute is the better explanation),
 // which outranks a merely quiet room.
+//
+// A verdict keeps what it found (its kind, the inputs' names) and reads its
+// two sentences from mic-verdict.messages.ts each time they are drawn, so it
+// follows a change of language.
 
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import type { RosterInput } from '@/lib/audio-input/mic-roster'
 import type { InputHealth } from '@/lib/input-health'
 import type { MicErrorKind } from '@/lib/mic-manager'
+import { MIC_CHANGES } from './mic-changes.messages'
+import { MIC_VERDICT } from './mic-verdict.messages'
 
 export type VerdictKind =
   | 'idle'
@@ -49,8 +56,8 @@ export type VerdictAction =
 export interface Verdict {
   kind: VerdictKind
   tone: VerdictTone
-  title: string
-  detail: string
+  readonly title: string
+  readonly detail: string
   action: VerdictAction | null
 }
 
@@ -60,7 +67,7 @@ export type LostReason = 'other-tab' | 'ended' | 'closed'
 export interface VerdictFacts {
   phase: 'idle' | 'opening' | 'listening'
   /** Why the last open failed, or null. */
-  openError: { kind: MicErrorKind; message: string } | null
+  openError: { kind: MicErrorKind; readonly message: string } | null
   lost: LostReason | null
   /** What the other MercuryPitch tab said it was doing. */
   otherTabLabel: string | null
@@ -79,41 +86,56 @@ export interface VerdictFacts {
   singing: boolean
 }
 
-const nameOf = (input: RosterInput | null, fallback: string): string =>
-  input !== null && input.name !== '' ? input.name : fallback
+const verdict = (
+  kind: VerdictKind,
+  tone: VerdictTone,
+  action: VerdictAction | null,
+  title: () => string,
+  detail: () => string,
+): Verdict => ({
+  kind,
+  tone,
+  action,
+  get title() {
+    return title()
+  },
+  get detail() {
+    return detail()
+  },
+})
+
+/** What the other tab is doing with the microphone, where it said so. */
+const inUse = (label: string | null): ['known' | 'plain', { what: string }] =>
+  label === null ? ['plain', { what: '' }] : ['known', { what: label }]
 
 function idleVerdict(facts: VerdictFacts): Verdict {
+  const other = inUse(facts.otherTabLabel)
   if (facts.lost === 'other-tab') {
-    return {
-      kind: 'taken',
-      tone: 'warn',
-      title: 'Another MercuryPitch tab took the microphone',
-      detail:
-        facts.otherTabLabel === null
-          ? 'Start the check again to bring it back here.'
-          : `It is in use for ${facts.otherTabLabel}. Start the check again to bring it back here.`,
-      action: 'start',
-    }
+    return verdict(
+      'taken',
+      'warn',
+      'start',
+      () => MIC_CHANGES.taken,
+      () => MIC_VERDICT.takenMore(...other),
+    )
   }
   if (facts.lost === 'ended') {
-    return {
-      kind: 'ended',
-      tone: 'bad',
-      title: 'The microphone went away',
-      detail:
-        'It was unplugged or switched off, or the system took it back. Plug it back in or pick another input, then start again.',
-      action: 'start',
-    }
+    return verdict(
+      'ended',
+      'bad',
+      'start',
+      () => MIC_CHANGES.gone,
+      () => MIC_VERDICT.goneMore,
+    )
   }
   if (facts.lost === 'closed') {
-    return {
-      kind: 'closed',
-      tone: 'warn',
-      title: 'The microphone was closed',
-      detail:
-        'Something in MercuryPitch let go of it while the check was running. Start again to reopen it.',
-      action: 'start',
-    }
+    return verdict(
+      'closed',
+      'warn',
+      'start',
+      () => MIC_VERDICT.closed,
+      () => MIC_VERDICT.closedMore,
+    )
   }
   const error = facts.openError
   if (error !== null) {
@@ -122,133 +144,137 @@ function idleVerdict(facts: VerdictFacts): Verdict {
         // A prompt closed without an answer is refused the same way, but
         // leaves the permission at "ask": nothing is blocked yet.
         if (facts.permission === 'prompt') {
-          return {
-            kind: 'denied',
-            tone: 'warn',
-            title: 'The microphone prompt closed without an answer',
-            detail: 'Start again, and choose Allow when your browser asks.',
-            action: 'start',
-          }
+          return verdict(
+            'denied',
+            'warn',
+            'start',
+            () => MIC_VERDICT.unanswered,
+            () => MIC_VERDICT.unansweredMore,
+          )
         }
-        return {
-          kind: 'denied',
-          tone: 'bad',
-          title: 'The microphone is blocked for this site',
-          detail:
-            "Allow it in your browser's site settings (the icon at the left of the address bar), then start again.",
-          action: 'start',
-        }
+        return verdict(
+          'denied',
+          'bad',
+          'start',
+          () => MIC_VERDICT.blocked,
+          () => MIC_VERDICT.blockedMore,
+        )
       case 'held-elsewhere':
-        return {
-          kind: 'other-tab',
-          tone: 'warn',
-          title: 'Another MercuryPitch tab has the microphone',
-          detail:
-            facts.otherTabLabel === null
-              ? 'Move it here to check it.'
-              : `It is in use for ${facts.otherTabLabel}. Move it here to check it.`,
-          action: 'take-over',
-        }
+        return verdict(
+          'other-tab',
+          'warn',
+          'take-over',
+          () => MIC_VERDICT.otherTab,
+          () => MIC_VERDICT.otherTabMore(...other),
+        )
       case 'device-busy':
-        return {
-          kind: 'busy',
-          tone: 'bad',
-          title: 'Another app is holding the microphone',
-          detail:
-            'The system would not open it. Close recording, meeting and streaming apps, or anything that takes the mic for itself, then try again.',
-          action: 'start',
-        }
+        return verdict(
+          'busy',
+          'bad',
+          'start',
+          () => MIC_VERDICT.busy,
+          () => MIC_VERDICT.busyMore,
+        )
       case 'no-device':
-        return {
-          kind: 'no-device',
-          tone: 'bad',
-          title: 'No microphone found',
-          detail: error.message,
-          action: 'start',
-        }
+        return verdict(
+          'no-device',
+          'bad',
+          'start',
+          () => MIC_VERDICT.none,
+          () => error.message,
+        )
       default:
-        return {
-          kind: 'failed',
-          tone: 'bad',
-          title: 'The microphone would not open',
-          detail: error.message,
-          action: 'start',
-        }
+        return verdict(
+          'failed',
+          'bad',
+          'start',
+          () => MIC_VERDICT.failed,
+          () => error.message,
+        )
     }
   }
-  return {
-    kind: 'idle',
-    tone: 'neutral',
-    title: 'Check your microphone',
-    detail:
-      'Start a check and say something, or sing. You will see what reaches MercuryPitch, which input it came through, and anything that changes while you watch.',
-    action: 'start',
-  }
+  return verdict(
+    'idle',
+    'neutral',
+    'start',
+    () => MIC_VERDICT.idle,
+    () => MIC_VERDICT.idleMore,
+  )
+}
+
+/** The check hears `name`, and the system's default is `next` by now. */
+function movedVerdict(name: string, next: string): Verdict {
+  const toNamed = name === '' ? 'this' : 'named'
+  const toUnnamed = name === '' ? 'neither' : 'another'
+  return verdict(
+    'default-moved',
+    'warn',
+    'listen-to-default',
+    () => MIC_VERDICT.moved(next === '' ? 'another' : 'named', { next }),
+    () =>
+      MIC_VERDICT.movedMore(next === '' ? toUnnamed : toNamed, { name, next }),
+  )
 }
 
 /** The single most useful thing to say about the microphone right now. */
 export function decideVerdict(facts: VerdictFacts): Verdict {
   if (facts.phase === 'idle') return idleVerdict(facts)
   if (facts.phase === 'opening') {
-    return {
-      kind: 'opening',
-      tone: 'neutral',
-      title: 'Opening the microphone',
-      detail: 'Your browser may ask for permission first.',
-      action: null,
-    }
+    return verdict(
+      'opening',
+      'neutral',
+      null,
+      () => ROOM_KIT.micOpening,
+      () => MIC_VERDICT.openingMore,
+    )
   }
 
-  const name = nameOf(facts.listening, 'this input')
+  const name = facts.listening?.name ?? ''
+  const which = name === '' ? 'this' : 'named'
   if (facts.permission === 'denied') {
-    return {
-      kind: 'denied',
-      tone: 'bad',
-      title: 'Microphone permission was turned off',
-      detail:
-        "Allow it again in your browser's site settings, then restart the check.",
-      action: 'restart',
-    }
+    return verdict(
+      'denied',
+      'bad',
+      'restart',
+      () => MIC_VERDICT.permissionOff,
+      () => MIC_VERDICT.permissionOffMore,
+    )
   }
   if (facts.trackEnded) {
-    return {
-      kind: 'ended',
-      tone: 'bad',
-      title: `${name} went away`,
-      detail:
-        'It was unplugged or switched off, or the system took it back. Pick another input below, or plug it back in and restart.',
-      action: 'restart',
-    }
+    return verdict(
+      'ended',
+      'bad',
+      'restart',
+      () => MIC_VERDICT.ended(which, { name }),
+      () => MIC_VERDICT.endedMore,
+    )
   }
   if (facts.trackMuted) {
-    return {
-      kind: 'paused',
-      tone: 'bad',
-      title: `Your system paused ${name}`,
-      detail:
-        'It is still connected, but nothing comes through: a call, another app or a system mute has it. It comes back by itself when that lets go.',
-      action: null,
-    }
+    return verdict(
+      'paused',
+      'bad',
+      null,
+      () => MIC_CHANGES.paused(which, { name }),
+      () => MIC_VERDICT.pausedMore,
+    )
   }
   if (facts.contextInterrupted) {
-    return {
-      kind: 'interrupted',
-      tone: 'warn',
-      title: 'Audio was interrupted',
-      detail:
-        'A call or another app interrupted audio on this device. Restart the check once it is over.',
-      action: 'restart',
-    }
+    return verdict(
+      'interrupted',
+      'warn',
+      'restart',
+      () => MIC_VERDICT.interrupted,
+      () => MIC_VERDICT.interruptedMore,
+    )
   }
   if (facts.digitalSilence) {
-    return {
-      kind: 'dead',
-      tone: 'bad',
-      title: `${name} is sending pure silence`,
-      detail:
-        'Not a quiet room: nothing at all. It is muted in your system or on the device, or another app has taken exclusive control of it.',
-      action: 'restart',
-    }
+    return verdict(
+      'dead',
+      'bad',
+      'restart',
+      () => MIC_VERDICT.dead(which, { name }),
+      () => MIC_VERDICT.deadMore,
+    )
   }
   if (
     facts.followingDefault &&
@@ -256,48 +282,40 @@ export function decideVerdict(facts: VerdictFacts): Verdict {
     facts.systemDefault !== null &&
     facts.listening.deviceId !== facts.systemDefault.deviceId
   ) {
-    const next = nameOf(facts.systemDefault, 'another input')
-    return {
-      kind: 'default-moved',
-      tone: 'warn',
-      title: `Your system switched its default to ${next}`,
-      detail: `MercuryPitch is still hearing ${name}. Listen to ${next} instead, or make ${name} the default again in your sound settings.`,
-      action: 'listen-to-default',
-    }
+    return movedVerdict(name, facts.systemDefault.name)
   }
   if (facts.health === 'silent') {
-    return {
-      kind: 'silent',
-      tone: 'warn',
-      title: `Nothing is reaching us from ${name}`,
-      detail:
-        'Six seconds without a sound. Check that this is the input you are singing into, that it is not muted, and that its gain is up.',
-      action: 'restart',
-    }
+    return verdict(
+      'silent',
+      'warn',
+      'restart',
+      () => MIC_VERDICT.silent(which, { name }),
+      () => MIC_VERDICT.silentMore,
+    )
   }
   if (facts.singing) {
-    return {
-      kind: 'singing',
-      tone: 'good',
-      title: `Hearing you sing on ${name}`,
-      detail: 'Each note you hold lands on its key.',
-      action: null,
-    }
+    return verdict(
+      'singing',
+      'good',
+      null,
+      () => MIC_VERDICT.singing(which, { name }),
+      () => MIC_VERDICT.singingMore,
+    )
   }
   if (facts.health === 'healthy') {
-    return {
-      kind: 'hearing',
-      tone: 'good',
-      title: `We hear you on ${name}`,
-      detail: 'Now hold a note, and watch it land on its key.',
-      action: null,
-    }
+    return verdict(
+      'hearing',
+      'good',
+      null,
+      () => MIC_VERDICT.hearing(which, { name }),
+      () => MIC_VERDICT.hearingMore,
+    )
   }
-  return {
-    kind: 'waiting',
-    tone: 'neutral',
-    title: `Listening on ${name}`,
-    detail: 'Say something, or sing a note.',
-    action: null,
-  }
+  return verdict(
+    'waiting',
+    'neutral',
+    null,
+    () => MIC_CHANGES.listening(which, { name }),
+    () => MIC_VERDICT.listeningMore,
+  )
 }

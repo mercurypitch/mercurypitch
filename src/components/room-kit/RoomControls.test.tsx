@@ -10,8 +10,10 @@
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setAppLocale } from '@/lib/i18n/locale'
 import type * as NativeBuild from '@/lib/native-build'
 import { registerShellApi } from '@/stores/native-shell-store'
+import { leftBehind, NOTHING } from '@/tests/helpers/left-behind'
 import { announceAppReturn } from './app-leave'
 import type { MicState } from './mic-state'
 import { MicBlocked, MicButton } from './RoomControls'
@@ -99,6 +101,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  setAppLocale('en')
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -386,6 +389,17 @@ describe('a mic that would not open on the website', () => {
       "Merc needs the microphone to hear you. Allow it in your browser's site settings.",
       'Try again',
     ])
+  })
+
+  it('turns the line for a refused one with the language', () => {
+    const { container } = render(() => (
+      <MicBlocked
+        block="denied"
+        onRetry={() => undefined}
+        retryTestId="retry"
+      />
+    ))
+    expect(leftBehind(container, [])).toEqual(NOTHING)
   })
 
   it('says of any other failure what the app says', () => {

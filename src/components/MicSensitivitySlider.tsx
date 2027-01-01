@@ -18,10 +18,14 @@
 import type { JSX } from 'solid-js'
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js'
 import { leaveRangeOnTv } from '@/components/mobile/tv-range-keys'
+import { formatPlain, percentSign } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { describeSensitivityPosition, SENSITIVITY_STOPS, sensitivityConfigAt, sensitivityPresetLabel, } from '@/lib/sensitivity-scale'
 import { readSignalQuality } from '@/lib/signal-quality'
 import { micActive } from '@/stores/mic-store'
 import { applySensitivityPosition, sensitivityPosition, } from '@/stores/settings-store'
+import { MIC_LEVEL_METER } from './mic-level-meter.messages'
+import { MIC_SENSITIVITY } from './mic-sensitivity.messages'
 import { MicLevelMeter } from './MicLevelMeter'
 import styles from './MicSensitivitySlider.module.css'
 
@@ -59,7 +63,7 @@ export function MicSensitivitySlider(props: {
   return (
     <div class={styles.wrap}>
       <div class={styles.headingRow}>
-        <span class={styles.heading}>Room</span>
+        <span class={styles.heading}>{MIC_SENSITIVITY.room}</span>
         <span class={styles.reading} data-testid="sensitivity-reading">
           {describeSensitivityPosition(position())}
         </span>
@@ -73,7 +77,7 @@ export function MicSensitivitySlider(props: {
         max={100}
         step={5}
         value={position()}
-        aria-label="Room noise"
+        aria-label={MIC_SENSITIVITY.roomName}
         aria-valuetext={describeSensitivityPosition(position())}
         onInput={(e) => {
           applySensitivityPosition(Number(e.currentTarget.value))
@@ -103,7 +107,7 @@ export function MicSensitivitySlider(props: {
       <Show when={micActive()}>
         <div class={styles.monitor}>
           <MicLevelMeter
-            label="What we're hearing"
+            label={MIC_LEVEL_METER.hearing}
             armed
             compact={props.compact}
           />
@@ -112,18 +116,22 @@ export function MicSensitivitySlider(props: {
               when={measured()}
               fallback={
                 <span class={styles.passMuted}>
-                  Sing to see how much gets through
+                  {MIC_SENSITIVITY.nothingYet}
                 </span>
               }
             >
-              <span
-                class={styles.passValue}
-                classList={{ [styles.passLow!]: passShare() < 0.25 }}
-              >
-                {Math.round(passShare() * 100)}%
-              </span>{' '}
               <span class={styles.passMuted}>
-                of the last 10s cleared the gate
+                {withSlots(MIC_SENSITIVITY.share(slots('share')), {
+                  share: () => (
+                    <span
+                      class={styles.passValue}
+                      classList={{ [styles.passLow!]: passShare() < 0.25 }}
+                    >
+                      {Math.round(passShare() * 100)}
+                      {percentSign()}
+                    </span>
+                  ),
+                })}
               </span>
             </Show>
           </p>
@@ -131,8 +139,9 @@ export function MicSensitivitySlider(props: {
       </Show>
 
       <p class={styles.hint}>
-        Further right ignores more of the room, and more of you with it. The
-        gate sits at {gate()} of 10.
+        {withSlots(MIC_SENSITIVITY.gate(slots('gate')), {
+          gate: () => formatPlain(gate()),
+        })}
       </p>
     </div>
   )

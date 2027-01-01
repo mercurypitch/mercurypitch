@@ -10,17 +10,21 @@
 // shown on a range bar against the six classical voice types and can be
 // applied as the vocal range preset.
 
-import type { Component } from 'solid-js'
+import type { Component, JSX } from 'solid-js'
 import { createSignal, For, onCleanup, Show } from 'solid-js'
 import { useEngines } from '@/contexts/EngineContext'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { VoiceTypeBandId } from '@/lib/mirror/legend-catalog'
-import { voiceTypeBand } from '@/lib/mirror/legend-catalog'
+import { BASS_BARITONE, voiceTypeBand } from '@/lib/mirror/legend-catalog'
 import type { F0Frame, RangeResult } from '@/lib/mirror/metrics'
 import { computeRange } from '@/lib/mirror/metrics'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { useFocusTrap } from '@/lib/use-focus-trap'
+import { VOICE_NAMES } from '@/lib/voice-names.messages'
+import { VOICEPRINT } from '@/lib/voiceprint.messages'
 import type { VocalRangePreset } from '@/stores/settings-store'
 import { setVocalRangePreset } from '@/stores/settings-store'
+import { VOICE_RANGE } from './voice-range.messages'
 import styles from './VoiceTypeDetectorModal.module.css'
 
 interface VoiceRangeTestModalProps {
@@ -37,31 +41,40 @@ type Phase =
 
 interface TaskSpec {
   key: 'glide-up' | 'glide-down' | 'hold'
-  title: string
-  instruction: string
+  readonly title: string
+  readonly instruction: string
   captureSec: number
 }
 
 const TASKS: readonly TaskSpec[] = [
   {
     key: 'glide-up',
-    title: 'Glide up',
-    instruction:
-      'Start at your lowest comfortable note and slide smoothly up to your highest — like a slow siren.',
+    get title() {
+      return VOICE_RANGE.glideUp
+    },
+    get instruction() {
+      return VOICE_RANGE.glideUpHow
+    },
     captureSec: 7,
   },
   {
     key: 'glide-down',
-    title: 'Glide down',
-    instruction:
-      'Now start high and slide smoothly all the way down to your lowest comfortable note.',
+    get title() {
+      return VOICE_RANGE.glideDown
+    },
+    get instruction() {
+      return VOICE_RANGE.glideDownHow
+    },
     captureSec: 7,
   },
   {
     key: 'hold',
-    title: 'Hold a note',
-    instruction:
-      'Finally, hold one comfortable note steadily for a few seconds.',
+    get title() {
+      return VOICE_RANGE.hold
+    },
+    get instruction() {
+      return VOICE_RANGE.holdHow
+    },
     captureSec: 4,
   },
 ]
@@ -81,6 +94,14 @@ const BAR_LOW = 40
 const BAR_HIGH = 84
 const pct = (midi: number) =>
   Math.max(0, Math.min(100, ((midi - BAR_LOW) / (BAR_HIGH - BAR_LOW)) * 100))
+
+/** How far the notes reach, with the count as a text of its own. */
+function spanLine(semitones: number): JSX.Element {
+  let say = VOICE_RANGE.span
+  if (semitones >= 12) say = VOICE_RANGE.spanOctave
+  if (semitones >= 24) say = VOICE_RANGE.spanTwoOctaves
+  return withSlots(say(semitones, slots('n')), { n: () => semitones })
+}
 
 const VOICE_LEVEL = 0.02 // RMS that counts as singing (starts a take)
 const CONF_START = 0.5 // detector clarity that counts as a voiced start
@@ -235,6 +256,14 @@ export const VoiceRangeTestModal: Component<VoiceRangeTestModalProps> = (
     return band !== null ? BAND_TO_PRESET[band] : null
   }
 
+  /** The voice the measured range sits with, by name. Between bass and
+   *  baritone it is a bass-baritone, which the presets do not have. */
+  const voiceName = (): string => {
+    if (result()?.voiceHint === BASS_BARITONE) return VOICEPRINT.bassBaritone
+    const preset = recommendedPreset()
+    return preset === null ? '' : VOICE_NAMES.name(preset)
+  }
+
   const handleApply = () => {
     const preset = recommendedPreset()
     if (preset !== null) setVocalRangePreset(preset)
@@ -254,11 +283,11 @@ export const VoiceRangeTestModal: Component<VoiceRangeTestModalProps> = (
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Full vocal range test"
+        aria-label={VOICE_RANGE.rangeName}
         onClick={(e) => e.stopPropagation()}
       >
         <div class={styles.modalHeader}>
-          <h2>Full Vocal Range Test</h2>
+          <h2>{VOICE_RANGE.rangeTitle}</h2>
           <button class={styles.closeBtn} onClick={() => props.onClose()}>
             <svg viewBox="0 0 24 24" width="20" height="20">
               <path
@@ -285,21 +314,15 @@ export const VoiceRangeTestModal: Component<VoiceRangeTestModalProps> = (
                   <path d="M3 12h2l2-7 3 14 3-10 2 6 2-3h4" />
                 </svg>
               </div>
-              <h3>Measure your true range</h3>
-              <p>
-                Three short takes — glide up, glide down, and hold a note. We
-                measure the lowest and highest notes you can actually sustain
-                and match them against the classical voice types.
-              </p>
-              <p class={styles.helperText}>
-                Everything runs on this device, and the sound stays here.
-              </p>
+              <h3>{VOICE_RANGE.rangeLead}</h3>
+              <p>{VOICE_RANGE.takes}</p>
+              <p class={styles.helperText}>{VOICE_RANGE.onDevice}</p>
               <button
                 type="button"
                 class={styles.actionBtn}
                 onClick={() => void start()}
               >
-                Start the test
+                {VOICE_RANGE.start}
               </button>
             </div>
           </Show>
@@ -330,12 +353,11 @@ export const VoiceRangeTestModal: Component<VoiceRangeTestModalProps> = (
                 />
               </div>
               <p class={styles.helperText}>
-                <Show
-                  when={!waitingForVoice()}
-                  fallback="Start whenever you're ready — we begin recording when we hear you."
-                >
-                  <Show when={liveNote()} fallback="Keep going…">
-                    Hearing {liveNote()} — keep going…
+                <Show when={!waitingForVoice()} fallback={VOICE_RANGE.waiting}>
+                  <Show when={liveNote()} fallback={VOICE_RANGE.keepGoing}>
+                    {withSlots(VOICE_RANGE.hearing(slots('note')), {
+                      note: () => liveNote(),
+                    })}
                   </Show>
                 </Show>
               </p>
@@ -347,14 +369,7 @@ export const VoiceRangeTestModal: Component<VoiceRangeTestModalProps> = (
               <h3>
                 {result()!.lowNote} – {result()!.highNote}
               </h3>
-              <p>
-                You sustained a span of {result()!.semitones} semitones
-                {result()!.semitones >= 24
-                  ? ' — over two octaves!'
-                  : result()!.semitones >= 12
-                    ? ' — more than an octave.'
-                    : '.'}
-              </p>
+              <p>{spanLine(result()!.semitones)}</p>
 
               <div class={styles.rangeBar} aria-hidden="true">
                 <div
@@ -382,15 +397,12 @@ export const VoiceRangeTestModal: Component<VoiceRangeTestModalProps> = (
               </div>
 
               <Show when={result()!.voiceHint !== null}>
-                <p>Your range overlaps most with:</p>
-                <div class={styles.resultBadge}>{result()!.voiceHint}</div>
+                <p>{VOICE_RANGE.overlaps}</p>
+                <div class={styles.resultBadge}>{voiceName()}</div>
               </Show>
 
               <Show when={result()!.semitones < 12}>
-                <p class={styles.helperText}>
-                  That span looks narrow — try again and push a little further
-                  at both ends for a truer picture.
-                </p>
+                <p class={styles.helperText}>{VOICE_RANGE.narrow}</p>
               </Show>
 
               <div class={styles.resultActions}>
@@ -399,7 +411,7 @@ export const VoiceRangeTestModal: Component<VoiceRangeTestModalProps> = (
                   class={styles.secondaryBtn}
                   onClick={() => void start()}
                 >
-                  Try Again
+                  {VOICE_RANGE.again}
                 </button>
                 <Show when={recommendedPreset() !== null}>
                   <button
@@ -407,7 +419,7 @@ export const VoiceRangeTestModal: Component<VoiceRangeTestModalProps> = (
                     class={styles.actionBtn}
                     onClick={handleApply}
                   >
-                    Use This Preset
+                    {VOICE_RANGE.apply}
                   </button>
                 </Show>
               </div>
@@ -416,33 +428,28 @@ export const VoiceRangeTestModal: Component<VoiceRangeTestModalProps> = (
 
           <Show when={phase() === 'no-result'}>
             <div class={styles.centerContainer}>
-              <h3>We couldn't get a clear reading</h3>
-              <p class={styles.helperText}>
-                We need a few seconds of clear, sustained singing per take. Find
-                a quiet spot, sing out comfortably, and give it another go.
-              </p>
+              <h3>{VOICE_RANGE.unclear}</h3>
+              <p class={styles.helperText}>{VOICE_RANGE.unclearMore}</p>
               <button
                 type="button"
                 class={styles.actionBtn}
                 onClick={() => void start()}
               >
-                Try Again
+                {VOICE_RANGE.again}
               </button>
             </div>
           </Show>
 
           <Show when={phase() === 'error'}>
             <div class={styles.centerContainer}>
-              <h3>We couldn't access your microphone</h3>
-              <p class={styles.helperText}>
-                Allow microphone access in your browser, then try again.
-              </p>
+              <h3>{VOICE_RANGE.noMic}</h3>
+              <p class={styles.helperText}>{VOICE_RANGE.noMicMore}</p>
               <button
                 type="button"
                 class={styles.actionBtn}
                 onClick={() => void start()}
               >
-                Allow &amp; retry
+                {VOICE_RANGE.retry}
               </button>
             </div>
           </Show>

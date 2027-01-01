@@ -8,7 +8,7 @@
 // it has one channel), so it can sit beside a recording on the recording's
 // own split instead of opening a capture of its own. Each input gets an
 // analyser; each aligned pair a mono mix at half each, as a take hears it,
-// and an analyser on that. Every block peak is read as level-health reads
+// and an analyser on that. Every block peak is read as level-state reads
 // it, against a noise floor of its own. The analysers feed a silent sink:
 // some WebKit builds pull only an analyser that reaches the destination
 // (jam-input-monitor.ts does the same).
@@ -17,8 +17,8 @@
 // the playhead and asks for none while a lane is armed.
 import type { ChannelPick } from './input-channels'
 import { splitChannels } from './input-channels'
-import type { GuitarInputHealth } from './level-health'
-import { createNoiseFloorFollower, describeInputHealth } from './level-health'
+import type { GuitarInputHealth } from './level-state'
+import { createNoiseFloorFollower, inputLevelState } from './level-state'
 
 /** A capture's channels, each sent into a node on its own, and taken off again. */
 export interface ChannelTap {
@@ -131,7 +131,7 @@ export function meterChannels(
         row.analyser.getFloatTimeDomainData(row.block)
         const peak = peakOf(row.block)
         const floor = row.floor.push(peak, seconds)
-        return { peak, health: describeInputHealth(peak, floor).state }
+        return { peak, health: inputLevelState(peak, floor) }
       }),
     )
   }, intervalMs)

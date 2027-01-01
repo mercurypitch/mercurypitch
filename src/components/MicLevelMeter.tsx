@@ -18,6 +18,7 @@ import { createSignal, For, onCleanup, onMount, Show } from 'solid-js'
 import { armInputHealth, disarmInputHealth, initialInputHealth, observeInputLevel, } from '@/lib/input-health'
 import { micLevelFraction, readMicLevel } from '@/lib/mic-level'
 import { AlertTriangle } from './icons'
+import { MIC_LEVEL_METER } from './mic-level-meter.messages'
 import styles from './MicLevelMeter.module.css'
 
 /** ~15 Hz. Smooth enough to read as live, cheap enough for a phone. */
@@ -111,7 +112,7 @@ export const MicLevelMeter: Component<MicLevelMeterProps> = (props) => {
       <div
         class={styles.bar}
         role="meter"
-        aria-label="Microphone input level"
+        aria-label={MIC_LEVEL_METER.level}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(level() * 100)}
@@ -133,8 +134,7 @@ export const MicLevelMeter: Component<MicLevelMeterProps> = (props) => {
           <span class={styles.hintIcon}>
             <AlertTriangle />
           </span>
-          No sound is reaching us. Check that the right input is selected and
-          that it isn't muted at the system level.
+          {MIC_LEVEL_METER.silent}
         </p>
       </Show>
     </div>

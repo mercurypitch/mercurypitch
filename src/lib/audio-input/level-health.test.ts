@@ -1,7 +1,23 @@
 // Level health tests — a clipped signal before anything else, a room as loud as the player, and a noise floor that falls at once and rises over seconds.
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { setAppLocale } from '@/lib/i18n/locale'
+import { holdsPlain } from '@/tests/helpers/plain-letters'
 import { createNoiseFloorFollower, describeInputHealth } from './level-health'
+
+/** A level and the room behind it, for each of the six readings. */
+const LEVELS = [
+  [0.99, 0],
+  [0.01, 0],
+  [0.2, 0.12],
+  [0.85, 0.01],
+  [0.03, 0.002],
+  [0.4, 0.01],
+] as const
+
+afterEach(() => {
+  setAppLocale('en')
+})
 
 describe('describeInputHealth', () => {
   it('calls a clipped signal unusable before anything else', () => {
@@ -29,6 +45,34 @@ describe('describeInputHealth', () => {
     const reading = describeInputHealth(0.4, 0.01)
     expect(reading.state).toBe('good')
     expect(reading.hint).not.toBe('')
+  })
+
+  it('says what to do about each, in one line', () => {
+    const hints = LEVELS.map(
+      ([peak, floor]) => describeInputHealth(peak, floor).hint,
+    )
+    expect(hints).toEqual([
+      'Too loud to read. Turn the input down.',
+      'Nothing coming in yet.',
+      'The room is nearly as loud as the guitar. Play closer or quieten it.',
+      'Close to clipping. Ease the input down.',
+      'Very quiet. Play harder or move closer.',
+      'Input level looks good.',
+    ])
+  })
+
+  it('says a level it has already read in the language of the moment', () => {
+    // The page keeps the last reading until the next: it has to turn with it.
+    const readings = LEVELS.map(([peak, floor]) =>
+      describeInputHealth(peak, floor),
+    )
+    const english = readings.map((reading) => reading.hint)
+    setAppLocale('en-XA')
+    const turned = readings.map((reading) => reading.hint)
+    expect(turned.filter((hint) => holdsPlain(hint))).toEqual([])
+    expect(new Set(turned).size).toBe(LEVELS.length)
+    setAppLocale('en')
+    expect(readings.map((reading) => reading.hint)).toEqual(english)
   })
 
   it('keeps an uncertain note distinct from silence', () => {

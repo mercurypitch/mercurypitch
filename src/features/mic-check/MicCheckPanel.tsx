@@ -13,17 +13,25 @@
 //
 // All the watching lives in useMicCheckController; this file is layout.
 
+import type { Component } from 'solid-js'
 import { createEffect, createMemo, For, on, Show } from 'solid-js'
+import { GUITAR_TOOLS } from '@/components/guitar/guitar-tools.messages'
 import { Mic, Volume2 } from '@/components/icons'
 import { INPUT_KIND_ICON } from '@/components/input-kind-icon'
+import { MIC_HANDOFF } from '@/components/mic-handoff.messages'
 import { MicLevelMeter } from '@/components/MicLevelMeter'
 import { INPUT_KIND_LABEL } from '@/lib/audio-input/input-kinds'
 import type { RosterInput } from '@/lib/audio-input/mic-roster'
 import { listeningInput } from '@/lib/audio-input/mic-roster'
 import { midiToNoteName } from '@/lib/frequency-to-note'
+import { formatDate, formatFixed } from '@/lib/i18n/format'
+import { appLocale } from '@/lib/i18n/locale'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { noteColor } from '@/lib/note-utils'
 import { describeFormat, formatWarnings, holderName, INPUT_KIND_HINT, permissionWords, } from './check-copy'
 import type { VerdictAction } from './check-verdict'
+import { MIC_CHECK } from './mic-check.messages'
 import styles from './MicCheckPanel.module.css'
 import { MicCheckStage } from './MicCheckStage'
 import type { MicCheckEvent } from './useMicCheckController'
@@ -32,20 +40,26 @@ import { useMicCheckController } from './useMicCheckController'
 /** Within this many cents a held note reads as in tune. */
 const IN_TUNE_CENTS = 8
 
+const CLOCK: Intl.DateTimeFormatOptions = {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+}
+
+/** When it happened. In English as the device writes the time, with or
+ *  without AM and PM; in another language as that language does. */
 const clockTime = (at: number): string =>
-  new Date(at).toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
+  appLocale() === 'en'
+    ? new Date(at).toLocaleTimeString([], CLOCK)
+    : formatDate(at, CLOCK)
 
 function centsWords(cents: number): string {
   const rounded = Math.round(cents)
-  if (Math.abs(rounded) < IN_TUNE_CENTS) return 'in tune'
-  return rounded > 0 ? `${rounded} cents sharp` : `${-rounded} cents flat`
+  if (Math.abs(rounded) < IN_TUNE_CENTS) return MIC_CHECK.inTune
+  return rounded > 0 ? MIC_CHECK.sharp(rounded) : MIC_CHECK.flat(-rounded)
 }
 
-export function MicCheckPanel() {
+const WebMicCheckPanel: Component = () => {
   const check = useMicCheckController()
 
   const listening = (): boolean => check.phase() === 'listening'
@@ -87,15 +101,15 @@ export function MicCheckPanel() {
   const actionLabel = (action: VerdictAction): string => {
     switch (action) {
       case 'start':
-        return 'Start mic check'
+        return MIC_CHECK.start
       case 'restart':
-        return 'Reopen the microphone'
+        return MIC_CHECK.reopen
       case 'take-over':
-        return 'Use it here'
+        return MIC_HANDOFF.useHere
       case 'listen-to-default':
         // The verdict's title already names it, and a device's name can be
         // as long as the sentence.
-        return 'Listen to the new default'
+        return MIC_CHECK.listenToDefault
     }
   }
 
@@ -147,7 +161,11 @@ export function MicCheckPanel() {
               </span>
               <span class={styles.readoutDetail}>
                 {centsWords(note().cents)}
-                <span class={styles.readoutHz}>{note().f0.toFixed(1)} Hz</span>
+                <span class={styles.readoutHz}>
+                  {withSlots(MIC_CHECK.hertz(slots('hz')), {
+                    hz: () => formatFixed(note().f0, 1),
+                  })}
+                </span>
               </span>
             </div>
           )}
@@ -167,7 +185,9 @@ export function MicCheckPanel() {
               }}
             >
               <Mic />
-              {check.phase() === 'opening' ? 'Opening…' : 'Start mic check'}
+              {check.phase() === 'opening'
+                ? MIC_CHECK.opening
+                : MIC_CHECK.start}
             </button>
           </div>
         </Show>
@@ -220,27 +240,28 @@ export function MicCheckPanel() {
               check.stop()
             }}
           >
-            Stop
+            {MIC_CHECK.stop}
           </button>
         </div>
       </Show>
 
       <section class={styles.block} aria-labelledby="mic-check-inputs">
         <h4 id="mic-check-inputs" class={styles.blockTitle}>
-          Inputs
+          {MIC_CHECK.inputs}
         </h4>
         <Show
           when={!check.roster().labelled && check.roster().inputs.length > 0}
         >
-          <p class={styles.note}>Names appear once you allow the microphone.</p>
+          <p class={styles.note}>{MIC_CHECK.namesLater}</p>
         </Show>
         <Show when={check.roster().inputs.length === 0}>
-          <p class={styles.note}>No inputs are connected.</p>
+          <p class={styles.note}>{MIC_CHECK.noInputs}</p>
         </Show>
         <Show when={listening() && blockingHolders().length > 0}>
           <p class={styles.note}>
-            Switching inputs now would cut off {blockingHolders().join(', ')}.
-            Stop it there first.
+            {withSlots(MIC_CHECK.cutOff(slots('names')), {
+              names: () => blockingHolders().join(', '),
+            })}
           </p>
         </Show>
         <ul class={styles.devices}>
@@ -260,21 +281,23 @@ export function MicCheckPanel() {
                     <KindIcon />
                   </span>
                   <span class={styles.deviceName}>
-                    {input.name === '' ? `Input ${index() + 1}` : input.name}
+                    {input.name === ''
+                      ? GUITAR_TOOLS.inputNumber({ n: index() + 1 })
+                      : input.name}
                   </span>
                   <span class={styles.badges}>
                     <Show when={input.isListening}>
                       <span class={`${styles.badge} ${styles.badgeHeard}`}>
-                        Listening
+                        {MIC_CHECK.listening}
                       </span>
                     </Show>
                     <Show when={input.isDefault}>
                       <span class={`${styles.badge} ${styles.badgeDefault}`}>
-                        System default
+                        {MIC_CHECK.systemDefault}
                       </span>
                     </Show>
                     <Show when={input.isCommunications && !input.isDefault}>
-                      <span class={styles.badge}>Default for calls</span>
+                      <span class={styles.badge}>{MIC_CHECK.callsDefault}</span>
                     </Show>
                     <Show when={INPUT_KIND_LABEL[input.kind] !== ''}>
                       <span class={styles.badge}>
@@ -297,7 +320,7 @@ export function MicCheckPanel() {
                         void check.listenTo(input.deviceId)
                       }}
                     >
-                      Listen
+                      {MIC_CHECK.listen}
                     </button>
                   </Show>
                   <Show when={hintFor(input)}>
@@ -311,9 +334,9 @@ export function MicCheckPanel() {
         <Show when={listening() && pinnedInput() !== null}>
           <div class={styles.pinned}>
             <p class={styles.note}>
-              MercuryPitch is using {pinnedInput()?.name} until you reload. To
-              keep it, make it the default input in your system's sound
-              settings.
+              {withSlots(MIC_CHECK.pinned(slots('name')), {
+                name: () => pinnedInput()?.name,
+              })}
             </p>
             <button
               type="button"
@@ -323,7 +346,7 @@ export function MicCheckPanel() {
                 void check.listenTo(null)
               }}
             >
-              Use the system default
+              {MIC_CHECK.useDefault}
             </button>
           </div>
         </Show>
@@ -332,7 +355,7 @@ export function MicCheckPanel() {
       <Show when={check.roster().outputs.length > 0}>
         <section class={styles.block} aria-labelledby="mic-check-outputs">
           <h4 id="mic-check-outputs" class={styles.blockTitle}>
-            Outputs
+            {MIC_CHECK.outputs}
           </h4>
           <ul class={styles.devices}>
             <For each={check.roster().outputs}>
@@ -342,12 +365,14 @@ export function MicCheckPanel() {
                     <Volume2 />
                   </span>
                   <span class={styles.deviceName}>
-                    {output.name === '' ? `Output ${index() + 1}` : output.name}
+                    {output.name === ''
+                      ? GUITAR_TOOLS.outputNumber({ n: index() + 1 })
+                      : output.name}
                   </span>
                   <span class={styles.badges}>
                     <Show when={output.isDefault}>
                       <span class={`${styles.badge} ${styles.badgeDefault}`}>
-                        System default
+                        {MIC_CHECK.systemDefault}
                       </span>
                     </Show>
                   </span>
@@ -360,50 +385,41 @@ export function MicCheckPanel() {
 
       <section class={styles.block} aria-labelledby="mic-check-facts">
         <h4 id="mic-check-facts" class={styles.blockTitle}>
-          What we know
+          {MIC_CHECK.facts}
         </h4>
         <dl class={styles.facts}>
-          <dt>Permission</dt>
+          <dt>{MIC_CHECK.permission}</dt>
           <dd>{permissionWords(check.permission())}</dd>
           <Show when={check.track()}>
             {(track) => (
               <>
-                <dt>Hearing</dt>
+                <dt>{MIC_CHECK.hearing}</dt>
                 <dd>{heard()?.name ?? track().label}</dd>
-                <dt>Format</dt>
+                <dt>{MIC_CHECK.format}</dt>
                 <dd>{describeFormat(track().settings)}</dd>
               </>
             )}
           </Show>
-          <dt>Also using it here</dt>
+          <dt>{MIC_CHECK.holders}</dt>
           <dd>
             {check.otherHolders().length === 0
-              ? 'Nothing else in this tab'
+              ? MIC_CHECK.noHolders
               : check.otherHolders().map(holderName).join(', ')}
           </dd>
         </dl>
         <For each={warnings()}>
           {(warning) => <p class={styles.warning}>{warning}</p>}
         </For>
-        <p class={styles.note}>
-          A browser cannot see other apps. When one takes the microphone, it
-          shows up here as a paused input, pure silence or a device that went
-          away.
-        </p>
+        <p class={styles.note}>{MIC_CHECK.blind}</p>
       </section>
 
       <section class={styles.block} aria-labelledby="mic-check-timeline">
         <h4 id="mic-check-timeline" class={styles.blockTitle}>
-          What changed
+          {MIC_CHECK.changes}
         </h4>
         <Show
           when={check.events().length > 0}
-          fallback={
-            <p class={styles.note}>
-              Nothing yet. Plug something in, switch your system's input, or
-              start a call elsewhere, and it will show up here.
-            </p>
-          }
+          fallback={<p class={styles.note}>{MIC_CHECK.noChanges}</p>}
         >
           <ol class={styles.timeline}>
             <For each={check.events()}>
@@ -425,3 +441,9 @@ export function MicCheckPanel() {
     </div>
   )
 }
+
+/** The check of the website's Settings. The phone app has a screen of its
+ *  own for the microphone, and no door to this one. */
+export const MicCheckPanel: Component = IS_NATIVE_BUILD
+  ? () => null
+  : WebMicCheckPanel

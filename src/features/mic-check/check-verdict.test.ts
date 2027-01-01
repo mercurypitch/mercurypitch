@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import type { RosterInput } from '@/lib/audio-input/mic-roster'
+import { setAppLocale } from '@/lib/i18n/locale'
+import { holdsPlain } from '@/tests/helpers/plain-letters'
 import type { VerdictFacts } from './check-verdict'
 import { decideVerdict } from './check-verdict'
 
@@ -33,6 +35,24 @@ const listening = (overrides: Partial<VerdictFacts> = {}): VerdictFacts => ({
   systemDefault: STUDIO,
   singing: false,
   ...overrides,
+})
+
+describe('the two sentences of a verdict', () => {
+  afterEach(() => {
+    setAppLocale('en')
+  })
+
+  it('are in the language of the moment, not of the one it was found in', () => {
+    const found = decideVerdict(listening({ trackMuted: true }))
+    const said = (): string[] => [found.title, found.detail]
+    const english = said()
+    setAppLocale('en-XA')
+    expect(said().filter((text) => holdsPlain(text, ['Studio Mic']))).toEqual(
+      [],
+    )
+    setAppLocale('en')
+    expect(said()).toEqual(english)
+  })
 })
 
 describe('decideVerdict while listening', () => {
