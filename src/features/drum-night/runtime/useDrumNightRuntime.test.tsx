@@ -443,7 +443,7 @@ describe('useDrumNightRuntime', () => {
     unmount()
     activation.resolve(true)
     await activation.promise
-    await Promise.resolve()
+    await new Promise((resolve) => setTimeout(resolve, 0))
 
     expect(player.trigger).not.toHaveBeenCalled()
     expect(player.dispose).toHaveBeenCalledOnce()
@@ -467,7 +467,89 @@ describe('useDrumNightRuntime', () => {
     expect(player.trigger).toHaveBeenCalledTimes(2)
   })
 
-  it('collapses a rapid pre-activation burst to its most recent hit', async () => {
+  it('keeps pre-activation strikes at their own distance in time on the audio clock', async () => {
+    const activation = deferred<boolean>()
+    const clock = new FakeClock()
+    const player = {
+      ...playerHarness(),
+      currentTime: vi.fn<() => number | null>(() => 1.25),
+    } satisfies DrumKitPlayerPort
+    player.activate.mockReturnValue(activation.promise)
+    const { controller } = mountRuntime({
+      player,
+      clock,
+      keyboardTarget: null,
+      midiEnvironment: { nowMs: () => clock.nowMs() },
+    })
+
+    clock.advance(100)
+    controller.strikePad('snare', 72)
+    controller.strikePad('hi-hat', 96)
+    clock.advance(85)
+    controller.strikePad('kick', 108)
+    expect(player.activate).toHaveBeenCalledOnce()
+    expect(player.trigger).not.toHaveBeenCalled()
+
+    clock.advance(40)
+    activation.resolve(true)
+    await activation.promise
+    await waitFor(() => expect(player.trigger).toHaveBeenCalledTimes(3))
+
+    expect(player.trigger.mock.calls.map(([hit]) => hit)).toEqual([
+      expect.objectContaining({
+        gmKey: 38,
+        velocity: 72,
+        atContextTime: 1.25,
+      }),
+      expect.objectContaining({
+        gmKey: 42,
+        velocity: 96,
+        atContextTime: 1.25,
+      }),
+      expect.objectContaining({
+        gmKey: 36,
+        velocity: 108,
+        atContextTime: 1.335,
+      }),
+    ])
+  })
+
+  it('sounds the last quarter of a second of strikes, however long the audio took', async () => {
+    const activation = deferred<boolean>()
+    const clock = new FakeClock()
+    const player = {
+      ...playerHarness(),
+      currentTime: vi.fn<() => number | null>(() => 2),
+    } satisfies DrumKitPlayerPort
+    player.activate.mockReturnValue(activation.promise)
+    const { controller } = mountRuntime({
+      player,
+      clock,
+      keyboardTarget: null,
+      midiEnvironment: { nowMs: () => clock.nowMs() },
+    })
+
+    controller.strikePad('crash', 90) // 251 ms before the newest: left out
+    clock.advance(1)
+    controller.strikePad('snare', 84)
+    clock.advance(250)
+    controller.strikePad('kick', 112)
+    clock.advance(900) // a slow phone
+
+    activation.resolve(true)
+    await activation.promise
+    await waitFor(() => expect(player.trigger).toHaveBeenCalledTimes(2))
+    expect(player.trigger.mock.calls.map(([hit]) => hit)).toEqual([
+      expect.objectContaining({ gmKey: 38, velocity: 84, atContextTime: 2 }),
+      expect.objectContaining({
+        gmKey: 36,
+        velocity: 112,
+        atContextTime: 2.25,
+      }),
+    ])
+  })
+
+  it('sounds the strikes at once in a player that tells no time', async () => {
     const activation = deferred<boolean>()
     const player = playerHarness()
     player.activate.mockReturnValue(activation.promise)
@@ -477,18 +559,119 @@ describe('useDrumNightRuntime', () => {
       keyboardTarget: null,
       midiEnvironment: { nowMs: () => 0 },
     })
-
-    controller.strikePad('snare', 72)
-    controller.strikePad('kick', 108)
-    expect(player.activate).toHaveBeenCalledOnce()
-    expect(player.trigger).not.toHaveBeenCalled()
+    controller.strikePad('snare', 80)
+    controller.strikePad('kick', 100)
 
     activation.resolve(true)
     await activation.promise
-    await waitFor(() => expect(player.trigger).toHaveBeenCalledOnce())
-    expect(player.trigger).toHaveBeenCalledWith(
-      expect.objectContaining({ gmKey: 36, velocity: 108 }),
+    await waitFor(() => expect(player.trigger).toHaveBeenCalledTimes(2))
+    for (const [hit] of player.trigger.mock.calls)
+      expect(hit).not.toHaveProperty('atContextTime')
+  })
+
+  const opening = () => {
+    const activation = deferred<boolean>()
+    const clock = new FakeClock()
+    const player = {
+      ...playerHarness(),
+      currentTime: vi.fn<() => number | null>(() => 2),
+    } satisfies DrumKitPlayerPort
+    player.activate.mockReturnValue(activation.promise)
+    const { controller } = mountRuntime({
+      player,
+      clock,
+      keyboardTarget: null,
+      midiEnvironment: { nowMs: () => clock.nowMs() },
+    })
+    const open = async () => {
+      activation.resolve(true)
+      await activation.promise
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+    const struck = () => player.trigger.mock.calls.map(([hit]) => hit.gmKey)
+    return { clock, controller, open, player, struck }
+  }
+  const PAST_THE_LAST_MS = 300
+
+  it.each(['pause', 'stop'] as const)(
+    'lets go of the strikes made while the audio opened on %s',
+    async (action) => {
+      const { controller, open, struck } = opening()
+      controller.strikePad('snare', 80)
+      controller.strikePad('kick', 100)
+      controller[action]()
+      await open()
+
+      expect(struck()).toEqual([])
+    },
+  )
+
+  it.each(['pause', 'stop'] as const)(
+    'lets go of the strikes still to come on %s',
+    async (action) => {
+      const { clock, controller, open, struck } = opening()
+      controller.strikePad('snare')
+      clock.advance(200)
+      controller.strikePad('kick')
+      await open()
+      controller[action]()
+      await new Promise((resolve) => setTimeout(resolve, PAST_THE_LAST_MS))
+
+      expect(struck()).toEqual([38])
+    },
+  )
+
+  it('keeps the order of somebody who plays on while the audio opens', async () => {
+    const { clock, controller, open, player, struck } = opening()
+    controller.strikePad('snare')
+    clock.advance(125)
+    controller.strikePad('hi-hat')
+    clock.advance(125)
+    controller.strikePad('kick')
+    await open()
+    controller.strikePad('crash')
+    controller.strikePad('ride')
+    await new Promise((resolve) => setTimeout(resolve, PAST_THE_LAST_MS))
+
+    // The hi-hat and the kick would have come after the crash and the ride.
+    expect(struck()).toEqual([38, 49, 51])
+    expect(player.trigger.mock.lastCall?.[0]).not.toHaveProperty(
+      'atContextTime',
     )
+  })
+
+  it('keeps the strikes when another song comes in meanwhile', async () => {
+    const { controller, open, struck } = opening()
+    controller.strikePad('snare')
+    controller.stop({ keepStrikes: true })
+    await open()
+
+    expect(struck()).toEqual([38])
+  })
+
+  it('goes by the time of the touch when opening the audio holds the page up', async () => {
+    const { clock, controller, open, player } = opening()
+    clock.advance(1000)
+    controller.strikePad('snare', 100, 'touch', 1000)
+    clock.advance(80)
+    controller.strikePad('hi-hat', 100, 'touch', 1002)
+    await open()
+
+    const [first, second] = player.trigger.mock.calls.map(([hit]) => hit)
+    expect(first?.atContextTime).toBe(2)
+    expect(second?.atContextTime).toBeCloseTo(2.002, 6)
+  })
+
+  it('times a pad for a take by the page’s clock, not by the touch’s', async () => {
+    const { clock, controller, open } = opening()
+    controller.strikePad('snare')
+    await open()
+    clock.advance(1000)
+
+    // Safari's event clock can run ahead of the page's.
+    controller.strikePad('snare', 100, 'touch', 1400)
+
+    expect(controller.recentHit()?.timestampMs).toBe(1000)
   })
 
   it('contains asynchronous player disposal failures during cleanup', async () => {

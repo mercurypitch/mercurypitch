@@ -117,16 +117,18 @@ describe('Drum Night in an iPhone’s browser', () => {
     expect(room.transportState().phase).toBe('playing')
   })
 
-  it('plays only the last of the taps that come while the sound wakes', async () => {
+  it('plays the taps of the last quarter second that come while the sound wakes', async () => {
     phone.startsIn = 500
     const { room, hits } = await openRoom()
+    room.strikePad('snare')
+    await pass(300)
     for (const pad of ['kick', 'snare', 'kick'] as const) {
       room.strikePad(pad)
       await pass(50)
     }
     expect(hits).toEqual([])
     await pass(2000)
-    expect(hits).toEqual([true])
+    expect(hits).toEqual([true, true, true])
   })
 
   it('trusts no start that the page left in the middle of', async () => {

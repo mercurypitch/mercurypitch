@@ -33,7 +33,11 @@ export interface DrummerSeatViewProps {
   /** Current live attacks, already bounded by the owning runtime. */
   liveHits?: Accessor<readonly DrumSeatLiveHit[]>
   /** Optional strike seam; the route remains the sole owner of audio. */
-  onStrike?: (padId: EssentialDrumPadId, velocity: number) => void
+  onStrike?: (
+    padId: EssentialDrumPadId,
+    velocity: number,
+    eventTimeMs?: number,
+  ) => void
 }
 
 interface SeatPad {
@@ -176,7 +180,7 @@ export function DrummerSeatView(props: DrummerSeatViewProps): JSX.Element {
                   onPointerDown={(event) => {
                     const velocity = padStrike(event)
                     if (velocity !== null)
-                      props.onStrike?.(seatPad.id, velocity)
+                      props.onStrike?.(seatPad.id, velocity, event.timeStamp)
                   }}
                   onClick={(event) => {
                     if (event.detail === 0) props.onStrike?.(seatPad.id, 100)

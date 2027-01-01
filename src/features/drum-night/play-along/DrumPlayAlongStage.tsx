@@ -42,7 +42,11 @@ export interface DrumPlayAlongStageProps {
   /** Set when stems stream off storage in windows instead of a full decode. */
   windowedPlayback?: boolean
   strikeDisabled?: boolean
-  onStrike?: (padId: DrumPlayAlongPadId, velocity: number) => void
+  onStrike?: (
+    padId: DrumPlayAlongPadId,
+    velocity: number,
+    eventTimeMs?: number,
+  ) => void
   onOpenAuthoredScore?: () => void
 }
 
@@ -213,7 +217,8 @@ export function DrumPlayAlongStage(
                 aria-keyshortcuts={pad.keyboardLabel}
                 onPointerDown={(event) => {
                   const velocity = padStrike(event)
-                  if (velocity !== null) props.onStrike?.(pad.id, velocity)
+                  if (velocity !== null)
+                    props.onStrike?.(pad.id, velocity, event.timeStamp)
                 }}
                 onClick={(event) => {
                   if (event.detail === 0) props.onStrike?.(pad.id, 100)

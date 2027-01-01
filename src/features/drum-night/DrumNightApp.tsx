@@ -369,7 +369,11 @@ interface PocketStageProps {
   readonly imported: boolean
   readonly inactive: boolean
   readonly meter: () => PocketMeterReading
-  readonly onStrike: (padId: PadId, velocity: number) => void
+  readonly onStrike: (
+    padId: PadId,
+    velocity: number,
+    eventTimeMs?: number,
+  ) => void
   readonly photoKit: boolean
   readonly pocket: () => PreparedPocketProjection
   readonly sessionTitle: () => string
@@ -452,7 +456,8 @@ function PocketStage(props: PocketStageProps): JSX.Element {
                 aria-keyshortcuts={pad.keyboardLabel}
                 onPointerDown={(event) => {
                   const velocity = padStrike(event)
-                  if (velocity !== null) props.onStrike(pad.id, velocity)
+                  if (velocity !== null)
+                    props.onStrike(pad.id, velocity, event.timeStamp)
                 }}
                 onClick={(event) => {
                   if (event.detail === 0) props.onStrike(pad.id, 100)
@@ -2931,8 +2936,12 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
     showToast(`Tempo set to ${nextTempo} BPM.`)
   }
 
-  const triggerPad = (padId: PadId, velocity = 100): void => {
-    runtime.strikePad(padId, velocity)
+  const triggerPad = (
+    padId: PadId,
+    velocity = 100,
+    eventTimeMs?: number,
+  ): void => {
+    runtime.strikePad(padId, velocity, 'touch', eventTimeMs)
   }
 
   const startFirstPocket = (): void => {
@@ -3554,7 +3563,7 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
       // An imported document owns its own take evidence and practice range.
       // Crossing that boundary must never coach or loop against the previous
       // document, even when the old loop happens to fit the new duration.
-      runtime.stop()
+      runtime.stop({ keepStrikes: true })
       loopRange.setSpan(null)
       runtime.setSpeedScale(1)
       clearTakeRecording()
@@ -4799,7 +4808,8 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
                   type="button"
                   onPointerDown={(event) => {
                     const velocity = padStrike(event)
-                    if (velocity !== null) triggerPad(pad.id, velocity)
+                    if (velocity !== null)
+                      triggerPad(pad.id, velocity, event.timeStamp)
                   }}
                   onClick={(event) => {
                     if (event.detail === 0) triggerPad(pad.id, 100)
