@@ -8,6 +8,7 @@
 // once began.
 
 import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
+import { Suspense } from 'solid-js'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { UvrSession } from '@/stores/app-store'
 
@@ -220,4 +221,29 @@ it('says so when the file of such a song is gone', async () => {
     ),
   )
   expect(notices.act).not.toHaveBeenCalled()
+})
+
+// KaraokePage wraps the tab in one boundary, whose fallback is a skeleton.
+it('keeps the tab on screen while the first song is looked up', async () => {
+  Object.assign(account, { held: true, credits: 0 })
+  const bytes = vi.fn(async () => new Promise<ArrayBuffer>(() => undefined))
+  Object.defineProperty(File.prototype, 'arrayBuffer', {
+    configurable: true,
+    value: bytes,
+  })
+  const { container } = render(() => (
+    <Suspense fallback={<p>skeleton</p>}>
+      <UvrPanel
+        initialView="upload"
+        onPracticeStart={vi.fn()}
+        onExport={vi.fn()}
+        onClose={vi.fn()}
+      />
+    </Suspense>
+  ))
+  await waitFor(() => expect(screen.queryByText('skeleton')).toBeNull())
+  pick(container)
+  await waitFor(() => expect(bytes).toHaveBeenCalled())
+  expect(screen.queryByText('skeleton')).toBeNull()
+  Reflect.deleteProperty(File.prototype, 'arrayBuffer')
 })

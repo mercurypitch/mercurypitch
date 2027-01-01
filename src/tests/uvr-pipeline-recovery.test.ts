@@ -112,6 +112,7 @@ describe('server poll recovery', () => {
     mockedPoll.mockImplementation(async (_id, _p, onComplete) => {
       await onComplete([
         { stem: 'vocal', path: '/out/v', filename: 'v.wav' },
+        { stem: 'instrumental', path: '/out/i', filename: 'i.wav' },
       ] as never)
     })
     // The response arrives, but the body read stalls forever — it only

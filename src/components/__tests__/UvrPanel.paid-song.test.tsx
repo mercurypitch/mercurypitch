@@ -33,6 +33,10 @@ const server = vi.hoisted(() => ({
   stuck: false,
   /** A call-off gets lost on the way. */
   deaf: false,
+  /** What it says of a job that it was not told to call off. */
+  says: 'completed',
+  /** How long a call-off and an answer take. */
+  slow: 0,
   /** The jobs it was told to call off. */
   calledOff: [] as string[],
   whileAsked: (): void => undefined,
@@ -76,13 +80,20 @@ vi.mock('@/lib/uvr-api', async (importOriginal) => ({
     })
   },
   getProcessStatus: async (job: string) =>
-    Promise.resolve({
-      status: server.calledOff.includes(job) ? 'error' : 'completed',
-    }),
+    new Promise((answer) =>
+      setTimeout(
+        () =>
+          answer({
+            status: server.calledOff.includes(job) ? 'error' : server.says,
+          }),
+        server.slow / 2,
+      ),
+    ),
   deleteSession: async (job: string) => {
     if (server.deaf) throw new TypeError('Load failed')
+    await new Promise((told) => setTimeout(told, server.slow))
     server.calledOff.push(job)
-    return Promise.resolve({ status: 'success' })
+    return { status: 'success' }
   },
   pollForCompletion: async (
     job: string,
@@ -161,6 +172,8 @@ beforeEach(async () => {
     atWork: false,
     stuck: false,
     deaf: false,
+    says: 'completed',
+    slow: 0,
     calledOff: [],
   })
   Object.assign(server, { whileAsked: nothing, whileFetched: nothing })
@@ -242,7 +255,9 @@ describe('a try to collect it that is cancelled', () => {
     await expect(send(cancel.signal)).resolves.toMatchObject({
       status: 'cancelled',
     })
-    expect(only()).toMatchObject({ status: 'error', error: FULL })
+    await vi.waitFor(() =>
+      expect(only()).toMatchObject({ status: 'error', error: FULL }),
+    )
     expect(server.downloads).toBe(2)
 
     server.whileAsked = () => undefined
@@ -258,7 +273,9 @@ describe('a try to collect it that is cancelled', () => {
     server.busy = true
     fireEvent.click(await screen.findByText('Fetch my stems (free)'))
     fireEvent.click(await screen.findByText('Cancel'))
-    expect(only()).toMatchObject({ status: 'error', error: FULL })
+    await vi.waitFor(() =>
+      expect(only()).toMatchObject({ status: 'error', error: FULL }),
+    )
 
     server.busy = false
     await expect(send()).resolves.toMatchObject({ status: 'completed' })
@@ -273,7 +290,7 @@ it('stays there when a cancel stops the page that went for it by itself', async 
   Object.assign(server, { diskFull: false, busy: true })
   openStudio('processing')
   fireEvent.click(await screen.findByText('Cancel'))
-  expect(only()?.status).toBe('error')
+  await vi.waitFor(() => expect(only()?.status).toBe('error'))
   // Nothing goes for it again before somebody asks.
   expect(await store.resumableServerSessions()).toEqual([])
 
@@ -317,6 +334,50 @@ describe('a song cancelled on an old answer', () => {
     await expect(send()).resolves.toMatchObject({ status: 'completed' })
     expect(server.jobs).toBe(2)
   })
+
+  it('is separated anew when the call-off is still on its way', async () => {
+    Object.assign(server, { says: 'processing', slow: 40 })
+    await cancelled()
+    await expect(send()).resolves.toMatchObject({ status: 'completed' })
+    expect(server.jobs).toBe(2)
+  })
+
+  it('counts as here, so nobody is asked to buy credits for it', async () => {
+    server.deaf = true
+    await cancelled()
+    await expect(songIsHere(song())).resolves.toBe(true)
+  })
+
+  it('is found behind another one that was really called off', async () => {
+    await cancelled()
+    const [first] = store.getAllUvrSessions()
+    server.deaf = true
+    server.atWork = true
+    const cancel = new AbortController()
+    server.whileAsked = () => cancel.abort()
+    await send(cancel.signal)
+    Object.assign(server, { atWork: false, whileAsked: () => undefined })
+    // The one that was called off comes first in the list.
+    store.saveAllUvrSessions([
+      first!,
+      ...store
+        .getAllUvrSessions()
+        .filter(({ sessionId }) => sessionId !== first!.sessionId),
+    ])
+    await expect(send()).resolves.toMatchObject({ status: 'completed' })
+    expect(server.jobs).toBe(2)
+  })
+
+  it('costs one credit, however often "Separate again" is pressed', async () => {
+    await cancelled()
+    server.slow = 40
+    openStudio('upload')
+    const again = await screen.findByText(/Separate again/)
+    fireEvent.click(again)
+    fireEvent.click(again)
+    await vi.waitFor(() => expect(only()?.status).toBe('completed'))
+    expect(server.jobs).toBe(2)
+  })
 })
 
 // Its credit comes back while the song still waits there.
@@ -340,6 +401,14 @@ describe('a song the server is still at, cancelled', () => {
       status: 'cancelled',
     })
     await calledOff()
+  })
+
+  it('is called off before its first answer after a reload', async () => {
+    Object.assign(server, { atWork: false, busy: true, says: 'processing' })
+    openStudio('processing')
+    fireEvent.click(await screen.findByText('Cancel'))
+    await calledOff()
+    expect(only()?.status).toBe('cancelled')
   })
 
   it('is called off from the Studio as well', async () => {

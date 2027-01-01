@@ -3660,6 +3660,11 @@
   opacity: 0.85;
 }
 
+.session-result-btn-primary[aria-busy='true'] {
+  opacity: 0.55;
+  cursor: progress;
+}
+
 .session-result-btn-mixer {
   background: var(--bg-tertiary);
   color: var(--accent);

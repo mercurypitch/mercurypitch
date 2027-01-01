@@ -43,7 +43,7 @@ import { isNarrow, isPhoneStage } from '@/lib/use-viewport'
 import { getProcessStatus, LOCAL_MAX_UPLOAD_BYTES, offlineCloudSeparationMessage, SERVER_MAX_UPLOAD_BYTES, UVR_DEFAULT_MULTI_STEM_MODEL, uvrLengthFactor, } from '@/lib/uvr-api'
 import { startManagedStemSplit } from '@/lib/uvr-auto-resume'
 import { deleteUvrSessionWithWarning } from '@/lib/uvr-delete'
-import { cancelSong, jobLeftByCancel, startCollecting, stopCollecting, } from '@/lib/uvr-paid-song'
+import { cancelSong, songLeftByCancel, startCollecting, stopCollecting, } from '@/lib/uvr-paid-song'
 import type { ProcessingCallbacks } from '@/lib/uvr-processing-pipeline'
 import { destroyPipeline, getActiveProvider, isServerPollActive, preInitModel, resumeServerSession, runUvrPipeline, } from '@/lib/uvr-processing-pipeline'
 import { prepareUvrSong, songIsHere } from '@/lib/uvr-song-preparation'
@@ -1106,11 +1106,15 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
 
   const nextQueued = () =>
     uploadQueue.items().find((item) => item.status === 'queued')
-  /** A song that is paid for needs no credit, whatever the balance. */
-  const [nextIsHere] = createResource(
-    () => (IS_NATIVE_BUILD || splitsHere() ? undefined : nextQueued()?.file),
-    songIsHere,
-  )
+  /** A song that is paid for needs no credit, whatever the balance. No
+   *  resource: its first value would put the whole tab behind its skeleton. */
+  const [paidFile, setPaidFile] = createSignal<File>()
+  createEffect(() => {
+    const file =
+      IS_NATIVE_BUILD || splitsHere() ? undefined : nextQueued()?.file
+    if (file !== undefined)
+      void songIsHere(file).then((here) => here && setPaidFile(() => file))
+  })
   /** An iPhone's browser can't separate a song, and our servers can't yet
    *  either: nobody is signed in, or the account can't pay for the next song. */
   const songsNeedServer = (): boolean => {
@@ -1118,7 +1122,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     if (!accountHeld()) return true
     const balance = billingMe.latest?.creditBalance
     const next = nextQueued()
-    if (next !== undefined && nextIsHere.latest === true) return false
+    if (next !== undefined && next.file === paidFile()) return false
     const cost =
       ((bandSplitChoice() ? bandCost() : songCost()) ?? 1) *
       uvrLengthFactor(next?.durationSeconds)
@@ -1534,6 +1538,9 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
         cancelUvrSession(sessionId, options.focus ?? true)
         return { status: 'cancelled' }
       }
+      // Cancelled by its own button, which has put the song where it belongs.
+      if (error instanceof DOMException && error.name === 'AbortError')
+        return { status: 'cancelled' }
       console.error('Processing error:', error)
       const message = humanizeProcessingError(
         failureText(error, 'Processing failed'),
@@ -2297,7 +2304,10 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
 
   /** A song's card asks for it again: the web's way. The app's goes through
    *  the Karaoke room's queue (uvr-studio-hosting.ts, onRetry). */
+  const [asking, setAsking] = createSignal<string>()
   const handleRetry = (sessionId: string): void => {
+    // MONEY. The server may be asked first, and one press is one job.
+    if (asking() !== undefined) return
     const s = getUvrSession(sessionId)
     // A paid job that is still there is re-attached to for free, whether it
     // runs or its song did not arrive. Only one that is gone starts over.
@@ -2308,7 +2318,9 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
       return
     }
     if (offeredServer(s)) return
-    void jobLeftByCancel(s).then((left) => {
+    setAsking(sessionId)
+    void songLeftByCancel(s === undefined ? [] : [s]).then((left) => {
+      setAsking(undefined)
       if (left !== null) {
         void handleResumeServer(sessionId, { focus: true })
         return
@@ -3075,6 +3087,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                         onRetry={
                           IS_NATIVE_BUILD ? props.studio?.onRetry : handleRetry
                         }
+                        retryBusy={asking() !== undefined}
                         retryCost={retryCost(s)}
                         failureOf={
                           IS_NATIVE_BUILD ? props.studio?.failureOf : undefined

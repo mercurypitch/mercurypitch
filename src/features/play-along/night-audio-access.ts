@@ -71,6 +71,12 @@ export async function loadNightAudioFacts(
     duration !== null &&
     nightAudioPartsBytes(duration, request.target) > mostInMemory &&
     !(await browserKeepsFiles())
+  const paid =
+    collectableJob(match ?? undefined) !== null ||
+    (match?.status === 'cancelled' &&
+      (await (
+        await import('@/lib/uvr-paid-song')
+      ).songLeftByCancel([match])) !== null)
   const [me, pricing] = await settledBilling
   signal.throwIfAborted()
   if (signedIn !== accountHeld() || accountId !== currentAccountId())
@@ -93,7 +99,7 @@ export async function loadNightAudioFacts(
         ? DRUM_PLAY_ALONG_POLICY
         : GUITAR_PLAY_ALONG_POLICY,
     ),
-    paid: collectableJob(match ?? undefined) !== null,
+    paid,
     ...(match &&
     (match.status === 'processing' || match.status === 'finalizing') &&
     // A job stopped in this tab is known here first; its record follows.

@@ -66,6 +66,8 @@ interface SessionResultProps {
   ) => void
   onPlayAlong?: (sessionId: string, preset: PlayAlongPreset) => void
   onRetry?: (sessionId: string) => void
+  /** Another try is being looked into: no second press. */
+  retryBusy?: boolean
   /** The fewest credits that separating the song again costs (web). */
   retryCost?: number
   /** Why a failed song did not get there, in the app (uvr-studio-hosting.ts). */
@@ -1024,7 +1026,8 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
             <button
               type="button"
               class="session-result-btn session-result-btn-primary"
-              disabled={props.disabled}
+              disabled={props.disabled === true || props.retryBusy === true}
+              aria-busy={props.retryBusy === true}
               onClick={(e) => {
                 e.stopPropagation()
                 props.onRetry?.(props.sessionId)
