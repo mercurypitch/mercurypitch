@@ -323,6 +323,12 @@ const hall = (hour: number): Element => {
   return render(() => <HomeMuseumCard />).container
 }
 
+/** The Room Hall where there is room for its two arrows. */
+const wideHall = (): Element => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(888)
+  return hall(21)
+}
+
 /** Every screen, by what it shows. */
 export const SCREENS = {
   'the head of the page in the morning': () => head(day(9)),
@@ -422,6 +428,7 @@ export const SCREENS = {
 
   'the Room Hall by day': () => hall(9),
   'the Room Hall by night': () => hall(21),
+  'the Room Hall in a wide window': wideHall,
 
   'the gallery of rooms': () => render(() => <DestinationGallery />).container,
   'a room that is opening': () => {

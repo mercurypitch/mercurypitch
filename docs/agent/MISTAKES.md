@@ -1115,6 +1115,13 @@ import handler, issue #813.
 **Rule:** write the standard property alone: both builds add the twin. A twin before it is harmless, one after it is not. Before you bring blur to a surface, measure it with something moving behind it: over the whole screen it took software graphics from 17 to 83 ms a frame.
 **See:** `src/tests/backdrop-filter-css.test.ts` (with the seven rules left out on purpose), `src/e2e/low-tier-overlays.spec.ts`, `src/styles/performance-mode.css`
 
+### Put `overflow: clip` under `@supports`; beside `hidden` in one rule it stands alone
+
+**Symptom:** `overflow: hidden; overflow: clip` in two stylesheets, the first line meant for browsers that don't know `clip`. The page was sent `overflow: clip` alone, so an older browser clipped nothing there.
+**Cause:** Lightning CSS keeps the last of two lines for `overflow`, `overflow-x`, `display` and `position`, though the targets (Chrome 79, Safari 13.1) are older than the value: `clip` came with Chrome 90 and Safari 16. It keeps both for `height: 100vh` and `100dvh`, a color and its `oklch()`, and a length and its `min()` or `env()` (tried one by one, 1 Jan 2027).
+**Rule:** write the older value in the rule and the newer one in `@supports (overflow: clip) { … }`. Read what is served, not the source: add `?direct` to the stylesheet's address on the dev server.
+**See:** `.stage` in `src/features/onboarding/museum/HomeMuseumCard.module.css`
+
 ### Write `-webkit-user-select` yourself in every stylesheet the native app loads
 
 **Symptom:** on an iPhone (TestFlight, 17 Oct 2026) a tap on the Ng bridge's picture and on the Lantern's note label selected them, though `Lantern.module.css` said `user-select: none`.
