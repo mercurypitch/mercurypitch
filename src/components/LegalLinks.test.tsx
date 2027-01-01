@@ -104,12 +104,15 @@ describe('the languages under LegalLinks', () => {
     vi.unstubAllGlobals()
   })
 
-  async function legalRowOf(page: WebPage): Promise<HTMLElement> {
+  async function legalRowOf(
+    page: WebPage,
+    languages?: boolean,
+  ): Promise<HTMLElement> {
     vi.stubGlobal('__PAGE_LANGUAGES__', { app: ['es'], 'ear-quiz': ['es'] })
     const { inPageLanguage } = await import('@/lib/i18n/page-language')
     const { LegalLinks } = await import('./LegalLinks')
     inPageLanguage(page, () => {
-      render(() => <LegalLinks />)
+      render(() => <LegalLinks languages={languages} />)
     })
     return screen.getByRole('navigation', { name: 'Legal' })
   }
@@ -138,6 +141,12 @@ describe('the languages under LegalLinks', () => {
       expect(nav.children).toHaveLength(3)
     },
   )
+
+  it('are left out where a page says a new load would lose something', async () => {
+    const nav = await legalRowOf('ear-quiz', false)
+
+    expect(nav.children).toHaveLength(3)
+  })
 
   it('leave the links alone where their file does not arrive', async () => {
     const asked = vi.fn(() => {

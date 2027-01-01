@@ -54,9 +54,18 @@ export interface PageLanguages {
 
 export const WEB_PAGES: Readonly<Record<WebPage, PageLanguages>> = {
   app: { entry: 'src/index.tsx', languages: [] },
-  mirror: { entry: 'src/features/mirror/main.tsx', languages: [] },
-  'ear-quiz': { entry: 'src/features/ear-quiz/main.tsx', languages: [] },
-  glass: { entry: 'src/features/glass/main.tsx', languages: [] },
+  mirror: {
+    entry: 'src/features/mirror/main.tsx',
+    languages: ['es', 'de', 'fr', 'it', 'hr'],
+  },
+  'ear-quiz': {
+    entry: 'src/features/ear-quiz/main.tsx',
+    languages: ['es', 'de', 'fr', 'it', 'hr'],
+  },
+  glass: {
+    entry: 'src/features/glass/main.tsx',
+    languages: ['es', 'de', 'fr', 'it', 'hr'],
+  },
   'karaoke-night': {
     entry: 'src/features/karaoke-night/main.tsx',
     languages: [],

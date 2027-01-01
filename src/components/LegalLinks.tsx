@@ -14,7 +14,9 @@
 // pages that open with this row do not load it before somebody signs in.
 //
 // Under the links stand the languages of a page that offers more than English
-// (PageLanguages.tsx). The app has them in Settings.
+// (PageLanguages.tsx). The app has them in Settings. A choice there loads the
+// page again, so the row stands where that loses nothing: a page leaves it out
+// while somebody sings or looks at a result that is kept nowhere.
 
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
@@ -39,6 +41,9 @@ const DOCUMENTS = [
 export interface LegalLinksProps {
   /** Extra class for the row, so a host can place it. */
   class?: string
+  /** False leaves out the page's languages, where a new load would lose
+   *  what is on the screen. */
+  languages?: boolean
 }
 
 export function LegalLinks(props: LegalLinksProps): JSX.Element {
@@ -70,7 +75,11 @@ export function LegalLinks(props: LegalLinksProps): JSX.Element {
           {LEGAL_LINKS.cookies}
         </button>
       </Show>
-      {PAGES_IN_LANGUAGES && <PageLanguages />}
+      {PAGES_IN_LANGUAGES && (
+        <Show when={props.languages !== false}>
+          <PageLanguages />
+        </Show>
+      )}
     </nav>
   )
 }

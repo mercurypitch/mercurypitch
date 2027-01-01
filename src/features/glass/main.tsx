@@ -18,6 +18,7 @@ import { armDeveloperConsole } from '@/components/developer-console-arming'
 import { announceVoiceDiagnostics, initVoiceDiagnostics, } from '@/features/voice-control/voice-diagnostics'
 import { inPageLanguage } from '@/lib/i18n/page-language'
 import { trackGlass } from './funnel'
+import { GLASS_LANDING } from './glass-landing.messages'
 import { GlassApp } from './GlassApp'
 
 // Voice control and the on-device console are per DOCUMENT, and several rooms
@@ -60,7 +61,11 @@ trackGlass('glass_view')
 
 const root = document.getElementById('root')
 if (root) {
-  inPageLanguage('glass', () => {
-    render(() => <GlassApp />, root)
-  })
+  inPageLanguage(
+    'glass',
+    () => {
+      render(() => <GlassApp />, root)
+    },
+    () => `${GLASS_LANDING.title} | MercuryPitch`,
+  )
 }

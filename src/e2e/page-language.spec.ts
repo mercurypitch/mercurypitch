@@ -2,9 +2,9 @@
 // The language a page of the website opens in, in a real browser
 // ============================================================
 //
-// `build:e2e` offers the Ear Quiz in every language it is written in
-// (`VITE_PAGE_LANGUAGES`, tools/page-words.ts) and no other page in any. What
-// only a finished build in a browser can say is here: which files a visitor
+// The Ear Quiz, Break a glass and Voice Mirror are offered in every language
+// they are written in (src/lib/i18n/page-languages.ts), and no other page is in
+// any. What only a finished build in a browser can say is here: which files a visitor
 // asks for, what they read while those are on their way, and where they never
 // come, and that a choice in the row opens the page in it. Every word of the
 // quiz's rounds in another language is ear-quiz.spec.ts's.
@@ -70,14 +70,33 @@ test.describe('a browser in Spanish', () => {
   }) => {
     const asked = wordsAskedFor(page)
 
-    await page.goto('/mirror')
+    await page.goto('/drum-night')
 
-    const legal = page.getByRole('navigation', { name: 'Legal' }).last()
-    await expect(legal).toBeVisible()
+    await expect(page.getByRole('button').first()).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-    await expect(legal.getByRole('group')).toHaveCount(0)
     expect([...asked]).toEqual([])
   })
+
+  for (const [path, headline, tab] of [
+    ['/glass', 'Rompe un cristal con la voz', 'Rompe un cristal con la voz'],
+    ['/mirror', 'Conoce tu voz gemela.', 'Conoce tu voz gemela'],
+    [
+      '/vocal-range-test',
+      'Encuentra tu rango vocal.',
+      'Encuentra tu rango vocal',
+    ],
+  ] as const) {
+    test(`opens ${path} in it from the first line to the tab’s title`, async ({
+      page,
+    }) => {
+      await page.goto(path)
+
+      await expect(title(page)).toHaveText(headline)
+      await expect(page).toHaveTitle(`${tab} | MercuryPitch`)
+      await expect(page.locator('html')).toHaveAttribute('lang', 'es')
+      await expect(page.getByRole('group', { name: /Idioma/u })).toBeVisible()
+    })
+  }
 
   test('opens a friend’s link in the visitor’s language, whoever sent it', async ({
     page,
@@ -156,7 +175,7 @@ test('a choice in the row opens the page in it, here and the next time', async (
   await expect(row.getByRole('button', { pressed: true })).toHaveText('Español')
 
   // A page in English alone stays whole in it, and keeps the choice.
-  await page.goto('/mirror')
+  await page.goto('/drum-night')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await page.goto('/ear-quiz')
   await expect(title(page)).toHaveText(IN_SPANISH)
