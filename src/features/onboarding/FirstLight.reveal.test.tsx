@@ -29,8 +29,10 @@ vi.mock('@/features/mirror/TaskDemo', async () =>
 vi.mock('@/features/mirror/LiveViz', async () =>
   (await import('./FirstLight.fixture')).fake.liveViz(),
 )
+const sharing = vi.hoisted(() => ({ under: Promise.resolve() }))
 vi.mock('@/features/mirror/voiceprint-share', () => ({
-  shareVoiceprintRecord: () => Promise.resolve('downloaded-link-copied'),
+  shareVoiceprintRecord: () =>
+    sharing.under.then(() => 'downloaded-link-copied'),
 }))
 vi.mock('@/features/onboarding/funnel', async (importOriginal) =>
   (await import('./FirstLight.fixture')).fake.funnel(importOriginal),
@@ -189,14 +191,23 @@ describe('the twin beat as a reveal', () => {
     expect(bar()).not.toHaveClass(styles.railAway)
   })
 
-  it('shares from the card, and says how that went', async () => {
+  it('shares from the card, and says how that went, each time anew', async () => {
     await atTheTwin()
     await stage()
     reveals[0].land()
+    const note = screen.getByTestId('twin-reveal-note')
     fireEvent.click(screen.getByTestId('twin-reveal-share'))
-    await waitFor(() =>
-      expect(screen.getByTestId('twin-reveal-note')).not.toBeEmptyDOMElement(),
-    )
+    await waitFor(() => expect(note).not.toBeEmptyDOMElement())
+
+    // The same words again are read out only if they went in between.
+    let shared = (): void => undefined
+    sharing.under = new Promise((resolve) => {
+      shared = resolve
+    })
+    fireEvent.click(screen.getByTestId('twin-reveal-share'))
+    expect(note).toBeEmptyDOMElement()
+    shared()
+    await waitFor(() => expect(note).not.toBeEmptyDOMElement())
   })
 
   it('tells the twin in words for a run that read no clean range', async () => {

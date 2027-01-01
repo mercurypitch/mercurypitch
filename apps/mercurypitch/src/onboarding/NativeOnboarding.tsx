@@ -579,6 +579,8 @@ export function NativeOnboarding(): JSX.Element {
   // as the range locks, the mic shut and its moment on screen.
   createEffect(() => {
     if (beat() === 'range') ahead.fetch()
+  })
+  createEffect(() => {
     const { phase, range: locked } = range.state()
     if (phase === 'done') untrack(() => ahead.prepare(locked))
   })

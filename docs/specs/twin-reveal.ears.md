@@ -121,7 +121,8 @@ by `twin-reveal.test.ts` and `TwinRevealDoor.test.tsx`.
 gone, the browser has no canvas, or the range names no twin **THEN** the
 surface shall show what it showed before: `BeatTwin`, the Mirror's panel, or
 the app's two cards. A file that does not come shall not load the page again:
-somebody may be singing. **WHILE** the card is late, the light it will stand in
+somebody may be singing. Nor shall it be asked for again on that page: the card
+would come without its stylesheet. **WHILE** the card is late, the light it will stand in
 shall come and go. **IF** a turning card comes to no end in 16 seconds on
 screen **THEN** the end shall be shown. Verified by `optional-load.test.ts`,
 `reveal-loader.test.ts`, `TwinRevealDoor.test.tsx`, `twin-reveal.test.ts`,

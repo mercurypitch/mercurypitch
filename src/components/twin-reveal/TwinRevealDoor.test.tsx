@@ -328,6 +328,17 @@ describe('at rest', () => {
     expect(order).toEqual(['draw', 'go'])
   })
 
+  it('leaves a key on a button to the button', async () => {
+    show()
+    await stage()
+    reveals[0].land()
+    for (const key of ['Enter', ' ']) {
+      // False is what it answers where somebody took the key.
+      const go = screen.getByTestId('twin-reveal-go')
+      expect(fireEvent.keyDown(go, { key })).toBe(true)
+    }
+  })
+
   it('has no Share where the surface gives none', async () => {
     show()
     await stage()
@@ -408,6 +419,10 @@ describe('the phone under it', () => {
     vi.mocked(reveals[0].relayout).mockClear()
     watched.get(night)?.()
     expect(reveals[0].relayout).toHaveBeenCalledTimes(1)
+    // Words that grow take their place from the card too.
+    const words = screen.getByRole('heading', { hidden: true }).parentElement
+    watched.get(words as Element)?.()
+    expect(reveals[0].relayout).toHaveBeenCalledTimes(2)
   })
 })
 
@@ -424,8 +439,28 @@ describe('where it cannot be shown', () => {
     fakeWorld.kind = 'none'
     show()
     expect(await screen.findByText('In words')).toBeInTheDocument()
-    expect(states.at(-1)).toBe('away')
+    // It never rested: a surface does something then, for a card on screen.
+    expect(states).toEqual(['turning', 'away'])
     expect(screen.queryByTestId('twin-reveal')).toBeNull()
+  })
+
+  it('has it for a card that breaks as it comes up, and lets go of that', async () => {
+    const ahead = createRoot(() => createRevealAhead(nobody))
+    const broken = (): never => {
+      throw new Error('no such button')
+    }
+    show({
+      ahead: {
+        ...ahead,
+        take: async (match) => {
+          const ready = await ahead.take(match)
+          return ready === null ? null : { ...ready, View: broken }
+        },
+      },
+    })
+    expect(await screen.findByText('In words')).toBeInTheDocument()
+    expect(states).toEqual(['turning', 'away'])
+    expect(reveals[0].disposed).toBe(true)
   })
 
   it('has it for a range without a voice type', async () => {

@@ -380,7 +380,7 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
     setDone(true)
   }
 
-  const advance = (dt: number): void => {
+  const advanceTurn = (dt: number): void => {
     if (skipping !== null) {
       skipping.k += dt / SKIP_SECONDS
       if (skipping.k >= 1) {
@@ -393,27 +393,38 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
       if (t >= REVEAL_DONE) setDone(true)
       if (t >= REVEAL_END) playing = false
     }
-    if (press === null && hand.to !== null) {
-      if (still) {
-        hand.yaw = hand.to
-        hand.speed = 0
-      } else {
-        hand.speed += ((hand.to - hand.yaw) * 90 - hand.speed * 17) * dt
-        hand.yaw += hand.speed * dt
-      }
-      hand.pitch *= 1 - Math.min(1, dt * 9)
-      if (Math.abs(hand.to - hand.yaw) < 0.05 && Math.abs(hand.speed) < 0.5) {
-        hand.yaw = hand.to
-        hand.to = null
-        hand.pitch = 0
-      }
+  }
+
+  /** The card, let go of, swings on to the side it turns to. */
+  const advanceHand = (dt: number): void => {
+    if (press !== null || hand.to === null) return
+    if (still) {
+      hand.yaw = hand.to
+      hand.speed = 0
+    } else {
+      hand.speed += ((hand.to - hand.yaw) * 90 - hand.speed * 17) * dt
+      hand.yaw += hand.speed * dt
     }
-    if (hovering()) {
-      hover.vx += ((hover.toX - hover.x) * 34 - hover.vx * 8.4) * dt
-      hover.vy += ((hover.toY - hover.y) * 34 - hover.vy * 8.4) * dt
-      hover.x += hover.vx * dt
-      hover.y += hover.vy * dt
+    hand.pitch *= 1 - Math.min(1, dt * 9)
+    if (Math.abs(hand.to - hand.yaw) < 0.05 && Math.abs(hand.speed) < 0.5) {
+      hand.yaw = hand.to
+      hand.to = null
+      hand.pitch = 0
     }
+  }
+
+  const advanceHover = (dt: number): void => {
+    if (!hovering()) return
+    hover.vx += ((hover.toX - hover.x) * 34 - hover.vx * 8.4) * dt
+    hover.vy += ((hover.toY - hover.y) * 34 - hover.vy * 8.4) * dt
+    hover.x += hover.vx * dt
+    hover.y += hover.vy * dt
+  }
+
+  const advance = (dt: number): void => {
+    advanceTurn(dt)
+    advanceHand(dt)
+    advanceHover(dt)
   }
 
   function tick(now: number): void {

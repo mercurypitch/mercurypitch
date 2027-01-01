@@ -141,4 +141,19 @@ describe('where it cannot be had', () => {
       expect(got ?? null).toBeNull()
     },
   )
+
+  // Vite asks for a stylesheet once in a page's life, also when it failed: a
+  // second try brings the script alone, and a card nobody can see.
+  it('stays away once a load has failed, though a second one would come', async () => {
+    let asked = 0
+    const shaky = await withFile(async () => {
+      asked += 1
+      if (asked === 1) throw new Error('Unable to preload CSS')
+      const prepared = { match: TENOR, reveal: { dispose: vi.fn() } }
+      return { TwinReveal: () => null, prepareReveal: () => prepared }
+    })
+    shaky.fetch()
+    await vi.waitFor(() => expect(asked).toBe(1))
+    expect(await shaky.take(TENOR)).toBeNull()
+  })
 })

@@ -105,6 +105,10 @@ export function TwinRevealDoor(props: TwinRevealDoorProps): JSX.Element {
   let box: HTMLDivElement | undefined
   let here = true
   let early = false
+  /** What the stage says. Told on once there is a card on it: a surface does
+   *  something for a card at rest, and one that cannot be had rests too. */
+  let resting = false
+  const tell = (): void => own.onState?.(resting ? 'resting' : 'turning')
   const waiting = (): boolean => here && untrack(made) === undefined
 
   const giveUp = (): void => {
@@ -123,6 +127,7 @@ export function TwinRevealDoor(props: TwinRevealDoorProps): JSX.Element {
       clearTimeout(limit)
       setLate(false)
       if (!shown) giveUp()
+      else if (here && resting) tell()
     }
     onCleanup(() => clearTimeout(limit))
     void untrack(() => own.ahead.take(own.match)).then((ready) => {
@@ -145,6 +150,8 @@ export function TwinRevealDoor(props: TwinRevealDoorProps): JSX.Element {
     <Show when={made() !== null} fallback={own.fallback}>
       <ErrorBoundary
         fallback={() => {
+          // Broken before it was on its stage, which would let go of it.
+          untrack(made)?.prepared.reveal.dispose()
           queueMicrotask(giveUp)
           return null
         }}
@@ -171,9 +178,10 @@ export function TwinRevealDoor(props: TwinRevealDoorProps): JSX.Element {
                 {...rest}
                 prepared={prepared}
                 seen={early || rest.seen}
-                onRest={(resting) =>
-                  own.onState?.(resting ? 'resting' : 'turning')
-                }
+                onRest={(now) => {
+                  resting = now
+                  if (!late()) tell()
+                }}
               />
             )}
           </Show>
