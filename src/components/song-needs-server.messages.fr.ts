@@ -12,32 +12,35 @@ import type { SongNeedsServerMessages } from './song-needs-server.messages'
 export const MESSAGES = registerCatalog('i18n:song-needs-server.fr', {
   why: select({
     phone:
-      'Séparer une chanson demande plus de mémoire qu’un iPhone n’en donne à une page web.',
-    iPad: 'Séparer une chanson demande plus de mémoire qu’un iPad n’en donne à une page web.',
+      'Retirer la voix d’une chanson demande plus de mémoire qu’un iPhone n’en donne à une page web.',
+    iPad: 'Retirer la voix d’une chanson demande plus de mémoire qu’un iPad n’en donne à une page web.',
     tablet:
-      'Séparer une chanson demande plus de mémoire qu’un iPad n’en donne à une page web.',
+      'Retirer la voix d’une chanson demande plus de mémoire qu’un iPad n’en donne à une page web.',
   }),
   whyServers: select({
     phone:
-      'Séparer une chanson demande plus de mémoire qu’un iPhone n’en donne à une page web. Notre serveur s’en charge.',
-    iPad: 'Séparer une chanson demande plus de mémoire qu’un iPad n’en donne à une page web. Notre serveur s’en charge.',
+      'Retirer la voix d’une chanson demande plus de mémoire qu’un iPhone n’en donne à une page web. Notre serveur s’en charge.',
+    iPad: 'Retirer la voix d’une chanson demande plus de mémoire qu’un iPad n’en donne à une page web. Notre serveur s’en charge.',
     tablet:
-      'Séparer une chanson demande plus de mémoire qu’un iPad n’en donne à une page web. Notre serveur s’en charge.',
+      'Retirer la voix d’une chanson demande plus de mémoire qu’un iPad n’en donne à une page web. Notre serveur s’en charge.',
   }),
   ours: plural({
-    one: 'Notre serveur la sépare pour {n}\u00a0crédit.',
-    many: 'Notre serveur la sépare pour {n} de\u00a0crédits.',
-    other: 'Notre serveur la sépare pour {n}\u00a0crédits.',
+    one: 'Notre serveur le fait pour {n}\u00a0crédit.',
+    many: 'Notre serveur le fait pour {n} de\u00a0crédits.',
+    other: 'Notre serveur le fait pour {n}\u00a0crédits.',
   }),
-  oursNoPrice: 'Notre serveur peut la séparer.',
+  oursNoPrice: 'Notre serveur peut le faire.',
   costs: 'Ce que coûte une chanson',
   signIn: 'Se connecter',
   getCredits: 'Obtenir des crédits',
   separate: 'Séparer la chanson',
   computer: 'Sur un ordinateur, cette page le fait gratuitement.',
-  sendAddress: 'Envoyer l’adresse',
-  addressCopied: 'Adresse copiée',
+  sendLink: 'Envoyer le lien',
+  linkCopied: 'Lien copié',
+  orSing: 'Ou chante tout de suite.',
   example: 'Chanter une chanson d’exemple',
   pickAgain: 'Connexion réussie. Choisis ta chanson à nouveau.',
+  creditsFirst: 'Connexion réussie. Prends des crédits, puis choisis ta chanson à nouveau.',
+  notYet: 'Pas encore séparée',
   remove: 'Retirer {name}',
 } satisfies Translation<SongNeedsServerMessages>)

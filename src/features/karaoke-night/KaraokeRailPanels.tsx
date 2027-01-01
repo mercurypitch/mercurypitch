@@ -30,8 +30,9 @@ import { isDemoSessionId } from './demo-song'
 import { isExampleSession } from './examples-library'
 import { trackKaraoke } from './funnel'
 import { KaraokeGiftLine } from './KaraokeGiftLine'
-import { KaraokePickedSong, keptForServer, pickedSong, } from './KaraokePickedSong'
+import { KaraokePickedSong, keptForServer } from './KaraokePickedSong'
 import { groupLibrarySongs } from './library-grouping'
+import { pickedSong } from './picked-song'
 
 export interface KaraokeSong {
   sessionId: string

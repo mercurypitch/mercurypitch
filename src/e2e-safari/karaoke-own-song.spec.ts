@@ -97,5 +97,11 @@ test('an iPhone says so at once, and loads neither engine nor model', async ({
   )
   await expect(page.getByText('Made up.wav')).toBeVisible()
   await expect(page.locator('.kn-error')).toHaveCount(0)
+  // Nothing floats over the card's words.
+  await expect(page.getByTestId('voice-control-pill')).toHaveCSS(
+    'position',
+    'static',
+  )
+  await expect(page.getByTestId('tour-chip')).toHaveCount(0)
   expect(asked).toEqual([])
 })

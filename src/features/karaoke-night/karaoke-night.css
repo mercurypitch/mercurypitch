@@ -871,6 +871,14 @@ textarea {
   color: #f4ecff;
 }
 
+/* While a picked song waits, the voice pill waits at the page's foot: floating,
+   it lay over the card's own words. Once it listens, it stays in sight. */
+.kn-app:has(.kn-picked) > [data-voice-control-hud][data-talking='false'] {
+  position: static;
+  align-self: flex-start;
+  margin: 0 0 0.75rem 0.75rem;
+}
+
 /* What the card says before a song is picked, the message now says. */
 .kn-card:has(> .kn-picked) > .kn-card-sub {
   display: none;

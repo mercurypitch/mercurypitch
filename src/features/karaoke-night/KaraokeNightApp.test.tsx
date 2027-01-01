@@ -12,6 +12,7 @@ import { karaokeZen, setKaraokeZen } from '@/stores/ui-store'
 import { KARAOKE_TOUR_OFFER_KEY } from './karaoke-tour-offer'
 import { KaraokeNightApp } from './KaraokeNightApp'
 import type { KaraokeSong } from './KaraokeRailPanels'
+import { setPickedSong } from './picked-song'
 import type { KaraokeTourAsk } from './start-karaoke-tour'
 import { forgetVerses, keepVerse } from './verse-best'
 
@@ -274,6 +275,16 @@ describe("KaraokeNightApp and Merc's tour", () => {
     await settle()
     expect(screen.queryByTestId('tour-chip')).toBeNull()
     expect(funnel.trackTour).toHaveBeenCalledTimes(1)
+  })
+
+  it('puts the chip away while a picked song waits for our servers', async () => {
+    window.history.replaceState({}, '', '/karaoke-night')
+    render(() => <KaraokeNightApp />)
+    expect(await screen.findByTestId('tour-chip')).toBeInTheDocument()
+
+    setPickedSong(new File(['x'], 'Night Tram.mp3'))
+    expect(screen.queryByTestId('tour-chip')).toBeNull()
+    setPickedSong(null)
   })
 
   it('starts the tour from the chip at once, and puts the chip away', async () => {
