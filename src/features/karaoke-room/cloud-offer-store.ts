@@ -36,14 +36,18 @@
 // and the room show the account as it now is, without a restart.
 //
 // SET ASIDE FOR A WAY IN (owner, 27 Dec 2026: signing up closed the offer,
-// and it never came back). The free account under Subscribe, and a Subscribe
-// or a Restore purchase on a phone signed out of an account, need the sign-in
-// sheet or Keep, and one sheet is up at a time. So the offer is set aside
-// with what was tapped (`setCloudOfferAside`), and comes back once that way
-// in has ended (`returnToCloudOffer`): as it was when nobody signed in, and
-// otherwise after asking whether the account is subscribed already, which it
-// then says instead of a price. What was tapped goes on by itself only when
-// our server answered: a Subscribe never goes to the store on a guess.
+// and it never came back). The free account under Subscribe, Sign in at the
+// foot, and a Subscribe or a Restore purchase on a phone signed out of an
+// account need the sign-in sheet or Keep, and one sheet is up at a time. So
+// the offer is set aside with what was tapped (`setCloudOfferAside`), and
+// comes back once that way in has ended (`returnToCloudOffer`): as it was
+// when nobody signed in, and otherwise after asking whether the account is
+// subscribed already, which it then says instead of a price. What was tapped
+// goes on by itself only when our server answered: a Subscribe never goes to
+// the store on a guess. Until it has answered, the next Subscribe on that
+// offer asks it again first: the account may be paying already. An offer
+// closed and opened again starts over, and there the store's own word holds
+// a second purchase back (karaoke-subscription.ts paidAlready).
 
 import { batch, createSignal } from 'solid-js'
 import { ensureSingerIdentity } from '@/db/services/singer-identity'
@@ -103,9 +107,11 @@ export interface CloudOfferState {
   /** Back from a sign-in that Subscribe or Restore purchase asked for: the
    *  tap to go on with. Taken once (`takeCloudOfferTap`). */
   readonly goOn?: CloudOfferTap
-  /** Subscribe went no further after the sign-in: our server did not say
-   *  how the account stands. */
+  /** Our server did not say how the account stands after the sign-in: until
+   *  it has, Subscribe asks it again before the store. */
   readonly unanswered?: boolean
+  /** And a Subscribe went no further for it. */
+  readonly stopped?: boolean
 }
 
 /** A tap that needed a sign-in first. */
@@ -286,7 +292,7 @@ export function openRoomOffer(room: PremiumExerciseId): void {
 export function showCloudSubscribed(wait = true): void {
   const open = current()
   if (open === null) return
-  setCurrent({ ...open, view: 'subscribed' })
+  setCurrent({ ...offerOf(open), view: 'subscribed' })
   if (wait) void waitForSongs()
 }
 
@@ -311,8 +317,8 @@ function offerOf({ source, room }: CloudOfferState): CloudOfferState {
 
 /**
  * Set the offer aside while the singer signs in, with the tap that needed
- * it; null for the free account, which is no tap to go on with. Its guest
- * stays its own.
+ * it; null for the free account and for Sign in, which are no tap to go on
+ * with. Its guest stays its own.
  */
 export function setCloudOfferAside(tap: CloudOfferTap | null): void {
   const open = current()
@@ -352,11 +358,14 @@ export async function returnToCloudOffer(signedIn: boolean): Promise<void> {
   })
 }
 
-/** An account landed while the offer was up: it asks how that one stands. */
-export async function recheckCloudOffer(): Promise<void> {
+/** Ask how the account stands with the offer up: one landed meanwhile, or
+ *  our server has not said yet and `tap` waits for it. */
+export async function recheckCloudOffer(
+  tap: CloudOfferTap | null = null,
+): Promise<void> {
   const open = current()
   if (open === null || open.view !== 'offer' || open.checking === true) return
-  await askHow(offerOf(open), null)
+  await askHow(offerOf(open), tap)
 }
 
 /** The offer up and asking how the account stands, then `tap` goes on. */
@@ -374,7 +383,11 @@ async function askHow(
     setCurrent(back)
   })
   const answersBefore = songsAnswers()
-  const { songs, storeHolds } = await askBeforeOffering()
+  // A person's own press, a sign-in or a Subscribe, led here: it is sent even
+  // while the app holds back after a request nobody answered.
+  const { songs, storeHolds } = await askBeforeOffering(undefined, {
+    userAction: true,
+  })
   // Closed meanwhile, or another offer is up: nothing opens by itself.
   if (current() !== back) return
   if (storeHolds || songs.subscribed) {
@@ -382,11 +395,12 @@ async function askHow(
     if (!songs.subscribed) void waitForSongs()
     return
   }
+  const answered = songsAnswers() > answersBefore
+  const stands = answered ? offer : { ...offer, unanswered: true }
+  if (tap === null) setCurrent(stands)
   // A restore can't charge, so it goes on without our server's word.
-  const goesOn = tap === 'restore' || songsAnswers() > answersBefore
-  if (tap === null) setCurrent(offer)
-  else
-    setCurrent({ ...offer, ...(goesOn ? { goOn: tap } : { unanswered: true }) })
+  else if (answered || tap === 'restore') setCurrent({ ...stands, goOn: tap })
+  else setCurrent({ ...stands, stopped: true })
 }
 
 /** The tap to go on with, once: null when there is none, or not yet. */
@@ -412,16 +426,18 @@ export interface OfferFacts {
  * past that, what is known and no store, while the asks carry on. A
  * caller with an ask of its own before these passes its `deadline`, which
  * stands in for that wait, so the two share one (onboarding-offer.ts).
+ * `userAction` is for an ask the singer's own press made (api-fetch.ts).
  */
 export async function askBeforeOffering(
   deadline?: Promise<void>,
+  options: { readonly userAction?: boolean } = {},
 ): Promise<OfferFacts> {
   const ask = (async (): Promise<OfferFacts> => {
     await ensureSingerIdentity()
     const storeSubscribed =
       nativeShellApi()?.karaokeSubscription?.storeSubscribed
     const [songs, storeHolds] = await Promise.all([
-      refreshKaraokeSongs(),
+      refreshKaraokeSongs(options),
       storeSubscribed === undefined
         ? Promise.resolve(false)
         : storeSubscribed().catch(() => false),

@@ -175,8 +175,8 @@ const EN = {
   restorePurchase: 'Restore purchase',
   // On the sheet's button while it does.
   restoring: 'Restoring…',
-  // Two links to web pages, after it on the same line with a dot between:
-  // the terms of use, and the privacy policy.
+  // Two links to web pages, after it with a dot between: the terms of use,
+  // and the privacy policy.
   termsLink: 'Terms',
   privacyLink: 'Privacy',
 
@@ -205,7 +205,9 @@ const EN = {
     tablet:
       'With an account you keep your subscription on a new tablet, and the songs you have left.',
   }),
-  // The button for that, and the text button under it that leaves it.
+  // The button for that, and the text button under it that leaves it. The
+  // first is also the small link before `restorePurchase` at the offer's
+  // foot, for a singer who has an account already: signing in, not up.
   signIn: 'Sign in',
   later: 'Later',
   // The only button where there is an account: it closes the sheet.
@@ -235,14 +237,16 @@ export type CloudOfferMessages = typeof EN
  *   perMonth      the price's own 84 px, of Inter 400 at 13 px (6.42)
  *   retry         the same less 4 px at each side, of Inter 600 at 15 px
  *                 (7.53). Either one longer takes from the plan beside it
- *   subscribe,    the button less 16 px at each side: 326 px of Inter 600 at
- *   signIn        17 px (8.54). subscribing has 28 px less, for its spinner
+ *   subscribe     the button less 16 px at each side: 326 px of Inter 600 at
+ *                 17 px (8.54). subscribing has 28 px less, for its spinner.
+ *                 signIn has the same button, and less at the foot
  *   later, done   the same 326 px of Inter 600 at 15 px (7.53)
- *   the foot      one line, whose two dots and spaces leave 294 px of
- *                 Inter 400 at 13 px (6.42) to three: restorePurchase, or
- *                 restoring in its place, termsLink and privacyLink split
- *                 it. In Settings restorePurchase has more, 34 characters.
- *                 French's "Confidentialité" is 88.9 px, and its three 279.4
+ *   the foot      two pairs, each on one line: signIn with restorePurchase, or
+ *                 restoring in its place, and termsLink with privacyLink.
+ *                 358 px less 40 for a pair's padding and its dot leave 318
+ *                 of Inter 400 at 13 px (6.42) to two: 49 characters. Both
+ *                 pairs share a line where they fit it, as in English. In
+ *                 Settings restorePurchase has more, 34 characters
  *   subscribed    302 px of Outfit 700 at 22 px (10.3) beside the cross
  *
  * A room's paragraph, the line over Subscribe and the paragraph once it is
@@ -274,7 +278,7 @@ const BUDGETS = {
   termsLink: 10,
   privacyLink: 15,
   subscribed: 28,
-  signIn: 38,
+  signIn: 27,
   later: 43,
   done: 43,
 } as const

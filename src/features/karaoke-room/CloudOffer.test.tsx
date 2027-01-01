@@ -98,7 +98,7 @@ import type { KaraokeSubscriptionApi } from '@/stores/native-shell-store'
 import { registerShellApi } from '@/stores/native-shell-store'
 import { actAsIpad } from '@/tests/helpers/ipad-navigator'
 import { CLOUD_OFFER } from './cloud-offer.cloud.messages'
-import { askCloudPlan, closeCloudOffer, cloudOffer, cloudOfferGuest, openCloudOffer, openRoomOffer, resetCloudOfferForTests, setCloudOfferGuest, unaskedRefusal, } from './cloud-offer-store'
+import { askCloudPlan, closeCloudOffer, cloudOffer, cloudOfferGuest, cloudOfferHeld, openCloudOffer, openRoomOffer, resetCloudOfferForTests, setCloudOfferGuest, unaskedRefusal, } from './cloud-offer-store'
 import { CloudOffer, SLOW_PURCHASE_MS } from './CloudOffer'
 import { karaokeSongs, resetKaraokeSongsForTests, songsOnTheWay, } from './karaoke-songs'
 
@@ -172,6 +172,7 @@ function open(
     platform?: string
     onAccount?: () => void
     onSignIn?: () => void
+    onSignInFirst?: () => void
   } = {},
 ): Promise<HTMLElement> {
   render(() => <CloudOffer {...props} />)
@@ -717,6 +718,62 @@ describe('who is offered what', () => {
     expect(onAccount).toHaveBeenCalledTimes(1)
     expect(onSignIn).not.toHaveBeenCalled()
     expect(cloudOffer()).toBeNull()
+  })
+
+  it('has a small Sign in, first at the foot, for a singer whose account may have the plan already', async () => {
+    const onAccount = vi.fn()
+    const onSignIn = vi.fn()
+    const onSignInFirst = vi.fn()
+    withStore(store())
+    const offer = await open({ onAccount, onSignIn, onSignInFirst })
+    const signIn = within(offer).getByRole('button', { name: 'Sign in' })
+    const restore = within(offer).getByRole('button', {
+      name: 'Restore purchase',
+    })
+    expect(
+      signIn.compareDocumentPosition(restore) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(
+      subscribeButton(offer).compareDocumentPosition(signIn) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+
+    fireEvent.click(signIn)
+
+    expect(onSignInFirst).toHaveBeenCalledTimes(1)
+    expect(onAccount).not.toHaveBeenCalled()
+    expect(onSignIn).not.toHaveBeenCalled()
+    // Set aside, not closed: it comes back.
+    expect(cloudOffer()).toBeNull()
+    expect(cloudOfferHeld()).toBe(true)
+  })
+
+  it('has no Sign in for a singer who is signed in', async () => {
+    auth.account = true
+    withStore(store())
+    const offer = await open()
+
+    expect(within(offer).queryByRole('button', { name: 'Sign in' })).toBeNull()
+  })
+
+  it('keeps Sign in off while the store works', async () => {
+    withStore(
+      store({
+        subscribe: async () => new Promise(() => undefined),
+        restore: async () => new Promise(() => undefined),
+      }),
+    )
+    const offer = await open()
+    await waitFor(() => expect(subscribeButton(offer).disabled).toBe(false))
+    const signIn = within(offer).getByRole<HTMLButtonElement>('button', {
+      name: 'Sign in',
+    })
+    expect(signIn.disabled).toBe(false)
+
+    fireEvent.click(subscribeButton(offer))
+
+    expect(signIn.disabled).toBe(true)
   })
 
   it('opens the sign-in sheet for the free account when the shell names no other', async () => {

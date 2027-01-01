@@ -115,7 +115,9 @@ const FREE_ACCOUNT = 'Sign up and confirm your email for 1 free song a month'
 const TERMS =
   'Renews every month until you cancel. Cancel any time in Settings.'
 
-const FOOT = ['Restore purchase', '·', 'Terms', '·', 'Privacy']
+/** The small links. A phone with no account has Sign in before them. */
+const FOOT = ['Restore purchase', 'Terms', 'Privacy']
+const FOOT_SIGNED_OUT = ['Sign in', ...FOOT]
 
 /** The offer with the store's price in view, to a phone with no account. */
 const PRICED = [
@@ -130,7 +132,7 @@ const PRICED = [
   'Subscribe',
   FREE_ACCOUNT,
   TERMS,
-  ...FOOT,
+  ...FOOT_SIGNED_OUT,
 ]
 
 /** The same, with some of its lines said another way. */
@@ -302,7 +304,7 @@ describe("the price's own slot", () => {
     ...status,
     'Subscribe',
     FREE_ACCOUNT,
-    ...FOOT,
+    ...FOOT_SIGNED_OUT,
   ]
 
   it('waits while the store is asked', async () => {
@@ -345,10 +347,11 @@ describe("the price's own slot", () => {
 })
 
 describe('the offer to a singer with an account', () => {
-  /** The offer without the free account's button, `line` over the plan. */
+  /** The offer without the free account's button and the foot's Sign in,
+   *  `line` over the plan. */
   const withLine = (line: string): string[] =>
     PRICED.flatMap((said) => {
-      if (said === FREE_ACCOUNT) return []
+      if (said === FREE_ACCOUNT || said === 'Sign in') return []
       return said === STAYS_FREE ? [said, line] : [said]
     })
 
@@ -408,6 +411,7 @@ describe('the status line, while the store works', () => {
       'Not now',
       'Subscribing…',
       FREE_ACCOUNT,
+      'Sign in',
       'Restore purchase',
     ])
     expect(atOnce).toBe(`Waiting for ${store} to confirm…`)

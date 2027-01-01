@@ -206,3 +206,27 @@ describe('the three steps of the offer', () => {
     expect(gap(rule('\n.step')) - gap(rule('\n  .step', NARROW))).toBe(4)
   })
 })
+
+// Four links need more than a phone's width in most languages. They break
+// between the pairs only, and the room a line takes is the same as before
+// Sign in was there: 44 px for one, 32 more for a second.
+describe('the small links at the foot', () => {
+  const pair = rule('\n.pair')
+  const between = rule('\n.dot')
+  const pulledIn = Number(/^-(\d+)px 0$/u.exec(value(pair, 'margin'))?.[1])
+
+  it('never part a pair', () => {
+    expect(value(pair, 'display')).toBe('inline-block')
+    expect(value(pair, 'white-space')).toBe('nowrap')
+  })
+
+  it('take a line of 44 px where one line is enough', () => {
+    expect(value(rule('\n.footer'), 'padding')).toBe(`${pulledIn}px 0`)
+    expect(value(between, 'line-height')).toBe(
+      `calc(var(--touch-target, 44px) - ${2 * pulledIn}px)`,
+    )
+    expect(value(rule('\n.footer a'), 'min-height')).toBe(
+      'var(--touch-target, 44px)',
+    )
+  })
+})
