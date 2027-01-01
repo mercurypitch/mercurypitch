@@ -102,6 +102,8 @@ export const MESSAGES = registerCatalog(
     leftHand: 'Mano izquierda',
     bothHands: 'Ambas manos',
     rightHand: 'Mano derecha',
+    bass: 'Bajo',
+    drums: 'Batería',
     handLine: '{part}, {notes}',
 
     // ── The stage ──

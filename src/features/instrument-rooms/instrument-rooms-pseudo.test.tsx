@@ -1,5 +1,6 @@
 // The rooms' screens as the language changes under them: every word they show
-// comes through the language layer but the names of songs, parts and rooms.
+// comes through the language layer but the names of songs and rooms, and of the
+// parts in a player's own file.
 import { cleanup, render } from '@solidjs/testing-library'
 import type { JSX } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -96,22 +97,19 @@ describe('the rooms in the pseudo-language', () => {
   it('leave none where a part or the hands are chosen', () => {
     const parts = GUITAR.song.tracks.filter(isPitchedMidiSongTrack)
     expect(
-      plainOn(
-        () => (
-          <ChooseSheet
-            isOpen
-            close={none}
-            song={GUITAR}
-            hands={null}
-            parts={parts}
-            onHands={none}
-            onPart={none}
-            onUnderneath={none}
-            onPlay={none}
-          />
-        ),
-        GUITAR.song.tracks.map(({ name }) => name),
-      ),
+      plainOn(() => (
+        <ChooseSheet
+          isOpen
+          close={none}
+          song={GUITAR}
+          hands={null}
+          parts={parts}
+          onHands={none}
+          onPart={none}
+          onUnderneath={none}
+          onPlay={none}
+        />
+      )),
     ).toEqual([])
     cleanup()
     const [right, left] = PIANO.song.tracks.filter(isPitchedMidiSongTrack)

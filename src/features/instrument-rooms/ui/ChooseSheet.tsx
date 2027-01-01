@@ -38,8 +38,21 @@ interface ChooseSheetProps {
   onPlay: () => void
 }
 
-export const partName = (track: MidiSongTrack): string =>
-  track.name.trim() || track.instrumentName
+/** The parts of the songs that come with the rooms, in the app's words. */
+const OUR_PARTS: Readonly<Record<string, () => string>> = {
+  guitar: () => ROOMS.guitar,
+  bass: () => ROOMS.bass,
+  drums: () => ROOMS.drums,
+}
+
+/** A part's name: the app's own word in a song that comes with the rooms, and
+ *  what the file says in a player's own. */
+export function partName(song: RoomSong, track: MidiSongTrack): string {
+  const ours = song.sourceKey.startsWith('room:')
+    ? OUR_PARTS[track.id]
+    : undefined
+  return ours?.() ?? (track.name.trim() || track.instrumentName)
+}
 
 /** "E A D G B E, capo 2, 412 notes": what tells two guitars apart. */
 export function partLine(track: MidiSongPitchedTrack): string {
@@ -56,9 +69,13 @@ export function partLine(track: MidiSongPitchedTrack): string {
 const NAMES_A_HAND = /^(?:left|right) hand$/iu
 
 /** The part a hand was taken from, unless the file calls it the same. */
-const handLine = (hand: string, track: MidiSongPitchedTrack): string => {
+const handLine = (
+  song: RoomSong,
+  hand: string,
+  track: MidiSongPitchedTrack,
+): string => {
   const notes = ROOMS.notes(track.notes.length)
-  const part = partName(track)
+  const part = partName(song, track)
   return part.toLowerCase() === hand.toLowerCase() || NAMES_A_HAND.test(part)
     ? notes
     : ROOMS.handLine({ part, notes })
@@ -119,7 +136,7 @@ export const ChooseSheet: Component<ChooseSheetProps> = (props) => {
               <For each={props.parts}>
                 {(part) => (
                   <SongRow
-                    title={partName(part)}
+                    title={partName(props.song, part)}
                     sub={partLine(part)}
                     current={part.id === props.song.scoreTrackId}
                     onPick={() => props.onPart(part.id)}
@@ -148,7 +165,7 @@ export const ChooseSheet: Component<ChooseSheetProps> = (props) => {
                   {(row) => (
                     <RoomOptionRow
                       label={row.hand}
-                      sub={handLine(row.hand, row.track)}
+                      sub={handLine(props.song, row.hand, row.track)}
                     >
                       {null}
                     </RoomOptionRow>
@@ -164,16 +181,19 @@ export const ChooseSheet: Component<ChooseSheetProps> = (props) => {
               {(track) => (
                 <li>
                   <RoomOptionRow
-                    label={partName(track)}
+                    label={partName(props.song, track)}
                     sub={
                       isPitchedMidiSongTrack(track) ||
-                      track.instrumentName === partName(track)
+                      track.instrumentName === track.name.trim() ||
+                      track.name.trim() === ''
                         ? undefined
                         : track.instrumentName
                     }
                   >
                     <RoomSwitch
-                      label={ROOMS.hearPart({ part: partName(track) })}
+                      label={ROOMS.hearPart({
+                        part: partName(props.song, track),
+                      })}
                       on={heard(track.id)}
                       onToggle={() => toggle(track.id)}
                     />
@@ -188,7 +208,7 @@ export const ChooseSheet: Component<ChooseSheetProps> = (props) => {
             kind="main"
             label={
               props.hands === null && chosen() !== undefined
-                ? ROOMS.playPart({ part: partName(chosen()!) })
+                ? ROOMS.playPart({ part: partName(props.song, chosen()!) })
                 : undefined
             }
             onClick={() => props.onPlay()}
