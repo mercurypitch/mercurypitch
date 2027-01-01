@@ -87,6 +87,8 @@ export const MESSAGES = registerCatalog(
       'L’acquisto è in attesa di approvazione. Le canzoni arrivano appena viene\u00a0approvato.',
     purchaseFailed:
       'Lo store non ha potuto completare l’acquisto. Riprova tra un\u00a0momento.',
+    noServer:
+      'I nostri server non rispondono, quindi non è stato acquistato nulla. Riprova tra un\u00a0momento.',
 
     // ── The buttons, and the small print ──
     subscribe: 'Abbonati',

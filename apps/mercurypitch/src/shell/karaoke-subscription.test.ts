@@ -188,7 +188,38 @@ describe('Subscribe, with a store', () => {
       Promise.resolve(null),
     ).subscribe()
 
-    expect(outcome).toBe('failed')
+    expect(outcome).toBe('no-server')
+    expect(shop.order).toEqual([])
+  })
+
+  it('asks a phone signed out of an account to sign in, for a purchase and a restore', async () => {
+    const shop = store()
+    const signedOut = createKaraokeSubscription(
+      shop,
+      async () => Promise.resolve(null),
+      {
+        phone: {
+          accountHeld: () => false,
+          accountId: () => null,
+          anonymousId: () => 'device-1',
+          signedOut: () => true,
+        },
+      },
+    )
+
+    await expect(signedOut.subscribe()).resolves.toBe('sign-in')
+    await expect(signedOut.restore()).resolves.toBe('sign-in')
+    expect(shop.order).toEqual([])
+  })
+
+  it('says our server did not answer, for a restore too', async () => {
+    const shop = store()
+
+    await expect(
+      createKaraokeSubscription(shop, async () =>
+        Promise.resolve(null),
+      ).restore(),
+    ).resolves.toBe('no-server')
     expect(shop.order).toEqual([])
   })
 

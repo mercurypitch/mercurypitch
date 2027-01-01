@@ -19,6 +19,9 @@
 // subscription (logIn), because that id is what the RevenueCat webhook reads
 // to know whom to give the songs to (workers/db-worker/src/revenuecat.ts).
 // A phone the server cannot name buys nothing: the songs would go nowhere.
+// Why it cannot is said apart: the phone is signed out of an account
+// (`sign-in`, and the offer opens the way in), or our server did not answer
+// (`no-server`). Neither is the store's failure.
 // Signing in happens when one of those is asked for, never at app start.
 //
 // WHAT IS BOUGHT. The current offering's monthly plan: Mercury Pitch Cloud
@@ -90,6 +93,8 @@ export interface PhoneIdentity {
   /** The phone's anonymous identity: the device id the server keys it on,
    *  '' when there is none. */
   readonly anonymousId: () => string
+  /** Signed out of an account: no identity until the singer signs in. */
+  readonly signedOut?: () => boolean
 }
 
 /**
@@ -253,6 +258,11 @@ export function createKaraokeSubscription(
     await run.step('logIn', async () => purchases.logIn(id))
   }
 
+  /** Why the server cannot name this phone. */
+  function nobodyHere(): 'sign-in' | 'no-server' {
+    return phone?.signedOut?.() === true ? 'sign-in' : 'no-server'
+  }
+
   /** Ready to buy as the server's user; null for a phone it cannot name. */
   async function signInToStore(run: TimedRun): Promise<string | null> {
     const id = await whoIsHere(run)
@@ -356,7 +366,7 @@ export function createKaraokeSubscription(
       timed('subscribe', async (run) => {
         try {
           const id = await whoIsHere(run)
-          if (id === null) return 'failed'
+          if (id === null) return nobodyHere()
           const anonymous = carriedFrom(id)
           if (anonymous === null) await logIn(run, id)
           else {
@@ -401,7 +411,7 @@ export function createKaraokeSubscription(
       timed('restore', async (run) => {
         try {
           const id = await signInToStore(run)
-          if (id === null) return 'failed'
+          if (id === null) return nobodyHere()
           const customer = await run.step('restore', async () =>
             purchases.restore(),
           )

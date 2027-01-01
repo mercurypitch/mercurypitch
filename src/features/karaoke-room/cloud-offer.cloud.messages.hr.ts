@@ -85,6 +85,8 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.hr', {
   pending: 'Kupnja čeka odobrenje. Pjesme stižu kad kupnja bude\u00a0odobrena.',
   purchaseFailed:
     'Trgovina nije dovršila kupnju. Pokušaj ponovo za koji\u00a0trenutak.',
+  noServer:
+    'Naši poslužitelji nisu dostupni pa ništa nije kupljeno. Pokušaj ponovo za koji\u00a0trenutak.',
 
   // ── The buttons, and the small print ──
   subscribe: 'Pretplati se',

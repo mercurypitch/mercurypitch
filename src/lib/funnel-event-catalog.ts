@@ -142,6 +142,8 @@ export const APP_FUNNEL_EVENTS = [
   'cloud_purchase_success',
   'cloud_purchase_moved',
   'cloud_purchase_held_elsewhere',
+  'cloud_purchase_sign_in',
+  'cloud_purchase_no_server',
   'cloud_purchase_pending',
   'cloud_purchase_cancelled',
   'cloud_purchase_unavailable',

@@ -343,6 +343,12 @@ const STATES: readonly [string, string, number, () => Promise<void>][] = [
     async () => subscribe('failed'),
   ],
   [
+    'after a purchase our servers could not name a buyer for',
+    'Our servers could not be reached, so nothing was bought. Try again in a moment.',
+    26,
+    async () => subscribe('no-server'),
+  ],
+  [
     'offline',
     "You're offline. Connect to the internet, then try again.",
     26,

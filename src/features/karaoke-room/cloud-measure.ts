@@ -33,6 +33,8 @@ export const PURCHASE_EVENT: Readonly<
   purchased: 'cloud_purchase_success',
   moved: 'cloud_purchase_moved',
   'held-elsewhere': 'cloud_purchase_held_elsewhere',
+  'sign-in': 'cloud_purchase_sign_in',
+  'no-server': 'cloud_purchase_no_server',
   pending: 'cloud_purchase_pending',
   cancelled: 'cloud_purchase_cancelled',
   unavailable: 'cloud_purchase_unavailable',

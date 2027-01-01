@@ -16,7 +16,8 @@
 // where the build sells nothing. Manage is the Delete account screen's row
 // too, so who is offered it and how it opens are in cloud-manage.ts. A
 // restore is said at once; the songs follow when the store's word reaches
-// the server (awaitSubscription keeps asking for a while).
+// the server (awaitSubscription keeps asking for a while). On a phone signed
+// out of an account it opens the sign-in sheet, and goes on after it.
 //
 // Stage 2. SettingsScreen reaches it through a plain conditional on
 // KARAOKE_IMPORT, which a build without Cloud folds away with all this
@@ -34,6 +35,7 @@ import { CLOUD_GROUP } from './cloud-group.cloud.messages'
 import type { GroupNote, ManagePage } from './cloud-manage'
 import { managePage, openManagePage } from './cloud-manage'
 import { SettingsGroup, SettingsRow } from './SettingsList'
+import { openSignInFor } from './sign-in-state'
 
 export function CloudGroup(): JSX.Element {
   const [note, setNote] = createSignal<GroupNote | null>(null)
@@ -71,6 +73,15 @@ export function CloudGroup(): JSX.Element {
       api === undefined
         ? 'unavailable'
         : await api.restore().catch(() => 'failed' as const)
+    if (outcome === 'sign-in') {
+      // Settings left meanwhile: no sheet opens over wherever that was.
+      if (!live) return
+      // Signed out of an account: nobody to restore for until it is back.
+      openSignInFor((end) => {
+        if (end === 'signed-in' && live) void restore()
+      })
+      return
+    }
     if (live) setNote({ read: () => restoreNote(outcome) })
     if (outcome === 'restored') {
       // The first read is the press's own, so it goes even while the API is

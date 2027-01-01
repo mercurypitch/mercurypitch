@@ -100,6 +100,7 @@ const LINES: readonly (() => string | null | undefined)[] = [
   () => restoreNote('restored'),
   () => restoreNote('nothing'),
   () => restoreNote('unavailable'),
+  () => restoreNote('no-server'),
   () => restoreNote('failed'),
   // Two the offer and Settings read as they are.
   () => KARAOKE_SONGS.perMonth(20),

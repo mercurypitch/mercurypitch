@@ -84,6 +84,8 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.es', {
     'La compra espera autorización. Las canciones llegan en cuanto se autorice.',
   purchaseFailed:
     'La tienda no ha podido completar la compra. Vuelve a intentarlo dentro de un momento.',
+  noServer:
+    'No hemos podido conectar con nuestro servidor, así que no se ha comprado nada. Vuelve a intentarlo dentro de un momento.',
 
   // ── The buttons, and the small print ──
   subscribe: 'Suscribirse',

@@ -54,7 +54,8 @@ import { countingIn, currentTab, runState, shellCovered, } from '../run-shell-st
 import { accountSignedIn } from './account-state'
 import { loadAppGift } from './keep-gift'
 import { settingsAlertOpen } from './settings-alert'
-import { signInOpen } from './sign-in-state'
+import type { SignInErrand } from './sign-in-state'
+import { endSignInErrand, setSignInErrand, signInOpen } from './sign-in-state'
 
 /** How long after a Keep the sheet rises: the take's card has gone by then. */
 export const OFFER_BEAT_MS = 400
@@ -123,11 +124,19 @@ function open(how: KeepArrival): void {
  * to a button.
  */
 export function openKeep(): void {
+  endSignInErrand('elsewhere')
+  open('plain')
+}
+
+/** Open Keep for `next`, which hears how the way in ended. */
+export function openKeepFor(next: SignInErrand): void {
+  setSignInErrand(next)
   open('plain')
 }
 
 /** Open Keep straight after a reveal: the voiceprint card flies in, small. */
 export function openKeepFromReveal(): void {
+  endSignInErrand('elsewhere')
   open('reveal')
 }
 
@@ -157,8 +166,10 @@ export function keepChose(choice: KeepChoice): void {
 
 /** Not now; and Back, the backdrop or a swipe on the sheet. */
 export function declineOffer(): void {
-  if (untrack(sheetOpen)) keepChose('not-now')
+  const wasOpen = untrack(sheetOpen)
+  if (wasOpen) keepChose('not-now')
   setSheetOpen(false)
+  if (wasOpen) endSignInErrand('left')
 }
 
 /** Keep has done its part: signed in, or handed over to the sign-in sheet. */

@@ -61,7 +61,7 @@ import { keepableVoiceprint, keepRange } from './keep-voiceprint'
 import type { SignInProvider } from './sign-in-flow'
 import { createSignInFlow } from './sign-in-flow'
 import { afterSignIn } from './sign-in-landing'
-import { openSignIn, openSignInByEmail } from './sign-in-state'
+import { continueSignIn, endSignInErrand, openSignInByEmail, } from './sign-in-state'
 import { AcceptTerms, FailureLine } from './SignInSheet'
 
 /** The free song and the gift are songs: a build that splits them, for a
@@ -134,6 +134,7 @@ function Rows(props: { print: KeepableVoiceprint | null }): JSX.Element {
               onClick={() => {
                 keepChose('find-range')
                 closeOffer()
+                endSignInErrand('elsewhere')
                 run()()
               }}
             >
@@ -180,7 +181,7 @@ function Ways(): JSX.Element {
     onSecondFactor: (ceremony) => {
       parkNativeTwofaChallenge(ceremony)
       closeOffer()
-      openSignIn()
+      continueSignIn()
     },
   })
   // Keep's body is drawn while it is open: a close strands nothing.

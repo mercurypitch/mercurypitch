@@ -45,6 +45,7 @@ vi.mock('@/db/services/auth-service', () => ({
     provider != null && provider !== 'anonymous',
   storedTokenProvider: () => auth.provider,
   currentAccountId: () => auth.account,
+  needsSignIn: () => false,
 }))
 
 import { setAuthToken } from '@/db/services/user-service'

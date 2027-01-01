@@ -97,6 +97,8 @@ export const MESSAGES = registerCatalog(
     purchasesUnavailable: 'Käufe sind noch nicht verfügbar.',
     restoreFailed:
       'Der Store konnte die Käufe nicht wiederherstellen. Versuch es in einem Moment noch mal.',
+    restoreNoServer:
+      'Unser Server war nicht erreichbar, es wurde nichts wiederhergestellt. Versuch es in einem Moment noch mal.',
     carried: 'Dein Abo von Mercury Pitch Cloud gehört jetzt zu diesem Konto.',
   } satisfies Translation<KaraokeSongsMessages>,
   { sameAsEnglish: ['row'] },
