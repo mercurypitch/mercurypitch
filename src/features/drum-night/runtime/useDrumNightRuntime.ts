@@ -7,13 +7,35 @@ import type { DrumLatencyCalibrationResult } from '@/lib/timing/input-latency'
 import { DrumLatencyCalibration } from '@/lib/timing/input-latency'
 import type { DrumMidiEnvironment, DrumMidiMappingStore, DrumMidiState, } from './drum-input'
 import type { DrumMidiAccessPort } from './drum-input'
-import { createDrumMidiInput, createLocalDrumMidiMappingStore, installDrumKeyboardInput, } from './drum-input'
+import { createDrumMidiInput, createLocalDrumMidiMappingStore, installDrumKeyboardInput, normalizeDrumInputTimestampMs, } from './drum-input'
 import type { EssentialDrumPadId } from './drum-pad-layout'
 import { essentialDrumPad, isGeneralMidiDrumKey } from './drum-pad-layout'
 import type { DrumHitSource, DrumKitPlayerPort, DrumLiveHit, } from './drum-runtime-types'
 import { createSilentDrumKitPlayer } from './drum-runtime-types'
 import type { DrumLoopRange, DrumRecordedHit, DrumRuntimeClock, DrumTransportState, } from './drum-transport'
 import { createBrowserDrumRuntimeClock, createDrumTransport, } from './drum-transport'
+
+/**
+ * How far back from the newest strike the audio still sounds what was struck
+ * while it opened. Counted from that strike and not from the opening: a slow
+ * phone must not swallow the first tap.
+ */
+const ACTIVATION_MOMENT_MS = 250
+
+/**
+ * A strike made while the audio opens. Opening can hold the page up, so two
+ * pads that were touched together arrive far apart, and `eventMs` is the
+ * touch's own time. Only the distance between two of them counts: a browser's
+ * event clock may run away from the page's, and a pad's strike in a take is
+ * timed by the page's.
+ */
+interface KeptStrike {
+  readonly hit: DrumLiveHit
+  readonly eventMs: number
+}
+
+/** How long before its time a kept strike is handed to the audio clock. */
+const HAND_OVER_MS = 25
 
 export interface DrumNightRuntimeOptions {
   readonly player?: DrumKitPlayerPort
@@ -152,7 +174,10 @@ export function useDrumNightRuntime(options: DrumNightRuntimeOptions = {}) {
   let appliedLatencySourceId: string | null = null
   let playerActivated = false
   let playerActivation: Promise<boolean> | null = null
-  let pendingActivationHitGeneration = 0
+  let pendingActivationHits: KeptStrike[] = []
+  let pendingActivationDrain: Promise<boolean> | null = null
+  /** Kept strikes whose turn is still to come, once the audio is open. */
+  const strikesToCome = new Set<ReturnType<typeof setTimeout>>()
   /** How often the page went away. */
   let timesAway = 0
   let disposed = false
@@ -262,7 +287,61 @@ export function useDrumNightRuntime(options: DrumNightRuntimeOptions = {}) {
     return activatePlayer()
   }
 
-  const deliverHit = (rawHit: DrumLiveHit): void => {
+  const triggerLiveHit = (hit: DrumLiveHit, atContextTime?: number): void => {
+    player.trigger({
+      gmKey: hit.gmKey,
+      velocity: hit.velocity,
+      sourceId: hit.sourceId ?? hit.source,
+      ...(atContextTime === undefined ? {} : { atContextTime }),
+    })
+  }
+
+  const letStrikesGo = (): void => {
+    pendingActivationHits = []
+    for (const timer of strikesToCome) clearTimeout(timer)
+    strikesToCome.clear()
+  }
+
+  /** Sounds a strike now. Any kept one still to come would be out of turn. */
+  const soundLiveHit = (hit: DrumLiveHit): void => {
+    letStrikesGo()
+    triggerLiveHit(hit)
+  }
+
+  /** Sounds what was struck while the audio opened, each at its own distance. */
+  const drainPendingActivationHits = (): void => {
+    const newestMs = Math.max(
+      ...pendingActivationHits.map((strike) => strike.eventMs),
+    )
+    const moment = pendingActivationHits
+      .filter((strike) => newestMs - strike.eventMs <= ACTIVATION_MOMENT_MS)
+      .sort((left, right) => left.eventMs - right.eventMs)
+    pendingActivationHits = []
+    const audioNow = player.currentTime?.() ?? null
+    for (const { hit, eventMs } of moment) {
+      if (audioNow === null) {
+        triggerLiveHit(hit)
+        continue
+      }
+      const laterMs = eventMs - moment[0]!.eventMs
+      const handOver = (): void =>
+        triggerLiveHit(hit, audioNow + laterMs / 1000)
+      if (laterMs <= HAND_OVER_MS) {
+        handOver()
+        continue
+      }
+      const timer = setTimeout(() => {
+        strikesToCome.delete(timer)
+        handOver()
+      }, laterMs - HAND_OVER_MS)
+      strikesToCome.add(timer)
+    }
+  }
+
+  const deliverHit = (
+    rawHit: DrumLiveHit,
+    eventMs = rawHit.timestampMs,
+  ): void => {
     if (disposed) return
     if (
       rawHit.source === 'midi' &&
@@ -291,35 +370,28 @@ export function useDrumNightRuntime(options: DrumNightRuntimeOptions = {}) {
     // touch, and keyboard actions own that boundary.
     if (hit.source === 'midi' && !playerActivated) return
 
-    const trigger = (): void => {
-      player.trigger({
-        gmKey: hit.gmKey,
-        velocity: hit.velocity,
-        sourceId: hit.sourceId ?? hit.source,
-      })
-    }
     // On an iPhone a call can take the sound from a page in front.
     const isTaken = soundMayStand() && player.running?.() === false
     if (playerActivated && !isTaken) {
-      trigger()
+      soundLiveHit(hit)
       return
     }
 
-    pendingActivationHitGeneration += 1
-    const hitGeneration = pendingActivationHitGeneration
     const activation = activatePlayer()
     if (playerActivated) {
-      trigger()
+      soundLiveHit(hit)
       return
     }
+    pendingActivationHits.push({ hit, eventMs })
+    if (pendingActivationDrain === activation) return
+    pendingActivationDrain = activation
     void activation.then((activated) => {
-      if (
-        !activated ||
-        disposed ||
-        hitGeneration !== pendingActivationHitGeneration
-      )
+      if (pendingActivationDrain === activation) pendingActivationDrain = null
+      if (!activated || disposed) {
+        pendingActivationHits = []
         return
-      trigger()
+      }
+      drainPendingActivationHits()
     })
   }
 
@@ -369,12 +441,15 @@ export function useDrumNightRuntime(options: DrumNightRuntimeOptions = {}) {
   }
 
   const pause = (): void => {
+    letStrikesGo()
     transport.pause()
     player.panic()
     syncTransport()
   }
 
-  const stop = (): void => {
+  /** `keepStrikes` when nobody asked for it: another song has come in. */
+  const stop = (options: { readonly keepStrikes?: boolean } = {}): void => {
+    if (options.keepStrikes !== true) letStrikesGo()
     transport.stop()
     player.panic()
     syncTransport()
@@ -384,15 +459,26 @@ export function useDrumNightRuntime(options: DrumNightRuntimeOptions = {}) {
     padId: EssentialDrumPadId,
     velocity = 100,
     source: Extract<DrumHitSource, 'touch' | 'keyboard'> = 'touch',
+    eventTimeMs?: number,
   ): void => {
     const pad = essentialDrumPad(padId)
-    deliverHit({
-      gmKey: pad.gmKey,
-      velocity: Math.min(127, Math.max(1, Math.round(velocity))),
-      timestampMs: clock.nowMs(),
-      source,
-      sourceId: pad.id,
-    })
+    const nowMs = clock.nowMs()
+    deliverHit(
+      {
+        gmKey: pad.gmKey,
+        velocity: Math.min(127, Math.max(1, Math.round(velocity))),
+        timestampMs: nowMs,
+        source,
+        sourceId: pad.id,
+      },
+      eventTimeMs === undefined
+        ? nowMs
+        : normalizeDrumInputTimestampMs(
+            eventTimeMs,
+            nowMs,
+            performance.timeOrigin,
+          ),
+    )
   }
 
   const strikeGeneralMidi = (
@@ -465,6 +551,7 @@ export function useDrumNightRuntime(options: DrumNightRuntimeOptions = {}) {
 
   onCleanup(() => {
     disposed = true
+    letStrikesGo()
     unsubscribeTransport()
     unsubscribeMidi()
     midiInput.dispose()

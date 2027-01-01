@@ -139,9 +139,12 @@ behaviour), **WHERE** (optional feature), otherwise ubiquitous ("shall").
   mouse button comes down on a playable surface, Drum Night shall put one
   bounded 1–127 velocity event on the shared performance timeline, also while
   other fingers are down, so that two pads can sound together. WHILE the sound
-  is still opening, only the newest strike shall sound. Other buttons, a
-  contact far larger than a thumb laid flat, and a pointer that came down
-  elsewhere and moves or lifts over a pad shall not trigger a hit.
+  is still opening, the newest strike and those up to 250 ms before it shall
+  be kept and shall sound once it is open, each at its own distance in time.
+  A strike made after that sounds at once and ends the ones still to come.
+  Other buttons, a contact far larger than a thumb laid flat, and a pointer
+  that came down elsewhere and moves or lifts over a pad shall not trigger a
+  hit.
 - **REQ-DN-INPUT-003 — Keyboard kit:** WHERE no editable control is active,
   top-row or numpad keys 1–6 shall trigger the six immediate pads. Modified,
   repeated, already-handled, and editable-field keystrokes shall be ignored.

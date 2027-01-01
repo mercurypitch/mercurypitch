@@ -75,6 +75,8 @@ export interface DrumKitPlayerPort {
    *  lock, a tab put away); the runtime asks before trusting an earlier
    *  activation. Optional: a port without it is taken as running. */
   running?(): boolean
+  /** Current audio-clock time in seconds once activated, or null before then. */
+  currentTime?(): number | null
   /** Legacy/test ports may return undefined when routing truth is unavailable. */
   trigger(hit: DrumKitTrigger): DrumKitTriggerOutcome | undefined
   /** Optional only for legacy injected ports; concrete players implement it. */

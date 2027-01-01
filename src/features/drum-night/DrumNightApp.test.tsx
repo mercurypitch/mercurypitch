@@ -223,9 +223,12 @@ function dispatchPointerDown(
     readonly button: number
     readonly isPrimary: boolean
     readonly pressure: number
+    readonly timeStamp?: number
   },
 ): void {
   const event = new Event('pointerdown', { bubbles: true, cancelable: true })
+  if (init.timeStamp !== undefined)
+    Object.defineProperty(event, 'timeStamp', { value: init.timeStamp })
   Object.defineProperties(event, {
     button: { value: init.button },
     isPrimary: { value: init.isPrimary },
@@ -2800,6 +2803,69 @@ describe('DrumNightApp', () => {
     expect(room.player.trigger.mock.calls.map(([hit]) => hit.sourceId)).toEqual(
       ['snare', 'hi-hat'],
     )
+  })
+
+  it.each(PAD_SURFACES)(
+    'sounds the first two pads of a visit at their own distance on %s',
+    async (_, open, _isLit, snareName, hatName) => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value: 390,
+      })
+      backgroundSurfaceController('drum').select('drum-pocket-console')
+      let now = performance.now()
+      const room = renderRoom({
+        clock: {
+          nowMs: () => now,
+          requestFrame: (callback) => window.requestAnimationFrame(callback),
+          cancelFrame: (handle) => window.cancelAnimationFrame(handle),
+        },
+        loadSongPort: oneSong().loadSongPort,
+      })
+      Object.assign(room.player.player, { currentTime: () => 1 })
+      const activation = deferred<boolean>()
+      room.player.activate.mockReturnValue(activation.promise)
+      const kit = await open()
+      const strike = (name: RegExp, isPrimary: boolean, at: number): void =>
+        dispatchPointerDown(within(kit).getByRole('button', { name }), {
+          button: 0,
+          isPrimary,
+          pressure: 0.5,
+          timeStamp: at,
+        })
+
+      // Two fingers land together, and opening the audio holds the page up
+      // before the second one's event arrives.
+      const touched = now
+      strike(snareName, true, touched)
+      now += 80
+      strike(hatName, false, touched + 2)
+      expect(room.player.trigger).not.toHaveBeenCalled()
+
+      activation.resolve(true)
+      await waitFor(() => expect(room.player.trigger).toHaveBeenCalledTimes(2))
+      const [snare, hat] = room.player.trigger.mock.calls.map(([hit]) => hit)
+      expect([snare.sourceId, hat.sourceId]).toEqual(['snare', 'hi-hat'])
+      expect(snare.atContextTime).toBe(1)
+      expect(hat.atContextTime).toBeCloseTo(1.002, 5)
+    },
+  )
+
+  it('keeps the first strike of a visit when a song comes in before the audio is open', async () => {
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value: 390,
+    })
+    const room = renderRoom({ loadSongPort: oneSong().loadSongPort })
+    const activation = deferred<boolean>()
+    room.player.activate.mockReturnValue(activation.promise)
+
+    fireEvent.keyDown(window, { code: 'Digit3' })
+    await loadTheSong()
+    await screen.findByRole('group', { name: 'Pocket playable drum kit' })
+    activation.resolve(true)
+
+    await waitFor(() => expect(room.player.trigger).toHaveBeenCalledOnce())
   })
 
   it.each(PAD_SURFACES)(

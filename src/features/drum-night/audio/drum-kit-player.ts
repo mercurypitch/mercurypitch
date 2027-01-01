@@ -1507,6 +1507,10 @@ export function createDrumKitPlayer(
     running: () =>
       graph !== null &&
       (options.offline === true || graph.context.state === 'running'),
+    currentTime: () =>
+      graph !== null && graph.context.state !== 'closed'
+        ? graph.context.currentTime
+        : null,
     async activate(): Promise<boolean> {
       try {
         await acquireGraph()

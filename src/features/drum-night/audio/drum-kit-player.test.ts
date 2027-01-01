@@ -1410,4 +1410,20 @@ describe('playback intelligence', () => {
     expect(player.trigger({ gmKey: 36, velocity: 40 })).toBe('sampled')
     expect(player.trigger({ gmKey: 36, velocity: 112 })).toBe('sampled')
   })
+
+  it('reports currentTime only while its audio graph is active and open', async () => {
+    const { context, player } = harness()
+    expect(player.currentTime?.()).toBeNull()
+
+    await player.activate()
+    context.currentTime = 3.25
+    expect(player.currentTime?.()).toBe(3.25)
+
+    context.state = 'closed'
+    expect(player.currentTime?.()).toBeNull()
+
+    context.state = 'running'
+    player.dispose()
+    expect(player.currentTime?.()).toBeNull()
+  })
 })

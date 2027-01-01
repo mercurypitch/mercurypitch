@@ -732,7 +732,7 @@ describe('DrummerSeatView', () => {
       pressure: 0.25,
     })
     expect(onStrike).toHaveBeenCalledOnce()
-    expect(onStrike).toHaveBeenLastCalledWith('snare', 68)
+    expect(onStrike).toHaveBeenLastCalledWith('snare', 68, expect.any(Number))
 
     // A second finger, on a screen that measures no pressure.
     dispatchSeatPointerDown(snare, {
@@ -740,7 +740,7 @@ describe('DrummerSeatView', () => {
       isPrimary: false,
       pressure: 0,
     })
-    expect(onStrike).toHaveBeenLastCalledWith('snare', 105)
+    expect(onStrike).toHaveBeenLastCalledWith('snare', 105, expect.any(Number))
   })
 
   it('fires once for each native Enter or Space button activation', () => {
