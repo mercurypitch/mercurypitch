@@ -127,7 +127,10 @@ const ANSWERS: Record<string, Answer> = {
     purposes: ['Analytics', 'AppFunctionality'],
   },
   // The voiceprint's numbers, the library list and the settings.
-  OtherDataTypes: { linked: true, purposes: ['AppFunctionality'] },
+  OtherDataTypes: {
+    linked: true,
+    purposes: ['Analytics', 'AppFunctionality'],
+  },
   // The country RevenueCat keeps with a customer, from the purchase or from
   // the IP address, which it does not keep.
   CoarseLocation: { linked: true, purposes: ['Analytics'] },
