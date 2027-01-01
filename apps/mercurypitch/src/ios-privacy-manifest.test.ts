@@ -106,11 +106,17 @@ const ANSWERS: Record<string, Answer> = {
   },
   // What Apple or Google sends at sign-in.
   Name: { linked: true, purposes: ['AppFunctionality'] },
-  UserID: { linked: true, purposes: ['AppFunctionality'] },
+  // The account's id, on everything it saves. RevenueCat knows a customer by
+  // it and shows what each one bought.
+  UserID: { linked: true, purposes: ['Analytics', 'AppFunctionality'] },
   // The random id a usage count carries, and the random key by which a party
   // on a TV knows this phone again.
   DeviceID: { linked: true, purposes: ['Analytics', 'AppFunctionality'] },
-  PurchaseHistory: { linked: true, purposes: ['AppFunctionality'] },
+  // RevenueCat's App Privacy page asks every app that uses it for both.
+  PurchaseHistory: {
+    linked: true,
+    purposes: ['Analytics', 'AppFunctionality'],
+  },
   // An imported song. The microphone's sound stays on the phone.
   AudioData: { linked: true, purposes: ['AppFunctionality'] },
   // The note in a report.
@@ -122,6 +128,9 @@ const ANSWERS: Record<string, Answer> = {
   },
   // The voiceprint's numbers, the library list and the settings.
   OtherDataTypes: { linked: true, purposes: ['AppFunctionality'] },
+  // The country RevenueCat keeps with a customer, from the purchase or from
+  // the IP address, which it does not keep.
+  CoarseLocation: { linked: true, purposes: ['Analytics'] },
   // A lyrics lookup, sent from the phone to LRCLIB.
   SearchHistory: { linked: false, purposes: ['AppFunctionality'] },
 }
