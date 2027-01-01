@@ -26,8 +26,11 @@ const onChange = vi.fn()
 const pace = vi.fn(() => PACE)
 const stage = { pace } as unknown as PartyStage
 
-const lines = (): string[] =>
-  sent.flatMap((message) => (message.t === 'log' ? [message.text] : []))
+const lines = (): string[] => {
+  const texts: string[] = []
+  for (const message of sent) if (message.t === 'log') texts.push(message.text)
+  return texts
+}
 
 /** The original singer as the page has it: pressed on, and heard. */
 const singer = (on: boolean, sounds: boolean, here = true) => ({
@@ -174,7 +177,7 @@ describe('after the song', () => {
 
   it('the TV says thank you once the room has them, for twenty seconds', () => {
     const measure = sung()
-    expect(sent.at(-1)).toEqual({ t: 'ready' })
+    expect(sent[sent.length - 1]).toEqual({ t: 'ready' })
     expect(measure.thanks()).toBe('')
     measure.onState()
     expect(measure.thanks()).toBe(THANKS)
