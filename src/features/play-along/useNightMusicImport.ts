@@ -1,6 +1,7 @@
 // Night music import coordinates explicit intent, cancellation and route-wide external drops.
 import { batch, createSignal, onCleanup, onMount } from 'solid-js'
 import { registerVoiceCommandBlocker } from '@/features/voice-control/voice-command-blockers'
+import { missingPartMessage } from '@/lib/page-age'
 import type { NightMusicAction, NightMusicRoom } from './night-music-import'
 import { isExternalFileDrag, NightMusicActionError, validateNightMusicFiles, } from './night-music-import'
 import type { UnifiedSongImportKind } from './song-import'
@@ -21,6 +22,11 @@ export interface NightMusicImportOptions {
    *  undefined while the room has none. */
   example?: () => (() => void) | undefined
 }
+
+const messageOf = (caught: unknown): string =>
+  caught instanceof Error
+    ? caught.message
+    : 'This file could not be opened. Try another file.'
 
 export function useNightMusicImport(options: NightMusicImportOptions) {
   const [isOpen, setIsOpen] = createSignal(false)
@@ -161,18 +167,15 @@ export function useNightMusicImport(options: NightMusicImportOptions) {
       if (warnings().length) setStatus('Your music is ready.')
       else setIsOpen(false)
     } catch (caught) {
+      // A call our servers did not answer arrives already in words:
+      // runNightMusicAction puts it so (no-answer-copy.ts), which keeps the
+      // copy off this first-paint hook.
+      const message = await missingPartMessage(caught, messageOf(caught))
       if (isCurrent()) {
         setRecovery(
           caught instanceof NightMusicActionError ? caught.recovery : undefined,
         )
-        // A call our servers did not answer arrives already in words:
-        // runNightMusicAction puts it so (no-answer-copy.ts), which keeps the
-        // copy off this first-paint hook.
-        setError(
-          caught instanceof Error
-            ? caught.message
-            : 'This file could not be opened. Try another file.',
-        )
+        setError(message)
         setStatus('')
       }
     } finally {

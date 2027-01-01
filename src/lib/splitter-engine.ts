@@ -67,9 +67,6 @@ export const SPLITTER_UNAVAILABLE_MESSAGE =
 export const SPLITTER_NOT_STARTED_MESSAGE =
   "The song couldn't be split in this browser. Reload the page and try again, or open it in another browser."
 
-export const PAGE_OUTDATED_MESSAGE =
-  'This page is from an older version. Reload, then your song is separated.'
-
 /** The storage host answered, but not with the file (the worker's own words). */
 const REFUSED = /failed to fetch model: \d/i
 

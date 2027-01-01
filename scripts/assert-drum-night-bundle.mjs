@@ -52,7 +52,14 @@ const REPO_ROOT = resolve(SCRIPT_DIR, '..')
 // 90 in the room's own). It measured 527,058 bytes against 525,000, from
 // 524,785 on main before the move. The ceiling moves by that cost plus a
 // little slack.
-const MAX_STATIC_JAVASCRIPT_BYTES = 528_000
+//
+// Raised on 1 Jan 2027 for a page from before a release. Its "Add music"
+// dialog is a file that the site no longer has, so what says so has to be in
+// the page already: the shared ConfirmDialog with its keyboard file (7,192
+// bytes) and the words for a missing file (lib/page-age.ts). It measured
+// 528,707 bytes against 528,000, from 519,530 before. Nothing of the app's
+// stores came with it.
+const MAX_STATIC_JAVASCRIPT_BYTES = 529_500
 
 const FORBIDDEN_CHUNKS = [
   /(?:^|\/)(?:index|advanced|library|pitch-core)-[^/]+\.js$/,
