@@ -72,36 +72,45 @@ const BROWSER_ONLY =
 
 const HIDE = ['name: Hide your plan', 'tip: Hide your plan']
 
-/** The Room Hall, with the switch for its sky. */
-const hall = (...sky: string[]): string[] => [
+/** The Room Hall, with the switch for its sky and, in a wide window, the two
+ *  arrows before it: a name for every door and what one comes for, and the
+ *  name of the room that opens. */
+const hall = (sky: string[], arrows: string[] = []): string[] => [
   'name: MercuryPitch Room Hall',
-  'picture: ',
   'name: Practice rooms',
-  'name: Enter Ear Lab, Chronometer Workshop',
+  'name: Ear Lab, 1 of 6',
   'Ear Lab',
-  'name: Enter Piano, Afterglow Studio',
+  'Train your ear',
+  'name: Piano, 2 of 6',
   'Piano',
-  'name: Enter Drums, Tracking Room',
+  'Play piano',
+  'name: Drums, 3 of 6',
   'Drums',
-  'name: Enter Karaoke, Mercury Theater',
+  'Play drums',
+  'name: Karaoke, 4 of 6',
   'Karaoke',
-  'name: Enter Sing, Vocal Sanctuary',
+  'Sing songs',
+  'name: Sing, 5 of 6',
   'Sing',
-  'name: Enter Guitar, Rehearsal Hall',
+  'Voice & pitch',
+  'name: Guitar, 6 of 6',
   'Guitar',
+  'Play guitar',
+  'Sing',
+  ...arrows,
   'Room Hall',
   ...sky,
   'name: Open full-screen room hall',
   'Full hall',
-  'name: Pan hall left',
-  'name: Pan hall right',
-  'Ear Lab',
-  'Chronometer Workshop',
   'name: More rooms',
   'Jam Rooms',
   'Studio',
   'Free Lessons',
+  'name: Door sounds',
+  'tip: Door sounds',
 ]
+
+const TO_DAYLIGHT = ['name: Switch hall sky to daylight', 'tip: Daylight sky']
 
 const GUITAR_NIGHT = [
   'name: Enter Guitar Night: Guitar Night',
@@ -446,14 +455,15 @@ const SAID: Record<Screen, string[]> = {
     'Start',
   ],
 
-  'the Room Hall by day': hall(
+  'the Room Hall by day': hall([
     'name: Switch hall sky to starry night',
     'tip: Starry night',
-  ),
-  'the Room Hall by night': hall(
-    'name: Switch hall sky to daylight',
-    'tip: Daylight sky',
-  ),
+  ]),
+  'the Room Hall by night': hall(TO_DAYLIGHT),
+  'the Room Hall in a wide window': hall(TO_DAYLIGHT, [
+    'name: Room to the left',
+    'name: Room to the right',
+  ]),
 
   'the gallery of rooms': [
     'Explore MercuryPitch',

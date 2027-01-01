@@ -210,6 +210,7 @@ export const WHAT_KEYS_HOLD = {
     'pitchperfect_compose_hints',
     'pitchperfect_count_in',
     'pitchperfect_developer_console',
+    'pitchperfect_door_sounds',
     'pitchperfect_drone_intonation_tuning',
     'pitchperfect_ear_click_voice',
     'pitchperfect_ear_room_glass',

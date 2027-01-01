@@ -171,7 +171,7 @@ test.describe('First Light onboarding', () => {
     await expect(ask).toHaveCount(0)
     await expect(beat(page, 'sky')).toBeVisible()
 
-    // A plain skip is for this visit alone (home-museum-card-drag.spec.ts).
+    // A plain skip is for this visit alone (home-museum-card.spec.ts).
     await skipTheIntro(page, { forGood: true })
     await expect(page.locator('#app-tabs')).toBeVisible()
 

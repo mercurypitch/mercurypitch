@@ -19,6 +19,10 @@ export interface MuseumSkyCanvasProps {
   parallax: () => { readonly x: number; readonly y: number }
   /** Pause animation frames while offscreen (e.g. embedded card scrolled away). */
   paused?: () => boolean
+  /** How wide the sky is, px. A canvas wider than that shows the same sky once
+   *  more beside it, for a card that pushes the canvas along (Home's). Without
+   *  it the sky is as wide as the canvas. */
+  skyWidth?: () => number
   class?: string
 }
 
@@ -138,6 +142,7 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
   let paused = false
   let controller: {
     readonly redrawIfReduced: () => void
+    readonly refit: () => void
     readonly syncPaused: (nextPaused: boolean) => void
   } | null = null
 
@@ -147,6 +152,14 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
       () => {
         controller?.redrawIfReduced()
       },
+      { defer: true },
+    ),
+  )
+
+  createEffect(
+    on(
+      () => props.skyWidth?.(),
+      () => controller?.refit(),
       { defer: true },
     ),
   )
@@ -232,6 +245,8 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
     let nightK = props.atmosphere() === 'night' ? 1 : 0
     let smoothPx = 0
     let smoothPy = 0
+    // The canvas, and the sky that is drawn in it once or side by side.
+    let canvasW = 0
     let w = 0
     let h = 0
     let dpr = 1
@@ -242,9 +257,11 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
     const resize = (): void => {
       const rect = el.getBoundingClientRect()
       dpr = Math.min(1.5, window.devicePixelRatio || 1)
-      w = Math.max(1, Math.round(rect.width))
+      canvasW = Math.max(1, Math.round(rect.width))
+      const asked = Math.round(props.skyWidth?.() ?? 0)
+      w = asked > 0 ? asked : canvasW
       h = Math.max(1, Math.round(rect.height))
-      el.width = Math.round(w * dpr)
+      el.width = Math.round(canvasW * dpr)
       el.height = Math.round(h * dpr)
     }
 
@@ -268,8 +285,17 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
       skyGrad.addColorStop(0.66, lerpRgb([174, 212, 234], [24, 39, 74], nightK))
       skyGrad.addColorStop(1.0, lerpRgb([249, 222, 184], [32, 48, 82], nightK))
       ctx.fillStyle = skyGrad
-      ctx.fillRect(0, 0, w, h)
+      ctx.fillRect(0, 0, canvasW, h)
 
+      drawSky(0, dt)
+      if (w < canvasW) drawSky(w, dt)
+    }
+
+    /** All that stands in the sky, `at` px from the canvas's left. The second
+     *  sky shows what the first one moved. */
+    const drawSky = (at: number, dt: number): void => {
+      ctx.setTransform(dpr, 0, 0, dpr, at * dpr, 0)
+      const first = at === 0
       const dayK = 1 - nightK
 
       // 2. Daylight Warm Golden Skylight Halo (soft organic radiance, no harsh edges)
@@ -296,7 +322,7 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
         )
         sunGlow.addColorStop(1, 'rgba(255, 234, 192, 0)')
         ctx.fillStyle = sunGlow
-        ctx.fillRect(0, 0, w, h)
+        ctx.fillRect(-at, 0, canvasW, h)
 
         // Warm apricot horizon haze right behind the left marble balustrade
         const horizon = ctx.createRadialGradient(
@@ -313,7 +339,7 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
         )
         horizon.addColorStop(1, 'rgba(255, 224, 178, 0)')
         ctx.fillStyle = horizon
-        ctx.fillRect(0, 0, w, h * 0.85)
+        ctx.fillRect(-at, 0, canvasW, h * 0.85)
         ctx.restore()
       }
 
@@ -356,7 +382,7 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
           g.addColorStop(0, color)
           g.addColorStop(1, 'rgba(0,0,0,0)')
           ctx.fillStyle = g
-          ctx.fillRect(0, 0, w, h * 0.78)
+          ctx.fillRect(-at, 0, canvasW, h * 0.78)
         }
 
         // Ethereal multi-thread silk aurora wave (soft blurred veil + delicate harmonic thread)
@@ -504,7 +530,7 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
         }
 
         // Occasional shooting star across upper-left cosmos
-        if (!reduced && nightK > 0.65) {
+        if (!reduced && nightK > 0.65 && first) {
           if (shooter === null && elapsed >= nextShooterAt) {
             shooter = {
               x: w * (0.16 + Math.random() * 0.3),
@@ -555,7 +581,7 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
       // 5. Drifting Sculpted Cloud Banks behind left marble balustrade & spindle gaps
       ctx.save()
       for (const c of clouds) {
-        if (!reduced) {
+        if (!reduced && first) {
           c.x += c.speed * dt
           if (c.x - c.rx > 1.18) c.x = -0.24 - c.rx
         }
@@ -602,7 +628,7 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
       ctx.save()
       ctx.globalCompositeOperation = 'screen'
       for (const m of motes) {
-        if (!reduced) {
+        if (!reduced && first) {
           m.y += m.vy * dt
           m.x += (m.vx + Math.sin(elapsed * 0.7 + m.phase) * 0.002) * dt
           if (m.y < -0.02) {
@@ -698,6 +724,10 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
     controller = {
       redrawIfReduced() {
         if (reduced) drawFrame(0)
+      },
+      refit() {
+        resize()
+        drawFrame(0)
       },
       syncPaused(nextPaused: boolean) {
         if (nextPaused) {

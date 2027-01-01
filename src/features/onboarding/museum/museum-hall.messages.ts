@@ -34,15 +34,10 @@ const EN = {
   makeASound: 'Make a sound.',
 
   // ── The card of the chosen room ──
-  // Small, in capitals, over the card's title: what one comes here for.
-  // `sing` is about the voice and about how high or low it is.
+  // Small, in capitals, over the card's title: what one comes here for. An
+  // arch has the line it has on Home too (`kicker` in
+  // museum-rooms.messages.ts).
   kicker: select({
-    ear: 'Train your ear',
-    piano: 'Play piano',
-    drums: 'Play drums',
-    karaoke: 'Sing songs',
-    sing: 'Voice & pitch',
-    guitar: 'Play guitar',
     jam: 'Play together',
     studio: 'Record & mix',
     lessons: 'Learn fundamentals',

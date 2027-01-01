@@ -166,7 +166,11 @@ describe('BeatMuseum', () => {
     cta.focus()
     expect(cta).toHaveFocus()
 
+    // The hall ends at Guitar, as it does for a finger.
     fireEvent.keyDown(cta, { key: 'ArrowRight' })
+    expect(cta).toHaveTextContent('Enter Guitar Night')
+
+    fireEvent.keyDown(cta, { key: 'Home' })
     await waitFor(() => expect(cta).toHaveTextContent('Open Ear Lab'))
     expect(cta).toHaveFocus()
 
