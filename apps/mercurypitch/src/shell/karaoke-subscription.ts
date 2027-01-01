@@ -145,6 +145,16 @@ const UNTIMED: TimedRun = {
   end: () => undefined,
 }
 
+/** What the phone itself can say of its store account's subscription, and the
+ *  page it has for it (@irchiinnuss/mobile-runtime, phone-subscriptions.ts). */
+export interface PhonePage {
+  /** Whether it pays for this app's subscription; null when it cannot say. */
+  readonly pays: () => Promise<boolean | null>
+  /** Shows the page over the app; false when it was not shown. May answer as
+   *  the page opens or as it closes: Apple does not say which. */
+  readonly show: () => Promise<boolean>
+}
+
 export interface KaraokeSubscriptionOptions {
   /** Who is on the phone. Without it nothing is noted and nothing carried. */
   readonly phone?: PhoneIdentity
@@ -153,11 +163,18 @@ export interface KaraokeSubscriptionOptions {
   /** Opens the store's own page of the phone's subscriptions, outside the
    *  app (store-page.ts). Without it Manage has nothing to fall back on. */
   readonly openStorePage?: () => void
+  /** An iPhone's own word and its own page. Absent where no phone can be
+   *  asked. */
+  readonly phonePage?: PhonePage
 }
 
 /** How long Manage subscription waits for RevenueCat's page before it opens
  *  the store's own. */
 export const MANAGE_WAIT_MS = 3_000
+
+/** How long Manage subscription waits for the phone's own word, which needs no
+ *  network, before it goes on without. */
+export const PHONE_ASK_MS = 1_000
 
 /** Where the note is kept: this phone's own, never synced (no
  *  `pitchperfect_` prefix). */
@@ -498,11 +515,56 @@ export function createKaraokeSubscription(
     })
   }
 
-  /** The store's page on its own, which asks nobody who they are. */
-  function toStorePage(): KaraokeManageOutcome {
+  /** `work`, or `otherwise` once `ms` have gone by. */
+  async function within<T>(
+    ms: number,
+    otherwise: T,
+    work: Promise<T>,
+  ): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const late = new Promise<T>((resolve) => {
+      timer = setTimeout(() => {
+        resolve(otherwise)
+      }, ms)
+    })
+    return Promise.race([work, late]).finally(() => {
+      clearTimeout(timer)
+    })
+  }
+
+  /** The store's page outside the app. */
+  function leaveForStore(): KaraokeManageOutcome {
     if (options.openStorePage === undefined) return 'failed'
     options.openStorePage()
     return 'store-page'
+  }
+
+  /**
+   * The store's page on its own, which asks nobody who they are: Apple's over
+   * the app on an iPhone, else the one outside. Apple's may answer only as it
+   * closes, so the row is free after MANAGE_WAIT_MS, and `closed` is called
+   * when it does. One that fails that late was never on the screen.
+   */
+  async function toStorePage(
+    closed?: () => void,
+  ): Promise<KaraokeManageOutcome> {
+    if (options.phonePage === undefined) return leaveForStore()
+    const showing = options.phonePage.show().catch(() => false)
+    const said = await within<boolean | null>(MANAGE_WAIT_MS, null, showing)
+    if (said === false) return leaveForStore()
+    if (said === null) {
+      void showing.then((shown) => {
+        if (shown) closed?.()
+        else leaveForStore()
+      })
+    }
+    return 'opened'
+  }
+
+  /** Whether the phone's own store account pays; null when it cannot say. */
+  async function phonePays(): Promise<boolean | null> {
+    if (options.phonePage === undefined) return null
+    return options.phonePage.pays().catch(() => null)
   }
 
   /**
@@ -515,9 +577,16 @@ export function createKaraokeSubscription(
    * the store's own opens: signed out of the account, with nobody to name;
    * and where RevenueCat does not answer within MANAGE_WAIT_MS. The account
    * is named by the session this phone holds, so our server may be away.
+   *
+   * An iPhone that pays itself needs none of that: Apple's page over the app
+   * opens without our server and RevenueCat, and is the only one that shows a
+   * subscription bought in TestFlight.
    */
-  async function manage(): Promise<KaraokeManageOutcome> {
-    if (phone?.signedOut?.() === true) return toStorePage()
+  async function manage(closed?: () => void): Promise<KaraokeManageOutcome> {
+    if (phone?.signedOut?.() === true) return toStorePage(closed)
+    if ((await within(PHONE_ASK_MS, null, phonePays())) === true) {
+      return toStorePage(closed)
+    }
     let presenting = false
     let late = false
     const page = oneAtATime(async (): Promise<boolean> => {
@@ -545,7 +614,9 @@ export function createKaraokeSubscription(
       }, MANAGE_WAIT_MS)
     })
     try {
-      return (await Promise.race([page, waited])) ? 'opened' : toStorePage()
+      return (await Promise.race([page, waited]))
+        ? 'opened'
+        : await toStorePage(closed)
     } finally {
       clearTimeout(givingUp)
     }
@@ -590,6 +661,7 @@ export function createKaraokeSubscription(
     storeSubscribed,
     runsOut,
     carryToAccount,
+    ...(options.phonePage === undefined ? {} : { phoneSubscribed: phonePays }),
     // Absent with no store, so Settings draws no row that leads nowhere.
     ...(paywall.available && purchases.available ? { manage } : {}),
   }

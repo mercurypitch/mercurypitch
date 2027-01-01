@@ -22,6 +22,8 @@ export const MESSAGES = registerCatalog('i18n:cloud-group.hr', {
   // ── The first row while the device is signed out of an account ──
   onAccount: 'Pretplata je na tvom računu',
   onAccountLine: 'Prijavi se i koristi svoje pjesme',
+  onPhone: 'Pretplata s tvojim Apple računom',
+  onPhoneWithout: 'Još nije na ovom Mercury Pitch računu',
   signedOut: 'Nema prijave',
   signedOutLine: 'Prijavi se i vidi svoju pretplatu',
 

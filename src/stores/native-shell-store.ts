@@ -369,12 +369,18 @@ export interface KaraokeSubscriptionApi {
   /** The month's plan at the store's own price; null while the store has
    *  none to sell, or there is no store. Rejects when the store cannot say. */
   offer?: () => Promise<KaraokeOffer | null>
-  /** The store's own page for the subscription, where the store has one. */
-  manage?: () => Promise<KaraokeManageOutcome>
+  /** The store's own page for the subscription, where the store has one.
+   *  `closed` is called when a page over the app closes after the answer. */
+  manage?: (closed?: () => void) => Promise<KaraokeManageOutcome>
   /** Whether the store holds the subscription for this singer: it knows of
    *  a purchase before the server does. False without a store, or when it
    *  cannot say. */
   storeSubscribed?: () => Promise<boolean>
+  /** Whether the phone's own store account pays for the subscription,
+   *  whoever is signed in here. Only asks: nobody is named to the store and
+   *  nothing moves. Null when the phone cannot say; absent where no phone
+   *  can be asked (phone-plan.ts). */
+  phoneSubscribed?: () => Promise<boolean | null>
   /** Whether the month paid is the last one: canceled in the store, and
    *  running on to its end. Null when the store cannot say. */
   runsOut?: () => Promise<boolean | null>

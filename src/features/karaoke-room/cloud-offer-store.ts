@@ -62,6 +62,7 @@ import { CLOUD_VIEW_EVENT } from './cloud-measure'
 import type { KaraokeSongs } from './karaoke-songs'
 import { awaitSubscription, karaokeSongs, refreshKaraokeSongs, songsAnswers, songsOnTheWay, } from './karaoke-songs'
 import { KARAOKE_SONGS } from './karaoke-songs.cloud.messages'
+import { planOnPhone } from './phone-plan'
 import { planSignedOut } from './plan-note'
 
 /**
@@ -238,8 +239,14 @@ export type UnaskedRefusal = 'subscribed' | 'session' | 'not-now' | 'singing'
 export function unaskedRefusal(
   now: number = Date.now(),
 ): UnaskedRefusal | null {
-  // Signed out of an account that has it, too: signing in is the way to it.
-  if (karaokeSongs().subscribed || songsOnTheWay() || planSignedOut()) {
+  // Signed out of an account that has it, or on a phone whose store account
+  // pays for it, too: signing in is the way to it.
+  if (
+    karaokeSongs().subscribed ||
+    songsOnTheWay() ||
+    planSignedOut() ||
+    planOnPhone()
+  ) {
     return 'subscribed'
   }
   if (unaskedThisSession > 0) return 'session'
@@ -271,7 +278,8 @@ export function openCloudOffer(
   }
   setAside(null)
   setCurrent({ source, view })
-  if (view === 'offer') trackEvent(CLOUD_VIEW_EVENT[source])
+  // A phone that pays already is shown no offer, so none is counted.
+  if (view === 'offer' && !planOnPhone()) trackEvent(CLOUD_VIEW_EVENT[source])
   if (view === 'subscribed' && !karaokeSongs().subscribed) void waitForSongs()
   return true
 }
@@ -284,6 +292,7 @@ export function openCloudOffer(
 export function openRoomOffer(room: PremiumExerciseId): void {
   setAside(null)
   setCurrent({ source: 'room', view: 'offer', room })
+  if (planOnPhone()) return
   trackEvent(CLOUD_VIEW_EVENT.room)
   trackEvent(ROOM_EVENTS[room].offer)
 }

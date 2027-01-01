@@ -89,6 +89,7 @@ const KARAOKE_STAGE_2 = [
   '/src/features/karaoke-room/karaoke-import-queue.ts',
   '/src/features/karaoke-room/karaoke-review-access.ts',
   '/src/features/karaoke-room/karaoke-songs.ts',
+  '/src/features/karaoke-room/phone-plan.ts',
   '/apps/mercurypitch/src/shell/karaoke-subscription.ts',
   '/apps/mercurypitch/src/shell/subscription-timing.ts',
   '/apps/mercurypitch/src/shell/settings/CloudGroup.tsx',

@@ -24,6 +24,7 @@
 
 import type { JSX } from 'solid-js'
 import { createSignal, onCleanup, Show } from 'solid-js'
+import { createUntilFirstTap, phonePays, } from '@/features/karaoke-room/phone-plan'
 import { CardIcon, ExternalIcon } from '../icons'
 import { CLOUD_GROUP } from './cloud-group.cloud.messages'
 import type { GroupNote, ManagePage } from './cloud-manage'
@@ -47,6 +48,8 @@ export const DELETE_ACCOUNT_CLOUD = {
 export function DeleteAccountCloud(): JSX.Element {
   const [note, setNote] = createSignal<GroupNote | null>(null)
   const [opening, setOpening] = createSignal(false)
+  /** Held from the first tap: no row comes up under the finger. */
+  const paid = createUntilFirstTap(phonePays, () => true)
   let live = true
   onCleanup(() => {
     live = false
@@ -69,7 +72,7 @@ export function DeleteAccountCloud(): JSX.Element {
           label={DELETE_ACCOUNT_CLOUD.label}
           sub={DELETE_ACCOUNT_CLOUD.sub}
         />
-        <Show when={managePage()}>
+        <Show when={managePage(paid())}>
           {(open) => (
             <SettingsRow
               id="delete-cloud-manage"

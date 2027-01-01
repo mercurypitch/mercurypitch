@@ -33,6 +33,7 @@ import { accountHeld, needsSignIn } from '@/db/services/auth-service'
 import { authVersion } from '@/db/services/user-service'
 import { forgetUnaskedOffers } from '@/features/karaoke-room/cloud-offer-store'
 import { karaokeSongs } from '@/features/karaoke-room/karaoke-songs'
+import { planOnPhone } from '@/features/karaoke-room/phone-plan'
 import { planSignedOut } from '@/features/karaoke-room/plan-note'
 import { TAB_HOME } from '@/features/tabs/constants'
 import { developerSections } from '@/lib/developer-sections'
@@ -83,6 +84,9 @@ function replayDiffers(): string {
   authVersion()
   if (planSignedOut()) {
     return ' Not as on a new install: this phone is signed out of an account that is subscribed, so the account page says so and the offer stays away.'
+  }
+  if (planOnPhone()) {
+    return " Not as on a new person's phone: this one's Apple account is subscribed, so the account page says so and the offer stays away."
   }
   if (needsSignIn()) {
     return ' Not as on a new install: this phone is signed out of an account, so Subscribe asks for the sign-in first.'

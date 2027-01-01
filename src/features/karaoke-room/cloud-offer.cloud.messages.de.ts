@@ -118,4 +118,12 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.de', {
   signIn: 'Anmelden',
   later: 'Später',
   done: 'Fertig',
+  onPhoneSignIn: 'Melde dich an, um deine Songs zu nutzen.',
+  anotherAccount: 'Anderes Konto verwenden',
+  onPhoneChecking: 'Deine Songs werden gesucht\u00a0…',
+  // MONEY.
+  onPhoneWithout:
+    'Dieses Konto hat das Abo noch nicht. „Käufe wiederherstellen“ holt es von jedem anderen Konto\u00a0hierher.',
+  onPhoneUnheard:
+    'Unser Server war nicht erreichbar. Versuch es in einem Moment noch mal.',
 } satisfies Translation<CloudOfferMessages>)

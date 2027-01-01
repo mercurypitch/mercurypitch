@@ -9,7 +9,10 @@
 // person left in memory is there.
 //
 // What it cannot take away is the phone's own Apple or Google account: a
-// subscription bought with it is still there, as after a new install.
+// subscription bought with it is still there, as after a new install. The
+// app stops asking an iPhone for it until somebody signs in
+// (phone-subscription.ts), so the offer comes up as for a new person, but the
+// store still refuses a second subscription.
 
 import { forgetSignedOutAccount, logout } from '@/db/services/auth-service'
 import { getAuthToken, resetUserId } from '@/db/services/user-service'
@@ -19,6 +22,7 @@ import { KARAOKE_IMPORT } from '@/lib/native-build'
 import { resetWelcome } from '../alley/alley-welcome'
 import { resetOnboarding } from '../onboarding/onboarding-flag'
 import { replayOnboardingOffer } from '../onboarding/onboarding-offer'
+import { actAsNewPerson } from './phone-subscription'
 import { forgetAccountOffer } from './settings/account-offer'
 
 export function startAsNewPerson(
@@ -33,6 +37,7 @@ export function startAsNewPerson(
   resetOnboarding()
   if (KARAOKE_IMPORT) {
     forgetPlan()
+    actAsNewPerson()
     replayOnboardingOffer()
     forgetUnaskedOffers()
   }

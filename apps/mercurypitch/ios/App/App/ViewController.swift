@@ -9,6 +9,7 @@ class ViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(LyricsWindowPlugin())
         bridge?.registerPluginInstance(AudioOutputPlugin())
+        bridge?.registerPluginInstance(PhoneSubscriptionsPlugin())
     }
 
     override func viewDidLayoutSubviews() {

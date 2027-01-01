@@ -25,6 +25,7 @@
 		C7A1D5E00000000000001005 /* AudioOutputPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A1D5E00000000000000005 /* AudioOutputPlugin.swift */; };
 		C7A1D5E00000000000001006 /* TVLyrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A1D5E00000000000000006 /* TVLyrics.swift */; };
 		C7A1D5E00000000000001007 /* TVStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A1D5E00000000000000007 /* TVStage.swift */; };
+		C7A1D5E00000000000001008 /* PhoneSubscriptionsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A1D5E00000000000000008 /* PhoneSubscriptionsPlugin.swift */; };
 		C7A1D5E00000000000003001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C7A1D5E00000000000003000 /* PrivacyInfo.xcprivacy */; };
 		C7A1D5E00000000000004001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = C7A1D5E00000000000004000 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
@@ -48,6 +49,7 @@
 		C7A1D5E00000000000000003 /* LyricsWindowScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsWindowScript.swift; sourceTree = "<group>"; };
 		C7A1D5E00000000000000004 /* LyricsWindowRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsWindowRenderer.swift; sourceTree = "<group>"; };
 		C7A1D5E00000000000000005 /* AudioOutputPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOutputPlugin.swift; sourceTree = "<group>"; };
+		C7A1D5E00000000000000008 /* PhoneSubscriptionsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSubscriptionsPlugin.swift; sourceTree = "<group>"; };
 		C7A1D5E00000000000000006 /* TVLyrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVLyrics.swift; sourceTree = "<group>"; };
 		C7A1D5E00000000000000007 /* TVStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVStage.swift; sourceTree = "<group>"; };
 		C7A1D5E00000000000003000 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -92,6 +94,7 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				C7A1D5E00000000000000000 /* ViewController.swift */,
 				C7A1D5E00000000000000005 /* AudioOutputPlugin.swift */,
+				C7A1D5E00000000000000008 /* PhoneSubscriptionsPlugin.swift */,
 				C7A1D5E0000000000000200A /* LyricsWindow */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -219,6 +222,7 @@
 				C7A1D5E00000000000001005 /* AudioOutputPlugin.swift in Sources */,
 				C7A1D5E00000000000001006 /* TVLyrics.swift in Sources */,
 				C7A1D5E00000000000001007 /* TVStage.swift in Sources */,
+				C7A1D5E00000000000001008 /* PhoneSubscriptionsPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

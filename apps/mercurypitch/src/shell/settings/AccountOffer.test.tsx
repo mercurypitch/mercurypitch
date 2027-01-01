@@ -17,9 +17,12 @@ import type * as VoiceprintService from '@/db/services/voiceprint-service'
 import type * as NativeSignIn from '@/features/account/native-sign-in'
 import { NativeSignInError } from '@/features/account/native-sign-in'
 import { resetKaraokeSongsForTests } from '@/features/karaoke-room/karaoke-songs'
+import { resetPhonePlanForTests } from '@/features/karaoke-room/phone-plan'
 import { notePlan } from '@/features/karaoke-room/plan-note'
 import { setAppLocale } from '@/lib/i18n/locale'
 import type * as NativeBuild from '@/lib/native-build'
+import type { KaraokeSubscriptionApi } from '@/stores/native-shell-store'
+import { registerShellApi } from '@/stores/native-shell-store'
 import type * as Notifications from '@/stores/notifications-store'
 import { actAsIpad } from '@/tests/helpers/ipad-navigator'
 import type { RenderedShell } from '../render-for-test'
@@ -153,7 +156,17 @@ async function settle(): Promise<void> {
 }
 
 /** Keep and the sign-in sheet, as the shell draws them, then Keep opened. */
+/** What the phone says of its store account. */
+let pays: () => Promise<boolean | null>
+let unregister = (): void => undefined
+
 async function open(): Promise<void> {
+  unregister = registerShellApi({
+    pushSettings: vi.fn(),
+    karaokeSubscription: {
+      phoneSubscribed: async () => pays(),
+    } as KaraokeSubscriptionApi,
+  })
   view = renderShell(() => (
     <>
       <AccountOfferSheet />
@@ -165,6 +178,9 @@ async function open(): Promise<void> {
 }
 
 beforeEach(() => {
+  unregister()
+  pays = async () => Promise.resolve(null)
+  resetPhonePlanForTests()
   localStorage.removeItem('mp:cloud-plan-note')
   stand.apple.mockReset()
   stand.google.mockReset()
@@ -350,6 +366,36 @@ describe('what Keep says', () => {
     // There is an account, and "only this phone can open it" would be read
     // of the subscription.
     expect(q('account-offer')?.textContent).not.toContain(keepFact())
+  })
+
+  it('says so on a phone whose Apple account pays, and offers no song', async () => {
+    stand.importing = true
+    pays = async () => Promise.resolve(true)
+
+    await open()
+
+    expect(q('keep-plan')?.textContent?.trim()).toBe(
+      "You're subscribed. Sign in to use your songs.",
+    )
+    expect(q('keep-free-song')).toBeNull()
+    expect(q('account-offer')?.textContent).not.toContain(keepFact())
+  })
+
+  it('stays as it is for an answer that comes after a touch', async () => {
+    stand.importing = true
+    let answer: (pays: boolean) => void = () => undefined
+    pays = async () =>
+      new Promise((resolve) => {
+        answer = resolve
+      })
+
+    await open()
+    document.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    answer(true)
+    await settle()
+
+    expect(q('keep-plan')).toBeNull()
+    expect(q('keep-free-song')).not.toBeNull()
   })
 
   it('has no gift row while the server says no gift runs', async () => {

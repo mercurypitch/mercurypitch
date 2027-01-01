@@ -49,7 +49,8 @@ vi.mock('@/db/services/singer-identity', () => ({
 import { setAuthToken } from '@/db/services/user-service'
 import { cloudOffer, resetCloudOfferForTests, } from '@/features/karaoke-room/cloud-offer-store'
 import { CloudOffer } from '@/features/karaoke-room/CloudOffer'
-import { resetKaraokeSongsForTests } from '@/features/karaoke-room/karaoke-songs'
+import { refreshKaraokeSongs, resetKaraokeSongsForTests, } from '@/features/karaoke-room/karaoke-songs'
+import { askPhonePlan, resetPhonePlanForTests, } from '@/features/karaoke-room/phone-plan'
 import { notePlan } from '@/features/karaoke-room/plan-note'
 import { resetPlanRunsOutForTests } from '@/features/karaoke-room/plan-runs-out'
 import type { KaraokeSubscriptionApi } from '@/stores/native-shell-store'
@@ -73,6 +74,13 @@ const noSongs: KaraokeSongs = {
   perPeriod: 20,
 }
 
+/** An account's session, far from its end. */
+function accountToken(id: string): string {
+  const part = (value: object): string => btoa(JSON.stringify(value))
+  const exp = Math.floor(Date.now() / 1000) + 3600
+  return `${part({ alg: 'HS256' })}.${part({ sub: id, provider: 'apple', exp })}.x`
+}
+
 let view: RenderedShell | null = null
 let unregister: () => void = () => undefined
 
@@ -84,6 +92,7 @@ beforeEach(() => {
   server.heardAfter = 0
   resetKaraokeSongsForTests(subscriber)
   resetPlanRunsOutForTests()
+  resetPhonePlanForTests()
   resetCloudOfferForTests()
   resetSignIn()
 })
@@ -596,4 +605,235 @@ it('brings the line under the rows into view', async () => {
   } finally {
     Element.prototype.scrollIntoView = before
   }
+})
+
+// After a new install nothing here knows of an account, and the row said
+// "Not subscribed" to somebody who pays (the walk of 1 Jan 2027, R1).
+describe('on a phone whose Apple account pays', () => {
+  const PAYS: Partial<KaraokeSubscriptionApi> = {
+    phoneSubscribed: async () => Promise.resolve(true),
+    manage: async () => Promise.resolve('opened' as const),
+  }
+
+  it('says so with nobody signed in, opens the sign-in from it, and offers no plan', async () => {
+    resetKaraokeSongsForTests(noSongs)
+    withStore(PAYS)
+    const root = await mount()
+
+    expect(row(root, 'cloud-status')?.textContent).toBe(
+      'Subscribed with your Apple AccountSign in to use your songs',
+    )
+    expect(row(root, 'cloud-plan')).toBeNull()
+    // "None left" is said of this phone's own identity, not of the songs the
+    // sign-in leads to.
+    expect(row(root, 'cloud-songs-left')).toBeNull()
+    expect(row(root, 'cloud-manage')).not.toBeNull()
+    expect(row(root, 'cloud-restore')).not.toBeNull()
+
+    row(root, 'cloud-status')?.click()
+    expect(signInOpen()).toBe(true)
+  })
+
+  it('still counts songs the phone has of its own', async () => {
+    resetKaraokeSongsForTests({ ...noSongs, left: 2 })
+    withStore(PAYS)
+    const root = await mount()
+
+    expect(row(root, 'cloud-songs-left')?.textContent).toContain('2 left')
+  })
+
+  it('says where it is to an account without it', async () => {
+    setAuthToken(accountToken('singer-b'))
+    resetKaraokeSongsForTests(noSongs)
+    withStore(PAYS)
+    const root = await mount()
+
+    expect(row(root, 'cloud-status')?.textContent).toBe(
+      'Subscribed with your Apple AccountNot on this Mercury Pitch account yet',
+    )
+    expect(row(root, 'cloud-plan')).toBeNull()
+  })
+
+  it('says nothing of the account while our server has not', async () => {
+    setAuthToken(accountToken('singer-b'))
+    withStore(PAYS)
+    const root = await mount()
+
+    expect(row(root, 'cloud-status')?.textContent).toBe(
+      'Subscribed with your Apple Account',
+    )
+  })
+
+  /** A phone that answers when it is told to. */
+  const late = (): {
+    store: Partial<KaraokeSubscriptionApi>
+    answer: (pays: boolean) => Promise<void>
+    asked: () => number
+  } => {
+    const waiting: ((pays: boolean) => void)[] = []
+    let asked = 0
+    return {
+      store: {
+        ...PAYS,
+        phoneSubscribed: async () => {
+          asked += 1
+          return new Promise((resolve) => {
+            waiting.push(resolve)
+          })
+        },
+      },
+      answer: async (pays) => {
+        for (const resolve of waiting.splice(0)) resolve(pays)
+        await settle()
+      },
+      asked: () => asked,
+    }
+  }
+  const touch = (): void => {
+    document.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  }
+  /** Every row there is, in order, with its words and whether it is a button. */
+  const rows = (root: HTMLElement): string[] =>
+    [...root.querySelectorAll<HTMLElement>('[data-settings-row]')].map(
+      (one) =>
+        `${one.tagName} ${one.dataset['settingsRow'] ?? ''}: ${one.textContent ?? ''}`,
+    )
+
+  it.each([
+    ['nobody signed in', null],
+    ['an account without it', 'singer-b'],
+  ])(
+    'leaves every row as it is for an answer after a tap, with %s',
+    async (_, who) => {
+      if (who !== null) setAuthToken(accountToken(who))
+      resetKaraokeSongsForTests(noSongs)
+      const phone = late()
+      withStore(phone.store)
+      const root = await mount()
+      const before = rows(root)
+      expect(before.join()).toContain('See the plan')
+      touch()
+
+      await phone.answer(true)
+      expect(rows(root)).toEqual(before)
+    },
+  )
+
+  it('goes by the answer once the app is come back to', async () => {
+    resetKaraokeSongsForTests(noSongs)
+    const phone = late()
+    withStore(phone.store)
+    const root = await mount()
+    touch()
+    await phone.answer(true)
+    const asked = phone.asked()
+
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+    expect(phone.asked()).toBe(asked + 1)
+    expect(row(root, 'cloud-plan')).toBeNull()
+    expect(row(root, 'cloud-status')?.textContent).toContain('Subscribed with')
+
+    await phone.answer(false)
+    expect(row(root, 'cloud-plan')).not.toBeNull()
+    expect(row(root, 'cloud-status')?.textContent).not.toContain('Apple')
+  })
+
+  it('a yes that goes after a tap takes no row and brings none', async () => {
+    resetKaraokeSongsForTests(noSongs)
+    withStore(PAYS)
+    const root = await mount()
+    const before = rows(root)
+    touch()
+
+    unregister()
+    withStore({ ...PAYS, phoneSubscribed: async () => Promise.resolve(false) })
+    await askPhonePlan()
+    await settle()
+    expect(rows(root)).toEqual(before)
+  })
+
+  it('goes by the answer for whoever signs in meanwhile', async () => {
+    resetKaraokeSongsForTests(noSongs)
+    const phone = late()
+    withStore(phone.store)
+    const root = await mount()
+    touch()
+    await phone.answer(true)
+
+    setAuthToken(accountToken('singer-b'))
+    await settle()
+    expect(row(root, 'cloud-plan')).toBeNull()
+  })
+
+  it.each([
+    [
+      'an account without it',
+      'singer-b',
+      'Not on this Mercury Pitch account yet',
+    ],
+    ['nobody signed in', null, 'Sign in to use your songs'],
+  ])(
+    'a restore says what to do only once no songs are coming, with %s',
+    async (_, who, then) => {
+      if (who !== null) setAuthToken(accountToken(who))
+      resetKaraokeSongsForTests(noSongs)
+      withStore({
+        ...PAYS,
+        restore: async () => Promise.resolve('restored' as const),
+      })
+      const root = await mount()
+      touch()
+      let hear: () => void = () => undefined
+      vi.mocked(refreshKaraokeSongs).mockImplementationOnce(
+        async () =>
+          new Promise((resolve) => {
+            hear = () => {
+              resolve(noSongs)
+            }
+          }),
+      )
+      row(root, 'cloud-restore')?.click()
+      await settle()
+      expect(row(root, 'cloud-status')?.textContent).toBe(
+        'Subscribed with your Apple Account',
+      )
+      expect(row(root, 'cloud-plan')).toBeNull()
+
+      hear()
+      await vi.waitFor(() => {
+        expect(row(root, 'cloud-status')?.textContent).toContain(then)
+      })
+      expect(row(root, 'cloud-plan')).toBeNull()
+    },
+  )
+
+  it('asks again how it stands when Apple’s page closes over the app', async () => {
+    resetKaraokeSongsForTests(noSongs)
+    let close: (() => void) | undefined
+    withStore({
+      ...PAYS,
+      manage: async (closed) => {
+        close = closed
+        return Promise.resolve('opened' as const)
+      },
+    })
+    const root = await mount()
+    row(root, 'cloud-manage')?.click()
+    await settle()
+    const asked = server.asked.length
+
+    close?.()
+    await settle()
+    expect(server.asked.length).toBe(asked + 1)
+  })
+
+  it('has nothing to add for a subscriber', async () => {
+    setAuthToken(accountToken('singer-a'))
+    resetKaraokeSongsForTests(subscriber)
+    withStore(PAYS)
+    const root = await mount()
+
+    expect(row(root, 'cloud-status')?.textContent).not.toContain('Apple')
+  })
 })

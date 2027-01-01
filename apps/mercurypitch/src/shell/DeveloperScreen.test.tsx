@@ -47,6 +47,10 @@ const session = vi.hoisted(() => ({
   held: false,
   subscribed: false,
   plan: false,
+  phone: false,
+}))
+vi.mock('@/features/karaoke-room/phone-plan', () => ({
+  planOnPhone: () => session.phone,
 }))
 vi.mock('@/features/karaoke-room/plan-note', () => ({
   planSignedOut: () => session.plan,
@@ -77,6 +81,7 @@ beforeEach(() => {
   session.held = false
   session.subscribed = false
   session.plan = false
+  session.phone = false
   started.times = 0
 })
 
@@ -132,6 +137,14 @@ describe('where a replay parts from a new install', () => {
     session.plan = true
 
     expect(replay().said).toContain('the offer stays away')
+  })
+
+  it('promises no offer where the phone’s own Apple account is subscribed', () => {
+    session.phone = true
+
+    expect(replay().said).toContain(
+      "this one's Apple account is subscribed, so the account page says so and the offer stays away",
+    )
   })
 
   it('says so on a phone signed out of an account', () => {

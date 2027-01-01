@@ -24,6 +24,11 @@ const EN = {
   // There instead on a device signed out of an account that has the
   // subscription: both are the account's. One row, two sentences.
   onAccount: 'Your subscription is on your account. Sign in to use your songs.',
+  // Or on an iPhone whose own Apple account pays for the subscription, where
+  // the app cannot tell which account has it. Two sentences. The first is the
+  // title of the sheet after a purchase (`subscribed` in
+  // cloud-offer.cloud.messages.ts).
+  onPhone: "You're subscribed. Sign in to use your songs.",
   // In the small print, before the line on the Terms.
   freeSongEmail: 'The free song is yours once your email is confirmed.',
   // A row while the launch gift runs. Only a new account gets it.

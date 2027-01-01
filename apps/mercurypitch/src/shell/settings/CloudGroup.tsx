@@ -35,6 +35,7 @@ import { CLOUD_OFFER } from '@/features/karaoke-room/cloud-offer.cloud.messages'
 import { askBeforeOffering, openCloudOffer, } from '@/features/karaoke-room/cloud-offer-store'
 import { awaitSubscription, CLOUD_NAME, karaokeSongs, refreshKaraokeSongs, restoreNote, songsHeard, songsOnTheWay, songsOptionRow, songsOwner, subscriptionStatusLine, } from '@/features/karaoke-room/karaoke-songs'
 import { KARAOKE_SONGS } from '@/features/karaoke-room/karaoke-songs.cloud.messages'
+import { askPhonePlan, createUntilFirstTap, phonePays, } from '@/features/karaoke-room/phone-plan'
 import { planSignedOut } from '@/features/karaoke-room/plan-note'
 import { askPlanDate, planDate } from '@/features/karaoke-room/plan-runs-out'
 import { nativeShellApi } from '@/stores/native-shell-store'
@@ -61,11 +62,19 @@ export function CloudGroup(): JSX.Element {
     const songs = await refreshKaraokeSongs()
     if (live && songs.subscribed) await askPlanDate()
   }
+  /** Times this was come back to, from the background or the store's page. */
+  const [returns, setReturns] = createSignal(0)
+  const returned = (): void => {
+    setReturns((times) => times + 1)
+    void askPhonePlan()
+    void askAgain()
+  }
   const back = (): void => {
-    if (document.visibilityState === 'visible') void askAgain()
+    if (document.visibilityState === 'visible') returned()
   }
 
   onMount(() => {
+    void askPhonePlan()
     document.addEventListener('visibilitychange', back)
     onCleanup(() => {
       document.removeEventListener('visibilitychange', back)
@@ -92,9 +101,55 @@ export function CloudGroup(): JSX.Element {
     }),
   )
 
-  const signedOut = (): boolean => {
+  /** The phone's store account pays: held from the first tap, so an answer
+   *  that comes late moves no row under the finger, and read anew for
+   *  whoever signs in and each time this is come back to. */
+  const paid = createUntilFirstTap(phonePays, () => `${whose()} ${returns()}`)
+  /** And nobody on this phone has it here. */
+  const onPhone = (): boolean => paid() && !karaokeSongs().subscribed
+
+  /** Nobody to name, and somebody to expect: signed out of an account, or a
+   *  phone whose store account pays, with nothing on its way here. */
+  const signInDue = (): boolean => {
     authVersion()
-    return needsSignIn()
+    return needsSignIn() || (onPhone() && !accountHeld() && !songsOnTheWay())
+  }
+
+  /** The first row with nobody signed in. */
+  const signInRow = (): { label: string; sub: string } => {
+    if (planSignedOut()) {
+      return { label: CLOUD_GROUP.onAccount, sub: CLOUD_GROUP.onAccountLine }
+    }
+    return onPhone()
+      ? { label: CLOUD_GROUP.onPhone, sub: CLOUD_GROUP.onAccountLine }
+      : { label: CLOUD_GROUP.signedOut, sub: CLOUD_GROUP.signedOutLine }
+  }
+  /** Songs left. Nobody signed in on a phone that pays is not told "None
+   *  left" of an identity of the phone's own: the songs are the account's. */
+  const songsRow = (): ReturnType<typeof songsOptionRow> => {
+    const songs = karaokeSongs()
+    if (onPhone() && !accountHeld() && songs.left === 0) return null
+    return songsOptionRow(songs)
+  }
+  /** The same for an account, or with nobody to expect. */
+  const standsRow = (): { label: string; sub?: string } => {
+    if (onPhone()) {
+      return {
+        label: CLOUD_GROUP.onPhone,
+        // Our server has to have said so, with nothing on its way here.
+        sub:
+          songsHeard() && !songsOnTheWay()
+            ? CLOUD_GROUP.onPhoneWithout
+            : undefined,
+      }
+    }
+    const songs = karaokeSongs()
+    return {
+      label: subscriptionStatusLine(songs, planDate(), songsHeard()),
+      sub: songs.subscribed
+        ? KARAOKE_SONGS.perMonth(songs.perPeriod)
+        : undefined,
+    }
   }
 
   const subscription = () => nativeShellApi()?.karaokeSubscription
@@ -145,7 +200,9 @@ export function CloudGroup(): JSX.Element {
   const openManage = async (open: ManagePage): Promise<void> => {
     setNote(null)
     setWaiting('manage')
-    const said = await openManagePage(open)
+    const said = await openManagePage(open, () => {
+      if (live) returned()
+    })
     setWaiting(undefined)
     if (!live) return
     if (said !== null) setNote(said)
@@ -157,39 +214,25 @@ export function CloudGroup(): JSX.Element {
     <>
       <SettingsGroup title={CLOUD_NAME}>
         <Show
-          when={signedOut()}
+          when={signInDue()}
           fallback={
             <SettingsRow
               id="cloud-status"
               icon={<CardIcon />}
-              label={subscriptionStatusLine(
-                karaokeSongs(),
-                planDate(),
-                songsHeard(),
-              )}
-              sub={
-                karaokeSongs().subscribed
-                  ? KARAOKE_SONGS.perMonth(karaokeSongs().perPeriod)
-                  : undefined
-              }
+              label={standsRow().label}
+              sub={standsRow().sub}
             />
           }
         >
           <SettingsRow
             id="cloud-status"
             icon={<CardIcon />}
-            label={
-              planSignedOut() ? CLOUD_GROUP.onAccount : CLOUD_GROUP.signedOut
-            }
-            sub={
-              planSignedOut()
-                ? CLOUD_GROUP.onAccountLine
-                : CLOUD_GROUP.signedOutLine
-            }
+            label={signInRow().label}
+            sub={signInRow().sub}
             onPress={openSignIn}
           />
         </Show>
-        <Show when={songsOptionRow(karaokeSongs())}>
+        <Show when={songsRow()}>
           {(songs) => (
             <SettingsRow
               id="cloud-songs-left"
@@ -199,7 +242,7 @@ export function CloudGroup(): JSX.Element {
             />
           )}
         </Show>
-        <Show when={!karaokeSongs().subscribed && !planSignedOut()}>
+        <Show when={!karaokeSongs().subscribed && !planSignedOut() && !paid()}>
           <SettingsRow
             id="cloud-plan"
             icon={<CloudIcon />}
@@ -211,7 +254,7 @@ export function CloudGroup(): JSX.Element {
             }}
           />
         </Show>
-        <Show when={managePage()}>
+        <Show when={managePage(paid())}>
           {(open) => (
             <SettingsRow
               id="cloud-manage"

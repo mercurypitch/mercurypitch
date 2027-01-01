@@ -24,6 +24,8 @@ export const MESSAGES = registerCatalog('i18n:cloud-group.it', {
   // ── The first row while the device is signed out of an account ──
   onAccount: 'Abbonamento sul tuo account',
   onAccountLine: 'Accedi per usare le tue canzoni',
+  onPhone: 'Abbonamento con il tuo account Apple',
+  onPhoneWithout: 'Non ancora su questo account Mercury Pitch',
   signedOut: 'Account scollegato',
   signedOutLine: 'Accedi per vedere l’abbonamento',
 

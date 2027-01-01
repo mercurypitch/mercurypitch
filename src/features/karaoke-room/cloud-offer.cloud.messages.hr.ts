@@ -130,4 +130,12 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.hr', {
   signIn: 'Prijavi se',
   later: 'Kasnije',
   done: 'Gotovo',
+  onPhoneSignIn: 'Prijavi se i koristi svoje pjesme.',
+  anotherAccount: 'Koristi drugi račun',
+  onPhoneChecking: 'Tražimo tvoje pjesme…',
+  // MONEY.
+  onPhoneWithout:
+    'Ovaj račun još nema pretplatu. „Obnovi\u00a0kupnje” prebacuje je ovamo s bilo kojeg\u00a0drugog.',
+  onPhoneUnheard:
+    'Naši poslužitelji nisu dostupni. Pokušaj ponovo za koji\u00a0trenutak.',
 } satisfies Translation<CloudOfferMessages>)

@@ -28,7 +28,9 @@ vi.mock('@/features/karaoke-room/karaoke-songs', async (importOriginal) => {
   }
 })
 
+import { setAuthToken } from '@/db/services/user-service'
 import { resetKaraokeSongsForTests } from '@/features/karaoke-room/karaoke-songs'
+import { resetPhonePlanForTests } from '@/features/karaoke-room/phone-plan'
 import { notePlan } from '@/features/karaoke-room/plan-note'
 import { setAppLocale } from '@/lib/i18n/locale'
 import type { KaraokeManageOutcome } from '@/stores/native-shell-store'
@@ -69,6 +71,7 @@ async function open(
   subscribed: boolean,
   manage: KaraokeManageOutcome,
   row?: string,
+  pays = false,
 ): Promise<HTMLElement> {
   unregister = registerShellApi({
     pushSettings: vi.fn(),
@@ -76,6 +79,7 @@ async function open(
       subscribe: async () => Promise.resolve('cancelled'),
       restore: async () => Promise.resolve('nothing'),
       manage: async () => Promise.resolve(manage),
+      phoneSubscribed: async () => Promise.resolve(pays),
     },
   })
   resetKaraokeSongsForTests({ ...songs, subscribed })
@@ -90,7 +94,16 @@ async function open(
   return view.container
 }
 
+/** An account's session, far from its end. */
+function accountToken(id: string): string {
+  const part = (value: object): string => btoa(JSON.stringify(value))
+  const exp = Math.floor(Date.now() / 1000) + 3600
+  return `${part({ alg: 'HS256' })}.${part({ sub: id, provider: 'apple', exp })}.x`
+}
+
 afterEach(() => {
+  setAuthToken(null)
+  resetPhonePlanForTests()
   view?.unmount()
   view = null
   unregister()
@@ -152,6 +165,21 @@ describe('the subscription in Settings, turned while it is open', () => {
       expect(plainIn(root, NAMES)).toEqual([])
     },
   )
+
+  it.each([
+    ['with nobody signed in', null],
+    ['signed in to an account without it', 'apple'],
+  ])('leaves no plain letter on a phone that pays, %s', async (_, provider) => {
+    if (provider !== null) setAuthToken(accountToken('singer-b'))
+    const root = await open(CloudGroup, false, 'opened', undefined, true)
+    const english = saidIn(root)
+    expect(english).toHaveLength(7)
+
+    setAppLocale('en-XA')
+
+    expect(saidIn(root)).toHaveLength(7)
+    expect(plainIn(root, NAMES)).toEqual([])
+  })
 
   it('names the App Store’s way on an iPhone', async () => {
     vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios')

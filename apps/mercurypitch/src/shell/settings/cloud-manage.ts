@@ -43,18 +43,23 @@ export type ManagePage = NonNullable<KaraokeSubscriptionApi['manage']>
 
 /**
  * The store's page for the subscription: for a subscriber, as the server
- * last said, signed in or out, where the store has a page. Undefined
- * otherwise, and the row is not drawn.
+ * last said, signed in or out, and on a phone whose store account pays
+ * (`phonePays`, held by the screen from its first tap: phone-plan.ts), where
+ * the store has a page. Undefined otherwise, and the row is not drawn.
  */
-export function managePage(): ManagePage | undefined {
+export function managePage(phonePays: boolean): ManagePage | undefined {
   const api = nativeShellApi()?.karaokeSubscription
-  return karaokeSongs().subscribed || planSignedOut() ? api?.manage : undefined
+  return karaokeSongs().subscribed || planSignedOut() || phonePays
+    ? api?.manage
+    : undefined
 }
 
-/** Open it: the line to say unless it opened over the app, or null. */
+/** Open it: the line to say unless it opened over the app, or null.
+ *  `closed`: one that did has closed again, after the answer. */
 export async function openManagePage(
   open: ManagePage,
+  closed?: () => void,
 ): Promise<GroupNote | null> {
-  const outcome = await open().catch(() => 'failed' as const)
+  const outcome = await open(closed).catch(() => 'failed' as const)
   return outcome === 'opened' ? null : BY_HAND
 }

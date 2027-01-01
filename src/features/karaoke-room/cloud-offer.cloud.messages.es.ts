@@ -125,4 +125,12 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.es', {
   signIn: 'Iniciar sesión',
   later: 'Más tarde',
   done: 'Hecho',
+  onPhoneSignIn: 'Inicia sesión para usar tus canciones.',
+  anotherAccount: 'Usar otra cuenta',
+  onPhoneChecking: 'Buscando tus canciones…',
+  // MONEY.
+  onPhoneWithout:
+    'Esta cuenta aún no tiene la suscripción. «Restaurar compras» la trae aquí desde cualquier\u00a0otra.',
+  onPhoneUnheard:
+    'No hemos podido conectar con nuestro servidor. Vuelve a intentarlo dentro de un momento.',
 } satisfies Translation<CloudOfferMessages>)

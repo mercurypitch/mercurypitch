@@ -76,6 +76,8 @@ describe('start as a new person', () => {
     expect(localStorage.getItem(OFFER_GROUP_KEY)).toBe('offer')
     expect(localStorage.getItem('mp:cloud-offer-not-now')).toBeNull()
     expect(localStorage.getItem('mp:account-offer-shown')).toBeNull()
+    // The phone's own Apple account still pays: it isn't asked for now.
+    expect(localStorage.getItem('mp:acting-as-new-person')).toBe('1')
     expect(restart).toHaveBeenCalledTimes(1)
   })
 

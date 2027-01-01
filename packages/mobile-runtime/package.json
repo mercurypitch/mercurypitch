@@ -49,6 +49,10 @@
     "./page-audio-session": {
       "types": "./src/page-audio-session.ts",
       "import": "./src/page-audio-session.ts"
+    },
+    "./phone-subscriptions": {
+      "types": "./src/phone-subscriptions.ts",
+      "import": "./src/phone-subscriptions.ts"
     }
   },
   "scripts": {
