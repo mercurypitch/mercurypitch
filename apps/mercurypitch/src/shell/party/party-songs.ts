@@ -273,9 +273,10 @@ async function readAndPack(songId: string): Promise<Opened> {
   const at = round
   setPacking({ songId, ratio: 0 })
   try {
-    const opened = await (
-      await load()
-    ).take(songId, (ratio) => {
+    const reading = await load()
+    // Left while the reader itself was on its way: nothing to forget yet then.
+    if (at !== round) return 'not_packed'
+    const opened = await reading.take(songId, (ratio) => {
       if (at === round) setPacking({ songId, ratio })
     })
     if (opened.ok) return opened.song
@@ -478,6 +479,7 @@ export function followQueue(): void {
 /** Out of the party: nothing of it stays. */
 export function forgetSongs(): void {
   round += 1
+  songs?.forget()
   sending?.link.stop()
   sending = null
   voices().forEach((link) => link.stop())

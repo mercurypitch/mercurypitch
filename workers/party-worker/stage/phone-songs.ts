@@ -31,6 +31,8 @@ interface KeptSong {
 }
 
 const songs = new Map<string, KeptSong>()
+/** Counts the parties left: a song read for an earlier one isn't kept. */
+let left = 0
 
 function measure(audio: Blob): Promise<number> {
   return new Promise((resolve) => {
@@ -158,7 +160,8 @@ function sendSong(
   }
 }
 
-function keep(file: SongFile): OpenedSong {
+function keep(file: SongFile, readFor: number): OpenedSong {
+  if (readFor !== left) return { ok: false, problem: 'not_here' }
   const { id, title, audio, mime, stage: song, voice } = file
   const stage = new TextEncoder().encode(JSON.stringify(song))
   const header: SongHeader = {
@@ -201,8 +204,11 @@ async function readPlaylistFile(file: File): Promise<OpenedPlaylist> {
 
 const module: PhoneSongsModule = {
   async open(file) {
+    const readFor = left
     const read = await readSongFile(sourceOf(file), measure)
-    return typeof read === 'string' ? { ok: false, problem: read } : keep(read)
+    return typeof read === 'string'
+      ? { ok: false, problem: read }
+      : keep(read, readFor)
   },
   openPlaylist: readPlaylistFile,
   library: listLibrary,
@@ -210,6 +216,7 @@ const module: PhoneSongsModule = {
   drive: listDrive,
   drivePlaylists: listDrivePlaylists,
   async take(songId, onProgress) {
+    const readFor = left
     const options = { measure, onProgress }
     let read: Awaited<ReturnType<typeof readDriveSong>> = await readLibrarySong(
       songId,
@@ -217,7 +224,9 @@ const module: PhoneSongsModule = {
     )
     if (read === 'not_here' && isInDrive(songId))
       read = await readDriveSong(songId, options)
-    return typeof read === 'string' ? { ok: false, problem: read } : keep(read)
+    return typeof read === 'string'
+      ? { ok: false, problem: read }
+      : keep(read, readFor)
   },
   prune(keepIds) {
     if (songs.size <= 6) return
@@ -226,6 +235,10 @@ const module: PhoneSongsModule = {
       if (songs.size <= 6) break
       if (!keepSet.has(id)) songs.delete(id)
     }
+  },
+  forget() {
+    left += 1
+    songs.clear()
   },
   songIds: () => [...songs.keys()],
   send(songId, events, relay) {

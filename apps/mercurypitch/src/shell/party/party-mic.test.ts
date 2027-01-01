@@ -15,6 +15,7 @@ vi.mock('../../../../../workers/party-worker/stage/phone-songs', () => ({
     take: async () => ({ ok: false, problem: 'not_here' }),
     songIds: () => [],
     prune: () => undefined,
+    forget: () => undefined,
     send: () => null,
   },
 }))
