@@ -11,6 +11,9 @@ import { UVR_ORIGIN } from '@/lib/native-build'
 
 export const PARTY_SERVER = UVR_ORIGIN
 
+/** What a party stores and for how long, on the party's own site. */
+export const PARTY_PRIVACY_URL = `${PARTY_SERVER}/party/privacy`
+
 /** What to open on the TV, as one types it: no scheme. */
 export function tvAddress(server: string = PARTY_SERVER): string {
   return `${server.replace(/^https?:\/\//u, '')}/tv`

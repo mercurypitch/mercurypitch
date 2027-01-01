@@ -3,6 +3,7 @@
 // ============================================================
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { loadLocale } from '@/lib/i18n/copy'
 import { setAppLocale } from '@/lib/i18n/locale'
 import { plainIn } from '@/tests/helpers/plain-letters'
 import type { RenderedShell } from '../render-for-test'
@@ -41,6 +42,7 @@ vi.mock('../../../../../workers/party-worker/stage/phone-songs', () => ({
     take,
     songIds: () => ['song-b', 'song-x'],
     prune: () => undefined,
+    forget: () => undefined,
     send: () => null,
   },
 }))
@@ -95,6 +97,56 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe("the server's own English", () => {
+  const video = { kind: 'youtube', id: 'abcdefghijk' } as const
+  const nobodys = (id: string) =>
+    item(id, {
+      guestId: OTHER,
+      guestName: 'Unassigned',
+      unassigned: true,
+      media: video,
+      title: 'YouTube video',
+    })
+
+  it('stands nowhere on the screen in another language', async () => {
+    await loadLocale('es')
+    setAppLocale('es')
+    const guests = state().guests.map((guest) =>
+      guest.id === OTHER ? { ...guest, name: 'Guest' } : guest,
+    )
+    await join(
+      state({
+        guests,
+        current: item('a', { guestId: OTHER, guestName: 'Guest' }),
+        queue: [nobodys('b')],
+      }),
+    )
+    const shown = view?.container.textContent ?? ''
+    expect(shown).not.toMatch(/Guest|Unassigned|YouTube video/u)
+    expect(shown.match(/Sin nombre/gu)).toHaveLength(2)
+    expect(shown).toContain('Sin asignar')
+    expect(shown).toContain('Vídeo de YouTube')
+    const spoken = [...(view?.container.querySelectorAll('[aria-label]') ?? [])]
+      .map((one) => one.getAttribute('aria-label'))
+      .join()
+    expect(spoken).toContain('Vídeo de YouTube')
+    expect(spoken).not.toMatch(/Guest|Unassigned|YouTube video/u)
+    at('party-more')?.click()
+    await settle()
+    expect(
+      document.querySelector('[role="dialog"]')?.getAttribute('aria-label'),
+    ).toBe('Vídeo de YouTube')
+
+    FakeSocket.last.says({ t: 'state', s: state({ current: nobodys('c') }) })
+    at('party-skip')?.click()
+    await settle()
+    const question = document.querySelector('[role="alertdialog"]')
+    expect(question?.textContent).toContain('Vídeo de YouTube')
+    expect(view?.container.textContent).toContain('Vídeo de YouTube')
+    expect(view?.container.textContent).not.toContain('YouTube video')
+  })
+})
+
 describe('before the party', () => {
   it('names the address to open on the TV, and joins once it has a code and a name', () => {
     view = renderShell(() => <PartyScreen />)
@@ -104,6 +156,17 @@ describe('before the party', () => {
     type('party-code', 'abcd-2345')
     type('party-name', 'Ana')
     expect(at<HTMLButtonElement>('party-join-button')?.disabled).toBe(false)
+  })
+
+  it("links what a party stores, on the party's own site", () => {
+    view = renderShell(() => <PartyScreen />)
+    const row = document.querySelector<HTMLAnchorElement>(
+      '[data-settings-row="party-privacy"]',
+    )
+
+    expect(row?.textContent).toBe('Privacy')
+    expect(row?.href).toBe('https://party.example/party/privacy')
+    expect(row?.target).toBe('_blank')
   })
 
   it('says what is wrong with a code', async () => {

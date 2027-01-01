@@ -113,4 +113,8 @@ export const MESSAGES = registerCatalog('i18n:party.es', {
   endAsk: '¿Terminar la fiesta?',
   endBody: 'Termina para todo el mundo, también en el televisor.',
   leaveParty: 'Salir de la fiesta',
+  guest: 'Sin nombre',
+  unassigned: 'Sin asignar',
+  youtubeVideo: 'Vídeo de YouTube',
+  privacy: 'Aviso de privacidad (en inglés)',
 } satisfies Translation<PartyMessages>)

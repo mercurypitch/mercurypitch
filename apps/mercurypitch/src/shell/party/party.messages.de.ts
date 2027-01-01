@@ -116,6 +116,10 @@ export const MESSAGES = registerCatalog(
     endAsk: 'Party beenden?',
     endBody: 'Das gilt für alle, auch am Fernseher.',
     leaveParty: 'Party verlassen',
+    guest: 'Gast',
+    unassigned: 'Noch offen',
+    youtubeVideo: 'YouTube-Video',
+    privacy: 'Datenschutzhinweise (Englisch)',
   } satisfies Translation<PartyMessages>,
   { sameAsEnglish: ['pause'] },
 )

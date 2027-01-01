@@ -12,11 +12,12 @@ import type { JSX } from 'solid-js'
 import { createEffect, createRoot, createSignal, onCleanup, Show, } from 'solid-js'
 import './party.css'
 import { createScreenAwake } from '@/components/room-kit/screen-awake'
+import { ShieldIcon } from '../icons'
 import { showPartySign } from '../party-sign'
 import { accountCard } from '../settings/account-state'
-import { SettingsGroup, SettingsRow } from '../settings/SettingsList'
+import { SettingsGroup, SettingsLinkRow, SettingsRow, } from '../settings/SettingsList'
 import { PARTY } from './party.messages'
-import { tvAddress } from './party-address'
+import { PARTY_PRIVACY_URL, tvAddress } from './party-address'
 import { micOff, micPhase } from './party-mic'
 import type { OutReason } from './party-session'
 import { joinParty, lastCode, lastName, outReason, phase, } from './party-session'
@@ -129,6 +130,14 @@ function PartyJoin(): JSX.Element {
       >
         {joining() ? PARTY.joining : PARTY.join}
       </button>
+      <SettingsGroup>
+        <SettingsLinkRow
+          id="party-privacy"
+          icon={<ShieldIcon />}
+          label={PARTY.privacy}
+          href={PARTY_PRIVACY_URL}
+        />
+      </SettingsGroup>
     </form>
   )
 }
