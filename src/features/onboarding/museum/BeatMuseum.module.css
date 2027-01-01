@@ -1029,7 +1029,8 @@
   z-index: 14;
   left: clamp(24px, 2.6vw, 48px);
   right: clamp(24px, 2.6vw, 48px);
-  bottom: clamp(18px, 2.2vh, 28px);
+  /* Over the cookie question while it is open (lib/foot-space.ts). */
+  bottom: calc(clamp(18px, 2.2vh, 28px) + var(--consent-banner-space, 0px));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1238,7 +1239,7 @@
   .dock {
     left: 20px;
     right: 20px;
-    bottom: 16px;
+    bottom: calc(16px + var(--consent-banner-space, 0px));
   }
 }
 
@@ -1281,7 +1282,7 @@
     z-index: 14;
     left: 12px;
     right: 12px;
-    bottom: 12px;
+    bottom: calc(12px + var(--consent-banner-space, 0px));
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -1442,7 +1443,7 @@
   .bottomStack {
     left: 10px;
     right: 10px;
-    bottom: 10px;
+    bottom: calc(10px + var(--consent-banner-space, 0px));
     gap: 6px;
   }
 
@@ -1492,7 +1493,7 @@
   .bottomStack {
     left: 0;
     right: 0;
-    bottom: 20px;
+    bottom: calc(20px + var(--consent-banner-space, 0px));
     margin-inline: auto;
     width: min(560px, calc(100% - 48px));
     gap: 10px;
@@ -1571,7 +1572,7 @@
     z-index: 14;
     left: 10px;
     right: auto;
-    bottom: 10px;
+    bottom: calc(10px + var(--consent-banner-space, 0px));
     width: min(276px, 34.5vw);
     display: flex;
     flex-direction: column;

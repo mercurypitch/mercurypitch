@@ -91,7 +91,11 @@ describe("the layer's stylesheet", () => {
   // layer's own padding, so each clip line lies on the screen's edge.
   it('lends the screens the room it pads them with, beside and below its box', () => {
     const layer = declarations(css, '\\.layer')
-    const [, side, end] = words(layer.padding)
+    const [, side, foot] = words(layer.padding)
+    // Under that room the cookie question has its own, while it is open.
+    const end = /^calc\((\S+) \+ var\(--consent-banner-space, 0px\)\)$/.exec(
+      foot,
+    )?.[1]
 
     expect(layer['--pc-overhang-side']).toBe(side)
     expect(layer['--pc-overhang-end']).toBe(end)
@@ -100,9 +104,9 @@ describe("the layer's stylesheet", () => {
     expect(end).toMatch(/px$/)
   })
 
-  it('gives its bottom padding up on a phone, where the screens own the home indicator, and lends none there', () => {
+  it('gives its bottom padding up on a phone, but for the cookie question, where the screens own the home indicator, and lends none there', () => {
     expect(declarations(phone, '\\.layer')).toEqual({
-      'padding-bottom': '0',
+      'padding-bottom': 'var(--consent-banner-space, 0px)',
       '--pc-overhang-end': '0px',
     })
   })
