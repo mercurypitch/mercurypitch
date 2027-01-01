@@ -25,6 +25,9 @@
   /* White on this blue is 5.1:1; on Signal Blue it would be 2.6:1. */
   --cloud-action: #2563eb;
   --cloud-action-down: #1d4ed8;
+  /* The second button's ground, and under a pointer. */
+  --cloud-second: #21262d;
+  --cloud-second-down: #2d333b;
 
   /* The art sits at z-index -1, so the panel must be its stacking context.
      The shared panel's frosted glass is invisible on an opaque night and
@@ -421,12 +424,17 @@
   pointer-events: none;
 }
 
+/* The offer's second button: Subscribe's shape on the quieter ground the
+   app's second buttons have (.mp-set-button--secondary). It was a line of
+   blue text, and read as one (owner, 27 Dec 2026). */
 .freeAccount {
   min-height: var(--touch-target, 44px);
-  margin-top: 4px;
+  margin-top: 8px;
+  padding: 4px 16px;
   border: none;
-  background: none;
-  color: var(--cloud-signal);
+  border-radius: 16px;
+  background: var(--cloud-second);
+  color: var(--cloud-text);
   font: 600 15px/20px var(--font-body, sans-serif);
   /* Two even lines, never one word left on its own (WebKit 17.5 and
      Chromium 114 on; older ones wrap as before). */
@@ -570,7 +578,10 @@
     background: var(--cloud-action-down);
   }
 
-  .freeAccount:hover,
+  .freeAccount:hover {
+    background: var(--cloud-second-down);
+  }
+
   .retry:hover,
   .footer button:hover,
   .footer a:hover,
