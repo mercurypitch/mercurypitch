@@ -98,6 +98,10 @@ const WATCH_MS = 16_000
 /** More device pixels than this cost memory and show nothing. */
 const MOST_PIXELS = 8_500_000
 const LONGEST_FRAME = 0.05
+/** In degrees a second. A card let go of keeps no more speed than this, and
+ *  swings on to the next side at most. Whirling round and round, it made a
+ *  tablet's screen flash more often than WCAG 2.3.1 allows. */
+const MOST_SWING = 640
 
 const wait = (ms: number): Promise<void> =>
   new Promise((resolve) => {
@@ -534,11 +538,15 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
 
   const onUp = (e: PointerEvent): void => {
     if (press === null || e.pointerId !== press.id) return
-    // A tap turns it over; a drag lets it swing on to the nearer side.
+    hand.speed = clamp(hand.speed, -MOST_SWING, MOST_SWING)
+    const here = hand.yaw / 180
+    const swung = Math.round(here + (hand.speed * 0.28) / 180)
+    // A tap turns it over; a drag lets it swing on to the nearer side, and never
+    // past the next one.
     const sides =
       press.moved < 6
-        ? Math.round(hand.yaw / 180) + 1
-        : Math.round((hand.yaw + hand.speed * 0.28) / 180)
+        ? Math.round(here) + 1
+        : clamp(swung, Math.floor(here), Math.ceil(here))
     hand.to = sides * 180
     press = null
     wake()

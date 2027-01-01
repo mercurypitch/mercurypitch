@@ -126,7 +126,9 @@ window or on an upright monitor, goes over that even with no light in its side.
 That strength shall not rise and fall while the card turns, nor jump when
 somebody taps.
 
-Under a hand the resting card shall have all of the light.
+Under a hand the resting card shall have all of the light. Let go of, it shall
+swing on to the next side at most, however hard it was flicked: whirling on, it
+flashed far more often.
 
 Verified by `card-edge.test.ts`, `card-mesh.test.ts`, `card-renderer.test.ts`,
 `reveal-frame.test.ts` and `twin-reveal.test.ts`; `card-shaders.spec.ts` has a
