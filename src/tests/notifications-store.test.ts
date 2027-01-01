@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { notifications, removeNotification, resetNotifications, setNotifications, showActionNotification, showDecisionNotification, showNotification, } from '@/stores/notifications-store'
+import { holdNotices, notifications, removeNotification, resetNotifications, setNotifications, showActionNotification, showDecisionNotification, showNotification, } from '@/stores/notifications-store'
 
 // The store asks the app's viewport module one question: is this a phone's
 // layout (isPhoneStage), a narrow window or a phone on its side? Real
@@ -297,5 +297,43 @@ describe('notifications store across a rotation', () => {
 
     viewport.setNarrow(false)
     expect(notifications()).toHaveLength(3)
+  })
+})
+
+describe('while a screen is up that nothing may be said over', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    resetNotifications()
+  })
+  afterEach(() => {
+    resetNotifications()
+    vi.useRealTimers()
+  })
+  const said = (): string[] => notifications().map((item) => item.message)
+
+  it('takes down what is said, and says it after for the time it had left', () => {
+    showNotification('Export ready', 'success')
+    vi.advanceTimersByTime(2000)
+    const release = holdNotices()
+    expect(said()).toEqual([])
+    vi.advanceTimersByTime(60_000)
+    release()
+    expect(said()).toEqual(['Export ready'])
+    vi.advanceTimersByTime(3999)
+    expect(said()).toEqual(['Export ready'])
+    vi.advanceTimersByTime(1)
+    expect(said()).toEqual([])
+  })
+
+  it('keeps what arrives, in its order, until the last hold is let go', () => {
+    const first = holdNotices()
+    const second = holdNotices()
+    showNotification('One', 'info')
+    showNotification('Two', 'error')
+    first()
+    first()
+    expect(said()).toEqual([])
+    second()
+    expect(said()).toEqual(['One', 'Two'])
   })
 })

@@ -48,17 +48,17 @@ export const MESSAGES = registerCatalog('i18n:one-song.de', {
   instruments: 'Was du spielst',
   toInstruments: 'Klavier, Gitarre oder Drums',
   toHome: 'Zur Startseite',
+  afterCookies: 'Beantworte die Frage zu den Cookies, dann beginnt der Song.',
 
   // ── Sing ──
-  hold: 'Halten und singen',
-  holding: 'Weiter halten',
+  turnOn: 'Mikrofon einschalten',
+  micOn: 'Dein Mikrofon ist an',
+  example: 'Beispiel anhören',
+  endExample: 'Beispiel beenden',
   exampleNote:
     'Das ist eine Beispielstimme. Mit eingeschaltetem Mikrofon bist du es.',
-  ownVoice: 'Mit meiner Stimme',
-  micRefused: 'Das Mikrofon blieb aus. Erlaube es im Browser.',
+  micRefused: 'Das Mikrofon blieb aus. Hör dir das Beispiel an.',
   micSilent: 'Dein Mikrofon gibt keinen Ton. Ist es stummgeschaltet?',
-  micOn: 'Dein Mikrofon ist an',
-  micOff: 'Dein Mikrofon ist aus',
   heard: 'Merc hört dich',
   notes: plural({
     one: '{n}\u00a0Ton getroffen',

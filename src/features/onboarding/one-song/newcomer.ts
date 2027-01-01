@@ -1,0 +1,37 @@
+// ============================================================
+// One song: for whom it comes up by itself
+// ============================================================
+//
+// For somebody new, and for nobody else: an account, a song of one's own or a
+// first result in any room says that the person knows the place. First Light
+// itself opens for some of them, too: whoever came in through a room's own
+// page (Karaoke Night, a lesson) meets the welcome later, on their first visit
+// to the app.
+
+import { accountHeld } from '@/db/services/auth-service'
+import { isExampleSession } from '@/lib/example-session'
+import type { FirstValueKind } from '@/lib/first-value'
+import { firstValueSeen } from '@/lib/first-value'
+import { getAllUvrSessionsReactive, isSessionStoreReady, } from '@/stores/uvr-store'
+
+/** Every room there is a first result in; a new one has to be added. */
+const ROOMS: Readonly<Record<FirstValueKind, true>> = {
+  sing: true,
+  karaoke: true,
+  drill: true,
+  ear: true,
+  guitar: true,
+  piano: true,
+}
+
+/** An account, or a first result somewhere. Asked as First Light opens: what
+ *  the visitor does in it does not make them an old hand. */
+export const knowsThePlace = (): boolean =>
+  accountHeld() ||
+  (Object.keys(ROOMS) as FirstValueKind[]).some((kind) => firstValueSeen(kind))
+
+/** No song of their own on this device. False until the songs are read: in
+ *  doubt, somebody has one. */
+export const hasNoSongs = (): boolean =>
+  isSessionStoreReady() &&
+  !getAllUvrSessionsReactive().some((song) => !isExampleSession(song))

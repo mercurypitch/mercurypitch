@@ -10,6 +10,7 @@
 
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
+import { FRESH_VISITOR_INIT } from './helpers/tone-wav'
 
 /** Counts what is played and remembers the clocks, before the app starts. */
 const LISTEN_IN = () => {
@@ -61,10 +62,7 @@ test.describe('One song with a mouse', () => {
     const song = await enter(page)
     const title = song.getByRole('heading', { level: 1 })
 
-    const hold = song.getByRole('button', { name: 'Hold to sing' })
-    const at = await middleOf(hold)
-    await page.mouse.move(at.x, at.y)
-    await page.mouse.down()
+    await song.getByRole('button', { name: 'Hear an example' }).click()
     await expect(song.getByText('An example voice.')).toBeVisible()
     await expect
       .poll(() => clockStates(page), { timeout: 15_000 })
@@ -72,8 +70,8 @@ test.describe('One song with a mouse', () => {
     // Sung for long enough, the way on lights up while the voice still goes on.
     const next = song.getByRole('button', { name: 'Karaoke Night' })
     await expect(next).toHaveAttribute('data-lit', '', { timeout: 15_000 })
-    await page.mouse.up()
-    await expect(song.getByText(/in tune$/)).toBeVisible()
+    await song.getByRole('button', { name: 'Stop the example' }).click()
+    await expect(song.getByText('An example voice.')).toBeHidden()
 
     await next.click()
     const fader = song.getByRole('slider', { name: 'Singer volume' })
@@ -228,7 +226,7 @@ test.describe('One song and the microphone', () => {
       })
     expect(await asked()).toEqual([0, 0])
 
-    const own = song.getByRole('button', { name: 'Use my own voice' })
+    const own = song.getByRole('button', { name: 'Turn on the microphone' })
     await own.tap()
     await own.tap()
     const on = song.getByRole('button', { name: /microphone is on|hear you/ })
@@ -238,5 +236,139 @@ test.describe('One song and the microphone', () => {
 
     await song.getByRole('button', { name: 'Karaoke', exact: true }).tap()
     await expect.poll(async () => (await asked())[1]).toBe(0)
+  })
+})
+
+test.describe('One song in a first visit', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+
+  test('ends it for somebody new, and leaves one way back on Home @smoke', async ({
+    page,
+  }) => {
+    test.slow()
+    await page.addInitScript(FRESH_VISITOR_INIT)
+    await page.goto('/')
+    await page
+      .getByRole('button', { name: 'Start singing' })
+      .tap({ timeout: 45_000 })
+    await page.getByRole('button', { name: 'Not now' }).tap()
+    await page
+      .getByRole('alertdialog', { name: 'Skip your voiceprint?' })
+      .getByRole('button', { name: 'Yes, skip' })
+      .tap()
+
+    const song = page.locator('[data-beat="one-song"]')
+    await expect(song.getByRole('heading', { level: 1 })).toBeVisible({
+      timeout: 30_000,
+    })
+    await song.getByRole('button', { name: 'Karaoke', exact: true }).tap()
+    await song.getByRole('button', { name: 'Not now' }).tap()
+    await expect(song).toBeHidden()
+
+    // Home asks the four questions now, in sight without scrolling.
+    const plan = page.getByText('Your plan, in four taps')
+    await expect(plan).toBeInViewport({ timeout: 15_000 })
+
+    // The way back opens it in the room it was left in.
+    await page.getByRole('button', { name: 'Play one song' }).tap()
+    await expect(song).toHaveAttribute('data-room', 'karaoke')
+    await song.getByRole('button', { name: 'Not now' }).tap()
+
+    // Closed once, it is gone, and a reload brings neither back.
+    await page.getByTestId('tour-chip').getByRole('button').last().tap()
+    await expect(
+      page.getByRole('button', { name: 'Play one song' }),
+    ).toHaveCount(0)
+    await page.reload()
+    await expect(plan).toBeInViewport({ timeout: 45_000 })
+    await expect(song).toHaveCount(0)
+    await expect(
+      page.getByRole('button', { name: 'Play one song' }),
+    ).toHaveCount(0)
+  })
+})
+
+// maff, 1 January 2027: opened by its address a second time, One song played
+// behind a page of questions.
+test.describe('One song, and what the app would open by itself', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('has nothing of it over the song, and all of it after', async ({
+    page,
+  }) => {
+    test.slow()
+    // Somebody who has been here before: no plan yet, due for the survey, and
+    // signed in. `raises` is the switch that lets a test raise a notice; with
+    // it on, the app keeps its opening page to itself.
+    await page.addInitScript(() => {
+      localStorage.setItem('pitchperfect_onboarding_done', '1')
+      localStorage.setItem('pitchperfect_welcome_version', '99.0.0')
+      localStorage.setItem('pitchperfect_survey_force', '1')
+      const exp = Math.floor(Date.now() / 1000) + 3600
+      const body = btoa(JSON.stringify({ sub: 'u1', provider: 'google', exp }))
+      localStorage.setItem('mp:authToken', `header.${body}.signature`)
+      ;(window as unknown as Record<string, unknown>).E2E_TEST_MODE = new URL(
+        location.href,
+      ).searchParams.has('raises')
+    })
+    /** What of the window is not One song's. */
+    const overIt = (song: Locator): Promise<number> =>
+      song.evaluate((root) => {
+        let over = 0
+        for (let x = 5; x < innerWidth; x += 38) {
+          for (let y = 5; y < innerHeight; y += 38) {
+            if (!root.contains(document.elementFromPoint(x, y))) over += 1
+          }
+        }
+        return over
+      })
+    const notNow = (song: Locator): Promise<void> =>
+      song.getByRole('button', { name: 'Not now' }).click()
+
+    // The notices, and the survey.
+    await page.goto('/?onboarding=one-song&raises')
+    const song = page.locator('[data-beat="one-song"]')
+    const title = song.getByRole('heading', { level: 1 })
+    await expect(title).toBeVisible({ timeout: 45_000 })
+    await page.evaluate(() => {
+      const { mpNotices } = window as unknown as {
+        mpNotices: { show: (message: string, type: string) => void }
+      }
+      mpNotices.show('Your servers are out of reach.', 'warning')
+    })
+    await title.click()
+    await expect(song.getByRole('button', { name: /sound off/ })).toBeVisible({
+      timeout: 15_000,
+    })
+    expect(await overIt(song)).toBe(0)
+    await notNow(song)
+    await expect(page.getByText('Your servers are out of reach.')).toBeVisible()
+    const survey = page.getByTestId('user-survey-modal')
+    await expect(survey).toBeVisible({ timeout: 15_000 })
+
+    // One song, opened while the survey is up.
+    await page.evaluate(() => {
+      ;(
+        window as unknown as { __startOnboarding: () => void }
+      ).__startOnboarding()
+    })
+    await expect(survey).toBeHidden()
+
+    // The page a visit opens with: the plan's questions, or What's New.
+    await page.goto('/?onboarding=one-song')
+    await expect(title).toBeVisible({ timeout: 45_000 })
+    await title.click()
+    await expect(song.getByRole('button', { name: /sound off/ })).toBeVisible({
+      timeout: 15_000,
+    })
+    expect(await overIt(song)).toBe(0)
+    await page.goto('/?later')
+    await expect(page.locator('[data-plan-layer]')).toBeVisible({
+      timeout: 45_000,
+    })
   })
 })

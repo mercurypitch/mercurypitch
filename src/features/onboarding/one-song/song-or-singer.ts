@@ -8,7 +8,7 @@
 // - It is exact, and it is always the same. The piano under the Sing step
 //   plays the tune, and what comes back from the speaker lies within ten cents
 //   of the written note. Where a chord or the bass is heard in its stead, that
-//   is known as well (OTHER_PITCHES, song.ts). Karaoke Night tells the artist
+//   is written as well (OTHER_PITCHES, song.ts). Karaoke Night tells the artist
 //   from the singer the same way (src/lib/whose-voice.ts).
 //   This sign speaks for the song alone. Whoever sings beside the notes, or
 //   the tune in their own key, is as much a singer as anybody: most people who
@@ -23,15 +23,13 @@ import { NOTES, OTHER_PITCHES, until, wrap } from './song'
 
 const EXACT_CENTS = 10
 const OTHER_CENTS = 12
-/** The other pitches are written down by eighths of a second, and ring on. */
-const OTHER_RINGS_SEC = 0.3
 /** How much of what is heard lies exactly on a note, and how far the
  *  loudness goes with the song's: in the middle between a singer and the song,
  *  and how far it is from there to either. */
-const EXACT = { middle: 0.66, reach: 0.2 }
+const EXACT = { middle: 0.6, reach: 0.2 }
 const GOES_WITH = { middle: 0.5, reach: 0.4 }
-/** The two signs together have to be this clear, after a second of pitch. Half a second is enough for a person where they could hardly be
- *  clearer: most are heard about a second after they came in. */
+/** The two signs together have to be this clear, after a second of pitch.
+ *  Half a second is enough for a person where they could hardly be clearer. */
 const CLEAR = 0.75
 const ENOUGH = 60
 const UNMISTAKABLE = 1.4
@@ -70,7 +68,7 @@ export function isOfTheSong(midi: number, clock: number): boolean {
     OTHER_PITCHES.some(
       (other) =>
         centsBetween(midi, other.tone) <= OTHER_CENTS &&
-        isHeard(other.at, other.length + OTHER_RINGS_SEC),
+        isHeard(other.at, other.length),
     )
   )
 }

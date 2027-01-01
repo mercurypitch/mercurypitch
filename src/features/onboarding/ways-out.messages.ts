@@ -41,6 +41,7 @@ const EN = {
     voiceprint:
       'Your range, your voiceprint and your legend twin, from about 90 seconds of singing',
     plan: 'A plan from four quick questions: where to start, what to learn and what to play',
+    song: 'One song to sing, play and take apart, room by room',
   }),
   // The launch gift, while there is one. A song is taken apart into the voice
   // and the band, and a long song uses up more than one, so any number above

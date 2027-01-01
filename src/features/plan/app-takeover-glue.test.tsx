@@ -30,6 +30,7 @@ import { createEffect, createRoot, createSignal } from 'solid-js'
 import ts from 'typescript'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routeSuppressesAnnouncement } from '@/features/whats-new/whats-new-release'
+import { arrivesForFirstLight } from '@/features/onboarding/useFirstLight'
 import { isEarQuizDoor } from '@/lib/first-light-landing'
 import { parseHash } from '@/lib/hash-router'
 import { lessonFromSearch } from '@/lib/lesson-marker'
@@ -187,6 +188,7 @@ async function staysAway(url: string, returning: boolean): Promise<boolean> {
     routeSuppressesAnnouncement,
     lessonFromSearch,
     isEarQuizDoor,
+    arrivesForFirstLight,
     lessonArrival: onboarding.lessonArrival,
     firstVisitThroughRoom: ui.firstVisitThroughRoom,
     confirmLinkWaiting: link.confirmLinkWaiting,
@@ -207,6 +209,18 @@ describe('the visits the takeover stays away from', () => {
       url: '/ear-lab?lesson=02#/ear-lab',
       returning: false,
       away: true,
+    },
+    {
+      given: 'a returning visitor who opens One song by its address again',
+      url: '/?onboarding=one-song',
+      returning: true,
+      away: true,
+    },
+    {
+      given: 'a returning visitor on an address with a word it does not know',
+      url: '/?onboarding=later',
+      returning: true,
+      away: false,
     },
     {
       given: "a returning visitor on a lesson's practice link",
@@ -333,6 +347,7 @@ async function arrive(url: string): Promise<Arrival> {
       routeSuppressesAnnouncement,
       lessonFromSearch,
       isEarQuizDoor,
+      arrivesForFirstLight,
       lessonArrival: onboarding.lessonArrival,
       firstVisitThroughRoom: ui.firstVisitThroughRoom,
       confirmLinkWaiting: link.confirmLinkWaiting,

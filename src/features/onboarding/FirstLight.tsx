@@ -46,11 +46,12 @@ import { BeatPrints } from './beats/BeatPrints'
 import { BeatReveal, railInsets } from './beats/BeatReveal'
 import { BeatVoiceprint } from './beats/BeatVoiceprint'
 import { pickFirstStop } from './first-stop'
-import type { Beat, OnboardingTrack } from './flow'
+import type { Beat, NextPart, OnboardingTrack } from './flow'
 import { FlowPlate } from './FlowPlate'
 import { BEAT_EVENT, isMapRoomId, MAP_ROOM_EVENT, MAP_STORE_EVENT, TRACK_EVENT, trackOnboarding, } from './funnel'
 import { BeatMuseum } from './museum/BeatMuseum'
 import styles from './onboarding.module.css'
+import { createOneSongPart } from './one-song/one-song-part'
 import { OneSongDoor } from './one-song/OneSongDoor'
 import type { Plate } from './plates'
 import { plateFor, platesAhead, plateSrc, TALL_QUERY } from './plates'
@@ -159,7 +160,13 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
       return isReplay()
     },
   }
-  const skip = createSkipConfirm(replayHost, planDueAtOpen, gift, PLAN_SKIP_ASK)
+  const oneSong = createOneSongPart({ replay: isReplay, leave: () => leave() })
+  /** What this visitor comes to after the voiceprint and the account. */
+  const nextPart = (): NextPart => {
+    if (oneSong.due()) return 'song'
+    return planDueAtOpen ? 'plan' : 'map'
+  }
+  const skip = createSkipConfirm(replayHost, nextPart, gift, PLAN_SKIP_ASK)
 
   // Keep shown with the gift card, counted once beside `onboarding_keep`.
   let keepGiftCounted = false
@@ -230,13 +237,19 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
   }
 
   /**
-   * Where every "Not now" lands before the Map: the four questions while the
-   * plan is due, and the Map once it is answered or turned down. Straight
+   * Where every "Not now" lands before the Map: One song for somebody new,
+   * else the four questions while the plan is due, and the Map once it is
+   * answered or turned down. Straight
    * there, never through the traversal: a replay that still holds this
    * session's voiceprint has the account ask due, and the next beat after
    * the Fork would be Keep (review of PR 977).
    */
-  const afterFirstLight = () => openBeat(planDueAtOpen ? 'questions' : 'map')
+  const afterFirstLight = () =>
+    openBeat(
+      ({ song: 'one-song', plan: 'questions', map: 'map' } as const)[
+        nextPart()
+      ],
+    )
 
   /**
    * The Fork's "Not now": past the walk, with nothing measured (owner
@@ -632,7 +645,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
           <Match when={currentBeat() === 'prints'}>
             <BeatPrints
               records={savedVoiceprints()}
-              planDue={planDueAtOpen}
+              next={nextPart()}
               onContinue={() => advanceBeat()}
               onAnother={handleAnotherVoiceprint}
               onExplore={openVoiceConstellation}
@@ -649,7 +662,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
             <BeatReveal
               result={voiceprint() as MirrorResult}
               strip={voiceStrip()}
-              planDue={planDueAtOpen}
+              next={nextPart()}
               ahead={ahead}
               keeps={comingBeat() === 'keep'}
               insets={railInsets(overlayRef, railRef)}
@@ -694,7 +707,12 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
             />
           </Match>
           <Match when={currentBeat() === 'one-song'}>
-            <OneSongDoor heardBefore={firstNote() !== null} onLeave={leave} />
+            <OneSongDoor
+              heardBefore={firstNote() !== null}
+              held={authModalMode() !== null}
+              startRoom={oneSong.startRoom}
+              onLeave={oneSong.handleLeave}
+            />
           </Match>
           <Match when={currentBeat() === 'questions'}>
             <BeatPlan

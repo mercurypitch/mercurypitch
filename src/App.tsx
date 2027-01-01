@@ -234,7 +234,7 @@ import { autoCalibrateSensitivity } from '@/features/mic-feedback/auto-calibrate
 import { MIC_FEEDBACK } from '@/features/mic-feedback/mic-feedback.messages'
 import { useMicInsights } from '@/features/mic-feedback/useMicInsights'
 import { usePlaybackMicNudge } from '@/features/mic-feedback/usePlaybackMicNudge'
-import { useFirstLight } from '@/features/onboarding/useFirstLight'
+import { arrivesForFirstLight, useFirstLight, } from '@/features/onboarding/useFirstLight'
 import { createLegacyPianoPerformanceAdapter } from '@/features/piano/legacy/createLegacyPianoPerformanceAdapter'
 import { PIANO_NIGHT_PATH } from '@/features/piano-night/route'
 import { usePlaybackController } from '@/features/playback/usePlaybackController'
@@ -330,7 +330,7 @@ import { setJamRoomToJoin } from '@/stores/jam-store'
 import { initKaraokePlaylistStore } from '@/stores/karaoke-playlist-store'
 import { melodyStore } from '@/stores/melody-store'
 import { micLatencyMs } from '@/stores/mic-latency-store'
-import { closeOnboarding, flowOpen, returningVisitor, } from '@/stores/onboarding-store'
+import { closeOnboarding, flowOpen, oneSongOpen, returningVisitor, } from '@/stores/onboarding-store'
 import { startPracticeTimer } from '@/stores/practice-timer-store'
 import { exerciseEntered } from '@/stores/room-return-store'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
@@ -972,6 +972,7 @@ const AppShell: Component<AppProps> = (props) => {
     confirmLinkWaiting() ||
     arrivalLesson !== null ||
     arrivalEarQuizDoor ||
+    arrivesForFirstLight() ||
     firstVisitThroughRoom()
   // Whether First Light opens on this visit, read at the same moment and for
   // the same reason: it is spent when somebody finishes or skips it, maybe
@@ -4347,7 +4348,11 @@ const AppShell: Component<AppProps> = (props) => {
             so the explanation belongs to the shell rather than to whichever
             spinner the visitor happens to be watching. The app is one page,
             so no other tab can do either to it. */}
-        {IS_NATIVE_BUILD ? null : <DatabaseLifecycleNotice />}
+        {IS_NATIVE_BUILD ? null : (
+          <Show when={!oneSongOpen()}>
+            <DatabaseLifecycleNotice />
+          </Show>
+        )}
 
         {/* The native shell draws the same notices as its own pill under
             the status bar (src/components/notice-pill/NoticePill.tsx). */}
@@ -4464,7 +4469,8 @@ const AppShell: Component<AppProps> = (props) => {
           </Show>
         )}
 
-        <Show when={showSurvey()}>
+        {/* First Light can open after the survey did, from an address. */}
+        <Show when={showSurvey() && !flowOpen()}>
           <UserSurveyModal
             mode="onboarding"
             onClose={() => {

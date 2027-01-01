@@ -111,12 +111,13 @@ test.describe('First Light onboarding', () => {
     await expect(onward).toBeVisible({ timeout: 20000 })
     await onward.click()
 
-    // Refusing the mic makes every beat except the questions and the Map
-    // inapplicable, and a fresh visitor's plan is due, so one advance lands
-    // on the four questions (words and taps, no take) — the fork is
-    // deliberately never offered to someone we cannot hear.
-    await expect(beat(page, 'questions')).toBeVisible({ timeout: 10000 })
+    // Refusing the mic leaves a newcomer One song, which has an example voice:
+    // the fork is deliberately never offered to someone we cannot hear.
+    await expect(beat(page, 'one-song')).toBeVisible({ timeout: 20000 })
     await expect(beat(page, 'fork')).toHaveCount(0)
+    await expect(
+      page.getByRole('button', { name: 'Turn on the microphone' }),
+    ).toBeVisible()
   })
 
   test('the Map recommends a first stop with a reason, not a bare label', async ({

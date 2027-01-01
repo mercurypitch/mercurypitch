@@ -1,0 +1,212 @@
+// ============================================================
+// First Light: One song's place in it, and what it leaves behind
+// ============================================================
+//
+// Who it comes up for and after which beat, that it comes up once, and where
+// its two ways out lead. The rooms themselves are BeatOneSong.test.tsx's: here
+// the beat is a stand-in with both ways out.
+
+import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('./StarField', async () =>
+  (await import('./FirstLight.fixture')).fake.watchedStarField(),
+)
+vi.mock('@/features/mirror/voiceprint-share', async () =>
+  (await import('./FirstLight.fixture')).fake.voiceprintCard(),
+)
+vi.mock('@/features/onboarding/funnel', async (importOriginal) =>
+  (await import('./FirstLight.fixture')).fake.funnel(importOriginal),
+)
+vi.mock('@/stores/promo-store', async () =>
+  (await import('./FirstLight.fixture')).fake.promoStore(),
+)
+vi.mock('@/stores/launch-gift-store', async () =>
+  (await import('./FirstLight.fixture')).fake.giftStore(),
+)
+vi.mock('@/lib/merc/gpu-gate', async (importOriginal) =>
+  (await import('./FirstLight.fixture')).fake.gpuGate(importOriginal),
+)
+vi.mock('./one-song/newcomer', async () =>
+  (await import('./FirstLight.fixture')).fake.newcomer(),
+)
+vi.mock('./beats/BeatOneSong', () => ({
+  BeatOneSong: (props: BeatOneSongProps) => (
+    <section data-beat="one-song" data-start={props.startRoom}>
+      <h1>One song</h1>
+      <button onClick={() => props.onLeave('later', 'karaoke')}>Later</button>
+      <button onClick={() => props.onLeave('over')}>Go to Home</button>
+    </section>
+  ),
+}))
+
+import { PLAN_RECORD_KEY } from '@/features/plan/plan-keys'
+import { planRecord } from '@/features/plan/plan-store'
+import { applyPersistedValue } from '@/lib/storage'
+import { armOnboardingResume, currentBeat, flowOpen, isFirstRun, markMicDenied, openBeat, openOneSong, recordVoiceprint, resetOnboarding, startOrResumeOnboarding, } from '@/stores/onboarding-store'
+import { keepOneSong, ONE_SONG_KEY, oneSongRecord, oneSongWaits, } from '@/stores/one-song-store'
+import { closeAuthModal, openAuthModal } from '@/stores/ui-store'
+import type { BeatOneSongProps } from './beats/BeatOneSong'
+import { FirstLight } from './FirstLight'
+import { mocks, skipAnyway, VOICEPRINT } from './FirstLight.fixture'
+import type { Beat } from './flow'
+
+const forget = (): void => {
+  applyPersistedValue(PLAN_RECORD_KEY, 'null', { persist: false })
+  applyPersistedValue(ONE_SONG_KEY, 'null', { persist: false })
+}
+
+const tracked = (): string[] =>
+  mocks.trackOnboarding.mock.calls.map(([event]) => String(event))
+
+async function at(name: Beat, replay = false): Promise<void> {
+  render(() => <FirstLight replay={replay} />)
+  openBeat(name)
+  await waitFor(() =>
+    expect(document.querySelector(`[data-beat="${name}"]`)).not.toBeNull(),
+  )
+}
+
+const click = (name: string): void => {
+  fireEvent.click(screen.getByRole('button', { name }))
+}
+const notNow = (): void => click('Not now')
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  localStorage.clear()
+  forget()
+  resetOnboarding()
+  mocks.isNew = true
+  vi.spyOn(console, 'info').mockImplementation(() => undefined)
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+})
+
+afterEach(() => {
+  cleanup()
+  closeAuthModal()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  forget()
+  resetOnboarding()
+  mocks.isNew = false
+})
+
+describe('One song comes up', () => {
+  it('after Keep was turned down, before any question', async () => {
+    recordVoiceprint(VOICEPRINT)
+    await at('keep')
+    notNow()
+    expect(currentBeat()).toBe('one-song')
+    expect(tracked()).toContain('onboarding_one_song')
+  })
+
+  it('after "Not now" on the way to a voiceprint', async () => {
+    await at('fork')
+    notNow()
+    skipAnyway()
+    expect(currentBeat()).toBe('one-song')
+  })
+
+  it('for somebody who refused the microphone', async () => {
+    await at('fork')
+    markMicDenied()
+    notNow()
+    expect(currentBeat()).toBe('one-song')
+  })
+
+  it('not for somebody who knows the place, who gets the questions', async () => {
+    mocks.isNew = false
+    await at('fork')
+    notNow()
+    skipAnyway()
+    expect(currentBeat()).toBe('questions')
+  })
+
+  it('not in a replay', async () => {
+    await at('fork', true)
+    notNow()
+    expect(currentBeat()).toBe('questions')
+  })
+
+  it.each(['shown', 'later', 'over'] as const)(
+    'once: not again after it was %s',
+    async (end) => {
+      keepOneSong(end)
+      await at('fork')
+      notNow()
+      skipAnyway()
+      expect(currentBeat()).toBe('questions')
+    },
+  )
+
+  it('is kept as shown at once, for somebody who closes the page on it', async () => {
+    await at('one-song')
+    expect(oneSongRecord()).toEqual({ end: 'shown' })
+  })
+
+  it('waits for the sign-up opened from Keep', async () => {
+    recordVoiceprint(VOICEPRINT)
+    await at('keep')
+    openAuthModal('register')
+    openBeat('one-song')
+    await Promise.resolve()
+    expect(document.querySelector('[data-beat="one-song"]')).toBeNull()
+    closeAuthModal()
+    expect(await screen.findByText('One song')).toBeTruthy()
+    expect(document.querySelector('[data-beat="one-song"]')).not.toBeNull()
+  })
+
+  it('is where a sign-in with Google comes back to', () => {
+    openBeat('one-song')
+    armOnboardingResume()
+    resetFlowOnly()
+    startOrResumeOnboarding()
+    expect(currentBeat()).toBe('one-song')
+  })
+})
+
+/** A reload: the live state is gone, what is stored stays. */
+function resetFlowOnly(): void {
+  openBeat('sky')
+}
+
+describe('leaving One song', () => {
+  it('by "Not now" leads Home, keeps the way back and lets Home ask the plan', async () => {
+    await at('one-song')
+    click('Later')
+    expect(flowOpen()).toBe(false)
+    expect(isFirstRun()).toBe(false)
+    expect(oneSongRecord()).toEqual({ end: 'later', room: 'karaoke' })
+    expect(oneSongWaits()).toBe(true)
+    expect(planRecord()?.status).toBe('shown')
+    expect(tracked()).not.toContain('onboarding_one_song_done')
+  })
+
+  it('from its last room leads Home too, and leaves no way back', async () => {
+    await at('one-song')
+    click('Go to Home')
+    expect(flowOpen()).toBe(false)
+    expect(oneSongWaits()).toBe(false)
+    expect(planRecord()?.status).toBe('shown')
+    expect(tracked()).toContain('onboarding_one_song_done')
+  })
+
+  it('by the way back on Home opens where it was left, and changes no plan', async () => {
+    keepOneSong('later', 'karaoke')
+    openOneSong()
+    render(() => <FirstLight />)
+    await screen.findByText('One song')
+    const beat = document.querySelector<HTMLElement>('[data-beat="one-song"]')
+    expect(beat?.dataset.start).toBe('karaoke')
+    expect(tracked()).toContain('onboarding_one_song_back')
+    click('Go to Home')
+    expect(flowOpen()).toBe(false)
+    expect(oneSongWaits()).toBe(false)
+    expect(planRecord()).toBeNull()
+  })
+})

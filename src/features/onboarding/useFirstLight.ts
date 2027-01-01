@@ -39,17 +39,27 @@ const QUERY_MODES: Readonly<Record<string, OnboardingQueryMode>> = {
   'one-song': 'one-song',
 }
 
-function consumeOnboardingQueryMode(): OnboardingQueryMode {
+function onboardingQueryMode(): OnboardingQueryMode {
   if (typeof window === 'undefined') return null
-  const url = new URL(window.location.href)
-  const param = url.searchParams.get('onboarding')
-  const mode: OnboardingQueryMode =
-    param !== null && Object.hasOwn(QUERY_MODES, param)
-      ? QUERY_MODES[param]
-      : null
+  const param = new URL(window.location.href).searchParams.get('onboarding')
+  return param !== null && Object.hasOwn(QUERY_MODES, param)
+    ? QUERY_MODES[param]
+    : null
+}
+
+/**
+ * The address asks for the first visit, or a part of it. Asked before
+ * `useFirstLight`, which takes the question out of the address.
+ */
+export const arrivesForFirstLight = (): boolean =>
+  onboardingQueryMode() !== null
+
+function consumeOnboardingQueryMode(): OnboardingQueryMode {
+  const mode = onboardingQueryMode()
   if (mode !== null) {
     // Strip the one-shot launch param so reloads and OAuth returns never loop
     // back into the intro after the visitor has finished or moved onward.
+    const url = new URL(window.location.href)
     url.searchParams.delete('onboarding')
     const clean = `${url.pathname}${url.search}${url.hash}`
     window.history.replaceState(window.history.state, '', clean)

@@ -20,6 +20,7 @@ import type { ShareStatus } from '@/lib/card-share'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { MirrorResult } from '@/lib/mirror/metrics'
 import { singerForRange } from '@/lib/mirror/singer-match'
+import type { NextPart } from '../flow'
 import styles from '../onboarding.module.css'
 import { TwinStatCard } from './TwinStatCard'
 import { VOICEPRINT_BEATS } from './voiceprint-beats.messages'
@@ -33,11 +34,8 @@ export interface BeatTwinProps {
   result: MirrorResult
   /** The singer's glides as one line, for the stat card's ridge. */
   strip?: readonly number[] | null
-  /**
-   * True while the person's plan is due: the four questions come before the
-   * Map, and the line under the card says so.
-   */
-  planDue?: boolean
+  /** What comes after the next screen: the line under the card says it. */
+  next?: NextPart
   onContinue: () => void
 }
 
@@ -88,7 +86,7 @@ export const BeatTwin: Component<BeatTwinProps> = (props) => {
       <TwinStatCard result={props.result} strip={props.strip ?? null} />
 
       <p class={styles.mapExplainer}>
-        {VOICEPRINT_BEATS.nextIs(props.planDue === true ? 'plan' : 'map')}
+        {VOICEPRINT_BEATS.nextIs(props.next ?? 'map')}
       </p>
       <div class={styles.actions}>
         {/* Share first: Continue sits on the right, under the thumb on a

@@ -400,14 +400,15 @@ describe('beat 5 — the twin', () => {
   })
 
   // FVC-14
-  it.each<[boolean, string, string]>([
-    [false, VOICEPRINT_BEATS.nextIs('map'), VOICEPRINT_BEATS.nextIs('plan')],
-    [true, VOICEPRINT_BEATS.nextIs('plan'), VOICEPRINT_BEATS.nextIs('map')],
+  it.each<['map' | 'plan' | 'song', string, string]>([
+    ['map', VOICEPRINT_BEATS.nextIs('map'), VOICEPRINT_BEATS.nextIs('plan')],
+    ['plan', VOICEPRINT_BEATS.nextIs('plan'), VOICEPRINT_BEATS.nextIs('map')],
+    ['song', VOICEPRINT_BEATS.nextIs('song'), VOICEPRINT_BEATS.nextIs('plan')],
   ])(
-    'with the plan due: %s, says "%s" and not "%s", with no em dash',
-    (planDue, line, other) => {
+    'before the %s, says "%s" and not "%s", with no em dash',
+    (next, line, other) => {
       const { container } = render(() => (
-        <BeatTwin result={TWIN_RESULT} planDue={planDue} onContinue={noop} />
+        <BeatTwin result={TWIN_RESULT} next={next} onContinue={noop} />
       ))
 
       expect(container.textContent).toContain(line)

@@ -18,6 +18,7 @@
 // against a real db-worker, and stays manual for now.
 
 import { expect, test } from '@playwright/test'
+import { KNOWS_THE_PLACE } from './helpers/knows-the-place'
 import { fakeMicArgs, FRESH_VISITOR_INIT, TONE_NOTE, writeToneWav, } from './helpers/tone-wav'
 
 const DESKTOP = { width: 1440, height: 900 }
@@ -169,6 +170,7 @@ test.describe('First Light with a microphone', () => {
   test('the Fork asks one question, and "Not now" reaches the four questions and then the Map without a voiceprint', async ({
     page,
   }) => {
+    await page.addInitScript(KNOWS_THE_PLACE)
     await page.setViewportSize(DESKTOP)
     await page.goto('/')
 
@@ -213,6 +215,7 @@ test.describe('First Light with a microphone', () => {
     page,
   }) => {
     await page.addInitScript(SEED_PRINTS)
+    await page.addInitScript(KNOWS_THE_PLACE)
     await page.setViewportSize(DESKTOP)
     await page.goto('/')
 
@@ -259,6 +262,7 @@ test.describe('First Light with a microphone', () => {
     // walks all of it, so it needs far more than the default budget.
     test.setTimeout(300000)
 
+    await page.addInitScript(KNOWS_THE_PLACE)
     await page.setViewportSize(DESKTOP)
     await page.goto('/')
 

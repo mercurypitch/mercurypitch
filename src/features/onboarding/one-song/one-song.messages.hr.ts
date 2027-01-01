@@ -48,16 +48,16 @@ export const MESSAGES = registerCatalog('i18n:one-song.hr', {
   instruments: 'Što sviraš',
   toInstruments: 'Klavir, gitara ili bubnjevi',
   toHome: 'Na početnu',
+  afterCookies: 'Odgovori na pitanje o kolačićima i pjesma počinje.',
 
   // ── Sing ──
-  hold: 'Drži i\u00a0pjevaj',
-  holding: 'Nastavi držati',
-  exampleNote: 'Ovo je primjer glasa. Uz uključen mikrofon pjevaš\u00a0ti.',
-  ownVoice: 'Pjevaj svojim glasom',
-  micRefused: 'Mikrofon je ostao isključen. Dopusti ga u\u00a0pregledniku.',
-  micSilent: 'Tvoj mikrofon ne daje zvuk. Je li utišan?',
+  turnOn: 'Uključi mikrofon',
   micOn: 'Mikrofon je uključen',
-  micOff: 'Mikrofon je isključen',
+  example: 'Poslušaj primjer',
+  endExample: 'Zaustavi primjer',
+  exampleNote: 'Ovo je primjer glasa. Uz uključen mikrofon pjevaš\u00a0ti.',
+  micRefused: 'Mikrofon je ostao isključen. Poslušaj primjer.',
+  micSilent: 'Tvoj mikrofon ne daje zvuk. Je li utišan?',
   heard: 'Merc te čuje',
   notes: plural({
     one: '{n}\u00a0čist ton',

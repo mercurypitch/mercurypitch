@@ -54,7 +54,7 @@ export const BeatReveal: Component<BeatRevealProps> = (props) => {
     <BeatTwin
       result={props.result}
       strip={props.strip}
-      planDue={props.planDue}
+      next={props.next}
       onContinue={() => props.onContinue()}
       onShare={props.onShare}
     />

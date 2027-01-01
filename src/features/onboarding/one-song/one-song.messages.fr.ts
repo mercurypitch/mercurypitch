@@ -47,16 +47,16 @@ export const MESSAGES = registerCatalog('i18n:one-song.fr', {
   instruments: 'Ton instrument',
   toInstruments: 'Piano, guitare ou batterie',
   toHome: 'Aller à l’accueil',
+  afterCookies: 'Réponds à la question sur les cookies et la chanson commence.',
 
   // ── Sing ──
-  hold: 'Reste appuyé pour chanter',
-  holding: 'Ne lâche pas',
-  exampleNote: 'C’est une voix d’exemple. Avec ton micro activé, c’est toi.',
-  ownVoice: 'Avec ma voix',
-  micRefused: 'Le micro est resté coupé. Autorise-le dans le navigateur.',
-  micSilent: 'Ton micro ne donne aucun son. Est-il coupé\u00a0?',
+  turnOn: 'Activer le micro',
   micOn: 'Ton micro est activé',
-  micOff: 'Ton micro est coupé',
+  example: 'Écouter un exemple',
+  endExample: 'Arrêter l’exemple',
+  exampleNote: 'C’est une voix d’exemple. Avec ton micro activé, c’est toi.',
+  micRefused: 'Le micro est resté coupé. Écoute plutôt l’exemple.',
+  micSilent: 'Ton micro ne donne aucun son. Est-il coupé\u00a0?',
   heard: 'Merc t’entend',
   notes: plural({
     one: '{n}\u00a0note juste',

@@ -31,11 +31,6 @@ const EN = {
   // ── The top ──
   // Small, over the title.
   yourMap: 'Your map',
-  // Under the title. "Runs on your own device": the work is done on the
-  // visitor's computer or phone. Nothing is locked: no room costs money or
-  // waits for another.
-  everythingFree:
-    "Everything here is free and runs on your own device. Start where we've pointed you, or go anywhere you like: nothing is locked.",
 
   // ── The cards ──
   // The one room whose card has a name of its own. Every other card has the
