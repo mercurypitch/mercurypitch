@@ -65,7 +65,7 @@ export const MESSAGES = registerCatalog('i18n:twin-reveal.hr', {
     three: 'tri oktave',
     overThree: 'više od tri oktave',
   }),
-  share: 'Ti i {twin}\u00a0dijelite {notes}',
+  share: 'Ti i\u00a0{twin}, zajedničko: {notes}',
   rangeLine: '{low}\u00a0do\u00a0{high} · {span}',
   keepButton: 'Spremi moj otisak glasa',
   goOn: 'Nastavi',
