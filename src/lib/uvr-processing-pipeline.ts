@@ -38,6 +38,9 @@ export interface ProcessingCallbacks {
 }
 
 /** MONEY: the song is separated and paid for; another try only fetches it. */
+/** Our server lost one of the two parts, so no further try brings it. */
+const HALF_A_SONG_MESSAGE =
+  'Only part of this song reached our servers. Delete it and add it again. That costs a credit.'
 export const STEMS_NOT_DOWNLOADED_MESSAGE =
   'Your song is ready, but its download stopped. Try again: it uses no second credit.'
 
@@ -400,20 +403,33 @@ export function isServerJobUnfinished(apiSessionId: string): boolean {
 const STEM_RETRY_MS = [1_000, 3_000]
 /** A download that brought nothing for this long has stalled. */
 const STEM_SILENCE_MS = 120_000
+/** A stem is up to 85 MB. What has come is handed to the browser in parts of
+ *  this size, which it can keep outside a phone's small memory. */
+const STEM_PART_BYTES = 8_000_000
 
 /** A file's bytes as they come, with a word about each piece. */
 async function readStem(resp: Response, onPiece: () => void): Promise<Blob> {
   // Where the answer can't be read in pieces, it is read whole.
   if (!resp.body) return resp.blob()
   const reader = resp.body.getReader()
-  const pieces: BlobPart[] = []
+  const parts: Blob[] = []
+  let pieces: BlobPart[] = []
+  let size = 0
   for (;;) {
     const { done, value } = await reader.read()
     if (done) break
     pieces.push(value)
+    size += value.byteLength
+    if (size >= STEM_PART_BYTES) {
+      parts.push(new Blob(pieces))
+      pieces = []
+      size = 0
+    }
     onPiece()
   }
-  return new Blob(pieces, { type: resp.headers.get('content-type') ?? '' })
+  return new Blob([...parts, ...pieces], {
+    type: resp.headers.get('content-type') ?? '',
+  })
 }
 
 /**
@@ -426,10 +442,17 @@ async function readStem(resp: Response, onPiece: () => void): Promise<Blob> {
  * sends one while its storage is away for a moment. Whether a song has expired
  * is for its status to say, which the next try asks first.
  */
-async function downloadStem(apiSessionId: string, path: string): Promise<Blob> {
+async function downloadStem(
+  apiSessionId: string,
+  path: string,
+  /** Ends with a cancel: the song is free for the next try at once. */
+  cancel?: AbortSignal,
+): Promise<Blob> {
   for (let attempt = 0; ; attempt += 1) {
+    cancel?.throwIfAborted()
     const ctrl = new AbortController()
     const giveUp = () => ctrl.abort()
+    cancel?.addEventListener('abort', giveUp)
     let silence = setTimeout(giveUp, STEM_SILENCE_MS)
     try {
       const resp = await getOutputFile(apiSessionId, path, ctrl.signal)
@@ -446,6 +469,7 @@ async function downloadStem(apiSessionId: string, path: string): Promise<Blob> {
       await new Promise((again) => setTimeout(again, STEM_RETRY_MS[attempt]))
     } finally {
       clearTimeout(silence)
+      cancel?.removeEventListener('abort', giveUp)
     }
   }
 }
@@ -512,7 +536,7 @@ async function pollAndPersistServer(
             if (f.stem !== 'vocal' && f.stem !== 'instrumental') return
             meta[f.stem] = { duration: f.duration, size: f.size }
             try {
-              const blob = await downloadStem(apiSessionId, f.path)
+              const blob = await downloadStem(apiSessionId, f.path, signal)
               renewServerPoll(apiSessionId)
               const res = await saveStemBlobDurable(
                 sessionId,
@@ -545,12 +569,17 @@ async function pollAndPersistServer(
           // that may be full.
           await dropStems([...saved.values()])
           if (dropped) return
+          const both = (['vocal', 'instrumental'] as const).every((stem) =>
+            files.some((f) => f.stem === stem),
+          )
           callbacks.onError(
             quotaHit
               ? 'Storage is full. Free up space and try again.'
-              : arrived
-                ? 'Could not save the separated stems locally. Please try again.'
-                : STEMS_NOT_DOWNLOADED_MESSAGE,
+              : !arrived
+                ? STEMS_NOT_DOWNLOADED_MESSAGE
+                : both
+                  ? 'Could not save the separated stems locally. Please try again.'
+                  : HALF_A_SONG_MESSAGE,
           )
           return
         }

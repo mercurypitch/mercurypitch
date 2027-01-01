@@ -605,6 +605,13 @@ export async function findSessionByFileHash(
           record.apiSessionId !== '' &&
           (record.status === 'processing' || record.status === 'finalizing'),
       ) ??
+      // Paid for, and still to be collected (collectableJob in uvr-store).
+      newestFirst.find(
+        (record) =>
+          record.processingMode === 'server' &&
+          (record.apiSessionId ?? '') !== '' &&
+          (record.status === 'error' || record.status === 'interrupted'),
+      ) ??
       newestFirst[0]
     return {
       sessionId: selected.appSessionId,

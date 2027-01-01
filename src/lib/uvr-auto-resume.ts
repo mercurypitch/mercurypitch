@@ -25,11 +25,12 @@
 
 import { createEffect, onCleanup } from 'solid-js'
 import { clearPartsOfDeletedSongs, songIsGone, songIsStored, } from '@/db/services/split-parts-service'
+import { startCollecting, stopCollecting } from '@/lib/uvr-paid-song'
 import type { ProcessingCallbacks } from '@/lib/uvr-processing-pipeline'
 import { isServerPollActive, resumeServerSession, } from '@/lib/uvr-processing-pipeline'
 import type { StemSplitProgress, StemSplitResult } from '@/lib/uvr-stem-split'
 import { attachToStemSplitJob, isStemSplitActive, runStemSplit, songWasDeleted, StemSplitError, } from '@/lib/uvr-stem-split'
-import { clearUvrSplitJob, completeUvrSession, getAllUvrSessions, getUvrSession, isSessionStoreReady, recordUvrSplitJobStarted, recordUvrSplitTime, removeUvrSessionFromCache, resumableServerSessions, setErrorUvrSession, setInterruptedUvrSession, setUvrSessionResuming, } from '@/stores/uvr-store'
+import { clearUvrSplitJob, completeUvrSession, getAllUvrSessions, getUvrSession, isSessionStoreReady, recordUvrSplitJobStarted, recordUvrSplitTime, removeUvrSessionFromCache, resumableServerSessions, setErrorUvrSession, setUvrSessionResuming, } from '@/stores/uvr-store'
 
 export interface AutoResumeHooks {
   /** Fired after a resumed job settles (complete or error) so the host can
@@ -74,6 +75,7 @@ export async function autoResumeServerSessions(
     if (apiId === undefined || apiId === '' || isServerPollActive(apiId)) {
       continue
     }
+    const cancelled = startCollecting(session, false)
     // Reads "reconnecting" until the first poll returns real progress; keeps
     // the persisted percentage, so the bar doesn't snap back to 0%.
     setUvrSessionResuming(session.sessionId)
@@ -81,21 +83,22 @@ export async function autoResumeServerSessions(
       session.sessionId,
       apiId,
       backgroundCallbacks(session.sessionId, hooks),
-    ).catch((err) => {
-      // pollForCompletion already routed the failure through onError, which
-      // parked it as `error`. But onError cannot tell a dead job from a dropped
-      // packet — only the pipeline can, and it says so by clearing the
-      // apiSessionId on a TerminalPollError and keeping it otherwise. That
-      // catch has run by the time we get here, so the surviving id is the
-      // verdict: the job may still be alive (or already finished, with its
-      // stems in R2 for 24h), and `error` would freeze it out of every future
-      // resume trigger while offering the user a second charge.
-      const still = getUvrSession(session.sessionId)
-      if (still?.apiSessionId !== undefined && still.apiSessionId !== '') {
-        setInterruptedUvrSession(session.sessionId)
-      }
-      console.warn('[uvr-auto-resume] resume failed:', err)
-    })
+      cancelled,
+    ).then(
+      () => stopCollecting(session.sessionId, true),
+      (err) => {
+        // pollForCompletion already routed the failure through onError, which
+        // parked it as `error`. But onError cannot tell a dead job from a dropped
+        // packet — only the pipeline can, and it says so by clearing the
+        // apiSessionId on a TerminalPollError and keeping it otherwise. That
+        // catch has run by the time we get here, so the surviving id is the
+        // verdict: the job may still be alive (or already finished, with its
+        // stems in R2 for 24h), and `error` would freeze it out of every future
+        // resume trigger while offering the user a second charge.
+        stopCollecting(session.sessionId, false)
+        console.warn('[uvr-auto-resume] resume failed:', err)
+      },
+    )
   }
 }
 

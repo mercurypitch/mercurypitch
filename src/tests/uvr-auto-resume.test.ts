@@ -84,11 +84,15 @@ describe('autoResumeServerSessions', () => {
       's1',
       'rp_gpu_a',
       expect.anything(),
+      // A cancel ends it.
+      expect.any(AbortSignal),
     )
     expect(mockedResume).toHaveBeenCalledWith(
       's2',
       'rp_gpu_b',
       expect.anything(),
+      // A cancel ends it.
+      expect.any(AbortSignal),
     )
     expect(mockedResuming).toHaveBeenCalledWith('s1')
     expect(mockedResuming).toHaveBeenCalledWith('s2')

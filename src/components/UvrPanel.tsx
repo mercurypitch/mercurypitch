@@ -43,10 +43,10 @@ import { isNarrow, isPhoneStage } from '@/lib/use-viewport'
 import { getProcessStatus, LOCAL_MAX_UPLOAD_BYTES, offlineCloudSeparationMessage, SERVER_MAX_UPLOAD_BYTES, UVR_DEFAULT_MULTI_STEM_MODEL, uvrLengthFactor, } from '@/lib/uvr-api'
 import { startManagedStemSplit } from '@/lib/uvr-auto-resume'
 import { deleteUvrSessionWithWarning } from '@/lib/uvr-delete'
-import { cancelSong, startCollecting, stopCollecting, } from '@/lib/uvr-paid-song'
+import { cancelSong, jobLeftByCancel, startCollecting, stopCollecting, } from '@/lib/uvr-paid-song'
 import type { ProcessingCallbacks } from '@/lib/uvr-processing-pipeline'
 import { destroyPipeline, getActiveProvider, isServerPollActive, preInitModel, resumeServerSession, runUvrPipeline, } from '@/lib/uvr-processing-pipeline'
-import { prepareUvrSong } from '@/lib/uvr-song-preparation'
+import { prepareUvrSong, songIsHere } from '@/lib/uvr-song-preparation'
 import type { StemSplitPart } from '@/lib/uvr-stem-split'
 import { PART_STEM_DISPLAY, StemSplitError } from '@/lib/uvr-stem-split'
 import type { UvrUploadQueueWorkerContext } from '@/lib/uvr-upload-queue'
@@ -1104,13 +1104,21 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
         : 'Credits'
   }
 
+  const nextQueued = () =>
+    uploadQueue.items().find((item) => item.status === 'queued')
+  /** A song that is paid for needs no credit, whatever the balance. */
+  const [nextIsHere] = createResource(
+    () => (IS_NATIVE_BUILD || splitsHere() ? undefined : nextQueued()?.file),
+    songIsHere,
+  )
   /** An iPhone's browser can't separate a song, and our servers can't yet
    *  either: nobody is signed in, or the account can't pay for the next song. */
   const songsNeedServer = (): boolean => {
     if (splitsHere()) return false
     if (!accountHeld()) return true
     const balance = billingMe.latest?.creditBalance
-    const next = uploadQueue.items().find((item) => item.status === 'queued')
+    const next = nextQueued()
+    if (next !== undefined && nextIsHere.latest === true) return false
     const cost =
       ((bandSplitChoice() ? bandCost() : songCost()) ?? 1) *
       uvrLengthFactor(next?.durationSeconds)
@@ -1261,6 +1269,8 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
 
   interface PipelineUiOptions {
     focus?: boolean
+    /** MONEY. Behind a button that says "free", nothing that costs follows. */
+    free?: boolean
     onProgress?: (progress: number) => void
     onComplete?: () => void
     onError?: (message: string) => void
@@ -1301,6 +1311,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
       // ever set on server sessions).
       if (
         processingMode === 'server' &&
+        options.free !== true &&
         getUvrSession(sessionId)?.bandSplit === true
       ) {
         void runBandSplitChain(sessionId)
@@ -1353,9 +1364,9 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
       setCurrentUvrSession(session)
       setCurrentView('processing')
     }
-    // Fetched by hand, a song that did not arrive must not be lost by a cancel.
-    const byHand = collectableJob(session) !== null && opts?.focus === true
-    const signal = byHand ? startCollecting(session) : undefined
+    // A cancel must not lose a song that is paid for.
+    const byHand = opts?.focus === true
+    const signal = startCollecting(session, byHand)
     setUvrSessionResuming(sessionId)
     let answered = true
     try {
@@ -1366,6 +1377,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
           sessionId,
           session.originalFile?.name ?? 'audio',
           'server',
+          { free: byHand && collectableJob(session) !== null },
         ),
         signal,
       )
@@ -1375,7 +1387,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
       // (the card reflects it); just don't leave the rejection unhandled.
       console.warn('[UvrPanel] resume server session failed:', err)
     }
-    if (byHand) stopCollecting(sessionId, answered)
+    stopCollecting(sessionId, answered)
   }
 
   /** On load / foreground / reconnect, re-attach to every server job we can
@@ -1587,10 +1599,12 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
   ) => {
     const cancelController = new AbortController()
     context.onCancel(() => cancelController.abort())
+    // As it stands now, also for a song that was paid for with another choice.
+    const fullBand = processingMode === 'server' && bandSplitChoice()
 
     const result = await prepareUvrSong(item.file, {
       mode: processingMode,
-      bandSplit: processingMode === 'server' && bandSplitChoice(),
+      bandSplit: fullBand,
       focus: false,
       signal: cancelController.signal,
       onSessionCreated: (sessionId) => {
@@ -1630,12 +1644,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
         showNotification(warning.message, 'warning')
       },
       onCompleted: (sessionId) => {
-        if (
-          processingMode === 'server' &&
-          getUvrSession(sessionId)?.bandSplit === true
-        ) {
-          void runBandSplitChain(sessionId)
-        }
+        if (fullBand) void runBandSplitChain(sessionId)
         setTimeout(() => {
           void indexStemFingerprint(sessionId, item.file.name)
         }, 500)
@@ -1713,14 +1722,20 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     if (processingMode === 'server') {
       const balance = billingMe()?.creditBalance
       const cost = songCost()
-      const songs = uploadQueue
+      const queued = uploadQueue
         .items()
-        .filter((item) => item.status === 'queued').length
-      if (
-        balance !== undefined &&
-        cost !== undefined &&
-        songs * cost > balance
-      ) {
+        .filter((item) => item.status === 'queued')
+      let songs = queued.length
+      const tooFew = () =>
+        balance !== undefined && cost !== undefined && songs * cost > balance
+      if (tooFew()) {
+        // Songs that are paid for are only collected.
+        const here = await Promise.all(
+          queued.map(async (item) => songIsHere(item.file)),
+        )
+        songs -= here.filter(Boolean).length
+      }
+      if (balance !== undefined && cost !== undefined && tooFew()) {
         const shortfall = `This setlist may use ${songs * cost} credits, but your balance is ${balance}.`
         if (CAN_TAKE_PAYMENT) {
           showActionNotification(
@@ -2293,9 +2308,15 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
       return
     }
     if (offeredServer(s)) return
-    retryUvrSession(sessionId)
-    setCurrentView('processing')
-    void handleProcessStart(sessionId, s?.processingMode)
+    void jobLeftByCancel(s).then((left) => {
+      if (left !== null) {
+        void handleResumeServer(sessionId, { focus: true })
+        return
+      }
+      retryUvrSession(sessionId)
+      setCurrentView('processing')
+      void handleProcessStart(sessionId, s?.processingMode)
+    })
   }
 
   // Refresh session outputs from API
