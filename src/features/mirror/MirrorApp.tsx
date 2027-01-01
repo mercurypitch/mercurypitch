@@ -788,6 +788,8 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     // so the instruction is fresh at the moment it matters. Every await is
     // followed by an alive() check before the next side effect — a stale
     // flow must never dispatch into (or re-arm the gate of) its successor.
+    // The twin's reveal is fetched meanwhile: later there are takes to keep.
+    ahead.fetch()
     await taskIntro(gen)
     if (!alive()) return
     if (!(await prepare())) return

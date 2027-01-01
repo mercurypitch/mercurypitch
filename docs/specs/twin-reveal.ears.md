@@ -17,7 +17,9 @@ and the door each surface puts it behind);
 `src/components/twin-reveal/*.test.ts*`,
 `src/features/onboarding/FirstLight.reveal.test.tsx`,
 `src/features/mirror/TwinPeek.test.tsx`,
-`apps/mercurypitch/src/onboarding/TwinReveal.dom.test.tsx`
+`src/features/mirror/MirrorApp.reveal.test.tsx`,
+`apps/mercurypitch/src/onboarding/TwinReveal.dom.test.tsx`,
+`src/e2e/twin-reveal.spec.ts` (the built page, on a phone and a computer)
 
 EARS keywords: **WHEN** (event), **WHILE** (state), **IF/THEN** (unwanted
 behaviour), **WHERE** (optional feature), otherwise ubiquitous ("shall").
@@ -76,7 +78,8 @@ own bar, from 320 by 568 to 1920 by 1080, upright and on its side. Verified by
 **WHEN** the range is known, the card shall be printed while the singer reads
 the next instruction and nothing is recorded, its code fetched before that.
 The reveal shall be in a file of its own, on no surface's first load.
-Verified by `reveal-loader.test.ts` and `BeatVoiceprint.test.tsx`.
+Verified by `reveal-loader.test.ts`, `BeatVoiceprint.test.tsx` and
+`MirrorApp.reveal.test.tsx`.
 
 ### REQ-TWR-007: Slow frames cost sharpness first
 
