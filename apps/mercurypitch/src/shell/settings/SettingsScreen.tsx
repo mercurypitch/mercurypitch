@@ -27,8 +27,9 @@ import { onCleanup, onMount, Show } from 'solid-js'
 import { deviceNoun } from '@/lib/device-noun'
 import { LANGUAGE_CHOICE } from '@/lib/i18n/locale'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
+import { hideControlsWhileSinging, setHideControlsWhileSinging, } from '@/stores/settings-store'
 import { theme, themeSource } from '@/stores/theme-store'
-import { ContrastIcon, InfoIcon, KaraokeIcon, LanguageIcon, LockIcon, MicIcon, PhoneIcon, ProgressIcon, StorageIcon, TrashIcon, WarnIcon, } from '../icons'
+import { ContrastIcon, EyeOffIcon, InfoIcon, KaraokeIcon, LanguageIcon, LockIcon, MicIcon, PhoneIcon, ProgressIcon, StorageIcon, TrashIcon, WarnIcon, } from '../icons'
 import { ACCOUNT_ROW, KEEP } from './account-copy'
 import { accountDeletedNote, dismissAccountDeletedNote, } from './account-deletion'
 import { openKeep } from './account-offer'
@@ -43,6 +44,7 @@ import { PrivacyGroup } from './PrivacyGroup'
 import { SETTINGS_CLOUD } from './settings.cloud.messages'
 import { SETTINGS } from './settings.messages'
 import { AccountAvatar, SettingsGroup, SettingsRow } from './SettingsList'
+import { SettingsSwitch } from './SettingsSwitch'
 import { formatBytes, loadStorageFacts, storageTotal } from './storage-facts'
 
 /** The screens a Settings row pushes. */
@@ -214,6 +216,19 @@ export function SettingsScreen(props: SettingsScreenProps): JSX.Element {
               row only says where; Karaoke's opens the two of its settings a
               singer may look for here (plan S8 §9). */}
           <SettingsGroup title={SETTINGS.rooms}>
+            <SettingsRow
+              id="rooms-hide-controls"
+              icon={<EyeOffIcon />}
+              label={SETTINGS.hideControls}
+              accessory={
+                <SettingsSwitch
+                  checked={hideControlsWhileSinging()}
+                  label={SETTINGS.hideControls}
+                  testId="rooms-hide-controls-switch"
+                  onChange={setHideControlsWhileSinging}
+                />
+              }
+            />
             <SettingsRow
               id="rooms-sing"
               icon={<MicIcon />}

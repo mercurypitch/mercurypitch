@@ -134,6 +134,8 @@ export interface HostedMixerControls {
    * saved the card stays, and it is still what the press was for.
    */
   readonly closeScore: () => boolean
+  /** True while the hosted mixer has its voice picker or score card up. */
+  readonly overlayOpen?: Accessor<boolean>
   /**
    * The guide vocal, so a parked song comes back with it where the singer
    * left it. The mixer starts every mount at its own level; the music level

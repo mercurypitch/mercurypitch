@@ -97,6 +97,7 @@ import { noteSongStart } from '@/stores/airplay-suspicion'
 import type { NativeNowPlaying } from '@/stores/native-shell-store'
 import { nativeDeviceApi, nativeShellApi, registerRunControls, roomArrivalHeld, } from '@/stores/native-shell-store'
 import { checkOutputSoon, SONG_SETTLE_MS } from '@/stores/output-check'
+import { holdsOf } from './holds-of'
 import { arrivalCue, arrivalSong } from './karaoke-arrival'
 import { karaokeClockReport } from './karaoke-clock-report'
 import type { Cue, CueOptions } from './karaoke-cue'
@@ -468,6 +469,7 @@ export const KaraokeRoomStage: Component = () => {
         openRoomPicker: () => {
           setPickerOpen(true)
         },
+        ...holdsOf(mixer, [pickerOpen, libraryOpen, optionsOpen, find.isOpen]),
         closeRoomOverlay,
         pinnedToggle: () => pinnedRoomToggle(notes),
       }),

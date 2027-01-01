@@ -1006,3 +1006,54 @@
     display: none;
   }
 }
+
+/* ── Auto-hiding controls (driven by the run shell's hider) ── */
+.room {
+  --sing-hide-out: 480ms;
+  --sing-hide-in: 240ms;
+  --sing-hide-ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --sing-hide-ease-in: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sing-hide-lift: 16px;
+}
+
+.hud,
+.exerciseSlot,
+.coach {
+  transition:
+    opacity var(--sing-hide-in) var(--sing-hide-ease-in),
+    transform var(--sing-hide-in) var(--sing-hide-ease-in);
+}
+
+.room[data-controls-hidden='true'] .hud {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(calc(var(--sing-hide-lift) * -1));
+  transition:
+    opacity var(--sing-hide-out) var(--sing-hide-ease-out),
+    transform var(--sing-hide-out) var(--sing-hide-ease-out);
+}
+
+.room[data-controls-hidden='true'] .exerciseSlot {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(var(--sing-hide-lift));
+  transition:
+    opacity var(--sing-hide-out) var(--sing-hide-ease-out),
+    transform var(--sing-hide-out) var(--sing-hide-ease-out);
+}
+
+.room[data-controls-hidden='true'] .coach {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--sing-hide-out) var(--sing-hide-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room {
+    --sing-hide-out: 120ms;
+    --sing-hide-in: 120ms;
+    --sing-hide-ease-out: linear;
+    --sing-hide-ease-in: linear;
+    --sing-hide-lift: 0px;
+  }
+}

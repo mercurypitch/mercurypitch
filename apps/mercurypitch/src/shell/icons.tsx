@@ -279,6 +279,16 @@ export const ContrastIcon: Component<ShellIconProps> = (props) => (
   </svg>
 )
 
+/** Controls that hide: an eye, struck through. */
+export const EyeOffIcon: Component<ShellIconProps> = (props) => (
+  <svg {...base(props)}>
+    <path d="M9.9 5.7A9.6 9.6 0 0 1 12 5.5c5 0 8 4.3 8.8 6.5a12 12 0 0 1-2.3 3.5" />
+    <path d="M6.3 7.3A12.4 12.4 0 0 0 3.2 12c.8 2.2 3.8 6.5 8.8 6.5a9.5 9.5 0 0 0 4.8-1.3" />
+    <path d="M10 10a2.9 2.9 0 0 0 4 4.1" />
+    <path d="M4 4l16 16" />
+  </svg>
+)
+
 /** Language: the globe, its equator and one meridian. */
 export const LanguageIcon: Component<ShellIconProps> = (props) => (
   <svg {...base(props)}>

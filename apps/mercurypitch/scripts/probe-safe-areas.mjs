@@ -498,6 +498,10 @@ async function signedOut(browser, args, frame, kit, results) {
             // The coach mark rises on the first live run, and a take needs
             // three seconds of voice to earn its card.
             await go.settle(4000)
+            // A moved mouse brings back what the run has hidden by then.
+            await page.mouse.move(120, 300)
+            await page.mouse.move(160, 340)
+            await go.settle(400)
             await go.measure('sing-live', null)
             await page.locator('[data-testid="shell-chip"]').click()
             await go.visible('[data-column-item="rooms"]')

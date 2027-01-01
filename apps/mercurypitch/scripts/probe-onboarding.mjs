@@ -2108,7 +2108,10 @@ async function walkRange(browser, args, frame, kit) {
 
     // ── Never again on this install ───────────────────────────
     // The run is live, so the corner chip's column is the way to Rooms: it
-    // parks the run, and the rail's Sing comes back to it.
+    // parks the run, and the rail's Sing comes back to it. A moved mouse brings
+    // the chip back, if the run has hidden it.
+    await page.mouse.move(120, 300)
+    await page.mouse.move(160, 340)
     await page.locator('[data-testid="shell-chip"]').click()
     await page.locator('[data-column-item="rooms"]').click()
     await page
