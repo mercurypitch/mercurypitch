@@ -44,8 +44,16 @@ export interface AudioMemoryBudget {
 interface DeviceMemoryEnvironment {
   readonly deviceMemoryGb?: number | undefined
   readonly mobile?: boolean | undefined
-  readonly matchesNarrow?: boolean | undefined
+  readonly matchesPhone?: boolean | undefined
 }
+
+/**
+ * A phone by its window, upright or on its side: the app's phone layout
+ * (isPhoneStage in use-viewport.ts). On its side a phone is wider than 768 px
+ * but never higher than 500, which a touchscreen laptop and a tablet are.
+ */
+const PHONE_QUERY =
+  '(max-width: 768px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px)'
 
 let nativeMemoryGb: number | null = null
 
@@ -67,27 +75,28 @@ function readEnvironment(): DeviceMemoryEnvironment {
   const memory = (navigator as { deviceMemory?: number }).deviceMemory
   const uaData = (navigator as { userAgentData?: { mobile?: boolean } })
     .userAgentData
-  const matchesNarrow =
+  const matchesPhone =
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(max-width: 768px)').matches
+      ? window.matchMedia(PHONE_QUERY).matches
       : undefined
   return {
     deviceMemoryGb: typeof memory === 'number' ? memory : undefined,
     mobile: typeof uaData?.mobile === 'boolean' ? uaData.mobile : undefined,
-    matchesNarrow,
+    matchesPhone,
   }
 }
 
 /**
- * Width, not `(pointer: coarse)`. A touchscreen laptop answers coarse and has
- * desktop memory; treating it as a phone would halve its ceiling for nothing.
+ * The window's size, not `(pointer: coarse)` alone. A touchscreen laptop answers
+ * coarse and has desktop memory; treating it as a phone would halve its ceiling
+ * for nothing.
  */
 function classifyDevice(
   environment: DeviceMemoryEnvironment,
 ): AudioDeviceClass {
   if (environment.mobile === true) return 'mobile'
   if (environment.mobile === false) return 'desktop'
-  return environment.matchesNarrow === true ? 'mobile' : 'desktop'
+  return environment.matchesPhone === true ? 'mobile' : 'desktop'
 }
 
 function budgetFor(
