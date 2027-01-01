@@ -47,7 +47,7 @@ describe('the way through the rooms', () => {
       ['One word to sing: oh.', 'Karaoke Night'],
       ['Take the singer out.', 'Piano, guitar or drums'],
       ['Tap to play it.', 'Karaoke Party'],
-      ['Now everybody.', 'Go to Home'],
+      ['Make them cheer.', 'Go to Home'],
     ] as const
     for (const [heading, next] of way) {
       expect(title()).toBe(heading)
@@ -57,12 +57,12 @@ describe('the way through the rooms', () => {
     expect(onLeave).toHaveBeenCalledOnce()
   })
 
-  it('says each room is free, and has Not now in every one', async () => {
+  it('speaks of no price in the rooms, and has Not now in every one', async () => {
     await open()
     for (const tab of ['Sing', 'Karaoke', 'Piano', 'Party']) {
       fireEvent.click(button(tab))
       await settle()
-      expect(screen.getByText('Free')).toBeTruthy()
+      expect(screen.queryByText(/free/i)).toBeNull()
       expect(button('Not now')).toBeTruthy()
     }
     fireEvent.click(button('Not now'))
@@ -82,7 +82,7 @@ describe('the way through the rooms', () => {
     for (let i = 0; i < 6; i++)
       fireEvent.keyDown(heading, { key: 'ArrowRight' })
     await settle()
-    expect(title()).toBe('Now everybody.')
+    expect(title()).toBe('Make them cheer.')
     expect(onLeave).not.toHaveBeenCalled()
   })
 
@@ -597,14 +597,14 @@ describe('the other rooms', () => {
     await open()
     fireEvent.click(button('Party'))
     await settle()
-    const mila = button('Mila cheers')
-    fireEvent.pointerDown(mila)
+    const grace = button('Grace cheers')
+    fireEvent.pointerDown(grace)
     await settle(650)
-    fireEvent.pointerUp(mila)
-    fireEvent.click(mila)
+    fireEvent.pointerUp(grace)
+    fireEvent.click(grace)
     await settle(1000)
     expect(heard.shots).toHaveLength(3)
-    fireEvent.click(mila)
+    fireEvent.click(grace)
     expect(heard.shots).toHaveLength(4)
   })
 
@@ -615,11 +615,11 @@ describe('the other rooms', () => {
     expect(heard.shots).toEqual([])
     await settle(500)
     expect(heard.shots).toEqual(['hat'])
-    expect(button('Mila cheers').dataset.lifted).toBe('')
+    expect(button('Grace cheers').dataset.lifted).toBe('')
     await settle(6_000)
     expect(heard.shots).toHaveLength(1)
-    expect(button('Mila cheers').dataset.lifted).toBeUndefined()
-    fireEvent.click(button('Luka cheers'))
+    expect(button('Grace cheers').dataset.lifted).toBeUndefined()
+    fireEvent.click(button('Jack cheers'))
     expect(button('Go to Home').dataset.lit).toBeUndefined()
   })
 

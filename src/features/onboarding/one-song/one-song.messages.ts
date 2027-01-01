@@ -33,7 +33,7 @@ const EN = {
   }),
 
   // ── A room ──
-  // Its name, and after it that it costs nothing.
+  // Its name.
   room: select({
     sing: 'Sing',
     karaoke: 'Karaoke Night',
@@ -42,7 +42,6 @@ const EN = {
     drums: 'Drum Night',
     party: 'Karaoke Party',
   }),
-  free: 'Free',
   // The one thing to do there. `sing`: the song's only word is "oh".
   // `karaoke`: the singer's volume goes down, and `karaokeDone` is what it
   // says once the singer is gone.
@@ -52,7 +51,7 @@ const EN = {
     piano: 'Tap to play it.',
     guitar: 'Strum it.',
     drums: 'Drum it.',
-    party: 'Now everybody.',
+    party: 'Make them cheer.',
   }),
   karaokeDone: "Now it's your stage.",
   // The three instruments to pick from, and the button that leads to them.
@@ -131,7 +130,6 @@ export type OneSongMessages = typeof EN
 /** What fits at 320 pixels: the row of rooms, the round button, the way on. */
 const BUDGETS = {
   tab: 10,
-  free: 10,
   title: 29,
   karaokeDone: 29,
   toInstruments: 28,

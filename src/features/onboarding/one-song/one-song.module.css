@@ -292,11 +292,6 @@
   font: 500 20px/1.2 var(--display);
 }
 
-.free {
-  color: #d3d8e6;
-  font-weight: 400;
-}
-
 .head h1 {
   margin: 12px 0 0;
   color: #fff;
@@ -321,12 +316,6 @@
 /* The title keeps clear of the instruments' frame. */
 .kick:has(.pick) + h1 {
   margin-top: 10px;
-}
-
-.pick + .free {
-  margin-left: 3px;
-  color: #fff;
-  font-weight: 500;
 }
 
 .root .pick button {

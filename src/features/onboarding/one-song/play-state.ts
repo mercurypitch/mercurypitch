@@ -11,12 +11,13 @@ import { BOLT, HEART, SONG, STAR } from './guest-signs'
 import type { ChordName, Drum } from './song'
 import { NOTES } from './song'
 
-/** The singers of the party: names of no one in particular. */
+/** The singers of the party: names of no one in particular, and English ones,
+ *  for a page read all over the world. */
 export const GUESTS = [
-  { name: 'Mila', color: '#ff6fa8', offset: 0, sign: HEART },
-  { name: 'Luka', color: '#57e3c8', offset: 5, sign: STAR },
-  { name: 'Nora', color: '#b79bff', offset: -6, sign: BOLT },
-  { name: 'Ivo', color: '#c6ef6a', offset: 9, sign: SONG },
+  { name: 'Grace', color: '#ff6fa8', offset: 0, sign: HEART },
+  { name: 'Jack', color: '#57e3c8', offset: 5, sign: STAR },
+  { name: 'Emily', color: '#b79bff', offset: -6, sign: BOLT },
+  { name: 'Noah', color: '#c6ef6a', offset: 9, sign: SONG },
 ] as const
 
 export interface DrumTap {

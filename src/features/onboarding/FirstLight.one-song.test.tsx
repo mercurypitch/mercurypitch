@@ -85,6 +85,11 @@ const click = (name: string): void => {
   fireEvent.click(screen.getByRole('button', { name }))
 }
 const notNow = (): void => click('Not now')
+/** The room One song begins in; null where it says none, which is Sing. */
+const startsIn = async (): Promise<string | null> =>
+  (await screen.findByText('One song')).parentElement?.getAttribute(
+    'data-start',
+  ) ?? null
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -121,6 +126,8 @@ describe('One song comes up', () => {
     notNow()
     expect(currentBeat()).toBe('one-song')
     expect(tracked()).toContain('onboarding_one_song')
+    // They sang: it begins in the room where one sings.
+    expect(await startsIn()).toBeNull()
   })
 
   it('after "Not now" on the way to a voiceprint', async () => {
@@ -128,6 +135,25 @@ describe('One song comes up', () => {
     notNow()
     skipAnyway()
     expect(currentBeat()).toBe('one-song')
+    // Who has just turned down singing is not asked to sing.
+    expect(await startsIn()).toBe('karaoke')
+  })
+
+  it.each(['first-light', 'voiceprint'] as const)(
+    'after "Not now" at %s, in the room where nobody has to sing',
+    async (beat) => {
+      await at(beat)
+      notNow()
+      skipAnyway()
+      expect(await startsIn()).toBe('karaoke')
+    },
+  )
+
+  it('after "Not now" with a voiceprint made, in the room where one sings', async () => {
+    recordVoiceprint(VOICEPRINT)
+    await at('voiceprint')
+    notNow()
+    expect(await startsIn()).toBeNull()
   })
 
   it('for somebody who refused the microphone', async () => {
@@ -135,6 +161,18 @@ describe('One song comes up', () => {
     markMicDenied()
     notNow()
     expect(currentBeat()).toBe('one-song')
+  })
+
+  it('after "Continue without the mic", in the room where nobody has to sing', async () => {
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      permissions: { query: () => Promise.resolve({ state: 'denied' }) },
+    })
+    await at('first-light')
+    const goOn = { name: 'Continue without the mic' }
+    fireEvent.click(await screen.findByRole('button', goOn))
+    expect(currentBeat()).toBe('one-song')
+    expect(await startsIn()).toBe('karaoke')
   })
 
   it('not for somebody who knows the place, who gets the questions', async () => {
