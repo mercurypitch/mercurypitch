@@ -6,8 +6,12 @@ import type { Component } from 'solid-js'
 import { createUniqueId, For, Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import type { SessionExportStemType } from '@/db/services/session-export-service'
+import { formatHundredths } from '@/lib/i18n/format'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { useFocusTrap } from '@/lib/use-focus-trap'
+import { CONFIRM_DIALOG } from './confirm-dialog.messages'
 import { Download, X } from './icons'
+import { SESSION_EXPORT } from './session-export.messages'
 import styles from './SessionExportDialog.module.css'
 
 export type SessionExportPreset = 'core' | 'all' | 'custom'
@@ -34,19 +38,7 @@ interface SessionExportDialogProps {
 
 const CORE_STEMS: readonly SessionExportStemType[] = ['vocal', 'instrumental']
 
-const STEM_LABELS: Record<SessionExportStemType, string> = {
-  vocal: 'Vocal',
-  instrumental: 'Instrumental',
-  drums: 'Drums',
-  bass: 'Bass',
-  guitar: 'Guitar',
-  piano: 'Piano',
-  other: 'Other',
-}
-
-export const SessionExportDialog: Component<SessionExportDialogProps> = (
-  props,
-) => {
+const WebSessionExportDialog: Component<SessionExportDialogProps> = (props) => {
   let dialogRef: HTMLDivElement | undefined
   const radioName = `uvr-export-preset-${createUniqueId()}`
   const titleId = `uvr-export-title-${createUniqueId()}`
@@ -87,15 +79,13 @@ export const SessionExportDialog: Component<SessionExportDialogProps> = (
           >
             <div class={styles.header}>
               <div>
-                <p>{props.eyebrow ?? 'Session archive'}</p>
-                <h4 id={titleId}>
-                  {props.heading ?? 'Choose stems to include'}
-                </h4>
+                <p>{props.eyebrow ?? SESSION_EXPORT.kicker}</p>
+                <h4 id={titleId}>{props.heading ?? SESSION_EXPORT.title}</h4>
               </div>
               <button
                 type="button"
                 class={styles.close}
-                aria-label="Close export options"
+                aria-label={SESSION_EXPORT.close}
                 disabled={props.busy}
                 onClick={close}
               >
@@ -104,14 +94,13 @@ export const SessionExportDialog: Component<SessionExportDialogProps> = (
             </div>
 
             <p id={descriptionId} class={styles.description}>
-              {props.description ??
-                'The archive keeps the original upload when stored, plus lyrics, timing, pitch analysis and session details. Account credentials and temporary server handles are never included.'}
+              {props.description ?? SESSION_EXPORT.text}
             </p>
 
             <div
               class={styles.presets}
               role="radiogroup"
-              aria-label="Stem selection preset"
+              aria-label={SESSION_EXPORT.choices}
             >
               <label
                 classList={{ [styles.presetActive]: props.preset === 'core' }}
@@ -125,8 +114,8 @@ export const SessionExportDialog: Component<SessionExportDialogProps> = (
                   onChange={() => props.onPresetChange('core')}
                 />
                 <span>
-                  <strong>Vocal + instrumental</strong>
-                  <small>The classic two-stem session</small>
+                  <strong>{SESSION_EXPORT.twoStems}</strong>
+                  <small>{SESSION_EXPORT.twoStemsText}</small>
                 </span>
               </label>
               <label
@@ -141,8 +130,10 @@ export const SessionExportDialog: Component<SessionExportDialogProps> = (
                   onChange={() => props.onPresetChange('all')}
                 />
                 <span>
-                  <strong>All available stems</strong>
-                  <small>{props.available.length} audio stems</small>
+                  <strong>{SESSION_EXPORT.allStems}</strong>
+                  <small>
+                    {SESSION_EXPORT.allStemsText(props.available.length)}
+                  </small>
                 </span>
               </label>
               <label
@@ -157,15 +148,15 @@ export const SessionExportDialog: Component<SessionExportDialogProps> = (
                   onChange={() => props.onPresetChange('custom')}
                 />
                 <span>
-                  <strong>Custom</strong>
-                  <small>Choose individual stems</small>
+                  <strong>{SESSION_EXPORT.custom}</strong>
+                  <small>{SESSION_EXPORT.customText}</small>
                 </span>
               </label>
             </div>
 
             <Show when={props.preset === 'custom'}>
               <fieldset class={styles.custom}>
-                <legend>Audio stems</legend>
+                <legend>{SESSION_EXPORT.stems}</legend>
                 <For each={props.available}>
                   {(stem) => (
                     <label>
@@ -175,15 +166,14 @@ export const SessionExportDialog: Component<SessionExportDialogProps> = (
                         disabled={props.busy}
                         onChange={() => props.onStemToggle(stem)}
                       />
-                      <span>{STEM_LABELS[stem]}</span>
+                      <span>{SESSION_EXPORT.stem(stem)}</span>
                     </label>
                   )}
                 </For>
               </fieldset>
               <Show when={!hasCoreStem()}>
                 <p class={styles.selectionHint} role="alert">
-                  Keep Vocal or Instrumental so Mercury Pitch can reopen this
-                  session.
+                  {SESSION_EXPORT.needsVoiceOrMusic}
                 </p>
               </Show>
             </Show>
@@ -198,7 +188,7 @@ export const SessionExportDialog: Component<SessionExportDialogProps> = (
               <div
                 class={styles.progress}
                 role="progressbar"
-                aria-label={props.progressLabel ?? 'Packing session archive'}
+                aria-label={props.progressLabel ?? SESSION_EXPORT.packingBar}
                 aria-valuemin="0"
                 aria-valuemax="100"
                 aria-valuenow={props.progress}
@@ -210,7 +200,7 @@ export const SessionExportDialog: Component<SessionExportDialogProps> = (
             <div class={styles.actions}>
               <span aria-live="polite">
                 {props.selectionSummary ??
-                  `${props.selected.length} ${props.selected.length === 1 ? 'stem' : 'stems'} selected`}
+                  SESSION_EXPORT.selected(props.selected.length)}
               </span>
               <button
                 type="button"
@@ -218,7 +208,7 @@ export const SessionExportDialog: Component<SessionExportDialogProps> = (
                 disabled={props.busy}
                 onClick={close}
               >
-                Cancel
+                {CONFIRM_DIALOG.cancel}
               </button>
               <button
                 type="button"
@@ -231,8 +221,10 @@ export const SessionExportDialog: Component<SessionExportDialogProps> = (
               >
                 <Download />
                 {props.busy
-                  ? `Packing ${props.progress}%`
-                  : (props.submitLabel ?? 'Export session')}
+                  ? SESSION_EXPORT.packing({
+                      percent: formatHundredths(props.progress),
+                    })
+                  : (props.submitLabel ?? SESSION_EXPORT.export)}
               </button>
             </div>
           </div>
@@ -241,3 +233,8 @@ export const SessionExportDialog: Component<SessionExportDialogProps> = (
     </Show>
   )
 }
+
+/** The website's: the phone app exports nothing, and no screen of it opens
+ *  this (song-exports-fold.test.ts, in the app, holds both). */
+export const SessionExportDialog: Component<SessionExportDialogProps> =
+  IS_NATIVE_BUILD ? () => null : WebSessionExportDialog

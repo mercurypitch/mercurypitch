@@ -38,6 +38,7 @@ import { MERCURY_PITCH_DB_NAME } from '@/db/adapters/dexie-adapter'
 import { markSettingsReset } from '@/db/services/settings-reset'
 import { clearSettingsKeys, SINGERS_OWN_KEYS } from './clear-settings'
 import { MODEL_CACHE_DB_NAME } from './model-cache'
+import { RESET_STEP } from './reset-steps.messages'
 import { flushStoragePort, PORTED_KEYS, removeStored } from './storage-port'
 import { unregisterWorkers } from './unregister-workers'
 
@@ -45,37 +46,52 @@ export type ResetScope = 'settings' | 'database' | 'factory'
 
 export interface ResetStep {
   id: string
-  /** Shown in the progress dialog while the step runs. */
-  label: string
+  /** Shown in the progress dialog while the step runs. Read it as the step is
+   *  reported: it is in the language of that moment. */
+  readonly label: string
 }
 
 const CLOSE_STEP: ResetStep = {
   id: 'close',
-  label: 'Closing the database…',
+  get label() {
+    return RESET_STEP.close
+  },
 }
 const DELETE_DB_STEP: ResetStep = {
   id: 'delete-db',
-  label: 'Deleting stored songs, stems, projects, and takes…',
+  get label() {
+    return RESET_STEP.songs
+  },
 }
 const DELETE_MODELS_STEP: ResetStep = {
   id: 'delete-models',
-  label: 'Deleting cached models…',
+  get label() {
+    return RESET_STEP.models
+  },
 }
 const SETTINGS_STEP: ResetStep = {
   id: 'settings',
-  label: 'Clearing settings and practice history…',
+  get label() {
+    return RESET_STEP.settings
+  },
 }
 const ALL_STORAGE_STEP: ResetStep = {
   id: 'storage',
-  label: 'Clearing settings and sign-in…',
+  get label() {
+    return RESET_STEP.settingsAndSignIn
+  },
 }
 const CACHES_STEP: ResetStep = {
   id: 'caches',
-  label: 'Clearing cached app files…',
+  get label() {
+    return RESET_STEP.files
+  },
 }
 const SW_STEP: ResetStep = {
   id: 'sw',
-  label: 'Removing the offline worker…',
+  get label() {
+    return RESET_STEP.worker
+  },
 }
 
 /** The steps each scope runs, in order — exported so the UI can size its bar. */

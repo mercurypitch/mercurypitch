@@ -11,12 +11,14 @@ import { deleteImportedUvrSessionDataStrict, getOriginalFileBlobStrict, getStemB
 import { loadTranscriptionFromDbStrict, saveTranscriptionToDbStrict, } from '@/db/services/whisper-transcription-db-service'
 import { stripAudioExtension } from '@/lib/audio-file-name'
 import { IS_DEV } from '@/lib/defaults'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { addStemFingerprint, removeStemFingerprint, } from '@/lib/shazam/melody-fingerprints'
 import type { MelodyFingerprint } from '@/lib/shazam/types'
 import type { WhisperSegment } from '@/lib/whisper-service'
 import type { UvrSession } from '@/stores/app-store'
 import { addSessionToGroup, createGroup, deleteGroup, getAllUvrSessions, getGroupsReactive, getUvrSession, importUvrSessionDurable, removeUvrSessionFromCache, } from '@/stores/app-store'
 import { createPlaylistWithItems, deletePlaylist, getPlaylist, } from '@/stores/karaoke-playlist-store'
+import { StreamingZipArchive } from './streaming-zip-archive'
 
 export function getSafeSessionName(session: {
   originalFile?: { name: string }
@@ -102,6 +104,13 @@ async function runExclusiveArchiveDownload<T>(
   }
 }
 
+/** What an export answers in the phone app, which has none: no screen of it
+ *  asks for one (song-exports-fold.test.ts, in the app). Each function below
+ *  that starts an export returns this first, so that a native build leaves all
+ *  the rest of it out. What reads an archive back is in both. */
+const noExportInTheApp = (): Promise<never> =>
+  Promise.reject(new Error('no-export-in-the-app'))
+
 /** Stable archive order for every audio stem MercuryPitch currently stores.
  * `original` is packaged separately with its source filename, never as a stem. */
 export type SessionExportStemType = Exclude<UvrStemType, 'original'>
@@ -137,6 +146,7 @@ export function isSessionExportStem(
 export async function listSessionExportStems(
   sessionId: string,
 ): Promise<SessionExportStemType[]> {
+  if (IS_NATIVE_BUILD) return noExportInTheApp()
   const stored = new Set(await listStemTypesStrict(sessionId))
   return SESSION_EXPORT_STEM_ORDER.filter((stem) => stored.has(stem))
 }
@@ -192,6 +202,7 @@ async function prepareRestorableBatchSessions(
 
 /** Inspect the local library before starting a potentially long batch build. */
 export async function inspectSessionLibraryExport(): Promise<SessionLibraryExportInspection> {
+  if (IS_NATIVE_BUILD) return noExportInTheApp()
   const sessions = getAllUvrSessions()
   const { ready, skippedSessions } =
     await prepareRestorableBatchSessions(sessions)
@@ -399,73 +410,6 @@ export async function inspectSessionZip(
   }
 }
 
-/** Incremental ZIP writer. Input audio is read and compressed one stream chunk
- * at a time, so a seven-part band export does not retain every source WAV at
- * once. Compressed output chunks remain in memory until they become the final
- * downloadable Blob. */
-class StreamingZipArchive {
-  private readonly chunks: ArrayBuffer[] = []
-  private zip!: fflate.Zip
-  private readonly result: Promise<Blob>
-  private failure: Error | null = null
-
-  constructor() {
-    this.result = new Promise<Blob>((resolve, reject) => {
-      this.zip = new fflate.Zip((error, chunk, final) => {
-        if (error !== null) {
-          this.failure = error
-          reject(error)
-          return
-        }
-        if (chunk !== null) {
-          const copy = chunk.slice()
-          this.chunks.push(copy.buffer as ArrayBuffer)
-        }
-        if (final) {
-          resolve(new Blob(this.chunks, { type: 'application/zip' }))
-        }
-      })
-    })
-  }
-
-  private entry(name: string): fflate.ZipDeflate {
-    if (this.failure !== null) throw this.failure
-    const entry = new fflate.ZipDeflate(name, { level: 6 })
-    this.zip.add(entry)
-    return entry
-  }
-
-  addBytes(name: string, bytes: Uint8Array): void {
-    const entry = this.entry(name)
-    entry.push(bytes, true)
-    if (this.failure !== null) throw this.failure
-  }
-
-  async addBlob(name: string, blob: Blob): Promise<void> {
-    const entry = this.entry(name)
-    if (typeof blob.stream === 'function') {
-      const reader = blob.stream().getReader()
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        entry.push(value, false)
-        if (this.failure !== null) throw this.failure
-      }
-      entry.push(new Uint8Array(0), true)
-    } else {
-      // Older test/browser Blob implementations have no stream(). This keeps
-      // compatibility while modern browsers take the chunked-input path.
-      entry.push(new Uint8Array(await blob.arrayBuffer()), true)
-    }
-    if (this.failure !== null) throw this.failure
-  }
-
-  finish(): Promise<Blob> {
-    this.zip.end()
-    return this.result
-  }
-}
-
 /**
  * Prepare a single session's data for ZIP export.
  * Returns an object suitable for fflate.
@@ -662,6 +606,7 @@ export function exportSession(
   onProgress?: (pct: number) => void,
   selectedStemTypes?: readonly SessionExportStemType[],
 ): Promise<void> {
+  if (IS_NATIVE_BUILD) return noExportInTheApp()
   return runExclusiveArchiveDownload(() =>
     exportSessionUnlocked(sessionId, onProgress, selectedStemTypes),
   )
@@ -724,6 +669,7 @@ export function exportAllSessions(
   onProgress?: (progress: number) => void,
   selectedStemTypes?: readonly SessionExportStemType[],
 ): Promise<SessionArchiveExportSummary> {
+  if (IS_NATIVE_BUILD) return noExportInTheApp()
   return runExclusiveArchiveDownload(() =>
     exportAllSessionsUnlocked(onProgress, selectedStemTypes),
   )
@@ -780,6 +726,7 @@ export function exportGroup(
   groupId: string,
   onProgress?: (pct: number) => void,
 ): Promise<SessionArchiveExportSummary> {
+  if (IS_NATIVE_BUILD) return noExportInTheApp()
   return runExclusiveArchiveDownload(() =>
     exportGroupUnlocked(groupId, onProgress),
   )
@@ -900,6 +847,7 @@ export function exportKaraokePlaylists(
   playlistIds: string[],
   onProgress?: (pct: number) => void,
 ): Promise<void> {
+  if (IS_NATIVE_BUILD) return noExportInTheApp()
   return runExclusiveArchiveDownload(() =>
     exportKaraokePlaylistsUnlocked(playlistIds, onProgress),
   )

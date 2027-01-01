@@ -1,6 +1,9 @@
+import type { Accessor } from 'solid-js'
 import { createSignal } from 'solid-js'
 import { exportKaraokePlaylists } from '@/db/services/session-export-service'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { showNotification } from '@/stores/notifications-store'
+import { PLAYLIST_EXPORT } from './playlist-export.messages'
 import type { PlaylistExportStatus } from './PlaylistExportDialog'
 
 export interface PlaylistExportTask {
@@ -22,9 +25,16 @@ interface PlaylistExportControllerDeps {
   notify?: typeof showNotification
 }
 
-export function createPlaylistExportController(
+export interface PlaylistExportController {
+  /** The export under way, or the one that failed until it is closed. */
+  task: Accessor<PlaylistExportTask | null>
+  start: (request: PlaylistExportRequest) => Promise<void>
+  close: () => void
+}
+
+function createWebController(
   deps: PlaylistExportControllerDeps = {},
-) {
+): PlaylistExportController {
   const exportPlaylists = deps.exportPlaylists ?? exportKaraokePlaylists
   const notify = deps.notify ?? showNotification
   const [task, setTask] = createSignal<PlaylistExportTask | null>(null)
@@ -47,9 +57,11 @@ export function createPlaylistExportController(
         )
       })
       setTask(null)
-      notify(`“${request.playlistName}” ZIP is ready to save.`, 'success', {
-        durationMs: 7000,
-      })
+      notify(
+        PLAYLIST_EXPORT.ready({ playlist: request.playlistName }),
+        'success',
+        { durationMs: 7000 },
+      )
     } catch (error) {
       setTask((current) =>
         current?.playlistId === request.playlistId
@@ -57,10 +69,7 @@ export function createPlaylistExportController(
           : current,
       )
       if (error instanceof Error && error.name === 'ArchiveExportBusyError') {
-        notify(
-          'Another archive is already being prepared. Try again when it finishes.',
-          'error',
-        )
+        notify(PLAYLIST_EXPORT.busy, 'error')
       }
     }
   }
@@ -71,3 +80,14 @@ export function createPlaylistExportController(
 
   return { task, start, close }
 }
+
+/** The website's. The phone app exports no playlist: its gallery draws neither
+ *  the button nor the window (song-exports-fold.test.ts, in the app). */
+export const createPlaylistExportController: typeof createWebController =
+  IS_NATIVE_BUILD
+    ? () => ({
+        task: () => null,
+        start: () => Promise.resolve(),
+        close: () => undefined,
+      })
+    : createWebController

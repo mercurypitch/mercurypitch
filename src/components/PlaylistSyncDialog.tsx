@@ -9,12 +9,18 @@ import type { KaraokePlaylistRecord } from '@/db'
 import type { PlaylistSyncOutcome, PlaylistSyncProgress, } from '@/db/services/playlist-drive-sync'
 import { clearPendingPlaylistSync, downloadMpplayFile, stashPendingPlaylistSync, syncPlaylistToDrive, } from '@/db/services/playlist-drive-sync'
 import type { PlaylistReadinessAudit } from '@/db/services/playlist-readiness-service'
-import { auditPlaylistReadiness, describeTrackIssues, } from '@/db/services/playlist-readiness-service'
+import { auditPlaylistReadiness } from '@/db/services/playlist-readiness-service'
+import { driveFailureLine, unknownFailureLine } from '@/lib/drive/drive-words'
+import { percentSign } from '@/lib/i18n/format'
 import type { EncodeAbort } from '@/lib/portable/portable-audio'
+import { shownSongName } from '@/lib/saved-names'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import type { DriveConnectionState } from '@/stores/drive-sync-store'
 import { connectDrive, driveBusy, driveError, driveState, refreshDriveStatus, } from '@/stores/drive-sync-store'
+import { CONFIRM_DIALOG } from './confirm-dialog.messages'
 import { CheckSmall, ChevronDown, CloudUpload, Download, Loader2, X, XCircle, } from './icons'
+import { KARAOKE_PLAYLISTS } from './karaoke-playlists.messages'
+import { PLAYLIST_SYNC } from './playlist-sync.messages'
 import styles from './PlaylistSyncDialog.module.css'
 
 interface PlaylistSyncDialogProps {
@@ -29,22 +35,22 @@ interface PlaylistSyncDialogProps {
 
 type SyncStep = 'audit' | 'syncing' | 'done' | 'error'
 
+/** What the look at a playlist calls a song that is gone, for Drive and the TV
+ *  (playlist-readiness-service.ts): data, the same in every language. */
+const GONE = 'Unknown song'
+
+const shownTitle = (title: string): string =>
+  title === GONE ? KARAOKE_PLAYLISTS.unknownSong : shownSongName(title)
+
 function auditSubtitle(
   state: DriveConnectionState,
   checking: boolean,
   err: string | null,
 ): string {
-  if (checking) return 'Checking your Google Drive connection…'
-  if (state === 'connected') {
-    return 'Uploads missing tracks to Drive so you can load this set on TV.'
-  }
-  if (state === 'unknown') {
-    return (
-      err ??
-      'Could not verify your Google Drive connection. Retry below, or save a .mpplay file locally.'
-    )
-  }
-  return 'Connect Google Drive to sync this set, or save a .mpplay file locally.'
+  if (checking) return PLAYLIST_SYNC.textChecking
+  if (state === 'connected') return PLAYLIST_SYNC.text
+  if (state === 'unknown') return err ?? PLAYLIST_SYNC.textUnknown
+  return PLAYLIST_SYNC.textDisconnected
 }
 
 function primarySyncLabel(
@@ -53,24 +59,28 @@ function primarySyncLabel(
   connecting: boolean,
   issueCount: number,
 ): string {
-  if (checking) return 'Checking Drive…'
-  if (connecting) return 'Connecting…'
-  if (state === 'unknown') return 'Retry Drive check'
-  if (state === 'disconnected') return 'Connect Google Drive'
-  return issueCount > 0 ? 'Sync anyway' : 'Sync to Drive'
+  if (checking) return PLAYLIST_SYNC.checking
+  if (connecting) return PLAYLIST_SYNC.connecting
+  if (state === 'unknown') return PLAYLIST_SYNC.checkAgain
+  if (state === 'disconnected') return PLAYLIST_SYNC.connect
+  return issueCount > 0 ? PLAYLIST_SYNC.syncAnyway : PLAYLIST_SYNC.sync
 }
 
 function progressHeadline(p: PlaylistSyncProgress | null): string {
   if (p === null || p.phase === 'checking') {
-    return 'Checking Google Drive folder…'
+    return PLAYLIST_SYNC.lookingForFolder
   }
   if (p.phase === 'tracks') {
-    const idx = Math.min(p.doneTracks + 1, Math.max(p.totalMissing, 1))
-    return `Uploading missing track ${idx} of ${p.totalMissing}`
+    const n = Math.min(p.doneTracks + 1, Math.max(p.totalMissing, 1))
+    return PLAYLIST_SYNC.uploading({ n, total: p.totalMissing })
   }
-  if (p.phase === 'manifest') return 'Saving playlist manifest to Drive'
-  return 'Synced to Google Drive'
+  if (p.phase === 'manifest') return PLAYLIST_SYNC.savingList
+  return PLAYLIST_SYNC.synced
 }
+
+/** What a failure says of itself, which is what English draws here. */
+const ownWords = (error: unknown, line: string): string =>
+  error instanceof Error ? error.message : line
 
 export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
   props,
@@ -86,7 +96,9 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
     null,
   )
   const [outcome, setOutcome] = createSignal<PlaylistSyncOutcome | null>(null)
-  const [errorText, setErrorText] = createSignal<string | null>(null)
+  /** The line in red, kept as its reader, so it follows a change of language.
+   *  One that somebody else holds is read there again, or as it was. */
+  const [trouble, setTrouble] = createSignal<(() => string) | null>(null)
   let abortSignal: EncodeAbort = { aborted: false }
 
   const isOpen = () => props.playlist !== null
@@ -94,7 +106,7 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
   const runSync = async (current: PlaylistReadinessAudit): Promise<void> => {
     abortSignal = { aborted: false }
     setStep('syncing')
-    setErrorText(null)
+    setTrouble(null)
     try {
       const res = await syncPlaylistToDrive(current, {
         signal: abortSignal,
@@ -107,9 +119,10 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
         setStep('audit')
         return
       }
-      setErrorText(
-        err instanceof Error ? err.message : 'Could not sync this playlist.',
-      )
+      setTrouble(() => () => {
+        const line = PLAYLIST_SYNC.notSynced
+        return driveFailureLine(err, ownWords(err, line), line)
+      })
       setStep('error')
     }
   }
@@ -121,7 +134,10 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
     setStep('audit')
     setProgress(null)
     setOutcome(null)
-    setErrorText(untrack(() => props.initialError ?? null))
+    const refused = untrack(() => props.initialError ?? null)
+    setTrouble(() =>
+      refused === null ? null : () => props.initialError ?? refused,
+    )
     setAuditing(true)
     setAudit(null)
     let cancelled = false
@@ -141,11 +157,10 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
       })
       .catch((err) => {
         if (!cancelled) {
-          setErrorText(
-            err instanceof Error
-              ? err.message
-              : 'Could not inspect this playlist.',
-          )
+          setTrouble(() => () => {
+            const line = PLAYLIST_SYNC.notLooked
+            return unknownFailureLine(err, ownWords(err, line), line)
+          })
           setStep('error')
         }
         return null
@@ -190,7 +205,7 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
     if (current === null || checkingDrive()) return
     if (driveState() === 'unknown') {
       setCheckingDrive(true)
-      setErrorText(null)
+      setTrouble(null)
       try {
         await refreshDriveStatus({ userAction: true })
       } finally {
@@ -204,10 +219,10 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
       // Without an error the page is on its way to Google, and this still runs
       // before it is gone. The playlist is what the page goes on with when it
       // comes back, so only a start that failed forgets it.
-      const err = driveError()
-      if (err !== null && err !== '') {
+      const said = driveError()
+      if (said !== null && said !== '') {
         clearPendingPlaylistSync()
-        setErrorText(err)
+        setTrouble(() => () => driveError() ?? said)
       }
       return
     }
@@ -259,14 +274,11 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
           >
             <header class={styles.header}>
               <div class={styles.headerCopy}>
-                <p class={styles.kicker}>Party TV Playlist</p>
+                <p class={styles.kicker}>{PLAYLIST_SYNC.kicker}</p>
                 <h4 id={titleId}>
-                  <Show
-                    when={step() === 'syncing'}
-                    fallback={`Sync “${pl().name}” to Drive`}
-                  >
-                    Syncing “{pl().name}”
-                  </Show>
+                  {step() === 'syncing'
+                    ? PLAYLIST_SYNC.titleGoing({ playlist: pl().name })
+                    : PLAYLIST_SYNC.title({ playlist: pl().name })}
                 </h4>
                 <Show when={step() === 'audit'}>
                   <p>
@@ -279,7 +291,7 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
                   type="button"
                   class={styles.closeBtn}
                   onClick={close}
-                  aria-label="Close"
+                  aria-label={PLAYLIST_SYNC.close}
                 >
                   <X />
                 </button>
@@ -288,21 +300,23 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
 
             <div class={styles.body}>
               <Show when={step() === 'audit'}>
-                <Show when={errorText() !== null}>
-                  <div
-                    class={styles.errorBox}
-                    role="alert"
-                    style={{ 'margin-bottom': '0.85rem' }}
-                  >
-                    <XCircle />
-                    <span>{errorText()}</span>
-                  </div>
+                <Show when={trouble()}>
+                  {(line) => (
+                    <div
+                      class={styles.errorBox}
+                      role="alert"
+                      style={{ 'margin-bottom': '0.85rem' }}
+                    >
+                      <XCircle />
+                      <span>{line()()}</span>
+                    </div>
+                  )}
                 </Show>
                 <Show
                   when={!auditing() && audit() !== null}
                   fallback={
                     <div class={styles.loading}>
-                      <Loader2 /> Checking stems, pitch guides and lyrics…
+                      <Loader2 /> {PLAYLIST_SYNC.looking}
                     </div>
                   }
                 >
@@ -313,12 +327,14 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
                         <div class={styles.ratioHead}>
                           <strong>
                             {a().readyTracks === a().totalTracks
-                              ? `All ${a().totalTracks} ${a().totalTracks === 1 ? 'song' : 'songs'} ready`
-                              : `${a().readyTracks} of ${a().totalTracks} ready`}
+                              ? PLAYLIST_SYNC.allReady(a().totalTracks)
+                              : PLAYLIST_SYNC.someReady(a().readyTracks, {
+                                  total: a().totalTracks,
+                                })}
                           </strong>
                           <Show when={a().issueTracks > 0}>
                             <span class={styles.ratioWarn}>
-                              {a().issueTracks} to check
+                              {PLAYLIST_SYNC.toCheck(a().issueTracks)}
                             </span>
                           </Show>
                         </div>
@@ -339,10 +355,7 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
 
                         <Show when={a().truncatedCount > 0}>
                           <p class={styles.noteLine}>
-                            Party queues hold up to 40 songs. The extra{' '}
-                            {a().truncatedCount}{' '}
-                            {a().truncatedCount === 1 ? 'song is' : 'songs are'}{' '}
-                            left out of this sync.
+                            {PLAYLIST_SYNC.tooMany(a().truncatedCount)}
                           </p>
                         </Show>
 
@@ -354,12 +367,16 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
                                   <div class={styles.issueInfo}>
                                     <div
                                       class={styles.issueSong}
-                                      title={track.title}
+                                      title={shownTitle(track.title)}
                                     >
-                                      {track.title}
+                                      {shownTitle(track.title)}
                                     </div>
                                     <div class={styles.issueWhy}>
-                                      {describeTrackIssues(track.issues)}
+                                      {track.issues
+                                        .map((issue) =>
+                                          PLAYLIST_SYNC.lacks(issue),
+                                        )
+                                        .join(' · ')}
                                     </div>
                                   </div>
                                   <Show
@@ -377,7 +394,7 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
                                         props.onOpenSession?.(sid)
                                       }}
                                     >
-                                      Open song
+                                      {PLAYLIST_SYNC.openSong}
                                     </button>
                                   </Show>
                                 </li>
@@ -390,16 +407,14 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
                           <details class={styles.readyFold}>
                             <summary>
                               <ChevronDown size={14} />
-                              {readyTracks().length}{' '}
-                              {readyTracks().length === 1 ? 'song' : 'songs'}{' '}
-                              ready with stems, pitch guide and timed lyrics
+                              {PLAYLIST_SYNC.readySongs(readyTracks().length)}
                             </summary>
                             <ul class={styles.readyList}>
                               <For each={readyTracks()}>
                                 {(track) => (
                                   <li>
                                     <span class={styles.readyTitle}>
-                                      {track.title}
+                                      {shownTitle(track.title)}
                                     </span>
                                     <span>{track.singerName}</span>
                                   </li>
@@ -419,7 +434,8 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
                   <div class={styles.progressTop} aria-live="polite">
                     <strong>{progressHeadline(progress())}</strong>
                     <span class={styles.progressPct}>
-                      {progress()?.percent ?? 0}%
+                      {progress()?.percent ?? 0}
+                      {percentSign()}
                     </span>
                   </div>
                   <div
@@ -442,14 +458,14 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
                           progress()?.phase === 'tracks',
                       }}
                     >
-                      1. Tracks to Drive
+                      {PLAYLIST_SYNC.stepTracks}
                     </span>
                     <span
                       classList={{
                         [styles.stepOn]: progress()?.phase === 'manifest',
                       }}
                     >
-                      2. Save playlist manifest
+                      {PLAYLIST_SYNC.stepList}
                     </span>
                   </div>
                 </div>
@@ -461,16 +477,14 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
                     <CheckSmall size={16} />
                   </span>
                   <div>
-                    <div class={styles.doneTitle}>Synced to Google Drive</div>
+                    <div class={styles.doneTitle}>{PLAYLIST_SYNC.synced}</div>
                     <div class={styles.doneSub}>
-                      {outcome()!.syncedTracks}{' '}
-                      {outcome()!.syncedTracks === 1 ? 'track' : 'tracks'} ready
-                      for Karaoke Party. Open /party on your phone to load this
-                      set on TV.
+                      {PLAYLIST_SYNC.tracksReady(outcome()!.syncedTracks)}
                       <Show when={outcome()!.failedTracks.length > 0}>
                         {' '}
-                        ({outcome()!.failedTracks.length} failed to upload and
-                        were skipped.)
+                        {PLAYLIST_SYNC.tracksFailed(
+                          outcome()!.failedTracks.length,
+                        )}
                       </Show>
                     </div>
                   </div>
@@ -480,9 +494,7 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
               <Show when={step() === 'error'}>
                 <div class={styles.errorBox} role="alert">
                   <XCircle />
-                  <span>
-                    {errorText() ?? 'Could not sync this playlist to Drive.'}
-                  </span>
+                  <span>{trouble()?.() ?? PLAYLIST_SYNC.notSyncedToDrive}</span>
                 </div>
               </Show>
             </div>
@@ -495,7 +507,7 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
                   disabled={auditing() || (audit()?.syncableTracks ?? 0) === 0}
                   onClick={handleDownload}
                 >
-                  <Download /> Save .mpplay
+                  <Download /> {PLAYLIST_SYNC.save}
                 </button>
                 <div class={styles.footerRight}>
                   <button
@@ -503,7 +515,7 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
                     class={styles.btnCancel}
                     onClick={close}
                   >
-                    Cancel
+                    {CONFIRM_DIALOG.cancel}
                   </button>
                   <button
                     type="button"
@@ -530,7 +542,7 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
                       abortSignal.aborted = true
                     }}
                   >
-                    Cancel sync
+                    {PLAYLIST_SYNC.cancelSync}
                   </button>
                 </div>
               </Show>
@@ -542,7 +554,7 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
                   target="_blank"
                   rel="noopener"
                 >
-                  Open Karaoke Party
+                  {PLAYLIST_SYNC.openParty}
                 </a>
                 <div class={styles.footerRight}>
                   <button
@@ -550,7 +562,7 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
                     class={styles.btnPrimary}
                     onClick={close}
                   >
-                    Done
+                    {PLAYLIST_SYNC.done}
                   </button>
                 </div>
               </Show>

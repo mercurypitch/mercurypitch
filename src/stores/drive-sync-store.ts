@@ -25,23 +25,25 @@
 import { createSignal } from 'solid-js'
 import { currentAccountId } from '@/db/services/auth-service'
 import { disconnectDrive, fetchDriveAccessToken, fetchDriveStatus, startDriveConnect, } from '@/db/services/drive-connect-service'
-import { buildPortableBundle, BundleSourceError, importPortableBundle, } from '@/db/services/portable-bundle-service'
+import { buildPortableBundle, importPortableBundle, } from '@/db/services/portable-bundle-service'
 import { repairMissingSongIdentities } from '@/db/services/song-identity-service'
 import { sessionOwnedByUser } from '@/db/services/song-manifest-service'
 import { getUserId } from '@/db/services/user-service'
 import { sessionStemPresence } from '@/db/services/uvr-service'
 import { stripAudioExtension } from '@/lib/audio-file-name'
 import type { DriveClient, DriveSongFile } from '@/lib/drive/drive-client'
-import { createDriveClient, DriveAuthError, SONG_FILE_SUFFIX, } from '@/lib/drive/drive-client'
-import { failureText } from '@/lib/no-answer-copy'
+import { createDriveClient, DriveAuthError, DriveError, SONG_FILE_SUFFIX, } from '@/lib/drive/drive-client'
+import { DRIVE_TROUBLE } from '@/lib/drive/drive-trouble.messages'
 import { platform } from '@/lib/platform'
 import type { EncodeAbort } from '@/lib/portable/portable-audio'
 import type { PortablePartInfo } from '@/lib/portable/portable-bundle'
 import type { ParsedContainerHeader } from '@/lib/portable/portable-container'
 import { buildContainerBlob, CONTAINER_HEAD_FETCH_BYTES, containerPartRanges, parseContainerHead, } from '@/lib/portable/portable-container'
+import type { PlainReason } from '@/lib/sync/sync-words'
 import { showNotification } from '@/stores/notifications-store'
 import type { UvrSession } from '@/stores/uvr-store'
 import { getAllUvrSessions, whenSessionStoreReady } from '@/stores/uvr-store'
+import { driveErrorLine, driveJobNotice, songFailureLine, } from './drive-job-words'
 
 export type DriveConnectionState = 'unknown' | 'disconnected' | 'connected'
 
@@ -83,16 +85,21 @@ export interface DriveJob {
   totalBytes: number | null
 }
 
-/** One song a job could not move, and the reason a person can act on. */
+/** One song a job could not move, and the reason a person can act on, in the
+ *  language of the moment it is read. */
 export interface DriveFailure {
   title: string
-  reason: string
+  readonly reason: string
 }
 
 const [driveState, setDriveState] =
   createSignal<DriveConnectionState>('unknown')
 const [driveEmail, setDriveEmail] = createSignal<string | null>(null)
-const [driveError, setDriveError] = createSignal<string | null>(null)
+/** What went wrong last, kept as the reader of its line: the line is in the
+ *  language of the moment it is drawn. */
+const [driveTrouble, setDriveTrouble] = createSignal<(() => string) | null>(
+  null,
+)
 const [driveScan, setDriveScan] = createSignal<DriveScan | null>(null)
 const [driveJob, setDriveJob] = createSignal<DriveJob | null>(null)
 const [driveBusy, setDriveBusy] = createSignal(false)
@@ -106,10 +113,16 @@ const [driveJobStopping, setDriveJobStopping] = createSignal(false)
 // The MercuryPitch folder, once resolved — what "Open in Drive" links to.
 const [driveFolderId, setDriveFolderId] = createSignal<string | null>(null)
 
+/** The line that says what went wrong last, or null. */
+export const driveError = (): string | null => driveTrouble()?.() ?? null
+
+function setDriveError(line: (() => string) | null): void {
+  setDriveTrouble(() => line)
+}
+
 export {
   driveBusy,
   driveEmail,
-  driveError,
   driveFolderId,
   driveJob,
   driveJobFailures,
@@ -270,25 +283,19 @@ function titleOf(session: UvrSession): string {
   return name === '' ? 'Untitled song' : stripAudioExtension(name)
 }
 
-function describe(error: unknown): string {
-  if (error instanceof DriveAuthError) return error.message
-  return failureText(error, String(error))
-}
-
-/** One line a person can act on, from whatever a failed song threw. */
-function describeSongFailure(error: unknown): string {
-  if (error instanceof BundleSourceError) {
-    return 'A stem could not be read on this device.'
+/** A song that did not make it, in the list under the job. */
+function noteSongFailure(
+  song: DriveCandidate,
+  error: unknown,
+  general: PlainReason,
+): void {
+  const failure: DriveFailure = {
+    title: song.title,
+    get reason() {
+      return songFailureLine(error, general)
+    },
   }
-  if (error instanceof TypeError) {
-    // fetch throws TypeError for network-level failure — the one case
-    // where "try again" is genuinely the whole answer.
-    return 'The connection dropped. It will be offered again on the next scan.'
-  }
-  if (error instanceof Error && error.name === 'StemEncodeUnsupportedError') {
-    return 'This browser cannot re-encode audio for backup.'
-  }
-  return describe(error)
+  setDriveJobFailures((list) => [...list, failure])
 }
 
 /** How many times one song's upload is attempted before giving up. */
@@ -312,15 +319,13 @@ function noteError(error: unknown): void {
     if (lastTokenFailure === 'disconnected') {
       setDriveState('disconnected')
       setDriveEmail(null)
-      setDriveError('Google Drive access has expired. Reconnect to continue.')
+      setDriveError(() => DRIVE_TROUBLE.expired)
       return
     }
-    setDriveError(
-      'Could not reach Google Drive just now. Your connection is still set up. Try again.',
-    )
+    setDriveError(() => DRIVE_TROUBLE.notNow)
     return
   }
-  setDriveError(describe(error))
+  setDriveError(() => driveErrorLine(error, DRIVE_TROUBLE.notChecked))
 }
 
 /**
@@ -354,9 +359,7 @@ export async function refreshDriveStatus(
   // Drive that may well already be attached. Leave the state unresolved,
   // but say why, or the section sits on "Checking…" with no explanation.
   if (!status.known) {
-    setDriveError(
-      'Could not check your Google Drive connection. Check your connection, or sign in again.',
-    )
+    setDriveError(() => DRIVE_TROUBLE.statusUnknown)
     return
   }
   setDriveError(null)
@@ -376,10 +379,10 @@ export async function connectDrive(): Promise<void> {
   try {
     const started = await startDriveConnect()
     if (!started.ok) {
-      setDriveError(
+      setDriveError(() =>
         started.error === 'offline'
-          ? 'Could not reach the server to start connecting Drive.'
-          : 'Could not start connecting Google Drive. Please try again.',
+          ? DRIVE_TROUBLE.startUnreached
+          : DRIVE_TROUBLE.notStarted,
       )
     }
   } finally {
@@ -401,9 +404,7 @@ export async function disconnectDriveSync(): Promise<void> {
   try {
     const gone = await disconnectDrive().catch(() => false)
     if (!gone) {
-      setDriveError(
-        'Google Drive could not be disconnected just now. It is still connected. Please try again.',
-      )
+      setDriveError(() => DRIVE_TROUBLE.notDisconnected)
       return
     }
     token = null
@@ -711,21 +712,18 @@ export async function backUpToDrive(
         if (jobAbort.aborted) break
         failed += 1
         advanceJob({ failed })
-        setDriveJobFailures((list) => [
-          ...list,
-          { title: song.title, reason: describeSongFailure(error) },
-        ])
+        noteSongFailure(song, error, 'transferUnfinished')
         console.warn(`[drive] "${song.title}" could not be backed up:`, error)
       }
     }
 
-    const stopped = jobAbort.aborted
     showNotification(
-      done === 0 && failed > 0
-        ? 'No songs could be backed up to Drive.'
-        : `${done} ${done === 1 ? 'song' : 'songs'} backed up to Drive${
-            failed > 0 ? `, ${failed} could not be` : ''
-          }${stopped ? ' before you stopped' : ''}.`,
+      driveJobNotice({
+        kind: 'backup',
+        done,
+        failed,
+        stopped: jobAbort.aborted,
+      }),
       failed > 0 ? 'warning' : 'success',
     )
   } catch (error) {
@@ -755,7 +753,7 @@ async function readContainerHeader(
     head = parseContainerHead(bytes)
   }
   if (head.outcome !== 'ok') {
-    throw new Error('That file is not a song this version can read.')
+    throw new DriveError({ code: 'notASong' })
   }
   return head.header
 }
@@ -820,7 +818,7 @@ export async function restoreFromDrive(
           if (jobAbort.aborted) throw new Error('Restore stopped.')
           const range = ranges.get(info.id)
           if (range === undefined) {
-            throw new Error(`The file has no ${info.id} part.`)
+            throw new DriveError({ code: 'partMissing', part: info.id })
           }
           const bytes = await drive.downloadRange(
             song.ref,
@@ -878,21 +876,18 @@ export async function restoreFromDrive(
         if (jobAbort.aborted) break
         failed += 1
         advanceJob({ failed })
-        setDriveJobFailures((list) => [
-          ...list,
-          { title: song.title, reason: describeSongFailure(error) },
-        ])
+        noteSongFailure(song, error, 'importUnfinished')
         console.warn(`[drive] "${song.title}" could not be restored:`, error)
       }
     }
 
-    const stopped = jobAbort.aborted
     showNotification(
-      done === 0 && failed > 0
-        ? 'No songs could be restored from Drive.'
-        : `${done} ${done === 1 ? 'song' : 'songs'} restored from Drive${
-            failed > 0 ? `, ${failed} could not be` : ''
-          }${stopped ? ' before you stopped' : ''}.`,
+      driveJobNotice({
+        kind: 'restore',
+        done,
+        failed,
+        stopped: jobAbort.aborted,
+      }),
       failed > 0 ? 'warning' : 'success',
     )
   } catch (error) {

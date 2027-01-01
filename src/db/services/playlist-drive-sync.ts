@@ -10,7 +10,8 @@ import { fetchDriveAccessToken, finishDriveConnect, } from '@/db/services/drive-
 import type { AuditedPlaylistTrack, PlaylistReadinessAudit, } from '@/db/services/playlist-readiness-service'
 import { buildPortableBundle } from '@/db/services/portable-bundle-service'
 import type { DrivePlaylistFile } from '@/lib/drive/drive-client'
-import { createDriveClient, DriveAuthError, PLAYLIST_FILE_SUFFIX, } from '@/lib/drive/drive-client'
+import { createDriveClient, DriveAuthError, DriveError, PLAYLIST_FILE_SUFFIX, } from '@/lib/drive/drive-client'
+import { DRIVE_TROUBLE } from '@/lib/drive/drive-trouble.messages'
 import { platform } from '@/lib/platform'
 import type { EncodeAbort } from '@/lib/portable/portable-audio'
 import { buildContainerBlob } from '@/lib/portable/portable-container'
@@ -43,14 +44,25 @@ export interface PlaylistSyncOutcome {
 const FOLDER_ID_KEY_PREFIX = 'pitchperfect_drive_folder:'
 const PENDING_PLAYLIST_SYNC_KEY = 'mp:pendingPlaylistSyncId'
 
-const CONNECT_REFUSAL_COPY: Record<string, string> = {
-  declined: 'Google Drive access was not granted.',
-  no_refresh_token:
-    'Google did not return lasting access. Try again and pick your Google account.',
-  store_failed: 'Drive access could not be saved. Please try again.',
-  finish_failed: 'Drive access could not be finished. Please try again.',
-  signed_out: 'Sign in to MercuryPitch first to connect Google Drive.',
-  offline: 'Could not reach the server to finish connecting Google Drive.',
+/** Why a connect attempt came back without a grant: the key of its sentence,
+ *  by the word for it that comes back. */
+const CONNECT_REFUSALS: Partial<
+  Record<
+    string,
+    | 'declined'
+    | 'notLastingForPlaylist'
+    | 'notSaved'
+    | 'notFinished'
+    | 'notSignedIn'
+    | 'finishUnreached'
+  >
+> = {
+  declined: 'declined',
+  no_refresh_token: 'notLastingForPlaylist',
+  store_failed: 'notSaved',
+  finish_failed: 'notFinished',
+  signed_out: 'notSignedIn',
+  offline: 'finishUnreached',
 }
 
 const [syncedPlaylists, setSyncedPlaylists] = createSignal<
@@ -90,8 +102,9 @@ export function clearPendingPlaylistSync(): void {
   }
 }
 
+/** The sentence for it, in the language of the moment. */
 export function driveConnectFailureMessage(error: string): string {
-  return CONNECT_REFUSAL_COPY[error] ?? 'Google Drive could not be connected.'
+  return DRIVE_TROUBLE[CONNECT_REFUSALS[error] ?? 'notConnected']
 }
 
 /**
@@ -360,7 +373,7 @@ export async function syncPlaylistToDrive(
       ),
     }
     if (syncedManifest.tracks.length === 0) {
-      throw new Error('None of the playlist songs could be uploaded to Drive.')
+      throw new DriveError({ code: 'noSongUploaded' })
     }
 
     opts.onProgress?.({

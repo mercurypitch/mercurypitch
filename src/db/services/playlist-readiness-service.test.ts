@@ -3,7 +3,7 @@ import type { KaraokePlaylistRecord } from '@/db'
 import type { LyricsData } from '@/db/services/lyrics-db-service'
 import type { SessionPitchData } from '@/db/services/session-pitch-analysis-service'
 import type { UvrSession } from '@/stores/uvr-store'
-import { auditPlaylistReadiness, classifyLyricsReadiness, describeTrackIssues, } from './playlist-readiness-service'
+import { auditPlaylistReadiness, classifyLyricsReadiness, } from './playlist-readiness-service'
 
 function makeSession(
   id: string,
@@ -113,9 +113,6 @@ describe('playlist-readiness-service', () => {
       'untimed_lyrics',
       'unassigned_singer',
     ])
-    expect(describeTrackIssues(audit.tracks[1].issues)).toBe(
-      'No pitch guide · Lyrics untimed · No singer',
-    )
     expect(audit.tracks[2].issues).toEqual(['missing_lyrics', 'key_shift_note'])
     expect(audit.tracks[3].canSync).toBe(false)
     expect(audit.manifest.tracks.map((t) => t.fileHash)).toEqual([

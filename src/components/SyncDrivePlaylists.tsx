@@ -8,11 +8,22 @@ import { createMemo, createSignal, For, onMount, Show } from 'solid-js'
 import type { KaraokePlaylistRecord } from '@/db'
 import type { SyncedPlaylistInfo } from '@/db/services/playlist-drive-sync'
 import { refreshSyncedPlaylists, syncedPlaylists, syncedPlaylistsBusy, syncedPlaylistsLoaded, } from '@/db/services/playlist-drive-sync'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { getPlaylistsReactive, initKaraokePlaylistStore, playlistSongCount, } from '@/stores/karaoke-playlist-store'
+import { KARAOKE_PLAYLISTS } from './karaoke-playlists.messages'
 import { PlaylistSyncDialog } from './PlaylistSyncDialog'
+import { SETTINGS_SYNC } from './settings-sync.messages'
+import { countInBold } from './settings-sync-lines'
 import styles from './SyncSettings.module.css'
 
 type LocalSyncStatus = 'synced' | 'stale' | 'unsynced'
+
+/** What a playlist's file is called where its name holds no letter that a file
+ *  can (playlistFileSlug): data in the singer's Drive, in English for good. */
+const UNNAMED = 'Karaoke playlist'
+
+const shownPlaylist = (name: string): string =>
+  name === UNNAMED ? SETTINGS_SYNC.unnamedPlaylist : name
 
 function playlistStatus(
   pl: KaraokePlaylistRecord,
@@ -30,18 +41,6 @@ function playlistStatus(
     return 'stale'
   }
   return 'synced'
-}
-
-function statusCopy(status: LocalSyncStatus): string {
-  if (status === 'synced') return 'Synced'
-  if (status === 'stale') return 'Updated locally'
-  return 'Not synced'
-}
-
-function actionCopy(status: LocalSyncStatus): string {
-  if (status === 'synced') return 'Re-sync'
-  if (status === 'stale') return 'Update'
-  return 'Sync'
 }
 
 export const SyncDrivePlaylists: Component = () => {
@@ -85,18 +84,22 @@ export const SyncDrivePlaylists: Component = () => {
   return (
     <div class={styles.playlistBlock} data-testid="sync-drive-playlists">
       <p class={styles.stat}>
-        <strong>{totalInDrive()}</strong>{' '}
-        {totalInDrive() === 1 ? 'playlist' : 'playlists'} in Drive
+        {countInBold(SETTINGS_SYNC.playlists, totalInDrive())}
         <Show when={localRows().length > 0}>
           {' · '}
-          <strong>
-            {syncedLocalCount()} of {localRows().length}
-          </strong>{' '}
-          from this device synced
+          {withSlots(SETTINGS_SYNC.playlistsSynced(slots('count')), {
+            count: () => (
+              <strong>
+                {SETTINGS_SYNC.playlistsCount(syncedLocalCount(), {
+                  total: localRows().length,
+                })}
+              </strong>
+            ),
+          })}
         </Show>
         <Show when={syncedPlaylistsBusy()}>
           {' · '}
-          <span class={styles.pickSize}>Checking…</span>
+          <span class={styles.pickSize}>{SETTINGS_SYNC.checking}</span>
         </Show>
       </p>
 
@@ -104,18 +107,20 @@ export const SyncDrivePlaylists: Component = () => {
         when={localRows().length > 0 || driveOnlyRows().length > 0}
         fallback={
           <p class={styles.note}>
-            No Karaoke Party playlists (.mpplay) yet. Create one in the{' '}
-            <a class={styles.inlineLink} href="#/karaoke?playlists=1">
-              Karaoke tab
-            </a>{' '}
-            and sync it here or from its card to load full sets on TV.
+            {withSlots(SETTINGS_SYNC.noPlaylists(slots('karaoke')), {
+              karaoke: () => (
+                <a class={styles.inlineLink} href="#/karaoke?playlists=1">
+                  {SETTINGS_SYNC.karaokeTab}
+                </a>
+              ),
+            })}
           </p>
         }
       >
         <div
           class={styles.pickList}
           role="list"
-          aria-label="Karaoke playlists in Google Drive"
+          aria-label={SETTINGS_SYNC.playlistsInDrive}
         >
           <For each={localRows()}>
             {({ pl, count, status }) => (
@@ -125,7 +130,7 @@ export const SyncDrivePlaylists: Component = () => {
                     {pl.name}
                   </span>
                   <span class={styles.pickSize}>
-                    {count} {count === 1 ? 'song' : 'songs'} ·{' '}
+                    {`${KARAOKE_PLAYLISTS.songs(count)} · `}
                     <span
                       class={
                         status === 'synced'
@@ -133,7 +138,7 @@ export const SyncDrivePlaylists: Component = () => {
                           : styles.statusPending
                       }
                     >
-                      {statusCopy(status)}
+                      {SETTINGS_SYNC.playlistIs(status)}
                     </span>
                   </span>
                 </div>
@@ -143,7 +148,7 @@ export const SyncDrivePlaylists: Component = () => {
                   disabled={count === 0}
                   onClick={() => setPendingSync(pl)}
                 >
-                  {actionCopy(status)}
+                  {SETTINGS_SYNC.syncPlaylist(status)}
                 </button>
               </div>
             )}
@@ -153,12 +158,14 @@ export const SyncDrivePlaylists: Component = () => {
             {({ info }) => (
               <div class={styles.playlistRow} role="listitem">
                 <div class={styles.playlistMeta}>
-                  <span class={styles.pickTitle} title={info.name}>
-                    {info.name}
+                  <span
+                    class={styles.pickTitle}
+                    title={shownPlaylist(info.name)}
+                  >
+                    {shownPlaylist(info.name)}
                   </span>
                   <span class={styles.pickSize}>
-                    {info.songCount} {info.songCount === 1 ? 'song' : 'songs'} ·
-                    In Drive only
+                    {`${KARAOKE_PLAYLISTS.songs(info.songCount)} · ${SETTINGS_SYNC.playlistIs('remote')}`}
                   </span>
                 </div>
                 <span class={styles.driveOnlyTag}>.mpplay</span>

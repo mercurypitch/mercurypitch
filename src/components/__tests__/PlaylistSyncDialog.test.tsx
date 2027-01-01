@@ -30,7 +30,6 @@ vi.mock('@/stores/drive-sync-store', () => ({
 
 vi.mock('@/db/services/playlist-readiness-service', () => ({
   auditPlaylistReadiness: mocks.auditPlaylistReadiness,
-  describeTrackIssues: () => 'Missing pitch guide',
 }))
 
 vi.mock('@/db/services/playlist-drive-sync', async (importOriginal) => {
