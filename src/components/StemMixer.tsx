@@ -13,6 +13,7 @@ import { useMicInsights } from '@/features/mic-feedback/useMicInsights'
 import type { NightMusicSessionGuard } from '@/features/play-along/night-music-import'
 import { shouldPreloadWhisper } from '@/features/stem-mixer/eager-whisper'
 import { consumeKaraokeAutoplayIntent, isStandaloneKaraokeSurface, } from '@/features/stem-mixer/karaoke-launch-intent'
+import { hasSavedGenProgress } from '@/features/stem-mixer/lrc-gen-progress'
 import { clampOverviewWindow } from '@/features/stem-mixer/overview-mapping'
 import type { PlayAlongPreset, PlayAlongStemKey, } from '@/features/stem-mixer/play-along'
 import { setStemVolume, stemMixHasSolo, stemTrackIsAudible, stemTrackOutputLevel, toggleStemMute, toggleStemSolo, } from '@/features/stem-mixer/stem-mix-state'
@@ -72,6 +73,7 @@ import type { PanelMelody } from '@/lib/vocal-notation'
 import { panelMelody } from '@/lib/vocal-notation'
 import { detectVocalOnsets } from '@/lib/vocal-onsets'
 import { sliderToGain } from '@/lib/volume-curve'
+import { createWordTimesSwitch } from '@/lib/word-times-switch'
 import * as playlist from '@/stores/karaoke-playlist-store'
 import { karaokeKeyKeepDrums } from '@/stores/karaoke-settings-store'
 import { nativeShellApi } from '@/stores/native-shell-store'
@@ -1601,6 +1603,15 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     canvas.queueCanvasRedraw()
   }
 
+  // More's switch between the studio's word times and the song's old timing.
+  const wordTimesSwitch = createWordTimesSwitch({
+    versions: lyricsVersions,
+    activeKind: activeVersionKind,
+    hasHandWork: () =>
+      blocks().length > 0 || hasSavedGenProgress(props.sessionId),
+    switchTo: switchVersion,
+  })
+
   // The phone stage's More (KaraokeMoreSheet): the capsule's speed and loop.
   // A refused point's reason goes back to the sheet, which shows it where
   // the singer is looking; the toggle follows the L key's rule.
@@ -3078,6 +3089,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
             // Hosted, the key is a row in the room's options instead.
             keyControl={hosted ? undefined : keyBinding}
             more={hosted ? undefined : phoneMore}
+            wordTimes={wordTimesSwitch}
             // Nobody is scored without a microphone.
             scrubberMark={() =>
               mic.micActive() ? (props.run?.mark() ?? null) : null

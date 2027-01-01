@@ -13,7 +13,8 @@
 //            the header's toggle ran that analysis, and moving it here must
 //            not lose it). With neither there is no row, never a dead
 //            switch. The room's options keep their own rule, which offers
-//            the notes only once the song has them.
+//            the notes only once the song has them. Word times, for a song
+//            the studio has timed by its vocals: off is its old timing.
 //   Playing  the next song by itself; the key, where the plus has its place
 //            in the row; speed; the A/B loop.
 //
@@ -35,9 +36,11 @@ import type { KeyShiftBinding } from '@/components/key-shift/KeyShiftControl'
 import { KaraokeKey } from '@/components/mobile/KaraokeKey'
 import { OptionSection, OptionsSheet } from '@/components/mobile/OptionsSheet'
 import { TvSheetClose } from '@/components/mobile/TvSheetClose'
+import { WORD_TIMES } from '@/components/word-times.messages'
 import { isTvDevice } from '@/lib/device-tier'
 import { hasPlayableLoop } from '@/lib/loop-gap'
 import { formatPlaybackSpeed, STEM_MIXER_PLAYBACK_SPEEDS, } from '@/lib/playback-speed-options'
+import type { WordTimesSwitch } from '@/lib/word-times-switch'
 import styles from './KaraokeMoreSheet.module.css'
 
 /** The lyrics' own options. The stage keeps them; the sheet sets them. */
@@ -62,6 +65,8 @@ export interface KaraokeMoreLyrics {
     on: () => boolean
     toggle: () => void
   }
+  /** The studio's word times, or the timing the song had without them. */
+  wordTimes?: WordTimesSwitch
 }
 
 /** Speed and the loop. StemMixer builds it from its audio. */
@@ -316,6 +321,15 @@ export const KaraokeMoreSheet: Component<KaraokeMoreSheetProps> = (props) => (
               on={props.lyrics.notes.on()}
               label="Show notes over the lyrics"
               onToggle={() => props.lyrics.notes.toggle()}
+            />
+          </Row>
+        </Show>
+        <Show when={props.lyrics.wordTimes?.available()}>
+          <Row label={WORD_TIMES.followVocals}>
+            <Switch
+              on={props.lyrics.wordTimes?.on() === true}
+              label={WORD_TIMES.followVocals}
+              onToggle={() => props.lyrics.wordTimes?.toggle()}
             />
           </Row>
         </Show>

@@ -262,6 +262,9 @@ export interface KaraokeMobileStageProps {
       hosted room has its own options and no More. */
   more?: KaraokeMoreBinding
 
+  /** The studio's word times, a switch among More's lyrics options. */
+  wordTimes?: KaraokeMoreLyrics['wordTimes']
+
   /** Attach user-supplied lyrics when none were found (paste or file).
       Reuses the studio's lyrics controller, so they parse, sync, persist,
       and show in the studio too. When omitted, the no-lyrics state is a
@@ -869,6 +872,9 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
       finding: findingNotes,
       on: notesShown,
       toggle: toggleNoteGlyphs,
+    },
+    get wordTimes() {
+      return props.wordTimes
     },
   }
   // The line the singer reads ahead to — the first lyric line after the
