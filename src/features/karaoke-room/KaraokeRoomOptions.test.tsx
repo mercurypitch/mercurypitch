@@ -85,7 +85,14 @@ describe('the party on a TV', () => {
 
   it('has a row in the shell’s words that closes the sheet and opens it', () => {
     const open = vi.fn()
-    const closed = sheet({ label: 'The party', hint: 'Its hint', open })
+    const closed = sheet({
+      label: 'The party',
+      short: 'Party',
+      hint: 'Its hint',
+      isOn: () => false,
+      isOpen: () => false,
+      open,
+    })
     const button = screen.getByTestId('karaoke-options-party')
     expect(screen.getByText('The party')).toBeTruthy()
     expect(screen.getByText('Its hint')).toBeTruthy()

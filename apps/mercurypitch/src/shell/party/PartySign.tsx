@@ -9,14 +9,14 @@
 // keeps clear of already, so it covers no room's controls and no tab.
 //
 // The party's own screen is the one place without it: that screen lies over
-// the strip, and a swipe back uncovers it, with the tab, in its place.
+// the strip, and Back uncovers it, with the tab, in its place.
 
 import { hapticTap } from '@irchiinnuss/mobile-runtime/platform'
 import type { JSX } from 'solid-js'
 import { createEffect, createMemo, onCleanup, Show } from 'solid-js'
 import { displayTitle } from '../../../../../workers/party-worker/src/title-text'
 import { ChevronIcon } from '../icons'
-import { pushed, pushScreen, quietRunForRoom } from '../run-shell-store'
+import { locked, pushed, pushScreen, quietRunForRoom, transportVisible, } from '../run-shell-store'
 import { PARTY } from './party.messages'
 import { isMine, online, party } from './party-state'
 import { PARTY_WAY } from './party-way.messages'
@@ -27,6 +27,8 @@ interface Saying {
   /** The song on the TV. The phone may play another one under the strip. */
   readonly title?: string
   readonly words: string
+  /** The TV waits for a press of its remote: said in full. */
+  readonly asks?: true
 }
 
 function saying(): Saying {
@@ -34,12 +36,14 @@ function saying(): Saying {
   if (now === null || !online()) {
     return { look: 'lost', words: PARTY.reconnecting }
   }
-  if (!now.tvOnline || now.tvBehind) {
-    return { look: 'lost', words: PARTY.tvOffline }
-  }
+  if (!now.tvOnline) return { look: 'lost', words: PARTY.tvOffline }
+  // It is on, with something else in front of the party.
+  if (now.tvBehind) return { look: 'lost', words: PARTY.waitingForTv }
   const song = now.current
   if (song === null) return { look: 'still', words: PARTY.stageFree }
-  if (!now.tvReady) return { look: 'still', words: PARTY.waitingForOk }
+  if (!now.tvReady) {
+    return { look: 'still', words: PARTY.waitingForOk, asks: true }
+  }
   const title = displayTitle(song.title)
   if (now.paused) {
     return { look: 'still', title, words: PARTY.paused }
@@ -52,6 +56,9 @@ export function PartySign(): JSX.Element {
   const says = createMemo(saying)
   /** The party's own screen lies over the strip. */
   const isUnder = (): boolean => pushed() === 'party'
+  /** The run on this screen is locked against stray taps: so is the strip. A
+   *  run that was left keeps its lock, and the strip is the way back then. */
+  const isHeld = (): boolean => locked() && transportVisible()
 
   createEffect(() => {
     document.documentElement.setAttribute(
@@ -66,8 +73,11 @@ export function PartySign(): JSX.Element {
       type="button"
       class="mp-party-sign"
       data-look={says().look}
+      data-asks={says().asks}
       inert={isUnder()}
+      aria-disabled={isHeld()}
       onClick={() => {
+        if (isHeld()) return
         void hapticTap()
         // A run on this screen goes quiet: the phone is the party's now.
         quietRunForRoom()
@@ -91,7 +101,9 @@ export function PartySign(): JSX.Element {
         <path class="mp-party-sign__bar" d="M12 13.6V7.9" />
         <path class="mp-party-sign__bar" d="M16 13.6V11" />
       </svg>
-      <strong>{PARTY_WAY.short}</strong>
+      <strong classList={{ 'mp-sr-only': says().asks }}>
+        {PARTY_WAY.short}
+      </strong>
       <span class="mp-party-sign__words" data-testid="party-sign-words">
         <Show when={says().title} fallback={says().words}>
           {(title) => (

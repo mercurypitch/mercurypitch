@@ -5,14 +5,15 @@
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './PartyScreen'
-import { TAB_SINGING } from '@/features/tabs/constants'
-import { registerRunControls } from '@/stores/native-shell-store'
+import { TAB_HOME, TAB_SINGING } from '@/features/tabs/constants'
+import { registerRunControls, setExerciseFocus, } from '@/stores/native-shell-store'
 import { setActiveTab } from '@/stores/ui-store'
 import type { PublicState } from '../../../../../workers/party-worker/src/protocol'
 import { isPartyOn, partySign } from '../party-sign'
 import type { RenderedShell } from '../render-for-test'
 import { renderShell } from '../render-for-test'
-import { popScreen, pushed, pushScreen, railVisible, resetRunShell, transportVisible, } from '../run-shell-store'
+import { locked, popScreen, pushed, pushScreen, railVisible, resetRunShell, toggleLock, transportVisible, } from '../run-shell-store'
+import { performBack } from '../shell-navigation'
 import { FakeSocket, item, ME, OTHER, settle, state, stubServer, } from './party.test-fixtures'
 import { joinParty, leaveParty } from './party-session'
 
@@ -101,6 +102,26 @@ describe('a running party, in sight', () => {
     } as never)
     expect(says()).toBe('PartyTV offline')
     expect(look()).toBe('lost')
+
+    // On, with something else in front of the party.
+    socket.says({
+      t: 'state',
+      s: state({ current, tvBehind: true }),
+    } as never)
+    expect(says()).toBe('PartyWaiting for the TV')
+    expect(look()).toBe('lost')
+  })
+
+  it('leaves the line that asks for a press the whole width', async () => {
+    const current = item('a')
+    const socket = await inParty(state({ current, tvReady: false }))
+    const word = (): string | undefined =>
+      strip().querySelector('strong')?.className
+    expect(word()).toBe('mp-sr-only')
+    expect(strip().dataset.asks).toBe('true')
+    socket.says({ t: 'state', s: state({ current }) } as never)
+    expect(word()).toBe('')
+    expect(strip().dataset.asks).toBeUndefined()
   })
 
   it('says when the line to the party is down', async () => {
@@ -129,7 +150,12 @@ describe('a running party, in sight', () => {
     view = null
     expect(root.hasAttribute('data-party-on')).toBe(false)
   })
-  it('stops a run on the screen it covers, whose place the tabs take', async () => {
+
+  /** A run in the Sing room, as the room tells the shell about it. */
+  function runInSing(): {
+    playing: () => boolean
+    unregister: () => void
+  } {
     setActiveTab(TAB_SINGING)
     const [playing, setPlaying] = createSignal(true)
     const unregister = registerRunControls({
@@ -142,6 +168,59 @@ describe('a running party, in sight', () => {
       stop: vi.fn(),
       park: () => setPlaying(false),
     })
+    return { playing, unregister }
+  }
+
+  it('leaves a run alone that is locked against stray taps', async () => {
+    const { playing, unregister } = runInSing()
+    await inParty(state())
+    toggleLock()
+    expect(strip().getAttribute('aria-disabled')).toBe('true')
+    strip().click()
+    expect(playing()).toBe(true)
+    expect(pushed()).toBe(null)
+
+    toggleLock()
+    strip().click()
+    expect(playing()).toBe(false)
+    expect(pushed()).toBe('party')
+    unregister()
+  })
+
+  it('opens from another tab after a locked run was left', async () => {
+    const { unregister } = runInSing()
+    await inParty(state())
+    toggleLock()
+    performBack({
+      canGoBack: true,
+      back: () => {
+        setActiveTab(TAB_HOME)
+        unregister()
+      },
+      minimize: vi.fn(),
+    })
+    await settle()
+    // The lock stays with the run, and its button is off the screen.
+    expect(locked()).toBe(true)
+    expect(transportVisible()).toBe(false)
+    expect(strip().getAttribute('aria-disabled')).toBe('false')
+    strip().click()
+    expect(pushed()).toBe('party')
+  })
+
+  it('brings the tabs along over an exercise that holds them back', async () => {
+    await inParty(state())
+    setExerciseFocus(true)
+    expect(railVisible()).toBe(false)
+    strip().click()
+    expect(railVisible()).toBe(true)
+    popScreen()
+    expect(railVisible()).toBe(false)
+    setExerciseFocus(false)
+  })
+
+  it('stops a run on the screen it covers, whose place the tabs take', async () => {
+    const { playing, unregister } = runInSing()
     await inParty(state())
     expect(transportVisible()).toBe(true)
 

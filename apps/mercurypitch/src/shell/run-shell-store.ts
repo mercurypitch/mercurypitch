@@ -331,10 +331,9 @@ export function setOnboardingShown(on: boolean): void {
  */
 export const railVisible = createMemo<boolean>(
   () =>
-    (!runOnScreen() ||
-      (roomOwnsTransport() && pushed() !== null) ||
-      partyOnTop()) &&
-    !exerciseHoldsFocus() &&
+    (partyOnTop() ||
+      ((!runOnScreen() || (roomOwnsTransport() && pushed() !== null)) &&
+        !exerciseHoldsFocus())) &&
     !fullBleedOnTop() &&
     !onboardingOver(),
 )

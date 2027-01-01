@@ -134,27 +134,34 @@
   flex: 0 0 auto;
 }
 
-/* The way in to a party on a TV, at the top's right end: glass, as the room
-   header's chips. The smallest phones have room for its one word. */
+/* The way in to a party on a TV, at the top's right end, in the mark's row:
+   glass, as the room header's chips, in the height a finger needs. The
+   smallest phones have room for its one word. */
 .mp-alley__party {
   position: absolute;
-  top: calc(var(--safe-top, 0px) + 8px);
+  top: calc(var(--safe-top, 0px) + 4px);
   right: max(16px, var(--safe-right, 0px));
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 16px 0 14px;
+  height: 36px;
+  padding: 0 14px 0 12px;
   border: 1px solid var(--glass-border);
   border-radius: 999px;
   background: var(--glass-bg);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  color: var(--alley-ink);
+  color: var(--text-primary);
   font: 500 14px/1 var(--font-body, 'Inter', sans-serif);
   white-space: nowrap;
   cursor: pointer;
   pointer-events: auto;
+}
+
+.mp-alley__party::after {
+  position: absolute;
+  inset: -4px;
+  content: '';
 }
 
 .mp-alley__party-short {
@@ -217,10 +224,17 @@
     pointer-events: none;
   }
 
-  /* In the column with the words, under them. */
-  .mp-alley__party {
-    position: static;
+  /* In the column with the title, under it. The welcome fills the column, so
+     there the button stays beside the mark. */
+  .mp-alley[data-first='off'] .mp-alley__party {
+    position: relative;
+    top: auto;
+    right: auto;
     align-self: flex-start;
+  }
+
+  .mp-alley[data-first='on'] .mp-alley__party {
+    right: 16px;
   }
 
   .mp-alley[data-first='off'] .mp-alley__top {
