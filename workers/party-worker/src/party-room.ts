@@ -17,10 +17,10 @@ import type { Actor, Outcome, PartyState, QueueItem, SongMeta, } from './party-c
 import { addItem, assignSinger, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setPaused, setVideos, singAgain, skip, songFailed, touch, } from './party-core'
 import { applyPlaylistMessage } from './party-playlist'
 import type { RoomPresence } from './party-public'
-import { readPresence, toPublicState } from './party-public'
+import { phonesView, readPresence, toPublicState } from './party-public'
 import { setLayout, setOriginal, setTheme, setVideoLyrics, } from './party-settings'
-import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
-import { applyAfterMessage, clearAfterForLegacyTv, IDLE_EXPIRY_MS, nextAlarmAt, } from './room-after'
+import type { ClientMessage, ErrorCode, LogLine, Media, PublicState, ServerMessage, } from './protocol'
+import { applyAfterMessage, clearForLegacyTv, IDLE_EXPIRY_MS, nextAlarmAt, } from './room-after'
 import type { Attachment } from './screens'
 import { actorOf, canSend, readAttachment, sameToken } from './screens'
 import { borrowRelay } from './song-relay'
@@ -540,12 +540,13 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       behind: msg.behind === true,
       receives: msg.receives === true,
       after: msg.after === true,
+      scoreboard: msg.scoreboard === true,
     }
     this.takeOver(ws, text(msg.page, 32))
     const now = Date.now()
     setHeld(party, songIdList(msg.songIds, MAX_SONG_IDS), now)
     setVideos(party, { kind: 'tv' }, msg.videos !== false, '', now)
-    clearAfterForLegacyTv(party, attachment.after === true)
+    clearForLegacyTv(party, attachment, now)
     return attachment
   }
 
@@ -764,14 +765,17 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     const party = this.party
     if (party === null) return
     const presence = this.presence(leaving)
-    const frame = JSON.stringify({
-      t: 'state',
-      s: toPublicState(party, presence),
-    } satisfies ServerMessage)
+    const state = toPublicState(party, presence)
+    const pack = (s: PublicState): string =>
+      JSON.stringify({ t: 'state', s } satisfies ServerMessage)
+    const forTv = pack(state)
+    const seenByPhones = phonesView(state)
+    const forPhones = seenByPhones === state ? forTv : pack(seenByPhones)
     for (const ws of presence.sockets) {
-      if (readAttachment(ws).role === 'pending') continue
+      const { role } = readAttachment(ws)
+      if (role === 'pending') continue
       try {
-        ws.send(frame)
+        ws.send(role === 'tv' ? forTv : forPhones)
       } catch {
         // Closing; its close handler broadcasts again.
       }

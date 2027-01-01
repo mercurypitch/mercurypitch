@@ -21,6 +21,8 @@ import { revealMs, startAfterState, syncAfterState } from './after-song'
 import type { OriginalSinger } from './original'
 import type { ErrorCode, Media, SongEnd } from './protocol'
 import { PARTY_LIMITS, sameMedia } from './protocol'
+import type { SingerTally } from './scoreboard'
+import { claimTally, tallySung } from './scoreboard'
 import type { StageLayoutState } from './stage-layout'
 import type { VideoLyricsState } from './video-lyrics'
 
@@ -105,6 +107,10 @@ export interface PartyState {
   theme?: PartyThemeId
   /** State between two songs while an end card stands; absent while playing or idle. */
   after?: AfterState
+  /** Each singer's night, by guest id or playlist name (scoreboard.ts). */
+  tallies?: Record<string, SingerTally>
+  /** The scoreboard stands on the TV; absent while it doesn't. */
+  board?: true
   played: number
   seq: number
   boostSeq: number
@@ -243,6 +249,7 @@ export function joinGuest(
 function claimNamedSongs(state: PartyState, guest: Guest): void {
   const target = guest.name.trim().toLowerCase()
   if (target === '' || target === 'guest') return
+  claimTally(state, guest)
   const live =
     state.current === null ? state.queue : [state.current, ...state.queue]
   for (const item of live) {
@@ -352,6 +359,7 @@ function leaveStage(
   voice?: AfterVoice,
 ): void {
   const leaving = state.current
+  if (leaving !== null && ended === 'sung') tallySung(state, leaving, score)
   if (leaving !== null && ended !== undefined) {
     const played: PlayedItem = {
       ...leaving,
@@ -390,7 +398,7 @@ export function hasReady(state: PartyState): boolean {
 function syncAfter(state: PartyState, now: number): void {
   state.after = syncAfterState(
     state.after,
-    state.autoAdvance,
+    state.board === true ? false : state.autoAdvance,
     hasReady(state),
     now,
   )
@@ -404,6 +412,8 @@ export function advance(
   score: number | null = null,
 ): void {
   leaveStage(state, ended, score)
+  // Nothing goes on stage while the scoreboard stands (party-after.ts).
+  if (state.board === true) return
   state.after = undefined
   const canPlay = (item: QueueItem): boolean => isReady(state, item)
   const first = state.queue.find(canPlay)
@@ -759,6 +769,7 @@ export function endParty(state: PartyState, actor: Actor): Outcome {
   if (!isHostLike(state, actor)) return fail('not_allowed')
   // The last song belongs on the set list everyone sees now.
   state.after = undefined
+  delete state.board
   state.queue = []
   advance(state, 'sung')
   state.status = 'ended'
