@@ -11,6 +11,7 @@ import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
 import { ExerciseShell } from '../ExerciseShell'
 import { inSeconds } from '../ExerciseTimer'
@@ -114,7 +115,7 @@ const LongNoteExercise: Component<LongNoteExerciseProps> = (props) => {
   return (
     <ExerciseShell
       type={EXERCISE_LONG_NOTE}
-      title={LONG_NOTE_PRACTICE.title}
+      title={EXERCISE_TITLES.title(EXERCISE_LONG_NOTE)}
       takeTitle="Long Note Practice"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}

@@ -1,11 +1,13 @@
 // ============================================================
-// Long Note Practice, the messages
+// Long Note, the messages
 // ============================================================
 //
 // TRANSLATOR NOTE. Long Note is a drill of the website's Exercises page: the
 // singer holds one note, and the drill measures how steady it stays. Merc's
 // room of the same name is another drill (src/features/long-note), with words
 // of its own.
+//
+// Its name comes from src/stores/exercise-titles.messages.ts.
 //
 //   Target        the note to hold. The dial it is picked with has the same
 //                 word over it (tone-words.messages.ts)
@@ -19,11 +21,6 @@
 import { defineCopy } from '@/lib/i18n/copy'
 
 const EN = {
-  // The name over the drill. The list of exercises has it one word shorter,
-  // "Long Note" (`title` in src/stores/exercise-titles.messages.ts): keep the
-  // two alike.
-  title: 'Long Note Practice',
-
   // ── Before a run ──
   brief: 'Hold a steady pitch. The longer and steadier, the better.',
   // Under it and, during a run, over the clock. {note} is in bold.
@@ -45,19 +42,12 @@ const EN = {
 export type LongNotePracticeMessages = typeof EN
 
 /**
- * The longest text of each tight slot, measured in the web app at 390 px wide:
- *
- *   `title`   before a run, 142 px between the "?" and the level, of Inter 600
- *             at 16 px (8.5 px a letter), which is 16 letters. The English
- *             takes 147 px and ends in dots there already, so it gets no
- *             longer. In a run the score stands in the same line, and more of
- *             the name goes
- *   `stability`, `steadyZone`   137 px each, in capitals of Inter at 11.2 px
- *             (8 px a letter). With a second line over one of the two figures
- *             they do not stand level. At 360 px it is 122 px, and 14 letters
+ * The longest text over each of the two figures, measured in the web app: 137
+ * px each at 390 px wide, in capitals of Inter at 11.2 px (8 px a letter).
+ * With a second line over one of them they do not stand level. At 360 px it is
+ * 122 px, and 14 letters.
  */
 const BUDGETS = {
-  title: 18,
   stability: 16,
   steadyZone: 16,
 } as const

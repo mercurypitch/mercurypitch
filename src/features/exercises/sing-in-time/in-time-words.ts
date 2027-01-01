@@ -23,7 +23,7 @@
 import { SING_IN_TIME } from './sing-in-time.messages'
 import type { NoteVerdict } from './take-judge'
 import type { Tune, TuneNote } from './tune-plan'
-import { BAR_BEATS, levelFor, levelWords } from './tune-plan'
+import { BAR_BEATS, IN_TIME_LEVELS, levelFor, levelWords } from './tune-plan'
 
 /** Under the brief: the run's length, tempo and what its tunes hold. */
 export function hintLine(level: number): string {
@@ -123,11 +123,12 @@ export function tuneLine(
   return `${head} ${capital(then)}`
 }
 
-/** Merc's line after a run: the one thing worth singing again, or the next level. */
+/** Merc's line after a run at `level`: the one thing worth singing again, or the next level. */
 export function coachLine(
   tunes: readonly Tune[],
   marks: readonly (readonly (NoteVerdict | null)[])[],
   shifts: readonly (number | null)[],
+  level: number,
 ): string {
   const heard = marks.flat().some((v) => v !== null && v.pitch !== 'not-heard')
   if (!heard) return SING_IN_TIME.nothingHeard
@@ -143,8 +144,12 @@ export function coachLine(
   const came = shifts.some(
     (s, i) => s !== null && s > (0.3 * 60) / tunes[i].bpm,
   )
-  if (chosen === null)
-    return came ? SING_IN_TIME.allButLate : SING_IN_TIME.allGood
+  if (chosen === null) {
+    if (came) return SING_IN_TIME.allButLate
+    return level < IN_TIME_LEVELS.length
+      ? SING_IN_TIME.allGood
+      : SING_IN_TIME.allGoodLast
+  }
   const note = tunes[chosen.tune].notes[chosen.index]
   const where = { note: note.syllable, tune: chosen.tune + 1 }
   if (chosen.v.pitch === 'not-heard')

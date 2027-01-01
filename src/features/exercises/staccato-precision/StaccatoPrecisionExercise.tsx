@@ -4,7 +4,7 @@ import { For } from 'solid-js'
 import { IconMic, IconMusic, IconZap } from '@/components/exercise-icons'
 import { NoteDial } from '@/components/NoteDial'
 import { updateDifficultyFromEma } from '@/features/practice-intelligence/difficulty-store'
-import { launchTargetNote } from '@/features/practice-intelligence/launch-override'
+import { launchDifficulty, launchTargetNote, } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
 import { percentSign } from '@/lib/i18n/format'
@@ -14,6 +14,7 @@ import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { DRILL_WORDS } from '../drill-words.messages'
 import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
 import { roundsLine } from '../rounds-line'
@@ -22,7 +23,7 @@ import { TONE_WORDS } from '../tone-words.messages'
 import { EXERCISE_STACCATO, runStoppedEarly } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
 import { STACCATO_PRECISION } from './staccato-precision.messages'
-import { useStaccatoPrecisionController } from './use-staccato-precision-controller'
+import { plannedRounds, useStaccatoPrecisionController, } from './use-staccato-precision-controller'
 
 /**
  * "Hear it first" plays three short notes, a chord's root, third and fifth:
@@ -146,7 +147,11 @@ const StaccatoPrecisionExercise: Component<StaccatoPrecisionExerciseProps> = (
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
           <p>{STACCATO_PRECISION.brief}</p>
-          <span class="idle-hint">{STACCATO_PRECISION.facts}</span>
+          <span class="idle-hint">
+            {STACCATO_PRECISION.facts(
+              plannedRounds(launchDifficulty(EXERCISE_STACCATO)),
+            )}
+          </span>
         </div>
       }
       idleSettings={
@@ -227,7 +232,7 @@ const StaccatoPrecisionExercise: Component<StaccatoPrecisionExerciseProps> = (
 
           {roundsCompleted() > 0 && lastRoundScore() > 0 && (
             <div class="mirror-melody-note-feedback">
-              {withSlots(STACCATO_PRECISION.lastNote(slots('score')), {
+              {withSlots(DRILL_WORDS.lastNote(slots('score')), {
                 score: () => (
                   <span>
                     {lastRoundScore()}

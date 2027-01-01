@@ -28,7 +28,7 @@
 
 import { createRoot } from 'solid-js'
 import type { Mock } from 'vitest'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
 import { planCreditsLine } from '@/components/billing/plan-credits'
 import type * as AuthServiceModule from '@/db/services/auth-service'
 import type * as BillingServiceModule from '@/db/services/billing-service'
@@ -185,6 +185,13 @@ const pricing = (packs: PricingPlan[]): Pricing => ({
   packs,
   stripeConfigured: true,
 })
+
+// The sync is loaded on demand (R84), and a busy machine can take longer over
+// its first load than a case waits. Loaded here, a case waits for the sync
+// alone.
+beforeAll(async () => {
+  await import('./plan-sync')
+}, 30_000)
 
 beforeEach(() => {
   vi.clearAllMocks()

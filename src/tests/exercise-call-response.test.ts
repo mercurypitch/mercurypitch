@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { generatePhrase, useCallResponseController, } from '@/features/exercises/call-response/use-call-response-controller'
+import { generatePhrase, plannedRounds, useCallResponseController, } from '@/features/exercises/call-response/use-call-response-controller'
 import { EXERCISE_CALL_RESPONSE } from '@/features/exercises/types'
 import type { BaseExerciseController } from '@/features/exercises/use-base-exercise'
+import { clearExerciseLaunchOverride, setExerciseLaunchOverride, } from '@/lib/domain/exercise-launch'
 import { midiToFrequency } from '@/lib/frequency-to-note'
 
 function createMockBase(
@@ -82,6 +83,32 @@ describe('useCallResponseController', () => {
       vi.useRealTimers()
     }
   })
+
+  it.each([1, 5, 10])(
+    'deals the rounds the setup promises at level %i',
+    async (difficulty) => {
+      vi.useFakeTimers()
+      setExerciseLaunchOverride(EXERCISE_CALL_RESPONSE, {
+        type: EXERCISE_CALL_RESPONSE,
+        difficulty,
+      })
+      try {
+        const totals: unknown[] = []
+        const base = createMockBase({
+          _updateMetrics: (m) => totals.push(m.totalRounds),
+        })
+        const ctrl = useCallResponseController(base, audioEngineMock)
+        ctrl.setBase(60, RANGE)
+        ctrl.startRounds()
+        await vi.advanceTimersByTimeAsync(1)
+
+        expect(totals[0]).toBe(plannedRounds(difficulty))
+      } finally {
+        clearExerciseLaunchOverride()
+        vi.useRealTimers()
+      }
+    },
+  )
 
   it('scores high when the singer reproduces every phrase note (relative-clock window)', async () => {
     vi.useFakeTimers()

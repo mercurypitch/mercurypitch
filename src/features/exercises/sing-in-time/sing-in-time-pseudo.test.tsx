@@ -89,7 +89,7 @@ const SLIPS = [
 /** The lines on a tune whose second note went so. */
 const onTune = (tune: Tune, slip: NoteVerdict, voice = true): string[] => {
   const marks = tune.notes.map((_, i) => (i === 1 ? slip : FINE))
-  return [tuneLine(tune, marks, voice), coachLine([tune], [marks], [0])]
+  return [tuneLine(tune, marks, voice), coachLine([tune], [marks], [0], 5)]
 }
 
 const LINES: Readonly<Record<string, () => string[]>> = {
@@ -111,8 +111,9 @@ const LINES: Readonly<Record<string, () => string[]>> = {
     ...onTune(TUNES[0], FINE, false),
     ...onTune(TUNES[0], verdict('in-tune', -50, 'on-time')),
     tuneLine(TUNES[0], [FINE, null], true),
-    coachLine([TUNES[0]], [TUNES[0].notes.map(() => FINE)], [2]),
-    coachLine([TUNES[0]], [[null]], [null]),
+    coachLine([TUNES[0]], [TUNES[0].notes.map(() => FINE)], [2], 5),
+    coachLine([TUNES[0]], [[null]], [null], 5),
+    coachLine([TUNES[0]], [TUNES[0].notes.map(() => FINE)], [0], 10),
   ],
   'each sheet': () =>
     TUNES.flatMap((tune) => [tuneWords(tune, true), tuneWords(tune, false)]),

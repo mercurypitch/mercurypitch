@@ -6,7 +6,7 @@
 // or the title where a drill gives none (exercise-take-title.test.tsx). The
 // recordings on a visitor's device have these names already, so they are the
 // same in every language, and "Mirror Melody" stays one word shorter than the
-// drill's name in the list of exercises.
+// drill's own name.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setAppLocale } from '@/lib/i18n/locale'

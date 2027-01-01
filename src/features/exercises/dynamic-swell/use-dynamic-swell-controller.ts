@@ -15,6 +15,11 @@ const DEVIATION_PENALTY = 2.0
 
 const INTERVALS = [0, 2, 4, 7] // unison, M2, M3, P5
 
+/** How long a note is held at this difficulty, in milliseconds: longer when it
+ *  is harder. The line before a run promises it from here too. */
+export const plannedHoldMs = (difficulty: number): number =>
+  Math.round(HOLD_DURATION_MS * (2 - difficultyFactor(difficulty)))
+
 export function useDynamicSwellController(
   base: BaseExerciseController,
   audioEngine: { playTone: (freq: number, duration?: number) => Promise<void> },
@@ -46,8 +51,7 @@ export function useDynamicSwellController(
     // Scale steadiness tolerance + swell duration by adaptive difficulty.
     const difficulty = launchDifficulty(EXERCISE_DYNAMIC_SWELL)
     const f = difficultyFactor(difficulty)
-    // Harder = longer hold: base * (2 - factor). At d5, f=1 -> 8000ms.
-    holdDurationMs = Math.round(HOLD_DURATION_MS * (2 - f))
+    holdDurationMs = plannedHoldMs(difficulty)
     // Harder = tighter window: penalty / factor. At d5, f=1 -> 2.0.
     deviationPenalty = DEVIATION_PENALTY / f
     targetNotes = INTERVALS.map((i) => baseMidi + i)

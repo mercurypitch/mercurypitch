@@ -102,6 +102,7 @@ export function useMirrorMelodyController(
     batch(() => {
       base._setTargetPitch(midiToFreq(midi))
       base._updateMetrics({
+        phase: 1, // the note plays, and the singer listens
         noteIndex,
         melodyLength: melody.length,
         currentMidi: midi,
@@ -119,7 +120,7 @@ export function useMirrorMelodyController(
 
   function startMatching(): void {
     if (_cancelled) return
-    base._updateMetrics({ phase: 2 }) // matching phase indicator
+    base._updateMetrics({ phase: 2 }) // the singer's turn
 
     phaseTimer = setTimeout(() => {
       if (_cancelled) return

@@ -23,8 +23,7 @@
 // do. Its dots say which of this week's days were warmed up and ring
 // today. There is no streak, and nothing marks a day that was missed.
 
-import { formatDate, formatList } from '@/lib/i18n/format'
-import { appLocale, intlTag } from '@/lib/i18n/locale'
+import { formatDate, formatPlainList } from '@/lib/i18n/format'
 import { WARM_UP_DAYS } from './warm-up-days.messages'
 
 /** Where the dates live, and the settings row they sync as. */
@@ -174,17 +173,6 @@ function dayName(day: string): string {
 }
 
 /**
- * Days as a list a sentence ends with. In English it is "Monday, Tuesday
- * and today" on every phone: `formatList` alone would write a comma before
- * "and" on one set to American English.
- */
-function listed(days: readonly string[]): string {
-  return intlTag(appLocale()) === 'en'
-    ? new Intl.ListFormat('en-GB').format(days)
-    : formatList(days)
-}
-
-/**
  * What a screen reader hears for the dots: the days warmed up, by name,
  * today as "today" ("Warmed up this week: Monday, Tuesday and today").
  * Only the days that were: nothing names a day without one.
@@ -193,5 +181,5 @@ export function weekSaid(dots: readonly WeekDot[]): string {
   const days = dots
     .filter((dot) => dot.warmed)
     .map((dot) => (dot.today ? WARM_UP_DAYS.today : dayName(dot.day)))
-  return WARM_UP_DAYS.week({ days: listed(days) })
+  return WARM_UP_DAYS.week({ days: formatPlainList(days) })
 }

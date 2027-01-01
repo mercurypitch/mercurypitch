@@ -31,6 +31,7 @@ vi.mock('./use-base-exercise', async () => ({
   useBaseExercise: (await import('./tone-run.fixture')).standIn,
 }))
 
+import { setExerciseLaunchOverride } from '@/lib/domain/exercise-launch'
 import { saidIn } from '@/tests/helpers/said-in'
 import { useDynamicSwellController } from './dynamic-swell/use-dynamic-swell-controller'
 import { useSirenController } from './siren/use-siren-controller'
@@ -38,6 +39,8 @@ import { useStaccatoPrecisionController } from './staccato-precision/use-staccat
 import type { Drill, Screen } from './tone-drills.fixture'
 import { clearAway, droneAsks, droneExample, droneFacts, droneNote, open, pursuitFacts, SCREENS, SPANS, } from './tone-drills.fixture'
 import { standIn } from './tone-run.fixture'
+import type { ExerciseType } from './types'
+import { EXERCISE_DYNAMIC_SWELL, EXERCISE_SIREN, EXERCISE_STACCATO, } from './types'
 import type { BaseExerciseController } from './use-base-exercise'
 
 beforeEach(clearAway)
@@ -112,7 +115,7 @@ const YOUR_NOTE = "tip: The note you're singing right now"
 
 const SAID: Record<Screen, string[]> = {
   'long note, before a run': [
-    ...waiting('Long Note Practice'),
+    ...waiting('Long Note'),
     ...LONG_NOTE,
     'Target',
     ...TIMER,
@@ -121,7 +124,7 @@ const SAID: Record<Screen, string[]> = {
   ],
   'long note, the example': ['Listen: E3. Hold it as steady as that.'],
   'long note, a run with nothing measured': [
-    ...running('Long Note Practice'),
+    ...running('Long Note'),
     ...LONG_NOTE,
     ...TRACKER,
     'Target: E3',
@@ -216,7 +219,7 @@ const SAID: Record<Screen, string[]> = {
   'pitch hold, a run that is over': ['In Zone: 64% · Survived: 8.2s'],
 
   'vibrato, before a run': [
-    ...waiting('Vibrato Practice'),
+    ...waiting('Vibrato'),
     VIBRATO,
     ...STYLES,
     'Quick, subtle shimmer: the polished sound.',
@@ -236,7 +239,7 @@ const SAID: Record<Screen, string[]> = {
     WAVE,
   ],
   'vibrato, a run with no voice': [
-    ...running('Vibrato Practice'),
+    ...running('Vibrato'),
     VIBRATO,
     ...TRACKER,
     '...',
@@ -286,7 +289,7 @@ const SAID: Record<Screen, string[]> = {
   'vibrato, a run with none in it': ['Rate: 0 Hz · Depth: 0¢'],
 
   'slide, before a run': [
-    ...waiting('Slide Practice'),
+    ...waiting('Slide In/Out'),
     'Slide cleanly from one note to another. No scooping, no overshoot.',
     'From',
     'To',
@@ -297,7 +300,7 @@ const SAID: Record<Screen, string[]> = {
     'Listen: E3, then G3. You slide from one to the other.',
   ],
   'slide, a run with no voice': [
-    ...running('Slide Practice'),
+    ...running('Slide In/Out'),
     'E3',
     '→',
     'G3',
@@ -595,12 +598,15 @@ describe('Drone Intonation, in English', () => {
   })
 })
 
-/** What the first rounds of a run tell its drill, at the level a singer
- *  starts on: how many there are, and how long a note is held. */
+/** What the first rounds of a run at a level tell its drill: how many there
+ *  are, and how long a note is held. */
 const dealt = async (
+  type: ExerciseType,
+  difficulty: number,
   deal: (base: BaseExerciseController) => void,
 ): Promise<Record<string, number>> => {
   clearAway()
+  setExerciseLaunchOverride(type, { type, difficulty })
   vi.useFakeTimers()
   const metrics: Record<string, number> = {}
   deal({
@@ -613,29 +619,52 @@ const dealt = async (
 }
 const silent = { playTone: async () => await Promise.resolve() }
 
+/** What a drill's card promises of a run at a level. */
+const card = (drill: Drill, difficulty: number): string =>
+  line(
+    () => open(drill, { difficulty }).querySelector<HTMLElement>('.idle-hint')!,
+  )
+
 describe('the drills of rounds, in English', () => {
-  it('promise on the card what a run at the starting level has', async () => {
-    const siren = await dealt((base) => {
-      const run = useSirenController(base, silent)
-      run.setBase(52, 45, 69)
-      run.startRounds()
-    })
-    const swell = await dealt((base) => {
-      const run = useDynamicSwellController(base, silent)
-      run.setBase(52)
-      run.startRounds()
-    })
-    const staccato = await dealt((base) => {
-      const run = useStaccatoPrecisionController(base, silent)
-      run.setBase(52)
-      run.startRounds()
-    })
-    const card = (drill: Drill): string =>
-      line(() => open(drill).querySelector<HTMLElement>('.idle-hint')!)
-    expect([card('siren'), card('swell'), card('staccato')]).toEqual([
-      `${siren.totalRounds} rounds · Ascending and descending sirens`,
-      `${swell.totalRounds} rounds · ${swell.holdMs / 1000}-second holds · Varying pitches`,
-      `${staccato.totalRounds} rounds · Short attacks · Spanning one octave`,
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])(
+    'promise on the card what a run at level %i has',
+    async (level) => {
+      const siren = await dealt(EXERCISE_SIREN, level, (base) => {
+        const run = useSirenController(base, silent)
+        run.setBase(52, 45, 69)
+        run.startRounds()
+      })
+      const swell = await dealt(EXERCISE_DYNAMIC_SWELL, level, (base) => {
+        const run = useDynamicSwellController(base, silent)
+        run.setBase(52)
+        run.startRounds()
+      })
+      const staccato = await dealt(EXERCISE_STACCATO, level, (base) => {
+        const run = useStaccatoPrecisionController(base, silent)
+        run.setBase(52)
+        run.startRounds()
+      })
+      const held = Math.round(swell.holdMs / 1000)
+      expect([
+        card('siren', level),
+        card('swell', level),
+        card('staccato', level),
+      ]).toEqual([
+        `${siren.totalRounds} rounds · Ascending and descending sirens`,
+        `${swell.totalRounds} rounds · ${held}-second holds · Varying pitches`,
+        `${staccato.totalRounds} rounds · Short attacks · Spanning one octave`,
+      ])
+    },
+  )
+
+  it('promise more at the last level than at the first', () => {
+    expect([1, 10].map((level) => card('swell', level))).toEqual([
+      '4 rounds · 5-second holds · Varying pitches',
+      '4 rounds · 11-second holds · Varying pitches',
+    ])
+    expect([1, 10].map((level) => card('staccato', level))).toEqual([
+      '5 rounds · Short attacks · Spanning one octave',
+      '8 rounds · Short attacks · Spanning one octave',
     ])
   })
 })

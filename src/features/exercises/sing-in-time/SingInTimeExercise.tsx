@@ -217,10 +217,13 @@ const SingInTimeExercise: Component<SingInTimeExerciseProps> = (props) => {
     if (playing?.kind === 'do') return doLine(first())
     if (playing?.kind === 'again')
       return SING_IN_TIME.again({ n: playing.tune + 1 })
-    if (complete() && result() !== null) {
+    const ended = complete() ? result() : null
+    if (ended !== null) {
       // a stopped run was practice, and its notes are below
       if (stopped()) return SING_IN_TIME.stopped
-      return coachLine(run.tunes(), run.marks(), run.shifts())
+      // the level it was sung at: a clean run has moved the singer on by now
+      const sungAt = ended.metrics.level
+      return coachLine(run.tunes(), run.marks(), run.shifts(), sungAt)
     }
     return SING_IN_TIME.brief
   }

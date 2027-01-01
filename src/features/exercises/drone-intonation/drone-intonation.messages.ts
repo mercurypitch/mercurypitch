@@ -92,9 +92,6 @@ const EN = {
   // the piano's note the pure one is, from 2 to 16 cents.
   low: plural({ other: '{n} cents low' }),
   high: plural({ other: '{n} cents high' }),
-  // Under the drill once a round is done: {score} is how well it went, a
-  // percentage with its sign.
-  lastRound: 'Last round: {score}',
 } as const
 
 export type DroneIntonationMessages = typeof EN

@@ -14,10 +14,20 @@ const GAP_BEFORE_MATCH_MS = 300
 const MATCH_WINDOW_MS = 1500 // short window for staccato
 const SCORE_TOLERANCE_K = 1.5 // cents penalty multiplier (lower = more lenient)
 
-// Generate varied target notes spanning roughly an octave
+// What a round may ask for, in semitones over the center: an octave of them.
+const INTERVALS = [0, 2, 4, 5, 7, 9, 11, 12]
+
+/** Rounds a run has at this difficulty: more when it is harder, and no more
+ *  than there are notes to ask for. The line before a run promises them from
+ *  here too. */
+export const plannedRounds = (difficulty: number): number =>
+  Math.min(
+    INTERVALS.length,
+    Math.round(ROUNDS * (2 - difficultyFactor(difficulty))),
+  )
+
 function generateNotes(baseMidi: number, rounds: number): number[] {
-  const intervals = [0, 2, 4, 5, 7, 9, 11, 12]
-  const shuffled = [...intervals].sort(() => Math.random() - 0.5)
+  const shuffled = [...INTERVALS].sort(() => Math.random() - 0.5)
   return shuffled.slice(0, rounds).map((i) => baseMidi + i)
 }
 
@@ -56,8 +66,7 @@ export function useStaccatoPrecisionController(
     // Read effective difficulty at round setup (not module load).
     const d = launchDifficulty(EXERCISE_STACCATO)
     const factor = difficultyFactor(d)
-    // More rounds when harder (factor < 1 → 2 - factor > 1); == ROUNDS at d5.
-    const rounds = Math.round(ROUNDS * (2 - factor))
+    const rounds = plannedRounds(d)
     // Tighter/faster timing when harder; == base at d5 (factor === 1).
     notePlayDurationMs = NOTE_PLAY_DURATION_MS * factor
     matchWindowMs = MATCH_WINDOW_MS * factor

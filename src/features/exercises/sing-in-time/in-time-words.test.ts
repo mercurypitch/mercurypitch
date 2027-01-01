@@ -155,8 +155,19 @@ describe('after the run', () => {
         run,
         [tuneWith({}), tuneWith({}), tuneWith({})],
         [0.1, 0.1, 0.1],
+        5,
       ),
     ).toBe('Every note in tune and on the beat. Ready for the next level.')
+  })
+
+  it('names no next level after a clean run at the last', () => {
+    const clean = [tuneWith({}), tuneWith({}), tuneWith({})]
+    expect(
+      [9, 10].map((level) => coachLine(run, clean, [0.1, 0.1, 0.1], level)),
+    ).toEqual([
+      'Every note in tune and on the beat. Ready for the next level.',
+      'Every note in tune and on the beat.',
+    ])
   })
 
   it('says a late entry was counted from the first note, never as wrong notes', () => {
@@ -165,6 +176,7 @@ describe('after the run', () => {
         run,
         [tuneWith({}), tuneWith({}), tuneWith({})],
         [0.1, 0.6, 0.1],
+        5,
       ),
     ).toBe(
       'Every note in tune. You came in after the beat, so I counted from your first note: try coming in on 1.',
@@ -177,26 +189,26 @@ describe('after the run', () => {
       tuneWith({ 3: off(-90) }),
       tuneWith({ 4: NOT_HEARD }),
     ]
-    expect(coachLine(run, marks, [0, 0, 0])).toBe(
+    expect(coachLine(run, marks, [0, 0, 0], 5)).toBe(
       "We didn't hear a steady note on re in tune 3. Keep the beat going, and come in on the next note.",
     )
-    expect(coachLine(run, marks.slice(0, 2), [0, 0])).toBe(
+    expect(coachLine(run, marks.slice(0, 2), [0, 0], 5)).toBe(
       'Fa in tune 2 sat flat. Hear do in your head, find fa from it, then sing it again.',
     )
-    expect(coachLine(run, marks.slice(0, 1), [0])).toBe(
+    expect(coachLine(run, marks.slice(0, 1), [0], 5)).toBe(
       'Re in tune 1 came in early. Count 1, 2 out loud once, then sing it again.',
     )
   })
 
   it('counts the bar line round for a note on 1', () => {
-    expect(coachLine(run, [tuneWith({ 3: late() })], [0])).toBe(
+    expect(coachLine(run, [tuneWith({ 3: late() })], [0], 5)).toBe(
       'Fa in tune 1 came in late. Count 4, 1 out loud once, then sing it again.',
     )
   })
 
   it('asks after the microphone when it heard no note at all', () => {
     const none = TUNE.notes.map(() => NOT_HEARD)
-    expect(coachLine(run, [none, none, none], [null, null, null])).toBe(
+    expect(coachLine(run, [none, none, none], [null, null, null], 5)).toBe(
       "I didn't hear a note. Check the microphone, then sing along on the next run.",
     )
   })

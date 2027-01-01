@@ -10,15 +10,17 @@
 //
 // A note's name, "E3" or "F#3", is written the same in every language.
 
-import { defineCopy } from '@/lib/i18n/copy'
+import { defineCopy, plural } from '@/lib/i18n/copy'
 
 const EN = {
   // ── Before a run ──
   brief:
     'Hear a short note, then sing it back with a crisp, precise attack. Sharpen your pitch accuracy on quick entries.',
-  // Under it, small, what a run is made of. Its notes lie no more than an
-  // octave apart.
-  facts: '8 rounds · Short attacks · Spanning one octave',
+  // Under it, small, what a run is made of: five to eight rounds, by the
+  // level. Its notes lie no more than an octave apart.
+  facts: plural({
+    other: '{n} rounds · Short attacks · Spanning one octave',
+  }),
   // Merc's line while he plays an example.
   example: 'Listen: three short notes, up from {note}.',
 
@@ -26,9 +28,6 @@ const EN = {
   // In Merc's bubble: while the note plays, and when it is the singer's turn.
   listen: 'Listen...',
   sing: 'Sing {note}, crisp and short!',
-  // Under the drill once a note is done: {score} is how well it went, a
-  // percentage with its sign.
-  lastNote: 'Last note: {score}',
 } as const
 
 export type StaccatoPrecisionMessages = typeof EN

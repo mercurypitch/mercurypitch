@@ -10,17 +10,17 @@
 //
 // A note's name, "E3" or "F#3", is written the same in every language.
 
-import { defineCopy, select } from '@/lib/i18n/copy'
+import { defineCopy, plural, select } from '@/lib/i18n/copy'
 
 const EN = {
   // ── Before a run ──
   brief:
     'Hold a note and swell your volume from soft to loud and back. Scored on staying in tune and how wide the swell is.',
-  // Under it, small, what a run is made of.
-  facts: '4 rounds · 8-second holds · Varying pitches',
-  // What the dial of notes is for, over it: the lowest of the four notes that
-  // a run has.
-  startingNote: 'Starting Note',
+  // Under it, small, what a run is made of. {n} is how long each note is held,
+  // in whole seconds: five to eleven, by the level.
+  facts: plural({
+    other: '4 rounds · {n}-second holds · Varying pitches',
+  }),
   // Merc's line while he plays the note, which he cannot make louder: that is
   // for the singer to do.
   example: 'Listen: {note}, the note to hold. The swell is yours.',

@@ -3,7 +3,7 @@ import { createEffect, createSignal, For, onCleanup, onMount, Show, untrack, } f
 import { IconExpand, IconMic, IconMusic } from '@/components/exercise-icons'
 import { NoteDial } from '@/components/NoteDial'
 import { updateDifficultyFromEma } from '@/features/practice-intelligence/difficulty-store'
-import { launchTargetNote } from '@/features/practice-intelligence/launch-override'
+import { launchDifficulty, launchTargetNote, } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
 import { formatFixed, percentSign } from '@/lib/i18n/format'
@@ -13,6 +13,7 @@ import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { DRILL_WORDS } from '../drill-words.messages'
 import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
 import { roundsLine } from '../rounds-line'
@@ -21,7 +22,7 @@ import { EXERCISE_DYNAMIC_SWELL, runStoppedEarly } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
 import { DYNAMIC_SWELL } from './dynamic-swell.messages'
 import { dynamicRangeDb, levelFraction, rangeVerdict, rmsToDb, targetFraction, } from './swell-dynamics'
-import { useDynamicSwellController } from './use-dynamic-swell-controller'
+import { plannedHoldMs, useDynamicSwellController, } from './use-dynamic-swell-controller'
 
 interface DynamicSwellExerciseProps {
   audioEngine: AudioEngine
@@ -161,12 +162,18 @@ const DynamicSwellExercise: Component<DynamicSwellExerciseProps> = (props) => {
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
           <p>{DYNAMIC_SWELL.brief}</p>
-          <span class="idle-hint">{DYNAMIC_SWELL.facts}</span>
+          <span class="idle-hint">
+            {DYNAMIC_SWELL.facts(
+              Math.round(
+                plannedHoldMs(launchDifficulty(EXERCISE_DYNAMIC_SWELL)) / 1000,
+              ),
+            )}
+          </span>
         </div>
       }
       idleSettings={
         <NoteDial
-          label={DYNAMIC_SWELL.startingNote}
+          label={DRILL_WORDS.startingNote}
           notes={getNoteOptions(vocalRangePreset())}
           selected={startNote()}
           onChange={setStartNote}

@@ -418,15 +418,15 @@ const SAID: Record<Screen, string[]> = {
     'Avg Accuracy: 74% · Best Round: 92% · Rounds: 6',
   ],
 
-  // Mirror Melody.
+  // Mirror the Melody.
   'a melody to mirror, before a run': [
-    ...waiting('Mirror Melody'),
+    ...waiting('Mirror the Melody'),
     'Listen to each note played, then sing it back. Match pitch and timing.',
     'Root Note',
     'Start',
   ],
   'a melody to mirror, a run': [
-    ...running('Mirror Melody'),
+    ...running('Mirror the Melody'),
     ' Listen...',
     ...TRACKER,
     ...STOP,

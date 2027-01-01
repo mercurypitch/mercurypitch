@@ -5,7 +5,7 @@ import { IconMic, IconMusic, IconReply } from '@/components/exercise-icons'
 import { GUITAR_MODES } from '@/components/guitar/guitar-modes.messages'
 import { NoteDial } from '@/components/NoteDial'
 import { updateDifficultyFromEma } from '@/features/practice-intelligence/difficulty-store'
-import { launchTargetNote, launchTargetNotes, } from '@/features/practice-intelligence/launch-override'
+import { launchDifficulty, launchTargetNote, launchTargetNotes, } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
 import { percentSign } from '@/lib/i18n/format'
@@ -22,7 +22,7 @@ import { createNoteDemo } from '../stage/note-demo'
 import { EXERCISE_CALL_RESPONSE, runStoppedEarly } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
 import { CALL_RESPONSE } from './call-response.messages'
-import { useCallResponseController } from './use-call-response-controller'
+import { plannedRounds, useCallResponseController, } from './use-call-response-controller'
 
 /** "Hear it first" plays three notes up from the key note: do, re, mi. */
 const EXAMPLE_PHRASE = [0, 2, 4] as const
@@ -107,7 +107,10 @@ const CallResponseExercise: Component<CallResponseExerciseProps> = (props) => {
   const phase = () => base.state().metrics.phase ?? 0
   const currentMidi = () => base.state().metrics.currentMidi ?? 0
   const roundsCompleted = () => base.state().metrics.roundsCompleted ?? 0
-  const totalRounds = () => base.state().metrics.totalRounds ?? 5
+  // The hint promises the rounds that setBase will deal.
+  const promisedRounds = () =>
+    plannedRounds(launchDifficulty(EXERCISE_CALL_RESPONSE))
+  const totalRounds = () => base.state().metrics.totalRounds ?? promisedRounds()
   const lastRoundScore = () => base.state().metrics.lastRoundScore ?? 0
   const phraseLength = () => base.state().metrics.phraseLength ?? 0
 
@@ -147,9 +150,10 @@ const CallResponseExercise: Component<CallResponseExerciseProps> = (props) => {
         <div class="exercise-idle-placeholder">
           <p>{CALL_RESPONSE.brief}</p>
           <span class="idle-hint">
-            {withSlots(CALL_RESPONSE.facts(slots('note')), {
-              note: startNote,
-            })}
+            {withSlots(
+              CALL_RESPONSE.facts(promisedRounds(), slots('n', 'note')),
+              { n: promisedRounds, note: startNote },
+            )}
           </span>
         </div>
       }

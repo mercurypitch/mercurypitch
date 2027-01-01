@@ -10,6 +10,7 @@ import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
 import { freqToExactMidi } from '../exercise-scoring-utils'
 import { EXERCISE_SHELL } from '../exercise-shell.messages'
@@ -146,7 +147,7 @@ const SlideExercise: Component<SlideExerciseProps> = (props) => {
   return (
     <ExerciseShell
       type={EXERCISE_SLIDE}
-      title={SLIDE_PRACTICE.title}
+      title={EXERCISE_TITLES.title(EXERCISE_SLIDE)}
       takeTitle="Slide Practice"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
