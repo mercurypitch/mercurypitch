@@ -4,6 +4,8 @@
 .pill {
   display: flex;
   flex-direction: column;
+  /* Older Chromes set the icon and the level track to the left without it. */
+  align-items: stretch;
   width: var(--pill-width, 46px);
   /* Idle: only the capsule base. Touch slides the level track out. */
   height: var(--pill-size, 46px);

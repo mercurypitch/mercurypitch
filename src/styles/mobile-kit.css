@@ -10,6 +10,17 @@
 
 @import './icon-size.css';
 
+/* ── Buttons in older browsers ──
+   Chrome's own stylesheet used to start the contents of every button at its
+   top left (align-items: flex-start; the televisions' Chrome 87 and 112 still
+   do), and a button laid out as a flexbox or a grid came out with its parts
+   at the edge and its bars without a width. Today's browsers leave it at the
+   initial value, and so does this, for every page that has the kit. Any class
+   still decides for itself. */
+button {
+  align-items: normal;
+}
+
 :root {
   /* ── Safe areas ──
      Resolve to real insets only with viewport-fit=cover in the HTML entry;

@@ -5,11 +5,15 @@
   display: inline-flex;
   box-sizing: border-box;
   flex: none;
-  align-items: center;
   justify-content: center;
   gap: 0.4rem;
   cursor: pointer;
   white-space: nowrap;
+}
+/* With a weight of its own: the kit gives every button today's alignment
+   (mobile-kit.css), and that outweighs a :where(). */
+.trigger {
+  align-items: center;
 }
 .trigger > svg {
   flex: none;
