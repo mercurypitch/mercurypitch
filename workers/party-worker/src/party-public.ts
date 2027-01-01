@@ -11,6 +11,7 @@ import { ORIGINAL_AT_FIRST, originalId } from './original'
 import type { PartyState, QueueItem } from './party-core'
 import { inTurn, isReady } from './party-core'
 import type { Arrival, PublicItem, PublicState } from './protocol'
+import { publicScoreboard, singerCount } from './scoreboard'
 import type { Attachment } from './screens'
 import { readAttachment } from './screens'
 import { readStageLayout, STAGE_LAYOUT_AT_FIRST } from './stage-layout'
@@ -25,6 +26,8 @@ export interface Presence {
   tvReceives: boolean
   /** A connected TV declared `hello.after: true`. */
   tvAfter?: boolean
+  /** A connected TV declared `hello.scoreboard: true`. */
+  tvScoreboard?: boolean
   /** The song on stage whose original singer the TV has. */
   originalOf?: string
   /** Guests whose phone is connected now, by id. */
@@ -57,6 +60,7 @@ export function readPresence(
     tvBehind: tvs.length > 0 && tvs.every((tv) => tv.behind === true),
     tvReceives: tvs.some((tv) => tv.receives === true),
     tvAfter: tvs.some((tv) => tv.after === true),
+    tvScoreboard: tvs.some((tv) => tv.scoreboard === true),
     originalOf: tvs.find((tv) => tv.originalOf !== undefined)?.originalOf,
     online: new Set(guests.map((page) => page.guestId)),
     canMic: new Set(
@@ -106,6 +110,9 @@ export function toPublicState(
     tvBehind: presence.tvBehind,
     tvReceives: presence.tvReceives,
     ...(presence.tvAfter === undefined ? {} : { tvAfter: presence.tvAfter }),
+    ...(presence.tvScoreboard === undefined
+      ? {}
+      : { tvScoreboard: presence.tvScoreboard }),
     guests: state.guests.map((g) => {
       const online = presence.online.has(g.id)
       const noMic =
@@ -151,6 +158,15 @@ export function toPublicState(
     })),
     sinceSong:
       state.sungAt === undefined ? undefined : Math.max(0, now - state.sungAt),
+    singers: singerCount(state),
+    ...(state.board === true && state.current === null
+      ? { scoreboard: publicScoreboard(state) }
+      : {}),
     notice: state.notice,
   }
 }
+
+/** A phone only has to know that the scoreboard stands. The list is long, and
+ * would go to every phone again with everything that happens. */
+export const phonesView = (state: PublicState): PublicState =>
+  state.scoreboard === undefined ? state : { ...state, scoreboard: [] }

@@ -6,7 +6,7 @@
 // Object alarm deadlines for PartyRoom.
 
 import { scoreOf, text, voiceOf } from './messages'
-import { continueAfter, holdAfter, setAutoAdvance, showPlayed, } from './party-after'
+import { closeScoreboard, continueAfter, holdAfter, setAutoAdvance, setScoreboard, showPlayed, } from './party-after'
 import type { Actor, Outcome, PartyState } from './party-core'
 import { isHost, songEnded } from './party-core'
 import type { ClientMessage } from './protocol'
@@ -29,6 +29,22 @@ function applyShowPlayed(
     return { ok: true }
   }
   return showPlayed(party, actor, text(itemId), now)
+}
+
+/** Opens only where a TV can show it, or where no TV is connected yet. */
+function applyScoreboard(
+  party: PartyState,
+  actor: Actor,
+  open: unknown,
+  tvs: readonly TvAttachment[],
+  now: number,
+): Outcome {
+  if (actor.kind !== 'tv' && !isHost(party, actor.guestId)) {
+    return { ok: false, error: 'not_allowed' }
+  }
+  const cannot = tvs.length > 0 && !tvs.some((tv) => tv.scoreboard === true)
+  if (open === true && cannot) return { ok: true }
+  return setScoreboard(party, actor, open, now)
 }
 
 function applyEnded(
@@ -86,6 +102,8 @@ export function applyAfterMessage(
       )
     case 'showPlayed':
       return applyShowPlayed(party, actor, msg.itemId, tvs, now)
+    case 'scoreboard':
+      return applyScoreboard(party, actor, msg.open, tvs, now)
     case 'ended':
       return applyEnded(party, actor, msg, ws, now)
     default:
@@ -101,6 +119,17 @@ export function clearAfterForLegacyTv(
   if (!tvAfter && party.after !== undefined) {
     continueAfter(party, { kind: 'tv' })
   }
+}
+
+/** An older TV that takes the party over shows neither the scoreboard nor,
+ * maybe, the end card under it. */
+export function clearForLegacyTv(
+  party: PartyState,
+  tv: TvAttachment,
+  now: number,
+): void {
+  if (tv.scoreboard !== true) closeScoreboard(party, now)
+  clearAfterForLegacyTv(party, tv.after === true)
 }
 
 /** A party nobody touched for this long is deleted. */

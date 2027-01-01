@@ -6,6 +6,7 @@
 // in the middle of a song still knows how many there were.
 
 import type { PartyState, QueueItem } from './party-core'
+import { tallyLateCheers } from './scoreboard'
 
 /** Taps a phone may send at once. It gathers them for half a second. */
 export const MAX_AT_ONCE = 5
@@ -38,6 +39,9 @@ export function cheerFor(
   if (state.guests.every(({ id }) => id !== guestId)) return null
   const n = Math.min(Number(taps), MAX_AT_ONCE)
   const total = (item.cheers?.[guestId] ?? 0) + n
+  // First: an older party's tallies are made from the songs, and would have
+  // these cheers already.
+  tallyLateCheers(state, item, n)
   item.cheers = { ...item.cheers, [guestId]: total }
   return { n, total }
 }

@@ -14,6 +14,7 @@ export type Attachment =
       behind?: boolean
       receives?: boolean
       after?: boolean
+      scoreboard?: boolean
       originalOf?: string
     }
   /** songIds: the phone songs this page can send. sings: the song it last

@@ -115,6 +115,21 @@ export interface PublicPlayed extends PublicItem {
   voice?: AfterVoice
 }
 
+/** One singer on the scoreboard. */
+export interface PublicSinger {
+  guestId: string
+  name: string
+  /** Songs sung to their end tonight. */
+  songs: number
+  /** Everybody's taps on "Cheer" for those songs. */
+  cheers: number
+  /** The best percentage, or null when none of their songs has one. */
+  score: number | null
+  /** The song of that percentage; without one, the last song they sang. The TV keeps voice prints by this id. */
+  itemId: string
+  title: string
+}
+
 export interface PublicNotice {
   id: number
   text: string
@@ -161,6 +176,13 @@ export interface PublicState {
   theme?: PartyThemeId
   /** So many milliseconds ago one was last sung to its end. */
   sinceSong?: number
+  /** How many people have sung a song to its end. Absent from an older room. */
+  singers?: number
+  /** A connected TV can show the scoreboard (`hello.scoreboard`). */
+  tvScoreboard?: boolean
+  /** The scoreboard stands on the TV: everybody who sang, in order. Phones get
+   * an empty list. Absent while it doesn't stand. */
+  scoreboard?: PublicSinger[]
   notice: PublicNotice | null
 }
 
@@ -203,6 +225,8 @@ export type ClientMessage =
       videos?: boolean
       /** It shows the end card between two songs from the room's state. */
       after?: boolean
+      /** It can show the scoreboard. */
+      scoreboard?: boolean
     }
   | {
       t: 'hello'
@@ -251,6 +275,8 @@ export type ClientMessage =
   | { t: 'continue'; itemId?: string }
   /** Host: show a played song's end card on the TV again, always held. */
   | { t: 'showPlayed'; itemId: string }
+  /** Host or TV: put the scoreboard on the TV between two songs, or take it down. */
+  | { t: 'scoreboard'; open: boolean }
   | { t: 'rename'; name: string }
   /** Host: another guest may run the party too. */
   | { t: 'makeHost'; guestId: string }
