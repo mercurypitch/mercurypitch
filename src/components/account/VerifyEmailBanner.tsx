@@ -6,8 +6,8 @@
 // Resend button; dismissing hides it for the session. Self-contained (checks
 // /me itself, re-checks on every auth transition via authStamp) so any shell
 // — the studio app or the standalone Karaoke Night page — can mount it
-// without threading account state. Also surfaces the outcome of the emailed
-// confirm link (#everified fragment consumed at boot) as a toast.
+// without threading account state. Also finishes the emailed confirm link the
+// page was opened with (confirm-link.ts), and says what became of it.
 //
 // Placement: the desktop pill floats bottom-centre. On a phone that corner is
 // where the tab bar, the toasts and every bottom sheet already are, and the
@@ -25,10 +25,9 @@ import { createEffect, createSignal, onMount, Show } from 'solid-js'
 import { authStamp, fetchMe, hasValidToken, resendVerificationEmail, takeEmailVerifyResult, } from '@/db/services/auth-service'
 import { publishFootSpace } from '@/lib/foot-space'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
-import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { failureLine } from '@/lib/no-answer-copy'
-import { confirmedGiftMessage } from '@/stores/launch-gift-store'
 import { showNotification } from '@/stores/notifications-store'
+import { followConfirmLink, sayConfirmed, sayLinkIsDead } from './confirm-link'
 import { VERIFY_EMAIL } from './verify-email.messages'
 import styles from './VerifyEmailBanner.module.css'
 
@@ -81,6 +80,8 @@ function refresh(stamp: unknown): Promise<void> {
   wasSignedIn = signedIn
   if (inFlight !== null && inFlight.stamp === stamp) return inFlight.done
   const done = (async () => {
+    await followConfirmLink()
+    if (stamp !== latestStamp) return
     if (!hasValidToken()) {
       setEmail(null)
       return
@@ -126,21 +127,8 @@ export const VerifyEmailBanner: Component<VerifyEmailBannerProps> = (props) => {
   onMount(() => {
     const result = takeEmailVerifyResult()
     if (result === null) return
-    if (result.ok) {
-      const confirmed = (gift: string | null): void => {
-        if (gift !== null) showNotification(gift, 'success')
-        else showNotification(VERIFY_EMAIL.confirmed, 'info')
-      }
-      // Confirming claims the launch gift (launch-gift-store), and then the
-      // toast says so instead. The gift is the web's: a native build folds
-      // it out here (src/lib/native-build.ts) and says what it always said.
-      if (IS_NATIVE_BUILD) confirmed(null)
-      else void confirmedGiftMessage().then(confirmed)
-    } else if (result.error === 'expired') {
-      showNotification(VERIFY_EMAIL.expired, 'error')
-    } else {
-      showNotification(VERIFY_EMAIL.invalid, 'error')
-    }
+    if (result.ok) void sayConfirmed()
+    else sayLinkIsDead(result.error)
   })
 
   const resend = async (): Promise<void> => {

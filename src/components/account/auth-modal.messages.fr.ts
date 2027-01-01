@@ -21,6 +21,7 @@ export const MESSAGES = registerCatalog(
       phone: 'Connexion avec ton téléphone',
       twofa: 'Saisis ton code',
       'email-code': 'Connexion avec un code',
+      confirm: 'Confirme ton adresse',
     }),
     close: 'Fermer',
 
@@ -61,6 +62,16 @@ export const MESSAGES = registerCatalog(
     code: 'Code',
     stillNothing:
       'Toujours rien\u00a0? Vérifie l’adresse et regarde dans tes spams, ou réessaie dans une heure.',
+
+    // ── Confirming the address ──
+    confirmLead:
+      'Saisis ton mot de passe une fois, pour que nous sachions que ce compte et cette boîte de réception sont à la même personne.',
+    confirmByCode:
+      'Nous t’enverrons un code à six chiffres. Il confirme l’adresse, supprime le mot de passe actuel et déconnecte tes autres appareils.',
+    confirmByCodeOnly:
+      'Nous t’enverrons un code à six chiffres. Il confirme l’adresse et déconnecte tes autres appareils.',
+    confirm: 'Confirmer l’adresse',
+    confirming: 'Confirmation…',
 
     // ── The second step ──
     twofaLead:

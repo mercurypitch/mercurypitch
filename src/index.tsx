@@ -23,6 +23,7 @@ import '@/styles/performance-mode.css'
 import { App } from './App'
 
 import { setupConsent } from '@/components/ConsentBanner'
+import { consumeConfirmLink } from '@/db/services/auth-confirm-link-service'
 import { consumeEmailVerifyRedirect, consumeGoogleRedirect, } from '@/db/services/auth-service'
 import { installForegroundSessionRefresh } from '@/features/account/session-refresh'
 import { normalizeAdminEntryRoute } from '@/lib/admin-entry-route'
@@ -122,7 +123,9 @@ setupConsent()
 // Store the JWT from a Google sign-in redirect (#gauth=…) before the
 // app boots and restoreAuth() runs.
 consumeGoogleRedirect()
-// Likewise pick up the emailed confirm link's outcome (#everified=…).
+// Likewise pick up the emailed confirm link, or its outcome (#everify=…,
+// #everified=…).
+consumeConfirmLink()
 consumeEmailVerifyRedirect()
 // Renew a held session past 7 days on cold start and tab foreground so web/PWA
 // singers are not silently signed out on day 30.

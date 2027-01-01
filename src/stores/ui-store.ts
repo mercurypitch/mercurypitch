@@ -557,6 +557,18 @@ export const [authModalMode, setAuthModalMode] =
 export const [authModalSignupSource, setAuthModalSignupSource] =
   createSignal<SignupSource | null>(null)
 
+/** The account whose address a sign-in would confirm: its mailed link was
+ *  opened where nobody is signed in to it (confirm-link.ts). */
+export interface ConfirmingAccount {
+  email: string
+  /** False for an account with no password: the window goes to the code. */
+  password: boolean
+}
+
+/** Set while the dialog asks on behalf of a confirm link; null otherwise. */
+export const [authModalConfirming, setAuthModalConfirming] =
+  createSignal<ConfirmingAccount | null>(null)
+
 /**
  * Ask the singer to sign in (or to create an account).
  *
@@ -567,18 +579,23 @@ export const [authModalSignupSource, setAuthModalSignupSource] =
  */
 export function openAuthModal(
   mode: AuthModalMode = 'login',
-  options: { signupSource?: SignupSource } = {},
+  options: {
+    signupSource?: SignupSource
+    confirming?: ConfirmingAccount
+  } = {},
 ): void {
   if (IS_NATIVE_BUILD) {
     nativeShellApi()?.openSignIn?.()
     return
   }
   setAuthModalSignupSource(options.signupSource ?? null)
+  setAuthModalConfirming(options.confirming ?? null)
   setAuthModalMode(mode)
 }
 
 export function closeAuthModal(): void {
   setAuthModalMode(null)
+  setAuthModalConfirming(null)
 }
 
 // ── Device-link confirmation (#/link:CODE) ──────────────────────

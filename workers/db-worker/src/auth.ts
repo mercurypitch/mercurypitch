@@ -10,6 +10,7 @@
 //   GET  /api/auth/google/start?deviceId=&returnTo=   (redirect flow)
 //   GET  /api/auth/google/callback?code=&state=       (Google redirect URI)
 //   GET  /api/auth/verify-email?token=&returnTo=      (email confirm link)
+//   POST /api/auth/verify-email {token} (Bearer)      (the app finishes it)
 //   POST /api/auth/resend-verification                (Bearer token)
 //   POST /api/auth/forgot-password { email }          (emails a reset link)
 //   GET  /api/auth/reset-password?token=              (link validity probe)
@@ -386,6 +387,8 @@ export interface AuthUser {
   sessionId?: string
   /** Token issue timestamp in ms, used for pre-0038 tokens that lack `sid`. */
   issuedAt?: number
+  /** The token version this session was issued with (stillSignedIn). */
+  tokenVersion?: number
   isTestAccount?: boolean
   testAccountExpiresAt?: string | null
 }
@@ -640,9 +643,22 @@ export async function getAuth(
     ...(typeof payload.iat === 'number'
       ? { issuedAt: payload.iat * 1000 }
       : {}),
+    tokenVersion: payload.v ?? 0,
     isTestAccount: testAccount !== null,
     testAccountExpiresAt: testAccount?.expiresAt ?? null,
   }
+}
+
+/**
+ * The SQL that lets a write happen only for a token version the account still
+ * accepts, and the two values it binds: getAuth's own version check, in the
+ * statement that writes.
+ */
+const STILL_SIGNED_IN =
+  'EXISTS (SELECT 1 FROM users WHERE id = ? AND tokenVersion <= ?)'
+
+function stillSignedIn(auth: AuthUser): [string, number] {
+  return [auth.userId, auth.tokenVersion ?? 0]
 }
 
 /**
@@ -811,6 +827,36 @@ async function findUserByEmail(
  *  and the day it was made stands for it, or a new password would make an old
  *  account look like a new one. */
 const CONFIRM_ADDRESS = `emailVerified = 1, emailVerifiedAt = CASE WHEN emailVerified = 1 THEN emailVerifiedAt ELSE COALESCE(emailVerifiedAt, ?) END`
+
+/**
+ * An inbox proved for the first time by a mailed code or a new password:
+ * the account starts afresh. What goes with the statements below is every
+ * session, passkey, second factor and recovery code, a television code still
+ * waiting to be collected, and the Google Drive connected so far. The caller
+ * writes `users` itself, in the same batch: the password differs between the
+ * two, the tokenVersion bump does not.
+ *
+ * The confirm link doesn't come through here. Whoever finishes it is signed
+ * in to the account, so there is nothing to start afresh
+ * (handleConfirmVerifyEmail).
+ */
+async function startAfresh(
+  env: Env,
+  userId: string,
+): Promise<D1PreparedStatement[]> {
+  // Handed back to Google first, while we still hold what names it.
+  await revokeAndForgetDriveToken(env, userId)
+  return [
+    'authSessions',
+    'webauthnCredentials',
+    'totpCredentials',
+    'recoveryCodes',
+    'deviceLinkCodes',
+    'googleDriveTokens',
+  ].map((table) =>
+    env.DB.prepare(`DELETE FROM ${table} WHERE userId = ?`).bind(userId),
+  )
+}
 
 async function createUser(
   db: D1Database,
@@ -1898,28 +1944,22 @@ async function handleResetPassword(
   const passwordHash = await hashPassword(body.password)
   // Set the password, mark the address verified (they just proved control of
   // it), and bump tokenVersion + clear authSessions so every previously issued
-  // session is revoked. When this is the 0 -> 1 verification transition, also
-  // drop any passkeys that predated mailbox proof so a pre-registration
-  // squatter cannot retain a persistent backdoor.
+  // session is revoked. An address proved here for the first time starts the
+  // account afresh (startAfresh).
   const now = nowIso()
+  const ended =
+    user.emailVerified !== 1
+      ? await startAfresh(env, user.id)
+      : // A television code approved with the old password goes with the
+        // sessions.
+        ['authSessions', 'deviceLinkCodes'].map((table) =>
+          env.DB.prepare(`DELETE FROM ${table} WHERE userId = ?`).bind(user.id),
+        )
   await env.DB.batch([
     env.DB.prepare(
       `UPDATE users SET passwordHash = ?, ${CONFIRM_ADDRESS}, tokenVersion = tokenVersion + 1, updatedAt = ? WHERE id = ?`,
     ).bind(passwordHash, now, now, user.id),
-    env.DB.prepare('DELETE FROM authSessions WHERE userId = ?').bind(user.id),
-    ...(user.emailVerified !== 1
-      ? [
-          env.DB.prepare(
-            'DELETE FROM webauthnCredentials WHERE userId = ?',
-          ).bind(user.id),
-          env.DB.prepare('DELETE FROM totpCredentials WHERE userId = ?').bind(
-            user.id,
-          ),
-          env.DB.prepare('DELETE FROM recoveryCodes WHERE userId = ?').bind(
-            user.id,
-          ),
-        ]
-      : []),
+    ...ended,
   ])
   if (user.emailVerified !== 1) await claimLaunchGift(env, user.id)
   return respond({ ok: true })
@@ -2403,7 +2443,7 @@ async function handleEmailCodeVerify(
     return finishSignUpCode(request, body, env, respond, outcome.claim)
   }
 
-  const row = await findUserById(env.DB, outcome.claim.userId)
+  let row = await findUserById(env.DB, outcome.claim.userId)
   // The address is re-checked against the row rather than trusted from the
   // ceremony: if the account's email changed while the code was in flight, the
   // code was mailed to an address that no longer speaks for this account.
@@ -2418,38 +2458,21 @@ async function handleEmailCodeVerify(
   // Reading the code proved the inbox. That is the same thing the verification
   // link proves, so a pending "confirm your address" is resolved here.
   if (row.emailVerified !== 1) {
-    // Until this moment nobody had proven they own this address, yet the
-    // account may already carry a password, passkeys and live sessions set by
-    // whoever registered it first — who was never asked to prove the mailbox.
-    // A stranger could register someone else's address and keep a working
-    // first factor, and the real owner signing in with a mailed code would
-    // land in the stranger's account. So proving the inbox revokes the
-    // FIRST-factor credentials that predate the proof — the password, every
-    // session, and every passkey — and bumps tokenVersion so old tokens stop
-    // verifying. A second factor goes with them, and its recovery codes: one
-    // set before the proof is that stranger's too, and a mailed code
-    // challenged against it below would lock the owner out of their own
-    // address for good. An account whose address IS proven never comes
-    // through here, so it keeps its second factor and still owes its code.
-    // The owner gets a fresh session with the bumped tokenVersion and can set
-    // a password via the reset link.
+    // The first proof of this address starts the account afresh
+    // (startAfresh), password included. An account whose address IS proven
+    // never comes through here, so it keeps its second factor and still owes
+    // its code below. A password can be set again with the reset link.
     const now = nowIso()
+    const afresh = await startAfresh(env, row.id)
     await env.DB.batch([
       env.DB.prepare(
         'UPDATE users SET emailVerified = 1, emailVerifiedAt = COALESCE(emailVerifiedAt, ?), passwordHash = NULL, tokenVersion = tokenVersion + 1, updatedAt = ? WHERE id = ?',
       ).bind(now, now, row.id),
-      env.DB.prepare('DELETE FROM authSessions WHERE userId = ?').bind(row.id),
-      env.DB.prepare('DELETE FROM webauthnCredentials WHERE userId = ?').bind(
-        row.id,
-      ),
-      env.DB.prepare('DELETE FROM totpCredentials WHERE userId = ?').bind(
-        row.id,
-      ),
-      env.DB.prepare('DELETE FROM recoveryCodes WHERE userId = ?').bind(row.id),
+      ...afresh,
     ])
-    row.emailVerified = 1
-    row.passwordHash = null
-    row.tokenVersion = (row.tokenVersion ?? 1) + 1
+    // As it is now: the session below carries its token version.
+    row = await findUserById(env.DB, row.id)
+    if (row === null) return respond(DEAD_CODE, { status: 401 })
     await claimLaunchGift(env, row.id)
   }
 
@@ -2816,8 +2839,10 @@ export async function resolveFederatedUser(
       `[auth] a ${provider} identity arrived with an address another account already holds; storing it without one`,
     )
   }
-  const storedEmail = emailFree ? email : undefined
-  const storedEmailVerified = emailFree && emailVerified
+  // An address the provider itself hasn't verified isn't stored either: the
+  // identity is the way in, and the address stays free.
+  const storedEmail = emailFree && emailVerified ? email : undefined
+  const storedEmailVerified = storedEmail !== undefined
 
   // 3. Upgrade the claimed anonymous user in place. No shape check here:
   // claimedDevice already validated and resolved this id, and a second
@@ -3299,10 +3324,11 @@ async function handleDriveFinish(
     )
   }
 
+  let stored: boolean
   try {
-    await storeDriveToken(
+    stored = await storeDriveToken(
       env,
-      auth.userId,
+      auth,
       payload.refresh,
       payload.scope || DRIVE_SCOPE,
       payload.email ?? null,
@@ -3314,6 +3340,7 @@ async function handleDriveFinish(
       { status: 500 },
     )
   }
+  if (!stored) return respond({ error: 'Unauthorized' }, { status: 401 })
   return respond({ ok: true })
 }
 
@@ -3614,26 +3641,28 @@ async function openDriveToken(
   }
 }
 
+/** Whether the grant was kept: not once the session asking was revoked. */
 async function storeDriveToken(
   env: Env,
-  userId: string,
+  auth: AuthUser,
   refreshToken: string,
   scope: string,
   email: string | null,
-): Promise<void> {
+): Promise<boolean> {
   const sealed = await sealDriveToken(env.JWT_SECRET as string, refreshToken)
   const now = nowIso()
-  await env.DB.prepare(
+  const kept = await env.DB.prepare(
     `INSERT INTO googleDriveTokens (userId, refreshToken, scope, email, createdAt, updatedAt)
-     VALUES (?, ?, ?, ?, ?, ?)
+     SELECT ?, ?, ?, ?, ?, ? WHERE ${STILL_SIGNED_IN}
      ON CONFLICT(userId) DO UPDATE SET
        refreshToken = excluded.refreshToken,
        scope = excluded.scope,
        email = excluded.email,
        updatedAt = excluded.updatedAt`,
   )
-    .bind(userId, sealed, scope, email, now, now)
+    .bind(auth.userId, sealed, scope, email, now, now, ...stillSignedIn(auth))
     .run()
+  return (kept.meta.changes ?? 0) > 0
 }
 
 async function deleteDriveToken(env: Env, userId: string): Promise<void> {
@@ -3987,9 +4016,10 @@ async function handleDeviceLinkApprove(
   const changed = await env.DB.prepare(
     `UPDATE deviceLinkCodes
         SET userId = ?, approvedAt = ?
-      WHERE code = ? AND approvedAt IS NULL AND claimedAt IS NULL`,
+      WHERE code = ? AND approvedAt IS NULL AND claimedAt IS NULL
+        AND ${STILL_SIGNED_IN}`,
   )
-    .bind(auth.userId, new Date().toISOString(), code)
+    .bind(auth.userId, new Date().toISOString(), code, ...stillSignedIn(auth))
     .run()
   if ((changed.meta.changes ?? 0) === 0) {
     return respond({ error: 'link_used' }, { status: 409 })
@@ -4033,6 +4063,9 @@ async function handleDeviceLinkPoll(
   if (row.userId === null || row.approvedAt === null) {
     return respond({ status: 'pending' })
   }
+  // Read before the code is claimed: the session below carries the token
+  // version of that moment.
+  const user = await findUserById(env.DB, row.userId)
   const claimed = await env.DB.prepare(
     `UPDATE deviceLinkCodes SET claimedAt = ?
       WHERE code = ? AND claimedAt IS NULL`,
@@ -4042,7 +4075,6 @@ async function handleDeviceLinkPoll(
   if ((claimed.meta.changes ?? 0) === 0) {
     return respond({ status: 'expired' })
   }
-  const user = await findUserById(env.DB, row.userId)
   if (!user) return respond({ status: 'expired' })
   const token = await createSession(
     env,
@@ -4144,7 +4176,7 @@ function renderVerifyEmailConfirmationPage(
   <body>
     <main>
       <h1>Confirm your email address</h1>
-      <p>Press below to finish confirming your email for MercuryPitch.</p>
+      <p>Press below to confirm it in MercuryPitch.</p>
       <form method="POST" action="/api/auth/verify-email">
         <input type="hidden" name="token" value="${safeToken}" />
         <input type="hidden" name="returnTo" value="${safeReturnTo}" />
@@ -4183,22 +4215,13 @@ async function handleVerifyEmail(
   const token = url.searchParams.get('token') ?? ''
   if (token === '') return fail('missing_token')
   const tokenHash = await sha256b64url(token)
-  const row = await env.DB.prepare(
-    'SELECT userId, email, expiresAt FROM emailVerifications WHERE tokenHash = ?',
-  )
-    .bind(tokenHash)
-    .first<{ userId: string; email: string; expiresAt: string }>()
-  if (!row) return fail('invalid_or_used')
-  if (Date.parse(row.expiresAt) < Date.now()) {
+  const user = await accountForConfirmLink(env, tokenHash)
+  if (user === 'expired') {
     await env.DB.prepare('DELETE FROM emailVerifications WHERE tokenHash = ?')
       .bind(tokenHash)
       .run()
-    return fail('expired')
   }
-  const user = await findUserById(env.DB, row.userId)
-  if (!user || user.email?.toLowerCase() !== row.email.toLowerCase()) {
-    return fail('invalid_or_used')
-  }
+  if (typeof user === 'string') return fail(user)
   return renderVerifyEmailConfirmationPage(token, returnTo, fallbackOrigin)
 }
 
@@ -4237,54 +4260,118 @@ async function readVerifyEmailForm(
   }
 }
 
-/** POST /api/auth/verify-email — consumes the token and confirms the address. */
+interface VerificationRow {
+  userId: string
+  email: string
+  expiresAt: string
+}
+
+/** The account a confirm link is for, or why the link is no good. Reading it
+ *  doesn't use it up. */
+async function accountForConfirmLink(
+  env: Env,
+  tokenHash: string,
+): Promise<UserRow | 'invalid_or_used' | 'expired'> {
+  const row = await env.DB.prepare(
+    'SELECT userId, email, expiresAt FROM emailVerifications WHERE tokenHash = ?',
+  )
+    .bind(tokenHash)
+    .first<VerificationRow>()
+  if (!row) return 'invalid_or_used'
+  if (Date.parse(row.expiresAt) < Date.now()) return 'expired'
+  const user = await findUserById(env.DB, row.userId)
+  // The address must still be the one the token was minted for.
+  if (!user || user.email?.toLowerCase() !== row.email.toLowerCase()) {
+    return 'invalid_or_used'
+  }
+  return user
+}
+
+/**
+ * POST /api/auth/verify-email — the two steps behind the mailed link.
+ *
+ * The button on the confirm page is a plain form. It hands the link to the
+ * app, unused, in the fragment (#everify=): only the app knows whether this
+ * browser is signed in, because the session lives in the app's own storage.
+ *
+ * The app then asks here as JSON, with the session it holds. Signed in to the
+ * link's account, the address is confirmed and the account stays exactly as
+ * it is: the password and every device. Signed in to nothing, or to something
+ * else, the answer is 409 `sign_in_first` and the link stays good. It names
+ * the address, and whether the account has a password to ask for. A sign-in
+ * with a mailed code confirms the address by itself (handleEmailCodeVerify).
+ */
 async function handleConfirmVerifyEmail(
   request: Request,
   env: Env,
+  respond: Respond,
 ): Promise<Response> {
+  const fromApp = (request.headers.get('Content-Type') ?? '')
+    .toLowerCase()
+    .includes('application/json')
   const { token, returnToRaw } = await readVerifyEmailForm(request)
   const returnTo = isAllowedReturnTo(returnToRaw, env)
     ? returnToRaw
     : fallbackAppOrigin(env)
-  const redirect303 = (location: string): Response =>
-    new Response(null, { status: 303, headers: { Location: location } })
+  const land = (fragment: string): Response =>
+    new Response(null, {
+      status: 303,
+      headers: { Location: `${returnTo}/#${fragment}` },
+    })
   const fail = (reason: string): Response =>
-    redirect303(`${returnTo}/#everified_error=${encodeURIComponent(reason)}`)
+    fromApp
+      ? respond({ error: reason }, { status: 410 })
+      : land(`everified_error=${encodeURIComponent(reason)}`)
 
   if (token === '') return fail('missing_token')
   const tokenHash = await sha256b64url(token)
-  const row = await env.DB.prepare(
-    'DELETE FROM emailVerifications WHERE tokenHash = ? RETURNING userId, email, expiresAt',
+  const user = await accountForConfirmLink(env, tokenHash)
+  if (typeof user === 'string') return fail(user)
+
+  if (user.emailVerified !== 1) {
+    if (!fromApp) return land(`everify=${encodeURIComponent(token)}`)
+    const auth = await getAuth(request, env)
+    if (auth?.userId !== user.id) {
+      return respond(
+        {
+          error: 'sign_in_first',
+          email: user.email,
+          password: user.passwordHash !== null,
+        },
+        { status: 409 },
+      )
+    }
+  }
+
+  // Used up atomically: of two requests with the same link, one confirms.
+  const used = await env.DB.prepare(
+    'DELETE FROM emailVerifications WHERE tokenHash = ? RETURNING userId',
   )
     .bind(tokenHash)
-    .first<{ userId: string; email: string; expiresAt: string }>()
-  if (!row) return fail('invalid_or_used')
-  if (Date.parse(row.expiresAt) < Date.now()) return fail('expired')
-  const user = await findUserById(env.DB, row.userId)
-  // The address must still be the one the token was minted for.
-  if (!user || user.email?.toLowerCase() !== row.email.toLowerCase()) {
-    return fail('invalid_or_used')
-  }
+    .first<{ userId: string }>()
+  if (!used) return fail('invalid_or_used')
+  await confirmAddress(env, user)
+  return fromApp ? respond({ ok: true }) : land('everified=1')
+}
+
+/** Write down that the confirm link did its work for `user`. */
+async function confirmAddress(env: Env, user: UserRow): Promise<void> {
   // The link has just proved the inbox, which is all the launch gift asks
   // (launch-offer.ts), so it is claimed on that proof, ahead of the flag.
-  await claimLaunchGift(env, row.userId, { provenEmail: row.email })
+  await claimLaunchGift(env, user.id, { provenEmail: user.email ?? undefined })
   const verifiedNow = nowIso()
   await env.DB.batch([
     env.DB.prepare(
       `UPDATE users SET ${CONFIRM_ADDRESS}, updatedAt = ? WHERE id = ?`,
-    ).bind(verifiedNow, verifiedNow, row.userId),
+    ).bind(verifiedNow, verifiedNow, user.id),
+    // Neither can be set up before an address is confirmed.
     ...(user.emailVerified !== 1
-      ? [
-          env.DB.prepare(
-            'DELETE FROM webauthnCredentials WHERE userId = ?',
-          ).bind(row.userId),
-          env.DB.prepare('DELETE FROM totpCredentials WHERE userId = ?').bind(
-            row.userId,
-          ),
-          env.DB.prepare('DELETE FROM recoveryCodes WHERE userId = ?').bind(
-            row.userId,
-          ),
-        ]
+      ? ['webauthnCredentials', 'totpCredentials', 'recoveryCodes'].map(
+          (table) =>
+            env.DB.prepare(`DELETE FROM ${table} WHERE userId = ?`).bind(
+              user.id,
+            ),
+        )
       : []),
   ])
   // A fresh confirm link (confirm-reminders.ts) worked if its account
@@ -4295,12 +4382,11 @@ async function handleConfirmVerifyEmail(
     await env.DB.prepare(
       'UPDATE confirmReminderSends SET confirmedAt = ? WHERE userId = ? AND confirmedAt IS NULL',
     )
-      .bind(nowIso(), row.userId)
+      .bind(nowIso(), user.id)
       .run()
   } catch (err) {
     console.error(`[auth] fresh-link confirm not recorded: ${String(err)}`)
   }
-  return redirect303(`${returnTo}/#everified=1`)
 }
 
 /** POST /api/auth/resend-verification (Bearer) — re-send the confirm link. */
@@ -5038,7 +5124,7 @@ export async function handleAuth(
     return handleDriveFinish(request, env, respond)
   }
   if (route === 'verify-email') {
-    return handleConfirmVerifyEmail(request, env)
+    return handleConfirmVerifyEmail(request, env, respond)
   }
 
   const body = await parseBody(request)

@@ -82,8 +82,12 @@ function sha256(token: string): string {
   return createHash('sha256').update(token).digest('base64url')
 }
 
-/** Open the confirm link for the account's address, as the mail's link does. */
-async function openConfirmLink(singer: Singer, email: string): Promise<string> {
+/** Open the confirm link for the account's address where the singer is signed
+ *  in, as the mail's link and the app behind it do. */
+async function openConfirmLink(
+  singer: Singer,
+  email: string,
+): Promise<unknown> {
   const token = `confirm-${singer.userId}`
   sqlite
     .prepare(
@@ -102,9 +106,10 @@ async function openConfirmLink(singer: Singer, email: string): Promise<string> {
   expect(preview.status).toBe(200)
   const response = await call('/api/auth/verify-email', {
     body: { token },
+    token: singer.token,
   })
-  expect([302, 303]).toContain(response.status)
-  return response.headers.get('Location') ?? ''
+  expect(response.status).toBe(200)
+  return response.json()
 }
 
 /** Read a mailed code back from the log line the worker writes without Resend. */
@@ -240,9 +245,9 @@ describe('confirming an email claims the featured code', () => {
     const singer = await register('linked@example.com')
     expect(claimsOf(singer.userId)).toEqual({ slots: 0, credits: 0 })
 
-    const landing = await openConfirmLink(singer, 'linked@example.com')
+    const answer = await openConfirmLink(singer, 'linked@example.com')
 
-    expect(landing).toMatch(/#everified=1$/)
+    expect(answer).toEqual({ ok: true })
     expect(emailVerified(singer.userId)).toBe(1)
     expect(claimsOf(singer.userId)).toEqual({ slots: 1, credits: 5 })
     expect(redemptionCount()).toBe(1)
@@ -414,9 +419,9 @@ describe('who does not get it', () => {
     seedFeaturedPromo(overrides)
     const singer = await register('closed@example.com')
 
-    const landing = await openConfirmLink(singer, 'closed@example.com')
+    const answer = await openConfirmLink(singer, 'closed@example.com')
 
-    expect(landing).toMatch(/#everified=1$/)
+    expect(answer).toEqual({ ok: true })
     expect(claimsOf(singer.userId)).toEqual({ slots: 0, credits: 0 })
   })
 
@@ -537,9 +542,9 @@ describe('a claim that fails', () => {
       "CREATE TRIGGER launch_gift_outage BEFORE INSERT ON promoRedemptions BEGIN SELECT RAISE(ABORT, 'promo outage'); END",
     )
 
-    const landing = await openConfirmLink(singer, 'outage@example.com')
+    const answer = await openConfirmLink(singer, 'outage@example.com')
 
-    expect(landing).toMatch(/#everified=1$/)
+    expect(answer).toEqual({ ok: true })
     expect(emailVerified(singer.userId)).toBe(1)
     expect(claimsOf(singer.userId)).toEqual({ slots: 0, credits: 0 })
     expect(redemptionCount()).toBe(0)

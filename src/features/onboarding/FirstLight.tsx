@@ -34,7 +34,7 @@ import { useFocusTrap } from '@/lib/use-focus-trap'
 import { claimGiftNow, giftWaiting, rememberGiftOffered, } from '@/stores/launch-gift-store'
 import { advanceBeat, chooseTrack, closeOnboarding, comingBeat, currentBeat, deferOnboarding, finishOnboarding, firstNote, leaveOnboardingByLink, markMicDenied, micDenied, onboardingBeads, onboardingProgress, openBeat, recordFirstNote, recordSavedVoiceprints, recordVoiceprint, replayMode, savedVoiceprints, setBeatsAvailable, setPlanDue, voiceprint, voiceStrip, } from '@/stores/onboarding-store'
 import { loadFeaturedPromo, offeredPromo } from '@/stores/promo-store'
-import { openAuthModal, setActiveTab, startExercise } from '@/stores/ui-store'
+import { authModalMode, openAuthModal, setActiveTab, startExercise, } from '@/stores/ui-store'
 import type { ActiveTab } from '@/types'
 import { dismissNudge, shouldShowNudge } from './account-nudge'
 import { BeatFirstLight } from './beats/BeatFirstLight'
@@ -504,8 +504,15 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
   // the close button at the top right, and focused on open it wore its
   // ring on the welcome, pointing at the way out. From the beat, the first
   // Tab reaches the beat's own button.
+  //
+  // A page opened by a confirm link may have the sign-in window up before the
+  // flow arrives under it. The focus is that window's until it closes.
+  const [covered, setCovered] = createSignal(untrack(authModalMode) !== null)
+  createEffect(() => {
+    if (authModalMode() === null) setCovered(false)
+  })
   useFocusTrap(() => overlayRef, {
-    isOpen: () => true,
+    isOpen: () => !covered(),
     // The app's shortcuts listen on window and the flow opens over live tabs:
     // Space would play the tab behind and kill a button's activation, M would
     // toggle the microphone. A stopped keydown never reaches Solid's delegated

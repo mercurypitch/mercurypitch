@@ -203,6 +203,12 @@ async function toPhone(code: Answer, poll = json({ status: 'pending' })) {
   await seen('phone-sign-in')
 }
 
+/** Opened by a confirm link nobody here is signed in for (confirm-link.ts). */
+async function toConfirm(password: boolean): Promise<void> {
+  openAuthModal('login', { confirming: { email: ADDRESS, password } })
+  await seen('auth-email')
+}
+
 const deviceCode = json({
   code: 'ABCD2345',
   pollToken: 'p-1',
@@ -311,6 +317,19 @@ export const WINDOW = {
     await press('auth-twofa-submit')
     await atIt('auth-twofa-submit')
   },
+  'an address to confirm': () => toConfirm(true),
+  'an address being confirmed': async () => {
+    await toConfirm(true)
+    routes.set('POST /api/auth/login', pending)
+    await type('auth-password', PASSWORD)
+    await press('auth-submit')
+    await atIt('auth-submit')
+  },
+  'an address to confirm with a code': async () => {
+    await toConfirm(true)
+    await press('auth-confirm-by-code')
+  },
+  'an address to confirm, and no password': () => toConfirm(false),
   'the phone, before its code': () => toPhone(pending),
   'the phone, out of reach': async () => {
     await toPhone(unplugged)

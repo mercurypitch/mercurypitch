@@ -19,5 +19,7 @@ export const MESSAGES = registerCatalog('i18n:verify-email.hr', {
   expired:
     'Ta poveznica za potvrdu je istekla. Dodirni „Pošalji ponovo” i stići će ti\u00a0nova.',
   invalid: 'Ta poveznica za potvrdu više ne\u00a0vrijedi',
+  confirmFailed:
+    'Adresa e-\u2060pošte još nije potvrđena. Otvori poveznicu još\u00a0jednom.',
   resendFailed: 'Nova poveznica nije poslana',
 } satisfies Translation<VerifyEmailMessages>)

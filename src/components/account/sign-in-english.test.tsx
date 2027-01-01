@@ -140,6 +140,21 @@ const phone = (...lines: string[]): string[] => [
   'Use email and password instead',
 ]
 
+const confirming = (submit: string): string[] => [
+  'Confirm your email',
+  'name: Close',
+  'Enter your password once, so we know this account and this inbox belong to the same person.',
+  'hint: you@example.com',
+  'Email',
+  'hint:  ',
+  'Password',
+  'name: Show password',
+  'tip: Show password',
+  'Forgot password?',
+  submit,
+  'Email me a code',
+]
+
 const WINDOW_SAYS: Record<keyof typeof WINDOW, string[]> = {
   'the sign-in form': signIn(),
   'the password shown': signIn({ reveal: 'Hide password' }),
@@ -182,6 +197,25 @@ const WINDOW_SAYS: Record<keyof typeof WINDOW, string[]> = {
     'Rather use your password? Back to sign in',
   ],
   'the code sent': codeSent(),
+  'an address to confirm': confirming('Confirm email'),
+  'an address being confirmed': confirming('Confirming…'),
+  'an address to confirm with a code': [
+    'Confirm your email',
+    'name: Close',
+    "We'll email you a six-digit code. Using it confirms the address, removes the current password and signs out your other devices.",
+    'hint: you@example.com',
+    'Email',
+    'Email me a code',
+    'Rather use your password? Back to sign in',
+  ],
+  'an address to confirm, and no password': [
+    'Confirm your email',
+    'name: Close',
+    "We'll email you a six-digit code. Using it confirms the address and signs out your other devices.",
+    'hint: you@example.com',
+    'Email',
+    'Email me a code',
+  ],
   'the code sent again': codeSent({
     again: [
       'Still nothing? Check the address and your spam folder, or try again in an hour.',

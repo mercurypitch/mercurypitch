@@ -20,6 +20,7 @@
 import { fireEvent, render, waitFor, within } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FirstLight } from '@/features/onboarding/FirstLight'
+import { closeAuthModal, openAuthModal } from '@/stores/ui-store'
 import { APP_KEYS, overheard, press, stopOverhearing, } from '@/tests/utils/trap-keys'
 
 // The flow's edges are faked as First Light's own tests fake them
@@ -94,6 +95,24 @@ describe('FirstLight focus containment', () => {
     )
     expect(main).toBeDefined()
     expect(document.activeElement!.contains(main!)).toBe(true)
+    unmount()
+  })
+
+  it('leaves the focus to a sign-in window that was up first, and takes it when that closes', async () => {
+    const field = document.createElement('input')
+    document.body.appendChild(field)
+    openAuthModal('login')
+    field.focus()
+
+    const { container, unmount } = render(() => <FirstLight />)
+    const dialog = container.querySelector('[role="dialog"]')!
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(document.activeElement).toBe(field)
+
+    closeAuthModal()
+    await waitFor(() => {
+      expect(dialog.contains(document.activeElement)).toBe(true)
+    })
     unmount()
   })
 

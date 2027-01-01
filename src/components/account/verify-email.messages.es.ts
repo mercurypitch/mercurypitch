@@ -19,5 +19,6 @@ export const MESSAGES = registerCatalog('i18n:verify-email.es', {
   expired:
     'Ese enlace de confirmación ha caducado. Con «Reenviar» recibes uno nuevo',
   invalid: 'Ese enlace de confirmación ya no es válido',
+  confirmFailed: 'Tu correo aún no está confirmado. Abre el enlace otra vez',
   resendFailed: 'No se ha podido reenviar el correo',
 } satisfies Translation<VerifyEmailMessages>)

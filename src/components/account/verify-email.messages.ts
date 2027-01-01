@@ -36,6 +36,8 @@ const EN = {
   confirmed: 'Email confirmed. Your account is all set',
   expired: 'That confirmation link has expired. Use Resend to get a fresh one',
   invalid: 'That confirmation link is no longer valid',
+  // Our servers refused it just now. The link itself is still good.
+  confirmFailed: 'Your email is not confirmed yet. Open the link once more',
   // Resend did not go through, and nothing said why.
   resendFailed: 'Could not resend the email',
 } as const

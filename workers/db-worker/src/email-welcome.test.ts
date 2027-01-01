@@ -154,13 +154,13 @@ describe('subject and preheader', () => {
       'confirm',
       () => confirm(null),
       'Confirm your email for MercuryPitch',
-      'One tap and your account is set. Then the fun part.',
+      'Confirm it and your account is set. Then the fun part.',
     ],
     [
       'confirm with a twin',
       () => confirm(SINATRA),
       'Confirm your email, then meet Frank Sinatra again',
-      'Your voiceprint is on your account. One tap confirms the address it lives on.',
+      'Your voiceprint is on your account. Confirm the address it lives on.',
     ],
     [
       'fresh link',
@@ -172,7 +172,7 @@ describe('subject and preheader', () => {
       'fresh link with a twin',
       () => freshLink(SINATRA),
       'Your voiceprint is still on your account',
-      'One tap confirms the email it belongs to.',
+      'Confirm the email it belongs to.',
     ],
   ] as const)('%s', (_label, render, subject, preheader) => {
     const mail = render()

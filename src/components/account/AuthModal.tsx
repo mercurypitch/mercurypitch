@@ -34,7 +34,7 @@ import { conditionalMediationAvailable, describeWebAuthnError, platformAuthentic
 import { signUpGiftMessage } from '@/stores/launch-gift-store'
 import { showNotification } from '@/stores/notifications-store'
 import { armOnboardingResume } from '@/stores/onboarding-store'
-import { authModalMode, authModalSignupSource, closeAuthModal, } from '@/stores/ui-store'
+import { authModalConfirming, authModalMode, authModalSignupSource, closeAuthModal, } from '@/stores/ui-store'
 import { AppleMark } from './AppleMark'
 import { AUTH_MODAL } from './auth-modal.messages'
 import styles from './AuthModal.module.css'
@@ -53,7 +53,10 @@ type Pane =
   | 'email-code'
   | 'email-code-sent'
 
-function titleOf(pane: Pane): string {
+function titleOf(pane: Pane, confirming: boolean): string {
+  if (confirming && (pane === 'login' || pane === 'email-code')) {
+    return AUTH_MODAL.title('confirm')
+  }
   if (pane === 'forgot') return RESET_PASSWORD.titleReset
   if (pane === 'forgot-sent' || pane === 'email-code-sent') {
     return RESET_PASSWORD.titleInbox
@@ -165,6 +168,14 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
   const [passkeyReady, setPasskeyReady] = createSignal(false)
 
   /**
+   * Is this open on behalf of a confirm link (confirm-link.ts)? Then the
+   * address is the link's and stays as it is, and only what signs in to that
+   * very account is offered: its password or a mailed code. Google, a phone, a
+   * passkey and a new account all lead somewhere else.
+   */
+  const confirming = (): boolean => authModalConfirming() !== null
+
+  /**
    * Has anything been typed into this form?
    *
    * `email` deliberately survives a close (see the effect above), so an
@@ -187,7 +198,13 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
     // On a TV, "sign in" means the phone pane whichever entry point asked;
     // "create account" still needs the form, since there is nothing to
     // approve from yet.
-    setPane(isTvDevice() && mode === 'login' ? 'phone' : mode)
+    const account = authModalConfirming()
+    if (account !== null) {
+      setEmail(account.email)
+      setPane(account.password ? 'login' : 'email-code')
+    } else {
+      setPane(isTvDevice() && mode === 'login' ? 'phone' : mode)
+    }
     setPassword('')
     setWantsUpdates(false)
     setWantsPracticeMail(false)
@@ -232,10 +249,11 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
   }
 
   /** A sign-in or sign-up that landed: said, handed on, and the dialog
-   *  closed. Whoever signs in next, their first code is a first ask again. */
+   *  closed. Whoever signs in next, their first code is a first ask again.
+   *  For a confirm link the note is the link's own, once it is used. */
   function signedIn(message = AUTH_MODAL.signedIn): void {
     codeAskedFor.clear()
-    showNotification(message, 'info')
+    if (!confirming()) showNotification(message, 'info')
     props.onAuthenticated?.()
     close()
   }
@@ -274,8 +292,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
     // focus falls to <body> and the next Tab enters at the end of the dialog,
     // skipping every field in the newly displayed form.
     queueMicrotask(() => {
-      const firstInput = dialogRef?.querySelector<HTMLInputElement>('input')
-      ;(firstInput ?? titleRef)?.focus({ preventScroll: true })
+      ;(firstField() ?? titleRef)?.focus({ preventScroll: true })
     })
   }
 
@@ -317,7 +334,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
   createEffect(() => {
     conditionalArm()
     const open = authModalMode() != null
-    if (!open || !passkeyReady() || pane() !== 'login') return
+    if (!open || !passkeyReady() || pane() !== 'login' || confirming()) return
     const controller = new AbortController()
     conditionalRequest = controller
     onCleanup(() => {
@@ -387,8 +404,15 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
     isOpen: () => authModalMode() != null,
     onClose: close,
     // Land on the first field, not the header's close button.
-    initialFocus: () => dialogRef?.querySelector('input') ?? titleRef,
+    initialFocus: () => firstField() ?? titleRef,
   })
+
+  /** The first field there is something to type into. */
+  function firstField(): HTMLInputElement | null | undefined {
+    return dialogRef?.querySelector<HTMLInputElement>(
+      'input:not([readonly]):not([type="hidden"])',
+    )
+  }
 
   /** Where this sign-up started, when the opener said (openAuthModal). */
   function signupSource(): { signupSource?: SignupSource } {
@@ -519,16 +543,31 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
     if (token !== '') submitForm()
   }
 
+  /** The line under the title of the form with the address in it. */
+  function formLead(): string {
+    if (pane() === 'forgot') return RESET_PASSWORD.requestText
+    const account = authModalConfirming()
+    if (account === null) {
+      return pane() === 'email-code' ? AUTH_MODAL.codeLead : AUTH_MODAL.lead
+    }
+    if (pane() !== 'email-code') return AUTH_MODAL.confirmLead
+    return account.password
+      ? AUTH_MODAL.confirmByCode
+      : AUTH_MODAL.confirmByCodeOnly
+  }
+
   /** The submit button's words: what it is waiting on, or what it does. */
   function submitLabel(): string {
     if (awaitingCheck()) return AUTH_MODAL.checking
     if (busy()) {
       if (pane() === 'register') return AUTH_MODAL.creating
+      if (confirming() && !emailOnlyPane()) return AUTH_MODAL.confirming
       return emailOnlyPane() ? RESET_PASSWORD.sending : AUTH_MODAL.signingIn
     }
     if (pane() === 'register') return AUTH_MODAL.create
     if (pane() === 'forgot') return RESET_PASSWORD.sendLink
     if (pane() === 'email-code') return AUTH_MODAL.emailCode
+    if (confirming()) return AUTH_MODAL.confirm
     return RESET_PASSWORD.signIn
   }
 
@@ -688,7 +727,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
         >
           <div class={styles.head}>
             <h2 ref={titleRef} id={titleId} class={styles.title} tabindex="-1">
-              {titleOf(pane())}
+              {titleOf(pane(), confirming())}
             </h2>
             <button
               type="button"
@@ -847,15 +886,9 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
 
             {/* Login / register / forgot form */}
             <Match when={true}>
-              <p class={styles.sub}>
-                {pane() === 'forgot'
-                  ? RESET_PASSWORD.requestText
-                  : pane() === 'email-code'
-                    ? AUTH_MODAL.codeLead
-                    : AUTH_MODAL.lead}
-              </p>
+              <p class={styles.sub}>{formLead()}</p>
 
-              <Show when={!emailOnlyPane()}>
+              <Show when={!emailOnlyPane() && !confirming()}>
                 {/* Apple first on iOS: guideline 4.8 wants the privacy-
                     preserving option offered at least as prominently as the
                     third-party one it sits beside. Native builds only: the
@@ -987,6 +1020,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                     // above has nowhere to surface.
                     autocomplete="username webauthn"
                     required
+                    readOnly={confirming()}
                     value={email()}
                     {...readsValueInto(setEmail)}
                     aria-invalid={error() !== '' ? 'true' : undefined}
@@ -1053,12 +1087,16 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
 
                 <Show when={pane() === 'login'}>
                   <div class={styles.forgotRow}>
-                    {link(
-                      'email-code',
-                      AUTH_MODAL.emailCode,
-                      'auth-email-code-link',
-                    )}
-                    <Show when={passkeyReady()}>
+                    {/* For a confirm link the code is a button of its own,
+                        under the one that takes the password. */}
+                    <Show when={!confirming()}>
+                      {link(
+                        'email-code',
+                        AUTH_MODAL.emailCode,
+                        'auth-email-code-link',
+                      )}
+                    </Show>
+                    <Show when={passkeyReady() && !confirming()}>
                       <button
                         type="button"
                         class={styles.linkButton}
@@ -1144,6 +1182,17 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                     {submitLabel()}
                   </button>
                 </div>
+                <Show when={confirming() && pane() === 'login'}>
+                  <button
+                    type="button"
+                    class={styles.providerButton}
+                    onClick={() => switchPane('email-code')}
+                    disabled={busy()}
+                    data-testid="auth-confirm-by-code"
+                  >
+                    {AUTH_MODAL.emailCode}
+                  </button>
+                </Show>
                 <Show when={pane() === 'register'}>
                   <SignUpLegalLine class={styles.legal} />
                 </Show>
@@ -1151,6 +1200,16 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
 
               <p class={styles.switchRow}>
                 <Switch>
+                  {/* Nothing else to offer: the address is the link's. */}
+                  <Match
+                    when={
+                      confirming() &&
+                      (pane() === 'login' ||
+                        authModalConfirming()?.password === false)
+                    }
+                  >
+                    {null}
+                  </Match>
                   <Match when={pane() === 'login'}>
                     {withSlots(AUTH_MODAL.newHere(slots('create')), {
                       create: () =>

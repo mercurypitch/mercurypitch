@@ -233,7 +233,32 @@ function saveVoiceprint(userId: string, twin: string): void {
     )
 }
 
-/** Where a link lands: the redirect back into the app after confirming. */
+/** The app's half: it asks with what it holds, here nothing, and again once
+ *  its dialog took the password. */
+async function finishInApp(api: string, token: string): Promise<string> {
+  const ask = async (path: string, body: object, session?: string) =>
+    call(`${api}/api/auth/${path}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'CF-Connecting-IP': `203.0.113.${nextIp++ % 250}`,
+        ...(session === undefined
+          ? {}
+          : { Authorization: `Bearer ${session}` }),
+      },
+      body: JSON.stringify(body),
+    })
+  const first = await ask('verify-email', { token })
+  expect(first.status).toBe(409)
+  const { email } = (await first.json()) as { email: string }
+  const signedIn = await ask('login', { email, password: PASSWORD })
+  const session = ((await signedIn.json()) as { token: string }).token
+  const done = await ask('verify-email', { token }, session)
+  return done.status === 200 ? CONFIRMED : `status ${done.status}`
+}
+
+/** Where a link ends, with the app behind it asked when the page hands the
+ *  link over. */
 async function follow(link: string): Promise<string> {
   const response = await call(link)
   const direct = response.headers.get('Location')
@@ -255,7 +280,12 @@ async function follow(link: string): Promise<string> {
       returnTo: parsed.searchParams.get('returnTo') ?? '',
     }).toString(),
   })
-  return confirmed.headers.get('Location') ?? `status ${confirmed.status}`
+  const landing =
+    confirmed.headers.get('Location') ?? `status ${confirmed.status}`
+  const handedOver = landing.split(`${APP}/#everify=`)[1]
+  return handedOver === undefined
+    ? landing
+    : finishInApp(parsed.origin, decodeURIComponent(handedOver))
 }
 
 beforeEach(() => {

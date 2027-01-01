@@ -207,6 +207,7 @@ import type { UvrView } from '@/components/UvrPanel'
 import { EngineProvider, useEngines } from '@/contexts/EngineContext'
 import { GuitarProvider, useGuitar } from '@/contexts/GuitarContext'
 import { PlaybackProvider } from '@/contexts/PlaybackContext'
+import { confirmLinkWaiting } from '@/db/services/auth-confirm-link-service'
 import { hasValidToken, takeGoogleRedirectResult, } from '@/db/services/auth-service'
 import { initSettingsSync, registerSyncPrecedence, } from '@/db/services/settings-service'
 import { authVersion } from '@/db/services/user-service'
@@ -960,13 +961,15 @@ const AppShell: Component<AppProps> = (props) => {
   // (use-whats-new.ts). So did a device's first visit to a room's own document,
   // where First Light stays shut: a search that landed on /ear-lab (ui-store).
   // And the Ear Quiz's result, on every visit: its button names the one drill
-  // it opens, and somebody who plays the quiz twice taps it twice.
+  // it opens, and somebody who plays the quiz twice taps it twice. And a
+  // confirm link, whose window may ask for the password (confirm-link.ts).
   const arrivalRoute = parseHash(window.location.hash)
   const arrivalLesson = lessonFromSearch(window.location.search)
   const arrivalEarQuizDoor = isEarQuizDoor(window.location.pathname)
   const takeoverSuppressed =
     routeSuppressesAnnouncement(arrivalRoute) ||
     arrivalRoute.type === 'whats-new' ||
+    confirmLinkWaiting() ||
     arrivalLesson !== null ||
     arrivalEarQuizDoor ||
     firstVisitThroughRoom()

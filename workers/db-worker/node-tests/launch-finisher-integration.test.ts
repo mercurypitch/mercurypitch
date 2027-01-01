@@ -164,8 +164,9 @@ async function confirmedSinger(email: string): Promise<Singer> {
   expect(preview.status).toBe(200)
   const confirmed = await call('/api/auth/verify-email', {
     body: { token: link },
+    token,
   })
-  expect([302, 303]).toContain(confirmed.status)
+  expect(confirmed.status).toBe(200)
   return { userId, token, email }
 }
 
