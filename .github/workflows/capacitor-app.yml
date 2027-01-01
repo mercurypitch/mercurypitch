@@ -1136,6 +1136,10 @@ jobs:
         if: env.HAS_ASC == 'true'
         shell: bash
         env:
+          # Node's own limit on this 7 GB Mac is about 2 GB. Mercury Pitch's
+          # test build (contents: all) needs about as much, and died here twice
+          # on 1 Jan 2027. Linux has 16 GB and gives Node this much by itself.
+          NODE_OPTIONS: --max-old-space-size=4096
           RC_IOS_KEY: ${{ secrets.revenuecat-ios-key }}
         run: |
           set -euo pipefail
@@ -1496,6 +1500,7 @@ jobs:
       - name: Build web assets for the simulator
         shell: bash
         env:
+          NODE_OPTIONS: --max-old-space-size=4096
           DIST_VALUE: ${{ env.IS_RELEASE == 'true' && 'store' || '' }}
           ALLOW_TEST_STORE: ${{ env.IS_RELEASE == 'true' && '0' || '1' }}
           RC_IOS_KEY: ${{ env.IS_RELEASE == 'true' && secrets.revenuecat-ios-key || '' }}
@@ -1642,6 +1647,7 @@ jobs:
         if: env.HAS_SIGNING == 'true' && env.IS_RELEASE == 'true'
         shell: bash
         env:
+          NODE_OPTIONS: --max-old-space-size=4096
           RC_IOS_KEY: ${{ secrets.revenuecat-ios-key }}
         run: |
           set -euo pipefail
