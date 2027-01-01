@@ -9,6 +9,83 @@ The short, user-facing summary rendered in the app's Changelog modal lives in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.43] - 2027-01-02
+
+A patch on `v0.9.42` (`3e8b2a6aa`), not a release of `main`. No migration, no
+new secret, no change in `pnpm-lock.yaml`.
+
+The tag deploys the database worker with the site. Its own folder is unchanged,
+but it counts by the names in `src/lib/funnel-event-catalog.ts`, which has a new
+one: `karaoke_song_needs_server`. The party worker changes too (see Added).
+
+### Changed
+
+- **An iPhone or iPad never loads the splitter** (#1991). `splitsHere()` in
+  `src/lib/splits-here.ts` is the one place that decides, and every way into
+  on-device separation asks it. An iPad that calls itself a Mac counts as an
+  iPad. In place of the song stand the price on our servers, a link for a
+  computer and an example song. `?split=here` loads the splitter all the same,
+  for tests on a device. The Studio's "Server HQ" label can be read in the
+  light theme now.
+
+### Fixed
+
+- **On-device separation in Safari** (#1969). Safari does not isolate a page
+  under `Cross-Origin-Embedder-Policy: credentialless`, so ONNX Runtime has one
+  thread there and imported its loader script straight from the storage host,
+  which `script-src` does not list. With several threads it runs the script
+  from a `blob:`, which is allowed, so Chromium never showed it. The rules have
+  been enforced since `dddb98e84` (24 June 2026). With one thread the engine now
+  runs the loader in our own bundle. The rules are unchanged.
+- **The plain engine where the graphics card isn't used** (#1981). With one
+  thread the splitter loads ONNX Runtime's build for the processor alone, from
+  our own site: 3.1 MB on the way in place of the full engine.
+- **A splitter that dies** (#1981). An uncaught error in the worker only set a
+  status that no page read. The load or the split now ends with a message, and
+  the next try gets a fresh worker. So does a try after a failed setup.
+- **Songs in Safari's private window** (#1969). IndexedDB refuses Blobs there,
+  so a song separated on our servers failed as it was saved, with its credit
+  spent. `writeStemBlob` stores the plain bytes where the Blob is refused, the
+  shape rows had before `be64c4036`, which `stem-blob-data.ts` still reads.
+- **Pages and the cookie question** (#1976, #1979). Karaoke Night's footer, the
+  welcome and its dialog leave the room that the question publishes.
+- **The microphone at Karaoke Night's foot** (#2006). On a phone the footer ends
+  above it, and it no longer leaves room for a tab bar the page doesn't have.
+  The footer also ends above the card that asks to confirm the email. While a
+  picked song waits on an iPhone, the microphone stands at the page's end and
+  leaves the question's room itself.
+- **A page older than the site** (#2003). When the splitter's file, a song's
+  preparation or the "Add music" dialog is gone, the page compares its scripts
+  with the site's and asks for a reload. In the main app it has the new build
+  fetched at once. Pages opened on 0.9.42 still show the browser's own words.
+- **Long songs on a phone** (#2004). Guitar Night and Drum Night counted a
+  song's stored parts as memory and stopped at 256 MB, though they play them
+  from the disk. Only parts kept as plain bytes count now, and a song too long
+  for a private window says so before it is separated. A phone on its side no
+  longer counts as a PC.
+
+### Added
+
+- **The party server lets the phone app in** (#1911, #1977). `APP_ORIGINS`
+  holds the app's two addresses. The store build still leaves the party out.
+  The party's privacy page says what the app and a browser keep (#1978, #1995).
+
+### Search
+
+- The entry pages and `llms.txt` say where a song is separated, and that a TV
+  can score you.
+
+### Left out
+
+- A song our servers separated that did not arrive (a download that broke off,
+  a full disk) is still marked as failed, and the same file costs a second
+  credit. Its repair is #1986.
+
+### Tests
+
+- `pnpm test:safari` plays a made-up song through Karaoke Night in WebKit, on
+  the built site with the headers of `dist/_headers`.
+
 ## [0.9.42] - 2026-12-31
 
 15 commits on `main` since `v0.9.41` (`e81015240`), up to `b5774e908` plus this
