@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CHUNK_RELOAD_COOLDOWN_MS, CHUNK_RELOAD_STORAGE_KEY, installChunkLoadRecovery, } from './chunk-load-recovery'
-import { isStaleBuildError } from './global-error-handler'
 import { forgetLeaving, leaveFor, LEAVING_MS } from './page-leave'
+import { isStaleBuildError } from './stale-build-error'
 
 class MemoryStorage {
   private readonly values = new Map<string, string>()

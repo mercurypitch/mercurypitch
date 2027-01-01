@@ -18,7 +18,7 @@
 
 import type { JSX, ParentComponent } from 'solid-js'
 import { ErrorBoundary } from 'solid-js'
-import { isStaleBuildError } from '@/lib/global-error-handler'
+import { isStaleBuildError } from '@/lib/stale-build-error'
 import { CHUNK_ERROR } from './chunk-error.messages'
 import styles from './ChunkErrorBoundary.module.css'
 import { StaleBuildRecovery } from './StaleBuildRecovery'

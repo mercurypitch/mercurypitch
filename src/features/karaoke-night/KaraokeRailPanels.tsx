@@ -14,6 +14,7 @@ import { FILE_PICKER_UNAVAILABLE_MESSAGE, openFilePicker, } from '@/lib/file-pic
 import { CONTENT_POLICY_URL } from '@/lib/legal-links'
 import { CAN_TAKE_PAYMENT } from '@/lib/native-build'
 import { failureText } from '@/lib/no-answer-copy'
+import { missingPartMessage } from '@/lib/page-age'
 import { leaveFor } from '@/lib/page-leave'
 import { splitsHere } from '@/lib/splits-here'
 import { credits, offer, refreshCredits, signedIn, } from '@/lib/standalone-account'
@@ -287,11 +288,8 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
     }
   }
 
-  // Through the shared file-to-session workflow (uvr-song-preparation.ts),
-  // like every other upload surface: it hashes the file, so the song can be
-  // sent to another device and backed up, reuses a song already separated,
-  // and keeps the original for a retry. Loaded on the first upload, as the
-  // pipeline it carries always was: never on page load.
+  // Through uvr-song-preparation.ts, like every other upload: it knows a song
+  // by its bytes and keeps the original. Loaded with the first song.
   const handleFile = async (file: File | undefined, asked = false) => {
     if (file === undefined || (!asked && uploadBusy())) return
     setUploadError('')
@@ -338,9 +336,10 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
         if (!props.stageBusy()) void singSession(result.sessionId)
       }
     } catch (err) {
-      if (import.meta.env.DEV)
-        console.warn('[KaraokeNight] separation failed:', err)
-      failed(failureText(err, 'Separation failed. Try again.'))
+      console.warn('[KaraokeNight] separation failed:', err)
+      const words = failureText(err, 'Separation failed. Try again.')
+      const message = await missingPartMessage(err, words)
+      if (!abort.signal.aborted) failed(message)
     } finally {
       setUploadChecking(false)
       if (uploadAbort === abort) uploadAbort = null

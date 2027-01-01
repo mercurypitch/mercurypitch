@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-l
 import { createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { activeVoiceCommands, registerVoiceCommands, } from '@/features/voice-control/voice-command-registry'
+import { PAGE_INCOMPLETE_MESSAGE } from '@/lib/page-age'
 import { NightMusicImportButton } from './DeferredNightMusicImport'
 import type { NightMusicAction, NightMusicRoom } from './night-music-import'
 import { NightMusicActionError, performanceTakeImportBlocker, validateNightMusicFiles, } from './night-music-import'
@@ -72,6 +73,21 @@ const filled = () =>
 afterEach(cleanup)
 
 describe('night music file contract', () => {
+  it('says what to do when a file of the page itself is gone', async () => {
+    const view = harness({
+      run: async () =>
+        Promise.reject(new TypeError('Importing a module script failed.')),
+    })
+    view.controller.open()
+    view.controller.receive([midi()])
+    fireEvent.click(await screen.findByText('Load this score'))
+    await vi.waitFor(() =>
+      expect(view.controller.error()).toBe(PAGE_INCOMPLETE_MESSAGE),
+    )
+    expect(screen.getByText(PAGE_INCOMPLETE_MESSAGE)).toBeVisible()
+    expect(view.controller.running()).toBe(false)
+  })
+
   it.each(['guitar', 'drums'] as const)(
     '%s accepts all existing song formats',
     (room) => {
