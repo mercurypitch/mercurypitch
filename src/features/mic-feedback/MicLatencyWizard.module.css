@@ -27,6 +27,7 @@
 
 .close {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: 22px;
@@ -147,6 +148,51 @@
   100% {
     transform: translateX(250%);
   }
+}
+
+/* Under a finger: the glyph keeps its place at the edge, and its room reaches
+   in from there, as in the app's sheets (room-sheet.module.css). */
+@media (pointer: coarse) {
+  .close {
+    justify-content: flex-end;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+
+  .primary,
+  .secondary {
+    min-height: 44px;
+  }
+}
+
+/* In the phone app it stands in a sheet, and reads at a sheet's size. Where
+   its title is the sheet's own, the host says so (--mic-wizard-title). */
+:global(:root[data-native-shell]) .title {
+  font-size: var(--mic-wizard-title, 15px);
+}
+
+:global(:root[data-native-shell]) .close svg {
+  width: 20px;
+  height: 20px;
+}
+
+:global(:root[data-native-shell]) .copy,
+:global(:root[data-native-shell]) .current,
+:global(:root[data-native-shell]) .error {
+  font-size: 15px;
+}
+
+:global(:root[data-native-shell]) .note {
+  font-size: 14px;
+}
+
+/* The padding leaves a pair of labels 274 px of a 390 px phone, which the
+   longest pair of the six languages needs (BUDGETS, mic-latency.messages.ts). */
+:global(:root[data-native-shell]) .primary,
+:global(:root[data-native-shell]) .secondary {
+  padding: 0 16px;
+  font-size: 15px;
 }
 
 @media (prefers-reduced-motion: reduce) {

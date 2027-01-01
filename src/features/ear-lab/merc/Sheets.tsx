@@ -202,7 +202,7 @@ export function HelpSheet(props: {
                 })}
               </Show>
             </p>
-            <MicLatencyWizard onClose={() => undefined} />
+            <MicLatencyWizard />
           </div>
         </Show>
 

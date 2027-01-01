@@ -996,8 +996,11 @@ a.mp-set-button {
   }
 }
 
-/* The web's wizard, inside the phone's sheet: the sheet is its panel. */
+/* The web's wizard, inside the phone's sheet: the sheet is its panel, and
+   its title the sheet's. */
 .mp-latency {
+  --mic-wizard-title: 20px;
+
   border: 0;
   background: transparent;
   padding: 0 4px 8px;

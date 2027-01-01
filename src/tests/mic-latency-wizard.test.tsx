@@ -144,6 +144,11 @@ async function runWizard(runMs = 12_000): Promise<void> {
   vi.useFakeTimers()
   vi.stubGlobal('AudioContext', FakeAudioContext)
   render(() => <MicLatencyWizard onClose={vi.fn()} />)
+  await measure(runMs)
+}
+
+/** The same, of a wizard already on the screen. */
+async function measure(runMs: number): Promise<void> {
   fireEvent.click(screen.getByText('Start'))
   await vi.advanceTimersByTimeAsync(0)
   fake.processor?.onaudioprocess?.({
@@ -174,6 +179,7 @@ beforeEach(() => {
   vi.mocked(measureRouteLatency).mockClear()
   vi.mocked(micManager.acquire).mockClear()
   vi.mocked(micManager.acquireFrom).mockClear()
+  vi.mocked(micManager.release).mockClear()
   fake.releaseInput = null
   fake.openedId = 'scarlett'
 })
@@ -203,6 +209,49 @@ describe('the words', () => {
     ))
 
     expect(intro()).toBe("The phone's own words.")
+  })
+})
+
+describe('its Close', () => {
+  const close = (): HTMLElement | null =>
+    screen.queryByRole('button', { name: 'Close latency calibration' })
+
+  it('is there for a host with something to close', () => {
+    render(() => <MicLatencyWizard onClose={vi.fn()} />)
+    expect(close()).not.toBeNull()
+  })
+
+  it('ends a run under way, and tells the host', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('AudioContext', FakeAudioContext)
+    const onClose = vi.fn()
+    render(() => <MicLatencyWizard onClose={onClose} />)
+    fireEvent.click(screen.getByText('Start'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(screen.getByText(/Listening/u)).not.toBeNull()
+
+    fireEvent.click(close()!)
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(micManager.release).toHaveBeenCalledTimes(1)
+  })
+
+  it('is not, standing in a sheet that has its own (the Ear Lab’s drills)', () => {
+    render(() => <MicLatencyWizard />)
+    expect(close()).toBeNull()
+    expect(screen.getByRole('button', { name: 'Start' })).not.toBeNull()
+  })
+
+  it('leaves a wizard that cannot close at its start, with the number it set', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('AudioContext', FakeAudioContext)
+    render(() => <MicLatencyWizard />)
+    await measure(12_000)
+    fireEvent.click(screen.getByText('Use this'))
+
+    expect(screen.queryByText('Use this')).toBeNull()
+    expect(screen.getByText('Start')).not.toBeNull()
+    expect(screen.getByText(/Currently set to/u)).toHaveTextContent('18')
   })
 })
 

@@ -131,7 +131,9 @@ function failureCopy(
 }
 
 export interface MicLatencyWizardProps {
-  onClose: () => void
+  /** Absent in a sheet with a Close of its own (the Ear Lab's drills): the
+   *  wizard draws none then, and goes back to its start when it is done. */
+  onClose?: () => void
   /** Extra class on the root, for a host that restyles the panel through
    *  the tokens it reads (--accent, --border, --bg-secondary, ...). */
   class?: string
@@ -351,6 +353,11 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
     setPhase('running')
   }
 
+  const leave = (): void => {
+    if (props.onClose === undefined) setPhase('idle')
+    else props.onClose()
+  }
+
   const apply = (): void => {
     const measurement = result()
     const measured = measurement?.latencyMs
@@ -382,7 +389,7 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
       'success',
     )
     props.onApplied?.(measured)
-    props.onClose()
+    leave()
   }
 
   const clear = (): void => {
@@ -396,7 +403,7 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
       'info',
     )
     props.onCleared?.()
-    props.onClose()
+    leave()
   }
 
   return (
@@ -411,22 +418,26 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
     >
       <div class={styles.head}>
         <span class={styles.title}>{MIC_LATENCY.title}</span>
-        <button
-          type="button"
-          class={styles.close}
-          onClick={() => {
-            teardown()
-            props.onClose()
-          }}
-          aria-label={MIC_LATENCY.close}
-        >
-          <svg viewBox="0 0 24 24" width="11" height="11">
-            <path
-              fill="currentColor"
-              d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"
-            />
-          </svg>
-        </button>
+        <Show when={props.onClose}>
+          {(close) => (
+            <button
+              type="button"
+              class={styles.close}
+              onClick={() => {
+                teardown()
+                close()()
+              }}
+              aria-label={MIC_LATENCY.close}
+            >
+              <svg viewBox="0 0 24 24" width="11" height="11">
+                <path
+                  fill="currentColor"
+                  d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"
+                />
+              </svg>
+            </button>
+          )}
+        </Show>
       </div>
 
       <Show when={phase() === 'idle'}>
