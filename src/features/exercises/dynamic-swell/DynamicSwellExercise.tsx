@@ -6,14 +6,20 @@ import { updateDifficultyFromEma } from '@/features/practice-intelligence/diffic
 import { launchTargetNote } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
+import { formatFixed, percentSign } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
+import { roundsLine } from '../rounds-line'
 import { createNoteDemo } from '../stage/note-demo'
 import { EXERCISE_DYNAMIC_SWELL, runStoppedEarly } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
+import { DYNAMIC_SWELL } from './dynamic-swell.messages'
 import { dynamicRangeDb, levelFraction, rangeVerdict, rmsToDb, targetFraction, } from './swell-dynamics'
 import { useDynamicSwellController } from './use-dynamic-swell-controller'
 
@@ -137,7 +143,8 @@ const DynamicSwellExercise: Component<DynamicSwellExerciseProps> = (props) => {
   return (
     <ExerciseShell
       type={EXERCISE_DYNAMIC_SWELL}
-      title="Dynamic Swell"
+      title={EXERCISE_TITLES.title(EXERCISE_DYNAMIC_SWELL)}
+      takeTitle="Dynamic Swell"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => base.result()?.score ?? null}
@@ -149,30 +156,24 @@ const DynamicSwellExercise: Component<DynamicSwellExerciseProps> = (props) => {
       demo={{
         play: () => demo.play([noteToMidi(startNote())], { noteMs: 2000 }),
         stop: demo.stop,
-        line: () =>
-          `Listen: ${startNote()}, the note to hold. The swell is yours.`,
+        line: () => DYNAMIC_SWELL.example({ note: startNote() }),
       }}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
-          <p>
-            Hold a note and swell your volume from soft to loud and back. Scored
-            on staying in tune and how wide the swell is.
-          </p>
-          <span class="idle-hint">
-            4 rounds · 8-second holds · Varying pitches
-          </span>
+          <p>{DYNAMIC_SWELL.brief}</p>
+          <span class="idle-hint">{DYNAMIC_SWELL.facts}</span>
         </div>
       }
       idleSettings={
         <NoteDial
-          label="Starting Note"
+          label={DYNAMIC_SWELL.startingNote}
           notes={getNoteOptions(vocalRangePreset())}
           selected={startNote()}
           onChange={setStartNote}
         />
       }
       onStart={() => void handleStart()}
-      stopLabel="Stop"
+      stopLabel={EXERCISE_SHELL.stop}
       onStop={handleStop}
       tracker={{
         pitchHistory: base.pitchHistory,
@@ -183,13 +184,17 @@ const DynamicSwellExercise: Component<DynamicSwellExerciseProps> = (props) => {
           <span classList={{ listen: phase() === 1, sing: phase() === 2 }}>
             {phase() === 1 ? (
               <>
-                <IconMusic size={16} /> Listen to{' '}
-                {midiToNoteName(currentMidi())}...
+                <IconMusic size={16} />
+                {withSlots(` ${DYNAMIC_SWELL.listen(slots('note'))}`, {
+                  note: () => <>{midiToNoteName(currentMidi())}</>,
+                })}
               </>
             ) : (
               <>
-                <IconMic size={16} /> Hold {midiToNoteName(currentMidi())} and
-                swell!
+                <IconMic size={16} />
+                {withSlots(` ${DYNAMIC_SWELL.hold(slots('note'))}`, {
+                  note: () => <>{midiToNoteName(currentMidi())}</>,
+                })}
               </>
             )}
           </span>
@@ -259,31 +264,34 @@ const DynamicSwellExercise: Component<DynamicSwellExerciseProps> = (props) => {
               </Show>
             </div>
             <div class="swell-dynamics-read">
-              <span class="swell-range">{rangeDb().toFixed(1)} dB range</span>
+              <span class="swell-range">
+                {withSlots(DYNAMIC_SWELL.range(slots('db')), {
+                  db: () => <>{formatFixed(rangeDb(), 1)}</>,
+                })}
+              </span>
               <span class="swell-verdict">{rangeVerdict(rangeDb())}</span>
             </div>
           </div>
 
           {roundsCompleted() > 0 && lastRoundScore() > 0 && (
             <div class="mirror-melody-note-feedback">
-              Last hold: <span>{lastRoundScore()}%</span>
+              {withSlots(DYNAMIC_SWELL.lastHold(slots('score')), {
+                score: () => (
+                  <span>
+                    {lastRoundScore()}
+                    {percentSign()}
+                  </span>
+                ),
+              })}
             </div>
           )}
         </>
       }
-      resultSummary={
-        <>
-          Avg Accuracy: {base.result()?.metrics.avgAccuracy}% · Best Round:{' '}
-          {base.result()?.metrics.bestRound}% · Rounds:{' '}
-          {base.result()?.metrics.roundsCompleted}
-        </>
-      }
+      resultSummary={roundsLine(base.result)}
       onTryAgain={() => {
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change Note"
     />
   )
 }

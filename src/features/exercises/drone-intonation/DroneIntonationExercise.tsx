@@ -10,27 +10,33 @@
 // rulers and kept as two records.
 
 import type { Component } from 'solid-js'
-import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, untrack, } from 'solid-js'
+import { createEffect, createSignal, For, onCleanup, onMount, Show, untrack, } from 'solid-js'
 import { IconDrone, IconMic } from '@/components/exercise-icons'
 import { NoteDial } from '@/components/NoteDial'
 import { updateDifficultyFromEma } from '@/features/practice-intelligence/difficulty-store'
 import { launchDifficulty, launchTargetNote, launchTuning, } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
+import { percentSign } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { createPersistedSignal } from '@/lib/storage'
 import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
+import { roundsLine } from '../rounds-line'
 import { SetupChoice, SetupChoices } from '../SetupChoice'
 import { createNoteDemo } from '../stage/note-demo'
 import { EXERCISE_DRONE_INTONATION, runStoppedEarly } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
+import { DRONE_INTONATION } from './drone-intonation.messages'
 import type { DroneTuning } from './drone-tuning'
 import { DRONE_TUNING_OPTIONS, droneTargetMidi, isDroneTuning, offsetInWords, tuningInWords, } from './drone-tuning'
 import styles from './DroneIntonation.module.css'
-import { droneIntervalLabel, droneIntervalNames, droneLaunchIntervals, plannedRounds, useDroneIntonationController, } from './use-drone-intonation-controller'
+import { droneInterval, droneIntervalLabel, droneIntervalNames, droneLaunchIntervals, plannedRounds, useDroneIntonationController, } from './use-drone-intonation-controller'
 
 interface DroneIntonationExerciseProps {
   audioEngine: AudioEngine
@@ -40,13 +46,6 @@ interface DroneIntonationExerciseProps {
 }
 
 const TUNING_KEY = 'pitchperfect_drone_intonation_tuning'
-
-/** What the brief says each tuning scores against. */
-const TUNING_BRIEF: Readonly<Record<DroneTuning, string>> = {
-  piano:
-    'Each target is an equal-tempered note, in the same tuning as the rest of the app.',
-  pure: "Each target is the pure interval over the drone, not the piano's note.",
-}
 
 /** The tuning a launch (a lesson's slug) asked for, if it is one of the two. */
 export function droneLaunchTuning(): DroneTuning | undefined {
@@ -122,12 +121,18 @@ const DroneIntonationExercise: Component<DroneIntonationExerciseProps> = (
   const exampleTop = () =>
     droneTargetMidi(exampleDrone(), exampleSpan(), tuning())
   const exampleLine = (): string => {
-    const label = droneIntervalLabel(exampleSpan())
-    const opening = `Listen: the drone, ${midiToNoteName(exampleDrone())}, then ${midiToNoteName(exampleTop())} above it`
-    if (label === undefined) return `${opening}.`
-    return tuning() === 'pure'
-      ? `${opening}, a pure ${label}.`
-      : `${opening} (${label}).`
+    const notes = {
+      drone: midiToNoteName(exampleDrone()),
+      note: midiToNoteName(exampleTop()),
+    }
+    const interval = droneInterval(exampleSpan())
+    // no launch asks for the unison, so an example is never one
+    if (tuning() === 'pure' && interval !== undefined && interval !== 'unison')
+      return DRONE_INTONATION.examplePure(interval, notes)
+    return DRONE_INTONATION.example({
+      ...notes,
+      interval: droneIntervalLabel(exampleSpan()) ?? '',
+    })
   }
   onCleanup(() => demo.stop())
 
@@ -161,15 +166,13 @@ const DroneIntonationExercise: Component<DroneIntonationExerciseProps> = (
   const totalRounds = () => base.state().metrics.totalRounds ?? 6
   const lastRoundScore = () => base.state().metrics.lastRoundScore ?? 0
 
-  const intervalLabel = createMemo(
-    () => droneIntervalLabel(intervalSemitones()) ?? '??',
-  )
   /** What a round asks for: "a Major 3rd", "an Octave", and in Pure
    *  tuning "a pure Major 3rd". */
   const roundAsk = (): string => {
-    const label = intervalLabel()
-    if (base.state().metrics.pureTuning === 1) return `a pure ${label}`
-    return `${/^[AEIO]/.test(label) ? 'an' : 'a'} ${label}`
+    const interval = droneInterval(intervalSemitones()) ?? 'unison'
+    return base.state().metrics.pureTuning === 1
+      ? DRONE_INTONATION.toSingPure(interval)
+      : DRONE_INTONATION.toSing(interval)
   }
   /** Where a pure target sits from the piano's note under the dot, "14
    *  cents low"; '' for the piano's own note, the unison and the octave. */
@@ -182,6 +185,16 @@ const DroneIntonationExercise: Component<DroneIntonationExerciseProps> = (
       launchDifficulty(EXERCISE_DRONE_INTONATION),
       launchedIntervals(),
     )
+
+  /** "6 rounds · Piano tuning · Drone: E3", with a launch's own intervals
+   *  named where it brought some. */
+  const factsLine = (): string =>
+    launchedIntervals() === undefined
+      ? DRONE_INTONATION.facts(promisedRounds(), slots('n', 'tuning', 'note'))
+      : DRONE_INTONATION.factsOn(
+          promisedRounds(),
+          slots('n', 'intervals', 'tuning', 'note'),
+        )
 
   const pitch = () => base.currentPitch()
   const currentCents = () => {
@@ -196,7 +209,8 @@ const DroneIntonationExercise: Component<DroneIntonationExerciseProps> = (
   return (
     <ExerciseShell
       type={EXERCISE_DRONE_INTONATION}
-      title="Drone Intonation"
+      title={EXERCISE_TITLES.title(EXERCISE_DRONE_INTONATION)}
+      takeTitle="Drone Intonation"
       record={() => (tuning() === 'pure' ? 'pure' : '')}
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
@@ -209,14 +223,16 @@ const DroneIntonationExercise: Component<DroneIntonationExerciseProps> = (
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
           <p>
-            Sing intervals against a sustained drone. {TUNING_BRIEF[tuning()]}
+            {`${DRONE_INTONATION.brief} `}
+            {DRONE_INTONATION.target(tuning())}
           </p>
           <span class="idle-hint">
-            {promisedRounds()} rounds ·{' '}
-            <Show when={launchedIntervals()}>
-              {(given) => `${droneIntervalNames(given())} · `}
-            </Show>
-            {tuningInWords(tuning())} · Drone: {startNote()}
+            {withSlots(factsLine(), {
+              n: promisedRounds,
+              intervals: () => droneIntervalNames(launchedIntervals() ?? []),
+              tuning: () => tuningInWords(tuning()),
+              note: startNote,
+            })}
           </span>
         </div>
       }
@@ -231,14 +247,14 @@ const DroneIntonationExercise: Component<DroneIntonationExerciseProps> = (
       idleSettings={
         <>
           <NoteDial
-            label="Drone Note"
+            label={DRONE_INTONATION.droneNote}
             notes={getNoteOptions(vocalRangePreset())}
             selected={startNote()}
             onChange={setStartNote}
           />
           <SetupChoices>
             <SetupChoice
-              label="Tuning"
+              label={DRONE_INTONATION.tuningLabel}
               options={DRONE_TUNING_OPTIONS}
               value={tuning()}
               onChange={pickTuning}
@@ -247,7 +263,7 @@ const DroneIntonationExercise: Component<DroneIntonationExerciseProps> = (
         </>
       }
       onStart={() => void handleStart()}
-      stopLabel="Stop"
+      stopLabel={EXERCISE_SHELL.stop}
       onStop={handleStop}
       tracker={{
         pitchHistory: base.pitchHistory,
@@ -255,17 +271,12 @@ const DroneIntonationExercise: Component<DroneIntonationExerciseProps> = (
       }}
       activePhase={
         <div class="mirror-melody-phase">
-          <span classList={{ listen: phase() === 1, sing: phase() === 2 }}>
-            {phase() === 1 ? (
-              <>
-                <IconDrone size={16} /> Drone playing...
-              </>
-            ) : (
-              <>
-                <IconMic size={16} /> Sing {roundAsk()} above{' '}
-                {midiToNoteName(droneMidi())}
-              </>
-            )}
+          <span classList={{ sing: phase() === 2 }}>
+            <IconMic size={16} />
+            {withSlots(` ${DRONE_INTONATION.sing(slots('interval', 'note'))}`, {
+              interval: () => <>{roundAsk()}</>,
+              note: () => <>{midiToNoteName(droneMidi())}</>,
+            })}
           </span>
         </div>
       }
@@ -316,7 +327,14 @@ const DroneIntonationExercise: Component<DroneIntonationExerciseProps> = (
 
           {roundsCompleted() > 0 && lastRoundScore() > 0 && (
             <div class="mirror-melody-note-feedback">
-              Last round: <span>{lastRoundScore()}%</span>
+              {withSlots(DRONE_INTONATION.lastRound(slots('score')), {
+                score: () => (
+                  <span>
+                    {lastRoundScore()}
+                    {percentSign()}
+                  </span>
+                ),
+              })}
             </div>
           )}
         </>
@@ -331,17 +349,13 @@ const DroneIntonationExercise: Component<DroneIntonationExerciseProps> = (
               </>
             )}
           </Show>
-          Avg Accuracy: {base.result()?.metrics.avgAccuracy}% · Best Round:{' '}
-          {base.result()?.metrics.bestRound}% · Rounds:{' '}
-          {base.result()?.metrics.roundsCompleted}
+          {roundsLine(base.result)}
         </>
       }
       onTryAgain={() => {
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change Note"
     />
   )
 }

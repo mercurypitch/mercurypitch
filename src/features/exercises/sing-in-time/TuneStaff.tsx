@@ -24,9 +24,11 @@
 import type { JSX } from 'solid-js'
 import { createMemo, For, Show } from 'solid-js'
 import { foldCents } from '@/lib/mirror/metrics'
-import { keyWords, ledgersOf } from '../note-reading/staff-kit'
+import type { Spelled } from '../note-reading/staff-kit'
+import { ledgersOf } from '../note-reading/staff-kit'
 import { StaffFrame, staffMeasures } from '../note-reading/StaffFrame'
 import { metrics, stemEnd, stemX } from './in-time-kit'
+import { SING_IN_TIME } from './sing-in-time.messages'
 import styles from './SingInTime.module.css'
 import type { NoteVerdict } from './take-judge'
 import type { Tune, TuneNote } from './tune-plan'
@@ -100,19 +102,39 @@ function cursorX(head: (b: number) => number, beat: number): number {
   return head(whole) + (b - whole) * (head(whole + 1) - head(whole))
 }
 
+/** A note by its letter and the sign its key gives it: "F sharp". */
+function letterOf({ letter, alter }: Spelled): string {
+  if (alter === 0) return letter
+  return alter > 0
+    ? SING_IN_TIME.sharp({ letter })
+    : SING_IN_TIME.flat({ letter })
+}
+
+/** The signatures of the keys a tune may be in, by how many signs they have. */
+const SIGNATURES = {
+  sharp: ['none', 'sharp1', 'sharp2', 'sharp3'],
+  flat: ['none', 'flat1', 'flat2', 'flat3'],
+} as const
+
 /** What a screen reader hears: the staff, the key, the metre and the tune. */
 export function tuneWords(tune: Tune, names: boolean): string {
-  const clef = tune.clef === 'treble' ? 'Treble' : 'Bass'
   const said = (n: TuneNote): string => {
-    const length = n.beats >= 2 ? ' held' : n.beats < 1 ? ' short' : ''
-    return `${names ? n.syllable : n.written.letter + (n.written.alter > 0 ? ' sharp' : n.written.alter < 0 ? ' flat' : '')}${length}`
+    const note = names ? n.syllable : letterOf(n.written)
+    if (n.beats >= 2) return SING_IN_TIME.held({ note })
+    return n.beats < 1 ? SING_IN_TIME.short({ note }) : note
   }
   const bar = (k: number): string =>
     tune.notes
       .filter((n) => Math.floor(n.beat / BAR_BEATS) === k)
       .map(said)
       .join(', ')
-  return `${clef} staff in ${tune.key.name} major, ${keyWords(tune.key.sig).toLowerCase()}, four four time. Bar 1: ${bar(0)}. Bar 2: ${bar(1)}.`
+  const { name, sig } = tune.key
+  return SING_IN_TIME.staff(tune.clef, {
+    key: name,
+    signature: SING_IN_TIME.signature(SIGNATURES[sig.sign][sig.count]),
+    first: bar(0),
+    second: bar(1),
+  })
 }
 
 export function TuneStaff(props: TuneStaffProps): JSX.Element {

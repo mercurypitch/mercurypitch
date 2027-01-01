@@ -7,14 +7,21 @@ import { updateDifficultyFromEma } from '@/features/practice-intelligence/diffic
 import { launchTargetNote } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToNoteName, noteToMidi } from '@/lib/frequency-to-note'
+import { percentSign } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
+import { roundsLine } from '../rounds-line'
 import { createNoteDemo } from '../stage/note-demo'
+import { TONE_WORDS } from '../tone-words.messages'
 import { EXERCISE_STACCATO, runStoppedEarly } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
+import { STACCATO_PRECISION } from './staccato-precision.messages'
 import { useStaccatoPrecisionController } from './use-staccato-precision-controller'
 
 /**
@@ -117,7 +124,8 @@ const StaccatoPrecisionExercise: Component<StaccatoPrecisionExerciseProps> = (
   return (
     <ExerciseShell
       type={EXERCISE_STACCATO}
-      title="Staccato Precision"
+      title={EXERCISE_TITLES.title(EXERCISE_STACCATO)}
+      takeTitle="Staccato Precision"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => base.result()?.score ?? null}
@@ -133,29 +141,24 @@ const StaccatoPrecisionExercise: Component<StaccatoPrecisionExerciseProps> = (
             { noteMs: 200, gapMs: 450 },
           ),
         stop: demo.stop,
-        line: () => `Listen: three short notes, up from ${startNote()}.`,
+        line: () => STACCATO_PRECISION.example({ note: startNote() }),
       }}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
-          <p>
-            Hear a short note, then sing it back with a crisp, precise attack.
-            Sharpen your pitch accuracy on quick entries.
-          </p>
-          <span class="idle-hint">
-            8 rounds · Short attacks · Spanning one octave
-          </span>
+          <p>{STACCATO_PRECISION.brief}</p>
+          <span class="idle-hint">{STACCATO_PRECISION.facts}</span>
         </div>
       }
       idleSettings={
         <NoteDial
-          label="Center Note"
+          label={TONE_WORDS.centerNote}
           notes={getNoteOptions(vocalRangePreset())}
           selected={startNote()}
           onChange={setStartNote}
         />
       }
       onStart={() => void handleStart()}
-      stopLabel="Stop"
+      stopLabel={EXERCISE_SHELL.stop}
       onStop={handleStop}
       tracker={{
         pitchHistory: base.pitchHistory,
@@ -166,12 +169,15 @@ const StaccatoPrecisionExercise: Component<StaccatoPrecisionExerciseProps> = (
           <span classList={{ listen: phase() === 1, sing: phase() === 2 }}>
             {phase() === 1 ? (
               <>
-                <IconMusic size={16} /> Listen...
+                <IconMusic size={16} />
+                {` ${STACCATO_PRECISION.listen}`}
               </>
             ) : (
               <>
-                <IconMic size={16} /> Sing {midiToNoteName(currentMidi())},
-                crisp and short!
+                <IconMic size={16} />
+                {withSlots(` ${STACCATO_PRECISION.sing(slots('note'))}`, {
+                  note: () => <>{midiToNoteName(currentMidi())}</>,
+                })}
               </>
             )}
           </span>
@@ -221,24 +227,23 @@ const StaccatoPrecisionExercise: Component<StaccatoPrecisionExerciseProps> = (
 
           {roundsCompleted() > 0 && lastRoundScore() > 0 && (
             <div class="mirror-melody-note-feedback">
-              Last note: <span>{lastRoundScore()}%</span>
+              {withSlots(STACCATO_PRECISION.lastNote(slots('score')), {
+                score: () => (
+                  <span>
+                    {lastRoundScore()}
+                    {percentSign()}
+                  </span>
+                ),
+              })}
             </div>
           )}
         </>
       }
-      resultSummary={
-        <>
-          Avg Accuracy: {base.result()?.metrics.avgAccuracy}% · Best Round:{' '}
-          {base.result()?.metrics.bestRound}% · Rounds:{' '}
-          {base.result()?.metrics.roundsCompleted}
-        </>
-      }
+      resultSummary={roundsLine(base.result)}
       onTryAgain={() => {
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change Note"
     />
   )
 }

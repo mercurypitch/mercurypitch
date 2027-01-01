@@ -5,16 +5,20 @@ import { NoteDial } from '@/components/NoteDial'
 import { updateDifficultyFromEma } from '@/features/practice-intelligence/difficulty-store'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { noteToMidi } from '@/lib/frequency-to-note'
+import { centSign, formatFixed, formatPlain } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { getDefaultNote, getNoteOptions } from '@/lib/vocal-range'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import { vocalRangePreset } from '@/stores/settings-store'
 import { ExerciseShell } from '../ExerciseShell'
 import { stopLabelForTimer } from '../timer-preference'
+import { TONE_WORDS } from '../tone-words.messages'
 import { EXERCISE_VIBRATO, runStoppedEarly } from '../types'
 import { unscoredRunLine } from '../unscored-run-line'
 import { useBaseExercise } from '../use-base-exercise'
 import { useVibratoController } from './use-vibrato-controller'
+import { VIBRATO_PRACTICE } from './vibrato-practice.messages'
 import type { VibratoStyleId } from './vibrato-styles'
 import { DEFAULT_VIBRATO_STYLE, VIBRATO_STYLE_ORDER, VIBRATO_STYLES, } from './vibrato-styles'
 
@@ -25,13 +29,10 @@ interface VibratoExerciseProps {
   autoStart?: boolean
 }
 
-const CLASSIFICATION_LABELS: Record<number, string> = {
-  0: 'No vibrato detected',
-  1: 'Slow & Wide',
-  2: 'Natural',
-  3: 'Fast & Narrow',
-  4: 'Wide',
-}
+/** The kinds of vibrato the controller tells apart, by its number for each. */
+const HEARD: Readonly<
+  Record<number, 'slowWide' | 'natural' | 'fastNarrow' | 'wide'>
+> = { 1: 'slowWide', 2: 'natural', 3: 'fastNarrow', 4: 'wide' }
 
 const VibratoExercise: Component<VibratoExerciseProps> = (props) => {
   const [targetNote, setTargetNote] = createSignal(
@@ -118,7 +119,8 @@ const VibratoExercise: Component<VibratoExerciseProps> = (props) => {
   return (
     <ExerciseShell
       type={EXERCISE_VIBRATO}
-      title="Vibrato Practice"
+      title={VIBRATO_PRACTICE.title}
+      takeTitle="Vibrato Practice"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => base.result()?.score ?? null}
@@ -131,25 +133,26 @@ const VibratoExercise: Component<VibratoExerciseProps> = (props) => {
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
           <p>
-            Sustain <strong>{targetNote()}</strong> and let it gently pulse
-            above and below. Follow the wave to find the swing.
+            {withSlots(VIBRATO_PRACTICE.brief(slots('note')), {
+              note: () => <strong>{targetNote()}</strong>,
+            })}
           </p>
         </div>
       }
       idleSettings={
         <>
           <NoteDial
-            label="Target"
+            label={TONE_WORDS.target}
             notes={getNoteOptions(vocalRangePreset())}
             selected={targetNote()}
             onChange={setTargetNote}
           />
           <div class="vibrato-style-row">
-            <span class="vibrato-style-label">Style</span>
+            <span class="vibrato-style-label">{VIBRATO_PRACTICE.style}</span>
             <div
               class="exercise-timer-toggle"
               role="group"
-              aria-label="Vibrato style"
+              aria-label={VIBRATO_PRACTICE.styles}
             >
               <For each={VIBRATO_STYLE_ORDER}>
                 {(id) => (
@@ -159,7 +162,7 @@ const VibratoExercise: Component<VibratoExerciseProps> = (props) => {
                     classList={{ active: styleId() === id }}
                     onClick={() => setStyleId(id)}
                   >
-                    {VIBRATO_STYLES[id].label}
+                    {VIBRATO_PRACTICE.styleName(id)}
                   </button>
                 )}
               </For>
@@ -167,7 +170,9 @@ const VibratoExercise: Component<VibratoExerciseProps> = (props) => {
             {/* Inside the row, not after it: the hint describes the style
                 you just picked, and as a sibling of the row it read as a
                 third unrelated thing in the column. */}
-            <p class="vibrato-style-hint">{currentStyle().hint}</p>
+            <p class="vibrato-style-hint">
+              {VIBRATO_PRACTICE.styleHint(styleId())}
+            </p>
           </div>
           <label class="exercise-toggle-row">
             <input
@@ -175,7 +180,7 @@ const VibratoExercise: Component<VibratoExerciseProps> = (props) => {
               checked={showGuide()}
               onChange={(e) => setShowGuide(e.currentTarget.checked)}
             />
-            Show the wave to follow
+            {VIBRATO_PRACTICE.wave}
           </label>
         </>
       }
@@ -196,43 +201,46 @@ const VibratoExercise: Component<VibratoExerciseProps> = (props) => {
       activeFooter={
         <div class="vibrato-metrics">
           <div class="vibrato-metric">
-            <span class="vibrato-metric-label">Rate</span>
+            <span class="vibrato-metric-label">{VIBRATO_PRACTICE.rate}</span>
             <span class="vibrato-metric-value">
               {metrics().rateHz > 0
-                ? `${(metrics().rateHz || 0).toFixed(1)} Hz`
+                ? VIBRATO_PRACTICE.hertz({
+                    hz: formatFixed(metrics().rateHz || 0, 1),
+                  })
                 : '—'}
             </span>
           </div>
           <div class="vibrato-metric">
-            <span class="vibrato-metric-label">Depth</span>
+            <span class="vibrato-metric-label">{VIBRATO_PRACTICE.depth}</span>
             <span class="vibrato-metric-value">
               {metrics().rateHz > 0
-                ? `${Math.round(metrics().depthCents || 0)}¢`
+                ? `${Math.round(metrics().depthCents || 0)}${centSign()}`
                 : '—'}
             </span>
           </div>
           <div class="vibrato-metric">
-            <span class="vibrato-metric-label">Style</span>
+            <span class="vibrato-metric-label">{VIBRATO_PRACTICE.style}</span>
             <span class="vibrato-metric-value" style="font-size:0.75rem">
               {metrics().rateHz > 0
-                ? CLASSIFICATION_LABELS[metrics().classification ?? 0] || '...'
+                ? VIBRATO_PRACTICE.heard(HEARD[metrics().classification])
                 : '—'}
             </span>
           </div>
         </div>
       }
-      resultSummary={
-        <>
-          Rate: {base.result()?.metrics.rateHz} Hz · Depth:{' '}
-          {base.result()?.metrics.depthCents}¢
-        </>
-      }
+      resultSummary={withSlots(VIBRATO_PRACTICE.summary(slots('hz', 'cents')), {
+        hz: () => formatPlain(base.result()?.metrics.rateHz ?? 0),
+        cents: () => (
+          <>
+            {base.result()?.metrics.depthCents}
+            {centSign()}
+          </>
+        ),
+      })}
       onTryAgain={() => {
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
-      changeTargetLabel="Change Note"
     />
   )
 }

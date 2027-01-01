@@ -16,6 +16,8 @@
 // The maths lives here, apart from the DOM, because "is the meter
 // moving" is not a question a component test can answer honestly.
 
+import { DYNAMIC_SWELL } from './dynamic-swell.messages'
+
 /** Frames quiet enough to be room noise rather than singing. */
 const SILENCE_RMS = 0.0015
 
@@ -92,8 +94,8 @@ export function targetFraction(phase: number, elapsedFraction: number): number {
 
 /** Plain-language read on how much dynamic range that is. */
 export function rangeVerdict(rangeDb: number): string {
-  if (rangeDb < 3) return 'Flat. Try starting softer.'
-  if (rangeDb < 8) return 'Some swell'
-  if (rangeDb < 15) return 'Good swell'
-  return 'Big swell'
+  if (rangeDb < 3) return DYNAMIC_SWELL.verdict('flat')
+  if (rangeDb < 8) return DYNAMIC_SWELL.verdict('some')
+  if (rangeDb < 15) return DYNAMIC_SWELL.verdict('good')
+  return DYNAMIC_SWELL.verdict('big')
 }

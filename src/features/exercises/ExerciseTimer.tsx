@@ -21,7 +21,7 @@ export const formatRunLength = (seconds: number): string => {
 }
 
 /** "45s" as markup writes it: the figure, and what the message puts by it. */
-export const inSeconds = (seconds: () => number): JSX.Element =>
+export const inSeconds = (seconds: () => number | string): JSX.Element =>
   withSlots(EXERCISE_SHELL.seconds(slots('n')), { n: () => <>{seconds()}</> })
 
 export interface ExerciseTimerToggleProps {

@@ -4,11 +4,15 @@ import { IconCheck, IconCross, IconGame } from '@/components/exercise-icons'
 import { updateDifficultyFromEma } from '@/features/practice-intelligence/difficulty-store'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToNoteName } from '@/lib/frequency-to-note'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { EXERCISE_TITLES } from '@/stores/exercise-titles.messages'
+import { EXERCISE_SHELL } from '../exercise-shell.messages'
 import { ExerciseShell } from '../ExerciseShell'
 import { EXERCISE_PITCH_PURSUIT, runStoppedEarly } from '../types'
 import { useBaseExercise } from '../use-base-exercise'
+import { PITCH_PURSUIT } from './pitch-pursuit.messages'
 import { launchPursuitPlan, usePitchPursuitController, } from './use-pitch-pursuit-controller'
 
 interface PitchPursuitExerciseProps {
@@ -24,7 +28,7 @@ const PitchPursuitExercise: Component<PitchPursuitExerciseProps> = (props) => {
   const [tick, setTick] = createSignal(0)
   const [comboPulse, setComboPulse] = createSignal(false)
   const [scorePops, setScorePops] = createSignal<
-    Array<{ id: number; x: number; y: number; text: string; color: string }>
+    Array<{ id: number; x: number; y: number; hit: boolean; color: string }>
   >([])
   let popId = 0
   const audioEngine = untrack(() => props.audioEngine)
@@ -102,6 +106,8 @@ const PitchPursuitExercise: Component<PitchPursuitExerciseProps> = (props) => {
   // The run's note count and hit window scale with its level (8 to 17
   // notes), so the card shows the plan the next run will use.
   const idlePlan = () => launchPursuitPlan()
+  const hitWithin = () => Math.round(idlePlan().hitToleranceCents)
+  const planned = () => met().plannedNotes ?? idlePlan().notes
 
   const currentNote = () => {
     tick()
@@ -153,7 +159,7 @@ const PitchPursuitExercise: Component<PitchPursuitExerciseProps> = (props) => {
             id,
             x: 40 + Math.random() * 20,
             y: TARGET_ZONE_FRAC * 100 - 5,
-            text: isHit ? '+OK' : 'MISS',
+            hit: isHit,
             color: isHit ? '#22c55e' : '#ef4444',
           },
         ].slice(-6),
@@ -167,7 +173,8 @@ const PitchPursuitExercise: Component<PitchPursuitExerciseProps> = (props) => {
   return (
     <ExerciseShell
       type={EXERCISE_PITCH_PURSUIT}
-      title="Pitch Pursuit"
+      title={EXERCISE_TITLES.title(EXERCISE_PITCH_PURSUIT)}
+      takeTitle="Pitch Pursuit"
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => base.result()?.score ?? null}
@@ -178,17 +185,25 @@ const PitchPursuitExercise: Component<PitchPursuitExerciseProps> = (props) => {
       icon={<IconGame size={20} />}
       idlePlaceholder={
         <div class="exercise-idle-placeholder">
-          <p>Notes fall from above.</p>
-          <p>Sing the matching pitch before they reach the target line.</p>
+          <p>{PITCH_PURSUIT.fall}</p>
+          <p>{PITCH_PURSUIT.sing}</p>
           <span class="idle-hint">
-            {idlePlan().notes} notes · Hit within ±
-            {Math.round(idlePlan().hitToleranceCents)} cents
+            {withSlots(
+              PITCH_PURSUIT.facts(idlePlan().notes, slots('n', 'cents')),
+              {
+                n: () => idlePlan().notes,
+                cents: () =>
+                  withSlots(PITCH_PURSUIT.cents(hitWithin(), slots('n')), {
+                    n: hitWithin,
+                  }),
+              },
+            )}
           </span>
         </div>
       }
       onStart={() => void handleStart()}
-      startLabel="Start Game"
-      stopLabel="Stop"
+      startLabel={PITCH_PURSUIT.start}
+      stopLabel={EXERCISE_SHELL.stop}
       onStop={handleStop}
       tracker={{
         pitchHistory: base.pitchHistory,
@@ -207,17 +222,16 @@ const PitchPursuitExercise: Component<PitchPursuitExerciseProps> = (props) => {
             <div
               class="pursuit-combo-text"
               classList={{ pulse: comboPulse() }}
-              title="Combo: notes hit in a row. A miss resets it to 0; your longest streak adds a bonus to the final score."
+              title={PITCH_PURSUIT.comboTip}
             >
-              {met().combo ?? 0}x
+              {withSlots(PITCH_PURSUIT.combo(slots('n')), {
+                n: () => <>{met().combo ?? 0}</>,
+              })}
             </div>
             {/* The note you're currently singing (accent colour = you), so it
                 reads as live pitch — the header already owns the mic control,
                 so no mic glyph is repeated here. */}
-            <div
-              class="pursuit-hud-note"
-              title="The note you're singing right now"
-            >
+            <div class="pursuit-hud-note" title={PITCH_PURSUIT.noteTip}>
               {currentNote()?.name ?? '—'}
             </div>
           </div>
@@ -253,32 +267,33 @@ const PitchPursuitExercise: Component<PitchPursuitExerciseProps> = (props) => {
                     color: pop.color,
                   }}
                 >
-                  {pop.text}
+                  {PITCH_PURSUIT.pop(pop.hit ? 'hit' : 'miss')}
                 </div>
               )}
             </For>
           </div>
 
           <div style="text-align:center;padding:4px 8px;font-size:0.75rem;color:var(--text-secondary)">
-            {met().totalNotes ?? 0} / {met().plannedNotes ?? idlePlan().notes}{' '}
-            notes
+            {withSlots(PITCH_PURSUIT.progress(planned(), slots('done', 'n')), {
+              done: () => <>{met().totalNotes ?? 0}</>,
+              n: planned,
+            })}
           </div>
         </>
       }
-      resultSummary={
-        <>
-          Hits: {base.result()?.metrics.hits}/
-          {base.result()?.metrics.totalNotes} · Accuracy:{' '}
-          {base.result()?.metrics.accuracy}% · Best Combo:{' '}
-          {base.result()?.metrics.maxCombo}x
-        </>
-      }
+      resultSummary={withSlots(
+        PITCH_PURSUIT.summary(slots('hits', 'notes', 'accuracy', 'combo')),
+        {
+          hits: () => base.result()?.metrics.hits,
+          notes: () => base.result()?.metrics.totalNotes,
+          accuracy: () => base.result()?.metrics.accuracy,
+          combo: () => base.result()?.metrics.maxCombo,
+        },
+      )}
       onTryAgain={() => {
         base.reset()
         void handleStart()
       }}
-      onChangeTarget={() => base.reset()}
-      changeTargetLabel="Back"
     />
   )
 }

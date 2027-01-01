@@ -11,24 +11,36 @@
 // different rulers: a pure major third is 13.69 cents under the piano's,
 // so the same note scores 100 in one and 79 in the other.
 
+import { DRONE_INTONATION } from './drone-intonation.messages'
+
 /** The Tuning picker's two chips. */
 export type DroneTuning = 'piano' | 'pure'
 
+// A chip's label is read where it is drawn, in the page's language.
 export const DRONE_TUNING_OPTIONS: readonly {
-  value: DroneTuning
-  label: string
+  readonly value: DroneTuning
+  readonly label: string
 }[] = [
-  { value: 'piano', label: 'Piano' },
-  { value: 'pure', label: 'Pure' },
+  {
+    value: 'piano',
+    get label() {
+      return DRONE_INTONATION.tuningChoice('piano')
+    },
+  },
+  {
+    value: 'pure',
+    get label() {
+      return DRONE_INTONATION.tuningChoice('pure')
+    },
+  },
 ]
 
 export const isDroneTuning = (value: unknown): value is DroneTuning =>
   value === 'piano' || value === 'pure'
 
 /** "Piano tuning", "Pure tuning": a run's tuning, in words. */
-export function tuningInWords(tuning: DroneTuning): string {
-  return tuning === 'pure' ? 'Pure tuning' : 'Piano tuning'
-}
+export const tuningInWords = (tuning: DroneTuning): string =>
+  DRONE_INTONATION.tuning(tuning)
 
 /**
  * The just ratio of each interval in the drill's pool, by its semitones
@@ -77,5 +89,7 @@ export function droneTargetMidi(
 export function offsetInWords(cents: number): string {
   const rounded = Math.round(cents)
   if (rounded === 0) return ''
-  return `${Math.abs(rounded)} cents ${rounded < 0 ? 'low' : 'high'}`
+  return rounded < 0
+    ? DRONE_INTONATION.low(-rounded)
+    : DRONE_INTONATION.high(rounded)
 }
