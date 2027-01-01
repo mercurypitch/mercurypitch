@@ -2,11 +2,11 @@
 import { createUniqueId, For, lazy, onCleanup, onMount, Show, Suspense, } from 'solid-js'
 import { FileUpload, MusicNote, X } from '@/components/icons'
 import { formatFileSize } from '@/lib/audio-upload-contract'
+import { ignoreSecondPress, pressedButton } from '@/lib/second-press'
 import { fold, growWithContent, homeOf, unfold } from './add-music-motion'
 import { NIGHT_MUSIC_FORMATS } from './night-music-import'
 import { NightMusicActionButton } from './NightMusicActionButton'
 import styles from './NightMusicImport.module.css'
-import { ignoreSecondPress, pressedButton } from './second-press'
 import type { NightMusicImportController } from './useNightMusicImport'
 
 const NightAudioChoices = lazy(() =>

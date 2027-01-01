@@ -1,13 +1,16 @@
 // The second of two quick presses. The Add music dialog changes its height with
 // each step, so a moment after a press something else stands under the finger:
 // Cancel, the file's row, or the ground beside the dialog, which closes it. A
-// double click must not press that as well.
+// double click must not press that as well. Nor must it jump into a song: in
+// the phone app Karaoke's row drops as Play is pressed, and the time bar comes
+// to lie where the button was.
 
 /** A double click's time, and a finger's width. */
 const SOON_MS = 600
 const NEAR_PX = 44
 
-interface Press {
+/** A press of a button, by hand. */
+export interface Press {
   button: Element
   said: string | null
   x: number
@@ -24,7 +27,7 @@ export function pressedButton(press: Event | undefined): Element | null {
 
 /** A press of a button by hand. What a key presses has no place, and always
  *  counts. */
-function byHand(press: Event | undefined): Press | undefined {
+export function byHand(press: Event | undefined): Press | undefined {
   const button = pressedButton(press)
   if (button === null || !(press instanceof MouseEvent) || press.detail === 0)
     return undefined
@@ -42,6 +45,17 @@ const replaced = ({ button, said, x, y }: Press): boolean =>
   button.textContent !== said ||
   !button.contains(document.elementFromPoint(x, y))
 
+/** Whether a press is the second of two quick ones in one place, where the
+ *  first one's button no longer stands. */
+export const isSecondPress = (
+  press: MouseEvent,
+  before: Press | undefined,
+): boolean =>
+  before !== undefined &&
+  press.timeStamp - before.at < SOON_MS &&
+  Math.hypot(press.clientX - before.x, press.clientY - before.y) < NEAR_PX &&
+  replaced(before)
+
 /** Drop a press in the place of the one just before it, where that one's button
  *  no longer stands. The first is the press that opened the dialog. */
 export function ignoreSecondPress(
@@ -53,13 +67,7 @@ export function ignoreSecondPress(
     'click',
     (press) => {
       if (press.detail === 0) return
-      if (
-        before !== undefined &&
-        press.timeStamp - before.at < SOON_MS &&
-        Math.hypot(press.clientX - before.x, press.clientY - before.y) <
-          NEAR_PX &&
-        replaced(before)
-      ) {
+      if (isSecondPress(press, before)) {
         press.preventDefault()
         press.stopPropagation()
         return

@@ -1,6 +1,6 @@
 // A quick second press is dropped only where the button pressed before it no longer stands.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ignoreSecondPress, pressedButton } from './second-press'
+import { ignoreSecondPress, pressedButton } from '@/lib/second-press'
 
 let dialog: HTMLElement
 /** What stands at a point, which jsdom has no idea of. */

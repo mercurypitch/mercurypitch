@@ -57,6 +57,8 @@ import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { DetectedPitch } from '@/lib/pitch-detector'
 import type { AlignedWord } from '@/lib/pitch-word-alignment'
 import { shownSongName } from '@/lib/saved-names'
+import type { Press } from '@/lib/second-press'
+import { byHand, isSecondPress } from '@/lib/second-press'
 import type { ClosestSong } from '@/lib/song-name/find-song'
 import { createPersistedSignal } from '@/lib/storage'
 import { isNarrow, isShortTouchLandscape } from '@/lib/use-viewport'
@@ -391,6 +393,10 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
 
   let scrollerRef: HTMLDivElement | undefined
   let playRef: HTMLButtonElement | undefined
+  /** The last press of Play. In the phone app the tab bar leaves with it and
+   *  this row drops into its place, the time bar to where the button was: a
+   *  second quick press there would jump into the middle of the song. */
+  let playPress: Press | undefined
   const lineEls = new Map<number, HTMLParagraphElement>()
   onCleanup(() => lineEls.clear())
 
@@ -1213,6 +1219,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
         <Scrubber
           value={props.elapsed()}
           duration={props.duration()}
+          canStart={(press) => !isSecondPress(press, playPress)}
           onSeek={props.seekTo}
           onScrub={setScrub}
           loop={
@@ -1314,9 +1321,11 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
             <button
               ref={playRef}
               class={styles.playBtn}
-              onClick={() =>
-                props.playing() ? props.onPause() : props.onPlay()
-              }
+              onClick={(press) => {
+                playPress = byHand(press)
+                if (props.playing()) props.onPause()
+                else props.onPlay()
+              }}
               disabled={props.loading()}
               title={props.playing() ? KARAOKE_STAGE.pause : KARAOKE_STAGE.play}
               aria-label={
