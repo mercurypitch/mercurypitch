@@ -211,3 +211,6 @@ Each of these is English on main; the translations already say it right.
 - `DESKTOP_HINT.copied`: two sentences, no period at the end.
 - Compose's row of views is too wide in English at 769 px and from 1,541 to 1,663 px of window width.
 - The tour's question "Leave {exercise} for the Exercises tour?" and `tourName()` build a sentence from a tab's name: one message per tour (parts 40 to 43).
+
+## 22. A test that needs a second more on a busy machine (1 January)
+- `src/features/plan/usePlanFlowController.test.ts:491` ("sends the plan to the account at once, answered") waits with `vi.waitFor` (1 s by default) for a module the code loads on demand. Under load the first load takes longer: failed once in 8,188 tests, 65 of 65 alone. Cure as in `docs/agent/TESTING.md` 3.7: import the module in a `beforeAll`.

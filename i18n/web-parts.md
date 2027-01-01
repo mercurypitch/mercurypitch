@@ -1092,6 +1092,14 @@ switch that only a test build shows (`GAMES_DEV_FEATURES`). It has two hand-made
 website's pages. Karaoke Party (`/party`, `/tv`) is English, with a privacy page and terms of its own, and is named in
 Settings (`PlaylistSyncDialog.tsx`, part 17). Neither has a part. The owner's decision 6.
 
+### Before the page `app` speaks another language (written down 1 January)
+
+- **The row at the top drops its names too early.** Beside the sign-in button the full menu shows names from a window of 1,911 px in English, 1,949 hr, 1,957 es, 2,006 it, 2,016 fr,
+  2,078 de (`$S/lang-menus/lead/row-names.mjs`). On a screen of 1,920 px only English shows them. Advice: a tighter row before it gives the names up (16 elements: 3 px less on each side save
+  about 96 px, 5 px about 160). It changes the English picture, so it is the owner's word (open-points.md, 19).
+- The question "Leave {exercise} for the Exercises tour?" and `tourName()` are built from English words: one message for each tour, with parts 40 to 43 or before.
+- A module without a catalog in a language keeps the whole page in English in that language: `$S/i18n/web/reach.mjs` lists what the page can draw.
+
 ## 11. Shared files each part touches
 
 | File | Who |

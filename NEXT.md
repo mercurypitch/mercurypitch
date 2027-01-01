@@ -11906,3 +11906,44 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 ## 01 Jan 11:21 UTC
 - PART 12 STARTED (exercises on tone): /home/user/wt/web-12, branch feat/web-i18n-exercises-tone, base 6a3c72a8051249635d140a2268df9df2c6493e50 (= part 10's commit on main 8d2fea064), scratch web-12, ports 5650 to 5654. When part 10 is on main: rebase-onto.sh /home/user/wt/web-12 <main> 6a3c72a8051249635d140a2268df9df2c6493e50.
 - Second reader a (es, fr, it) BACK: web-reader-menus-a/FINDINGS.md: es 8, fr 5, it 2 findings. DECIDED: take all. Path is Parcours (fr) and Percorso (it), with an exception in banned-words.{fr,it}.ts for the page's name alone (catalog tab-names plus the phrases page Parcours, Ouvrir Parcours, parcours guide and their Italian), a test for both sides, and the glossary rows (4.11 and 9). Apply ONLY after reader b is done with the tree.
+
+## 01 Jan 11:23 UTC
+- SMALL PASS 6 MERGED as #1957: 978af65debd1caec22125669ae54c953d60b9a9e. Worktree and branch removed. Package home can start once the names of 4.11 are on main.
+
+## 01 Jan 11:30 UTC
+- PART 15 STARTED (Settings A): /home/user/wt/web-15, branch feat/web-i18n-settings-singing, base 978af65debd1caec22125669ae54c953d60b9a9e, scratch web-15, ports 5660 to 5664. Agents at work: parts 11, 12, 15 (three, the limit).
+- Part 10: lanes a (types 0, related 1,097 in 65 files, app check 0) and c (113 pass, 5 skipped, first paint 0) done; lane b runs (b01xel9mh).
+- Second reader b (de, hr) BACK: web-reader-menus-b/FINDINGS.md: de 2 (could), hr 4. Keep Startseite and Lernpfad. Claim to check in a browser: with the account pill (the real website) the row shows names only from about 2,078 px in German, and at 1,920 px signed out all five languages show pictures alone.
+
+## 01 Jan 11:39 UTC
+- PART 10 = #1959 OPEN, head 3174999ae2ef11dc6e6589b2d1f1c2339de36e96 on main 978af65de (refs/keep/web-10-pushed), subscribed, wait-checks runs. Lanes on the same patch: types 0, related 1,097 in 65 files, app check 0, validate 0, i18n 0, store build 0 (226 surfaces), lint 23 files bad=0, suite 4,530 of 4,533, 113 browser tests, first paint 0, code health none worse, 220 tests on the newest main. Merge with its title and web-10/merge-message-2.txt. Worktree removed.
+- After its merge: part 12 (base 6a3c72a8051249635d140a2268df9df2c6493e50 holds part 10's patch) goes onto main with that base.
+- MENUS IN FIVE LANGUAGES: findings applied (21 + Spanish changelog el historial de versiones, App Store's words), glossaries brought in line, Croatian button Otvori poredak; commit 020e39b62fd3ffc5e523aa9b64ce72575007a5da on main 978af65de (refs/keep/lang-menus-read); papers COMMIT-2.txt, PR-BODY-2.md (word CATALOGS to fill with the test numbers), merge message = tail -n +3 of COMMIT-2.txt. Lane a runs (b3ax1viz3, web-gates/menus-languages); walk of the changed places runs (bzkxsg738, lang-menus/lead); look server on port 5701 (pid in lang-menus/logs/server-5701.pid), stop it afterwards.
+
+## 01 Jan 11:57 UTC
+- MENUS lane a on bbb0a9697/020e39b62: types 0 (155 s), related 8,187 of 8,188 in 541 files (the one: usePlanFlowController.test.ts:491, waits 1 s for a lazy module, 65 of 65 alone; next-copy-fix section 22), app check 0. Walks: es 55, fr 31, it 21, hr 27 pictures, 0 cut; look server stopped. Lane c runs (bivmny16b: critical-flows, accessibility-axe, header-nav-touch, header-touch-targets, studio-navigation, studio-sidebar-songs, karaoke-rail-song-switch, jam-room-header). THEN rebase onto newest main, THEN lane b on that tree, and use its store build for a look at the Cloud offer's foot in es, fr, it (fr-walk/offer/fold.mjs): main a936a65c4 (another session's) put a small "Sign in" link before Restore purchase; all five languages have the word, nobody has looked at it in them.
+- Main = a936a65c42978c74c04e57ab23d014739469d88e (Sign in at the foot of the Cloud offer). No conflict with #1959, the menus, the three drafts.
+- PART 17 (Settings C: sync, backups, exports) PREPARED: worktree /home/user/wt/web-17 on a936a65c42978c74c04e57ab23d014739469d88e, branch feat/web-i18n-settings-sync, briefs/prompts/sent-web-17.txt, ports 5665-5669. Start it when part 11 hands back.
+
+## 01 Jan 11:59 UTC
+- PART 10 MERGED: #1959 as bd31fc54b4f7f4087a5f5afcb93e387666a9079b (trees equal; 14 success, 7 skipped). Main = bd31fc54b4f7f4087a5f5afcb93e387666a9079b. Part 12's base 6a3c72a8051249635d140a2268df9df2c6493e50 holds the same patch: rebase-onto.sh web-12 <main> 6a3c72a80….
+
+## 01 Jan 12:04 UTC
+- Hourly look: 0 answers on all five pages; no new failure on main (last 31 Dec 20:55); the three drafts fit main bd31fc54b; 13 GB free.
+- MENUS lane c: 81 browser tests pass, 5 skipped by their files (8 specs), first paint exit 0. Rebased onto bd31fc54b: head 3e100816e812eb19e2830db777a3e93affeaa4b0 (patch b7a15a698739 the same, refs/keep/lang-menus-coming). Lane b runs on it.
+
+## 01 Jan 12:21 UTC
+- MENUS IN FIVE LANGUAGES = #1960 OPEN, head 3e100816e812eb19e2830db777a3e93affeaa4b0 on main bd31fc54b, subscribed, wait-checks runs. Lane b on it: validate 0, i18n 0 (297 tests), store build 0 (226 surfaces), appcat 0, lint 101 files bad=0, suite 4,545 of 4,548 (the known three). Merge with its title and lang-menus/merge-message-2.txt. Live body lang-menus/PR-BODY-post.md.
+- After its merge: lang-home may start (base = that main), then clean up worktree lang-menus, lang-menus/{web,native}, web-gates/menus-languages/out.
+- Next with the store build web-gates/menus-languages/out/bundles/store-3e100816e (main bd31fc54b + menus; es, fr, it): look at the Cloud offer's foot with its new Sign in link.
+- CLOUD OFFER'S FOOT with the new Sign in link looked at (store build of main bd31fc54b + menus, 320x568): es, fr, it: each link on one line ("Restaurar compras" broke over two before), the renewal terms end where they did before (es 587, fr 573, it 552 px without an account, the longer state accepted earlier; 561, 547, 526 with one). Nothing to mend. German and Croatian not looked at (not in a store build): do it with the six-language tree.
+
+## 01 Jan 12:41 UTC
+- MENUS IN FIVE LANGUAGES MERGED: #1960 as 5fe520c55f5ea5299ea1552f736f63e13ef8ecbe (trees equal f6e4f3d67926; 14 success, 7 skipped; joined tree 91 language tests, index right). Worktree removed. Main before it got 16 commits of another session: the voice twin's card (#1928), the TV's host controls (#1956), party sounds.
+- NEXT TRANSLATION PACKAGE lang-home may start: base 5fe520c55f5ea5299ea1552f736f63e13ef8ecbe or newer; make-web-lang.py and its brief are up to date.
+
+## 01 Jan 12:42 UTC
+- DRAFTS on main 5fe520c55: German 88 of 88, Croatian 88 of 88 (joined.sh), index right; #1902 joined with it: 316 tests (page-words, i18n, mirror door title, reveal), index right. No conflicts.
+- Read the other session's new lines in five languages (twin-reveal, party: layout, original singer): good, nothing to mend.
+- PREPARED: worktree /home/user/wt/lang-home on 5fe520c55f5ea5299ea1552f736f63e13ef8ecbe (branch feat/web-i18n-home-languages), briefs/prompts/sent-lang-home.txt, scratch lang-home, ports 5705-5709. ORDER for free places: lang-home first, then 17 (worktree web-17 ready), then lang-account, 18, lang-exercises, 16 after 15, 36, 37, 39.
+- Writers at 12:42: 11 in its last tests, 15 has its commit da15ea807 and runs its deliberate mistakes, 12 has five commits and tests.

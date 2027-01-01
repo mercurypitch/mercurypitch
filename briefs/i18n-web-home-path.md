@@ -25,6 +25,18 @@ Count them yourself (`node --no-warnings $S/i18n/web/backlog.mjs <your worktree>
   `src/features/progress/run-kinds.messages.<lang>.ts`, `src/stores/exercise-names*.ts`): a streak, a run, a Legend Attempt, a week, a drill's name are said
   there. The same thing gets the same words.
 
+## FROM THE PACKAGE BEFORE YOURS (1 January, read a second time and settled)
+
+- **The page "Path"** is `Ruta`, `Lernpfad`, `Parcours`, `Percorso`, `Put`. French and Italian took the set phrase for a course step by step (`parcours guidé`, `percorso guidato`),
+  though both words stand on their lists of banned words, where they mean the "journey" of advertising. `banned-words.fr.ts` lets `page Parcours`, `Ouvrir Parcours` and
+  `parcours guidé` through, `banned-words.it.ts` the same in Italian, and `tab-names` may say the bare name. Your texts need a few more ("Your Path", "Begin your guided path", the
+  switch `Ascension | Parcours` on the page): open the list as narrowly as you can, by the phrase first and by the catalog (`except: ['i18n:path-page.fr']`) only where the
+  bare name stands alone, and add each case to the two tests in `banned-words.test.ts`, with one of the old meaning that must still be caught.
+- The climb keeps its name (`El ascenso`, `Anstieg`, `Ascension`, `Ascesa`, `Uspon`), and the badge for the first week keeps its picture (`Sur le sentier`, `Sul sentiero`).
+- A sentence says "the page" before a name or not as section 4.11 of each glossary has it, with its examples. A group's name stands in quotation marks in every language.
+- What a screen reader says of Hear Yourself is "your kept takes" and not "the history of your voice": the page holds recordings from the piano and the guitar too.
+- German sentences keep `die Startseite` and `der Lernpfad`.
+
 ## What makes this one different
 
 1. **`path-weeks` is prose**: seven weeks, each with a title, a theme and what it teaches. It is the one place here where a reader sits down. Write it as
