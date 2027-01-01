@@ -11983,3 +11983,22 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **Part 15**: lane b runs; text $S/web-15/PR-BODY-post-draft.md (my numbers in it, the app suite's line to be checked against the result).
 - **Small pass 7**: message amended, commit 9fba5bc64 in /home/user/wt/copy-7 (on part 12's 15dc2d522). Waits for 11, 15, 12.
 - Part 12's code read by me: nothing to change; its hand-back is near (commit 15dc2d522 still stands).
+
+## Fri 1 Jan 2027, 15:11 UTC: #1970 and #1972 open; part 12 handed back and in lane a; the account package started
+
+- **Hourly look of 15:05**: 0 answers on the five pages; main's PR Gate on 508c618f8 success, no new failure; no conflicts.
+- **Tablet mend = #1972** (head 281209e25 on main 26968299a, patch 6b1b2ae18ac3 unchanged, subscribed). Lane b: app suite 4,564 of 4,567 (the usual three). On its deployed preview all 21 drills at 820 x 1180: nothing cut, nothing scrolls, Start in sight ($S/tablet/all-live.mjs does that on any preview: it closes the plan's question, asks nothing but the preview itself). Merge message $S/tablet/papers/merge-message.txt.
+- **Part 12**: handed back (15dc2d522 kept as refs/keep/web-12-handed), put on top of part 11's head as b127fc127 (five files dropped out: part 11 has the same change; every other file's change identical; patch 90c8fc813f3e). Lane a: types 0, related 1,372 in 70 files. Then lanes c and b. Text $S/web-12/PR-BODY-post-draft.md, merge message $S/web-12/merge-message.txt.
+- **Small pass 7**: types 0 on its stack (9fba5bc64); its lower three commits are patch for patch what goes up, so its lanes can run now. Text $S/copy-7/PR-BODY.md (checks to add).
+- **Writer's place free since 14:53 went to lang-account** (worktree /home/user/wt/lang-account, base 26968299a, $S/lang-account, ports 5710 to 5714). Three writers: lang-home, web-17, lang-account.
+- **Readers for Home prepared**: entries home-a, home-b in start-web-reader.py (the line PICTURES in it is still to be filled from the hand-back).
+
+## Fri 1 Jan 2027, 15:46 UTC: part 11 is on main (#1970, cffe69b6f); #1972 and #1973 in GitHub's checks
+
+- **#1970 merged** at 15:45 as cffe69b6f114af4b2d58d275ac2c888dd6abf263 (head 57317f4fc; main holds the same tree but for another session's ten files). Worktree and branch removed; refs/keep/web-11-merged.
+- **All exercise branches change the same row of docs/agent/INDEX.md (the size of the feature exercises)**: they go in one after another, each rebased once more. Order: #1972 (tablet), part 12, small pass 7. #1973 (Settings) is free of it.
+- **#1972** rebased to decf9baa5 on cffe69b6f (patch 6b1b2ae18ac3 unchanged), pushed 15:46. Its checks on the head before were all green (14 success, 7 skipped).
+- **#1973 = part 15** (head 731142a93 on b983357d3, patch 032604dd77a0 unchanged, no conflict with cffe69b6f); body $S/web-15/PR-BODY-post.md, merge message $S/web-15/merge-message.txt. Its app suite: 4,564 of 4,567.
+- **Part 12** (b127fc127 on part 11's first head 010115381): lane a 0/0/0, browser 147 of 147 in 19 files (39 + 108), first paint exit 0; lane b runs.
+- **Small pass 7** (9fba5bc64 on its stack): types 0, related 6,305 in 454 files, app check 0; lane c runs.
+- Another session merged nine commits since 26968299a (party, drum pages, the best-not-saved notice, the tour's account text); the three drafts and lang-home had no conflict with b983357d3; part 17 has one in src/components/PlaylistSyncDialog.tsx (its writer works on a copy on main already).
