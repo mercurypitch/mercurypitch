@@ -288,12 +288,19 @@ export const roomOwnsTransport = (): boolean =>
 export const fullBleedOnTop = createMemo<boolean>(() => isFullBleed(pushed()))
 
 /**
+ * The party on a TV is over the tab. It opens from any screen, so from a
+ * room with a run as well: the run waits, and its transport with it.
+ */
+const partyOnTop = (): boolean => pushed() === 'party'
+
+/**
  * Is there a run on this screen that the shell's transport should drive?
  * Not under a full-bleed room: the dock steps aside for the whole of it, the
  * transport with the rail (the Legend room parks a run as it opens).
  */
 export const transportVisible = createMemo<boolean>(
-  () => runOnScreen() && !roomOwnsTransport() && !fullBleedOnTop(),
+  () =>
+    runOnScreen() && !roomOwnsTransport() && !fullBleedOnTop() && !partyOnTop(),
 )
 
 /**
@@ -324,7 +331,9 @@ export function setOnboardingShown(on: boolean): void {
  */
 export const railVisible = createMemo<boolean>(
   () =>
-    (!runOnScreen() || (roomOwnsTransport() && pushed() !== null)) &&
+    (!runOnScreen() ||
+      (roomOwnsTransport() && pushed() !== null) ||
+      partyOnTop()) &&
     !exerciseHoldsFocus() &&
     !fullBleedOnTop() &&
     !onboardingOver(),

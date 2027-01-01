@@ -38,6 +38,7 @@ export const MESSAGES = registerCatalog(
     skipAsk: 'Passer cette chanson\u00a0?',
     nextSong: 'Chanson suivante',
     onTv: 'Sur la télé',
+    onTvShort: 'À la télé\u00a0:',
     layoutBoth: 'Les deux',
     layoutLyrics: 'Paroles en grand',
     layoutPitch: 'Courbe en grand',

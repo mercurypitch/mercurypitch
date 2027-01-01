@@ -319,6 +319,10 @@ export const KaraokeRoomStage: Component = () => {
       onOpenLibrary: () => {
         setLibraryOpen(true)
       },
+      party: () => {
+        const way = nativeShellApi()?.party
+        return way === undefined || way.isOn() ? null : way
+      },
       lyricsSize: karaokeLyricsSize,
       noteGlyphs: karaokeNoteGlyphs,
       // Two conditionals on the constant, which a build without Import folds

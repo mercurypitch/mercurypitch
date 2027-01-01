@@ -52,7 +52,7 @@
   /* Clip, not hidden: a hidden box is still a scroll container, and a
      focus move scrolled the room sideways. */
   overflow: clip;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--safe-top, 0px);
   /* The web's cookie bar lies over the window's foot until a visitor has
      answered it, and says how much of it it takes (lib/foot-space.ts). The
      console stands on that, and so do the sheets; the room's ground still

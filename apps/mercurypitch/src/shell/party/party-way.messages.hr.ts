@@ -10,5 +10,6 @@ import type { PartyWayMessages } from './party-way.messages'
 
 export const MESSAGES = registerCatalog('i18n:party-way.hr', {
   label: 'Zabava na televizoru',
+  short: 'Zabava',
   hint: 'Jedan red, pjesme sa\u00a0svakog telefona',
 } satisfies Translation<PartyWayMessages>)

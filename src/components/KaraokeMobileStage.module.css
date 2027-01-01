@@ -1318,7 +1318,10 @@
 
 /* The song line: title, credit, and the library behind a tap. */
 .songLine {
+  display: flex;
+  flex-flow: row wrap;
   flex-shrink: 0;
+  column-gap: 4px;
   padding: 2px max(12px, var(--safe-right, 0px)) 2px
     max(12px, var(--safe-left, 0px));
 }
@@ -1327,7 +1330,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 100%;
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 46px;
   padding: 0 4px;
   border: none;
@@ -1348,6 +1352,33 @@
   height: 18px;
   flex: 0 0 auto;
   color: rgba(244, 236, 255, 0.7);
+}
+
+/* A party on a TV, beside the song: the header's glass at the size of a
+   label, in the height a finger needs. */
+.partyButton {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-height: 46px;
+  padding: 0 0 0 4px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.partyChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--glass-bg);
+  font: 500 13px/1 var(--font-body, sans-serif);
+  white-space: nowrap;
 }
 
 .songLineText {

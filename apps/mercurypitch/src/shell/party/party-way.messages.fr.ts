@@ -10,5 +10,6 @@ import type { PartyWayMessages } from './party-way.messages'
 
 export const MESSAGES = registerCatalog('i18n:party-way.fr', {
   label: 'Soirée sur la télé',
+  short: 'Soirée',
   hint: 'Une file d’attente, des chansons de chaque téléphone',
 } satisfies Translation<PartyWayMessages>)

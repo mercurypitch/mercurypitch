@@ -37,6 +37,7 @@ export const MESSAGES = registerCatalog('i18n:party.es', {
   skipAsk: '¿Omitir esta canción?',
   nextSong: 'Siguiente canción',
   onTv: 'En el televisor',
+  onTvShort: 'En la TV:',
   layoutBoth: 'Los dos',
   layoutLyrics: 'Letra grande',
   layoutPitch: 'Tono grande',

@@ -23,13 +23,14 @@
 import { hapticTap, openAppSettings, } from '@irchiinnuss/mobile-runtime/platform'
 import type { Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, ErrorBoundary, lazy, onCleanup, onMount, Show, } from 'solid-js'
-import { Portal } from 'solid-js/web'
+import { Dynamic, Portal } from 'solid-js/web'
 import './shell.css'
 import { SingerSheetHost } from '@/components/moderation/SingerSheetHost'
 import { NoticePill } from '@/components/notice-pill/NoticePill'
 import { TAB_HOME } from '@/features/tabs/constants'
 import { KARAOKE_IMPORT, NATIVE_COMMUNITY, NATIVE_LEAGUES, NATIVE_ONBOARDING, NATIVE_PROGRESS, PARTY_HOST, PREMIUM_EXERCISES, } from '@/lib/native-build'
 import { exposeForE2E } from '@/lib/test-utils'
+import type { PartyWay } from '@/stores/native-shell-store'
 import { nativeRunControls, registerShellApi, setShellOwnsTransport, } from '@/stores/native-shell-store'
 import { onUnlockShown, setNotificationPresenter, showActionNotification, showNotification, } from '@/stores/notifications-store'
 import { practiceScope } from '@/stores/settings-store'
@@ -49,13 +50,14 @@ import { installLegendRefresh } from './legend/legend-store'
 import { MoreSheet } from './MoreSheet'
 import { installNoteBNotice } from './note-b-notice'
 import { PARTY_WAY } from './party/party-way.messages'
+import { isPartyOn, partySign } from './party-sign'
 import { pickTab } from './pick-tab'
 import { installPortraitLock } from './portrait-lock'
 import { installPremiumExercises } from './premium-exercise-wiring'
 import { installProgressNoticeHold } from './progress-notice-hold'
 import { Rail } from './Rail'
 import { RoomHeader } from './RoomHeader'
-import { chipVisible, closeColumn, closeMore, columnOpen, countInBeat, countingIn, currentTab, elapsedMs, finishRun, keepAlertOpen, locked, moreOpen, parked, pushScreen, pushSettingsScreen, pushSettingsSection, quietRunForRoom, railVisible, requestEnd, roomHeaderVisible, runLabel, runState, shellAnnouncement, toggleColumn, toggleLock, togglePlayPause, touchColumn, transportVisible, } from './run-shell-store'
+import { chipVisible, closeColumn, closeMore, columnOpen, countInBeat, countingIn, currentTab, elapsedMs, finishRun, keepAlertOpen, locked, moreOpen, parked, pushed, pushScreen, pushSettingsScreen, pushSettingsSection, quietRunForRoom, railVisible, requestEnd, roomHeaderVisible, runLabel, runState, shellAnnouncement, toggleColumn, toggleLock, togglePlayPause, touchColumn, transportVisible, } from './run-shell-store'
 import { installServerWords } from './server-words'
 import { SessionPill } from './SessionPill'
 import { resumeAfterDeletion } from './settings/account-deletion'
@@ -286,6 +288,29 @@ const PARTY_SCREEN: PartyScreenWay | undefined = PARTY_HOST
   : undefined
 
 /**
+ * The way in to it, for the Rooms tab and the Karaoke room, on a build with
+ * it. Getters, so the words follow the app's language.
+ */
+const PARTY_DOOR: PartyWay | undefined = PARTY_HOST
+  ? {
+      get label() {
+        return PARTY_WAY.label
+      },
+      get short() {
+        return PARTY_WAY.short
+      },
+      get hint() {
+        return PARTY_WAY.hint
+      },
+      isOn: isPartyOn,
+      isOpen: () => pushed() === 'party',
+      open: () => {
+        pushScreen('party')
+      },
+    }
+  : undefined
+
+/**
  * The native onboarding (src/onboarding), on a build with it
  * (`NATIVE_ONBOARDING`) and no other: the same ternary as Long note's. It
  * loads as a new install's first Sing door is picked (onboarding-layer.ts
@@ -306,7 +331,9 @@ export const NativeShell: Component = () => {
 
   const scope = () => practiceScope()
   const items = () => railItems(scope())
-  const selected = () => selectedRailItem(currentTab(), scope())
+  // The party opens from every tab and belongs to none of them.
+  const selected = () =>
+    pushed() === 'party' ? 'more' : selectedRailItem(currentTab(), scope())
   const stage = (): StageRoom => stageFor(scope())
 
   // A room that registered controls is a room the shell can put a header on:
@@ -424,23 +451,8 @@ export const NativeShell: Component = () => {
         openKaraokeStudio: () => {
           pushScreen('karaoke-studio')
         },
-        // Its "Party on a TV", on a build with it (PARTY_HOST). Getters, so
-        // the row follows the app's language.
-        ...(PARTY_HOST
-          ? {
-              party: {
-                get label() {
-                  return PARTY_WAY.label
-                },
-                get hint() {
-                  return PARTY_WAY.hint
-                },
-                open: () => {
-                  pushScreen('party')
-                },
-              },
-            }
-          : {}),
+        // Its "Party on a TV", on a build with it (PARTY_HOST).
+        party: PARTY_DOOR,
         // The Sing room opens a premium exercise by id: from its row, its
         // picker and its options. Absent on a build without them, so the
         // room draws no way in (premium-exercise-wiring.ts).
@@ -576,8 +588,11 @@ export const NativeShell: Component = () => {
               shell's own navigation and haptics, which the shared tree
               cannot import. Under the rail, like a stage. */}
           <Show when={currentTab() === TAB_HOME}>
-            <RoomsAlley />
+            <RoomsAlley party={PARTY_DOOR} />
           </Show>
+
+          {/* A running party, over every tab and screen but its own. */}
+          {PARTY_HOST ? <Dynamic component={partySign() ?? undefined} /> : null}
 
           <Show when={room()}>
             {(controls) => (

@@ -33,6 +33,25 @@ export const ChevronLeftIcon: Component<IconProps> = (props) => (
 )
 
 /** Song list / library — list rows with a beamed note. */
+/** A TV on its two feet: a party on one. */
+export const TvIcon: Component<IconProps> = (props) => (
+  <svg
+    viewBox="0 0 24 24"
+    width={props.size ?? 17}
+    height={props.size ?? 17}
+    class={props.class}
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="2.5" y="4.5" width="19" height="12.5" rx="2" />
+    <path d="M9 17l-1.5 3.5M15 17l1.5 3.5" />
+  </svg>
+)
+
 export const SongListIcon: Component<IconProps> = (props) => (
   <svg
     viewBox="0 0 24 24"

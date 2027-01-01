@@ -132,6 +132,18 @@ describe('the zen stage, hosted by the Karaoke room', () => {
     expect(onOpenLibrary).toHaveBeenCalledTimes(1)
   })
 
+  it('has the way to a party on a TV beside the song, where the room has one', () => {
+    const open = vi.fn()
+    const [way, setWay] = createSignal<ReturnType<
+      NonNullable<KaraokeStageHosting['party']>
+    > | null>({ short: 'Party', label: 'Party on a TV', open })
+    renderInRoom(makeProps({ hosted: hosting({ party: way }) }))
+    fireEvent.click(screen.getByRole('button', { name: 'Party on a TV' }))
+    expect(open).toHaveBeenCalledTimes(1)
+    setWay(null)
+    expect(screen.queryByTestId('karaoke-party')).toBeNull()
+  })
+
   it('takes the lyrics size from the room', () => {
     renderInRoom(makeProps({ hosted: hosting({ lyricsSize: () => 'bigger' }) }))
     const lyrics = screen.getByTestId('karaoke-lyrics')

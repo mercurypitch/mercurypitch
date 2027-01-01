@@ -48,7 +48,7 @@
   position: sticky;
   top: 0;
   z-index: 3;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 0;
+  padding: calc(10px + var(--safe-top, 0px)) 16px 0;
 }
 
 /* The night darkens under the bar and fades out below it, so what

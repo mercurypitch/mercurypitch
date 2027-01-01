@@ -113,8 +113,8 @@
   top: 0;
   z-index: 3;
   display: block;
-  height: calc(env(safe-area-inset-top, 0px) * 1.25);
-  margin-bottom: calc(env(safe-area-inset-top, 0px) * -1.25);
+  height: calc(var(--safe-top, 0px) * 1.25);
+  margin-bottom: calc(var(--safe-top, 0px) * -1.25);
   pointer-events: none;
   background-image: linear-gradient(
     180deg,
@@ -211,7 +211,7 @@
   position: absolute;
   left: 20px;
   right: 16px;
-  top: calc(8px + env(safe-area-inset-top, 0px));
+  top: calc(8px + var(--safe-top, 0px));
   z-index: 2;
   height: 44px;
   display: flex;
@@ -1253,8 +1253,7 @@
   z-index: var(--z-sheet, 600);
   overflow: auto;
   /* The day's words in a phone's width, in the middle of a tablet. */
-  padding: calc(12px + env(safe-area-inset-top, 0px))
-    max(16px, calc((100% - 560px) / 2))
+  padding: calc(12px + var(--safe-top, 0px)) max(16px, calc((100% - 560px) / 2))
     calc(
       24px + env(safe-area-inset-bottom, 0px) + var(--consent-banner-space, 0px)
     );
@@ -1536,7 +1535,7 @@
     .topBar {
       position: static;
       grid-column: 1 / -1;
-      margin-top: calc(12px + env(safe-area-inset-top, 0px));
+      margin-top: calc(12px + var(--safe-top, 0px));
     }
 
     /* Drawn to its own width now, not the column's: the painting, Merc
@@ -1645,7 +1644,7 @@
     position: static;
     grid-column: 2;
     grid-row: 1;
-    margin-top: calc(4px + env(safe-area-inset-top, 0px));
+    margin-top: calc(4px + var(--safe-top, 0px));
     margin-bottom: 8px;
   }
 
@@ -1655,8 +1654,8 @@
     grid-column: 1;
     grid-row: 1 / -1;
     position: sticky;
-    top: calc(8px + env(safe-area-inset-top, 0px));
-    margin-top: calc(8px + env(safe-area-inset-top, 0px));
+    top: calc(8px + var(--safe-top, 0px));
+    margin-top: calc(8px + var(--safe-top, 0px));
     container: merc-hero / inline-size;
     height: auto;
     aspect-ratio: 100 / 82;

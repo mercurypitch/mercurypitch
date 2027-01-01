@@ -36,6 +36,7 @@ export const MESSAGES = registerCatalog('i18n:party.it', {
   skipAsk: 'Saltare questa canzone?',
   nextSong: 'Prossima canzone',
   onTv: 'Sulla TV',
+  onTvShort: 'Sulla TV:',
   layoutBoth: 'Entrambi',
   layoutLyrics: 'Testo grande',
   layoutPitch: 'Intonazione grande',
