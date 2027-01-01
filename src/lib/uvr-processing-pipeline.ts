@@ -6,6 +6,7 @@
 
 import { ensurePersistentStorage } from '@/db/persistent-storage'
 import { deleteStemBlobById, saveStemBlobDurable, } from '@/db/services/uvr-service'
+import { SONG_NEEDS_SERVER } from '@/lib/song-needs-server.messages'
 import type { UvrProcessingMode, UvrSession } from '@/stores/uvr-store'
 import { clearUvrSessionApiId, getUvrSession, setFinalizingUvrSession, setUvrModelError, setUvrModelStatus, setUvrSessionApiIdDurable, setUvrSessionChunkCount, setUvrSessionProvider, showUvrModelNotice, updateUvrSessionProgress, uvrForceWebGpu, } from '@/stores/uvr-store'
 import { computeChunkRanges, UVR_CHUNK_CONFIG } from './audio-chunker'
@@ -13,7 +14,9 @@ import { audioDurationSecs } from './audio-duration'
 
 export { audioDurationSecs } from './audio-duration'
 import { UVR_MODEL_PATH } from './defaults'
+import { deviceNoun } from './device-noun'
 import { IS_NATIVE_BUILD } from './native-build'
+import { splitsHere } from './splits-here'
 import type { OutputFile, UploadProgress } from './uvr-api'
 import { DEFAULT_PROCESS_REQUEST, deleteSession, getOutputFile, pollForCompletion, processAudio, TerminalPollError, } from './uvr-api'
 import { VocalSeparator } from './vocal-separator'
@@ -42,6 +45,13 @@ export interface ProcessingResult {
 let separator: VocalSeparator | null = null
 
 async function getSeparator(): Promise<VocalSeparator> {
+  // The one way to a separator, so no page loads one where it can't work.
+  if (!splitsHere())
+    throw new Error(
+      IS_NATIVE_BUILD
+        ? 'This build separates no songs.'
+        : SONG_NEEDS_SERVER.why(deviceNoun()),
+    )
   // Capture a local reference. setUvrModelStatus() below is a store write that
   // can synchronously run reactive effects (e.g. UvrPanel's server-mode
   // cleanup effect), and one of those may call destroyPipeline() → null the

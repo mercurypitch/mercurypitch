@@ -23,6 +23,7 @@ import type * as StandaloneAccount from '@/lib/standalone-account'
 import type * as SyncUi from '@/stores/sync-ui-store'
 import type { SyncSessionSummary } from '@/stores/sync-ui-store'
 import { setSyncSummary } from '@/stores/sync-ui-store'
+import { actAsIphone } from '@/tests/helpers/iphone-navigator'
 
 /** Hoisted so the vi.mock factories can close over it. */
 const store = vi.hoisted(() => ({
@@ -41,7 +42,9 @@ vi.mock('@/components/GroupDeleteConfirmDialog', () => ({
 }))
 vi.mock('@/components/icons', () => ({
   DeviceSync: () => null,
+  MusicNote: () => null,
   Trash2: () => null,
+  X: () => null,
 }))
 vi.mock('@/features/stem-mixer/karaoke-playlist-runner', () => ({
   ensureSessionHydrated: vi.fn(),
@@ -71,8 +74,17 @@ vi.mock('@/stores/uvr-store', () => ({
 vi.mock('./demo-song', () => ({ isDemoSessionId: () => false }))
 // The shared file-to-session workflow: it hashes the file, so the song can
 // be sent and backed up (uvr-song-preparation.test.ts pins that half).
-const preparation = vi.hoisted(() => ({ prepareUvrSong: vi.fn() }))
+const preparation = vi.hoisted(() => ({
+  prepareUvrSong: vi.fn(),
+  songIsHere: async () => Promise.resolve(false),
+}))
 vi.mock('@/lib/uvr-song-preparation', () => preparation)
+const price = vi.hoisted(() => ({
+  read: async () => Promise.resolve({ credits: 1, from: false }),
+}))
+vi.mock('@/lib/song-credits', () => ({
+  creditsForSong: async () => price.read(),
+}))
 vi.mock('./funnel', () => ({ trackKaraoke: vi.fn() }))
 
 // The real modal drags WebRTC signaling and the bundle machinery in; the
@@ -92,6 +104,8 @@ vi.mock('@/stores/sync-ui-store', async (importOriginal) => {
 })
 vi.mock('@/lib/standalone-account', async (importOriginal) => ({
   ...(await importOriginal<typeof StandaloneAccount>()),
+  accountReady: () => true,
+  ensureAccountKnown: async () => {},
   credits: () => store.credits,
   offer: () => store.offer,
   refreshCredits: vi.fn(),
@@ -525,6 +539,71 @@ describe('a song the singer brings in', () => {
 
   beforeEach(() => {
     preparation.prepareUvrSong.mockReset()
+  })
+
+  describe('on an iPhone', () => {
+    let leave: () => void
+    beforeEach(() => {
+      leave = actAsIphone()
+      store.mode = 'server'
+    })
+    afterEach(() => leave())
+
+    it('waits for an account, and no separator is asked for', async () => {
+      const { container } = render(() => <KaraokeRailPanels {...railProps} />)
+      expect(container.textContent).not.toMatch(/on (this|your) device/iu)
+      pick(container, file)
+      await screen.findByTestId('song-needs-server')
+      expect(screen.getByText('Tonight.mp3')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Choose a song' })).toBeNull()
+      expect(preparation.prepareUvrSong).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: /^Remove/u }))
+      screen.getByRole('button', { name: 'Choose a song' })
+    })
+
+    it('goes to our servers at once with credits, and offers no switch', async () => {
+      store.signedIn = true
+      store.credits = 2
+      preparation.prepareUvrSong.mockResolvedValue({ status: 'cancelled' })
+      const { container } = render(() => <KaraokeRailPanels {...railProps} />)
+      expect(screen.queryByTitle(/Switch between on-device/u)).toBeNull()
+      pick(container, file)
+      await waitFor(() =>
+        expect(preparation.prepareUvrSong).toHaveBeenCalledWith(
+          file,
+          expect.objectContaining({ mode: 'server' }),
+        ),
+      )
+      expect(screen.queryByTestId('song-needs-server')).toBeNull()
+    })
+
+    it('starts one song, however often it is picked while its price is read', async () => {
+      store.signedIn = true
+      store.credits = 2
+      preparation.prepareUvrSong.mockResolvedValue({ status: 'cancelled' })
+      let known = (): void => {}
+      const read = vi.spyOn(price, 'read').mockReturnValue(
+        new Promise((resolve) => {
+          known = () => resolve({ credits: 1, from: false })
+        }),
+      )
+      const { container } = render(() => <KaraokeRailPanels {...railProps} />)
+      pick(container, file)
+      await waitFor(() => expect(read).toHaveBeenCalled())
+      expect(screen.getByRole('button', { name: 'Separating…' })).toBeDisabled()
+      pick(container, file)
+      pick(container, new File(['other'], 'Another.mp3'))
+      known()
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: 'Choose a song' }),
+        ).toBeEnabled(),
+      )
+      expect(read).toHaveBeenCalledTimes(1)
+      expect(preparation.prepareUvrSong).toHaveBeenCalledTimes(1)
+      expect(preparation.prepareUvrSong.mock.calls[0][0]).toBe(file)
+      read.mockRestore()
+    })
   })
 
   // The same line as under the app's own upload box.

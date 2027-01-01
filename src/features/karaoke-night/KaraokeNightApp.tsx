@@ -36,6 +36,7 @@ import { eventBus } from '@/lib/event-bus'
 import type { KaraokeNightLaunchParams } from '@/lib/karaoke-night-link'
 import { normalizeSongSlug, parseKaraokeNightLaunch, studioSessionUrl, takeScannedSyncLink, } from '@/lib/karaoke-night-link'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { splitsHere } from '@/lib/splits-here'
 import { isCoarsePointer, isNarrow, isPhoneStage } from '@/lib/use-viewport'
 import { karaokeFocus, karaokeZen, setKaraokeFocus, setKaraokeZen, } from '@/stores/ui-store'
 import type { DemoSongManifest } from './demo-song'
@@ -48,7 +49,9 @@ import { chosenView, onPhone, rememberView } from './karaoke-view'
 import type { VerseBack } from './KaraokeHero'
 import { KaraokeHero } from './KaraokeHero'
 import type { KaraokeSong } from './KaraokeRailPanels'
+import { pickedSong } from './picked-song'
 import { SidePanelIcon } from './SidePanelIcon'
+import { askForSignIn } from './sign-up-ask'
 import { KARAOKE_STAGE_ALPHA, loadKaraokeStageAlpha, persistKaraokeStageAlpha, } from './stage-transparency'
 import type { KaraokeTourAsk } from './start-karaoke-tour'
 import { verseToBeat } from './verse-best'
@@ -160,6 +163,13 @@ export function KaraokeNightApp() {
     sourceKey: () => activeSong()?.sessionId ?? '',
     currentTitle: () => activeSong()?.title ?? null,
     blockedReason: () => musicGuard()?.blockedReason() ?? null,
+    example: () => singExample(),
+    onResolveAccess: (section) => {
+      // On an iPhone or iPad the picked song stays here through signing in.
+      if (section === 'account' && !splitsHere()) askForSignIn()
+      else
+        window.open(`/#/settings/${section}`, '_blank', 'noopener,noreferrer')
+    },
     actions: (file) =>
       file
         ? [
@@ -215,14 +225,15 @@ export function KaraokeNightApp() {
   const [creditsOpen, setCreditsOpen] = createSignal(false)
   // Merc's tour (karaoke-tour.ts): an ad's `?tour=first` starts it, and a
   // first visit to an empty stage is offered it by a chip under the top bar
-  // instead, which goes once a song is on stage.
+  // instead, which goes once a song is on stage, or picked and waiting for
+  // what it takes: the chip would lie over that.
   const [tourOffered, setTourOffered] = createSignal(false)
   // The chip holds an offer handed back by a tour that did not load: it was
   // not spent again as it showed, so Not now spends it.
   const [offerHandedBack, setOfferHandedBack] = createSignal(false)
   createEffect(
-    on(activeSong, (song) => {
-      if (song !== null) setTourOffered(false)
+    on([activeSong, pickedSong], ([staged, picked]) => {
+      if (staged !== null || picked !== null) setTourOffered(false)
     }),
   )
   // A scanned #/sync:CODE, parked here until the rail mounts and takes it.
@@ -679,6 +690,9 @@ export function KaraokeNightApp() {
     })
   }
 
+  /** Starts the first example song, for a song this device can't separate. */
+  const singExample = (): (() => void) | undefined =>
+    demoIsPlayable(manifest()) ? () => void singDemo(manifest()!) : undefined
   const singDemo = async (md: DemoSongManifest): Promise<void> => {
     if (!demoIsPlayable(md)) return
     const asked = askedForStage()
@@ -1143,6 +1157,7 @@ export function KaraokeNightApp() {
                     setScannedSyncCode(null)
                     return code
                   }}
+                  onSingExample={singExample()}
                 />
               </Suspense>
             </ChunkErrorBoundary>

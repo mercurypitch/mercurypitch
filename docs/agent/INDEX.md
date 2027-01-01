@@ -93,7 +93,7 @@ These are the rules that break things when ignored.
 | `instrument-rooms` | [RoomsPage.tsx](../../src/features/instrument-rooms/page/RoomsPage.tsx) | 8.4k | Rooms page: a header like the app's, and a room under it |
 | `plan` | [PlanQuestions.tsx](../../src/features/plan/PlanQuestions.tsx) | 7.0k | PlanQuestions — the four question screens What Merc asks after First Light: the instrument (Q1), what the person is working toward (Q2),... |
 | `guitar-tab-3d` | [GuitarTab3DView.tsx](../../src/features/guitar-tab-3d/GuitarTab3DView.tsx) | 6.8k | GuitarTab3DView — 3D-style falling-notes guitar tab playback A drop-in alternate renderer for the same falling-notes data the 2D "hero" v... |
-| `karaoke-night` | [KaraokeNightApp.tsx](../../src/features/karaoke-night/KaraokeNightApp.tsx) | 6.3k | KaraokeNightApp — the standalone Karaoke Night shell A separate entry surface from the in-app Karaoke tab: its own stage, song rails and... |
+| `karaoke-night` | [KaraokeNightApp.tsx](../../src/features/karaoke-night/KaraokeNightApp.tsx) | 6.5k | KaraokeNightApp — the standalone Karaoke Night shell A separate entry surface from the in-app Karaoke tab: its own stage, song rails and... |
 | `glass` | [GlassApp.tsx](../../src/features/glass/GlassApp.tsx) | 6.1k | Glass — the shattering voice mirror (P2: self-voice loop). |
 | `guitar` | [guitar-room-band.ts](../../src/features/guitar/backing/guitar-room-band.ts) | 6.1k | Guitar room band schedules count-ins and synthesized grooves on the shared room buses. |
 | `harmony` | [HarmonyRoom.tsx](../../src/features/harmony/HarmonyRoom.tsx) | 6.1k | HarmonyRoom — Merc sings a line; sing it a third above him The fourth Ear room (docs/plans/ear-rooms.md, Room 4). |
@@ -101,8 +101,8 @@ These are the rules that break things when ignored.
 | `voice-control` | [useVoiceControlController.ts](../../src/features/voice-control/useVoiceControlController.ts) | 6.1k | useVoiceControlController — voice control's dispatcher and lifecycle Owns the listener (started/stopped with the persisted enable flag, e... |
 | `sing-room` | [sing-room-store.ts](../../src/features/sing-room/sing-room-store.ts) | 5.9k | The Sing room's state, held where the room is not AT MODULE SCOPE, and that is the whole point. |
 | `piano` | [piano-sampled-instrument.ts](../../src/features/piano/instrument/piano-sampled-instrument.ts) | 5.8k | Piano sampled instrument — lazy Salamander playback on one bounded graph Construction is deliberately inert. |
+| `play-along` | [useSongController.ts](../../src/features/play-along/useSongController.ts) | 5.6k | Shared song selection controller owns lazy catalogs, stale-safe staging, and leases. |
 | `challenges` | [ChallengeStage.tsx](../../src/features/challenges/ChallengeStage.tsx) | 5.5k | ChallengeStage — the Legend Attempt performed on the zen canvas "Sing it" no longer runs the plain sight-singing drill: the challenge's m... |
-| `play-along` | [useSongController.ts](../../src/features/play-along/useSongController.ts) | 5.5k | Shared song selection controller owns lazy catalogs, stale-safe staging, and leases. |
 | `leap` | [LeapRoom.tsx](../../src/features/leap/LeapRoom.tsx) | 5.4k | LeapRoom — Merc sings a note and names a leap; sing his note, then leap The third Ear room (docs/plans/ear-rooms.md, Room 3). |
 | `zen` | [ZenPitchStage.tsx](../../src/features/zen/ZenPitchStage.tsx) | 5.0k | _(no header comment)_ |
 | `lip-roll` | [useLipController.ts](../../src/features/lip-roll/useLipController.ts) | 4.9k | useLipController: one Lip roll run, from the tap to the result The glide rooms' core (room-kit glide/useGlideRoom.ts) runs the run: the m... |
@@ -465,7 +465,7 @@ Grep for the symbol and read the surrounding range instead.
 | [src/features/drum-night/DrumNightApp.tsx](../../src/features/drum-night/DrumNightApp.tsx) | 5.3k |
 | [workers/db-worker/src/auth.ts](../../workers/db-worker/src/auth.ts) | 5.1k |
 | [src/App.tsx](../../src/App.tsx) | 4.5k |
-| [src/components/UvrPanel.tsx](../../src/components/UvrPanel.tsx) | 3.7k |
+| [src/components/UvrPanel.tsx](../../src/components/UvrPanel.tsx) | 3.8k |
 | [workers/db-worker/src/index.ts](../../workers/db-worker/src/index.ts) | 3.6k |
 | [src/stores/jam-store.ts](../../src/stores/jam-store.ts) | 3.3k |
 | [src/features/guitar-night/GuitarNightApp.tsx](../../src/features/guitar-night/GuitarNightApp.tsx) | 2.9k |

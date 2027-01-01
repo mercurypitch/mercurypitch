@@ -1,6 +1,7 @@
-import type { Accessor, Component } from 'solid-js'
+import type { Accessor, Component, JSX } from 'solid-js'
 import { For, Match, Show, Switch } from 'solid-js'
 import { formatFileSize } from '@/lib/audio-accept'
+import type { SongPrice } from '@/lib/song-credits'
 import { uvrLengthFactor } from '@/lib/uvr-api'
 import type { StemSplitProgress } from '@/lib/uvr-stem-split'
 import { activeStemSplits } from '@/lib/uvr-stem-split'
@@ -9,12 +10,22 @@ import { isTerminalUploadQueueStatus } from '@/lib/uvr-upload-queue'
 import type { UvrProcessingMode } from '@/stores/app-store'
 import { CheckCircle, Clock, Cpu, Loader2, MusicNote, RotateCcw, SkipForward, Trash2, X, XCircle, Zap, } from './icons'
 
+/** What stands in the card while nothing can start. */
+export interface UvrQueueWait {
+  /** In place of Process. Takes what the songs cost together. */
+  view: (price: Accessor<SongPrice | null>) => JSX.Element
+  /** What a song in the list is, in place of Ready. */
+  notYet: string
+}
+
 interface UvrUploadQueueProps {
   items: Accessor<UvrUploadQueueItem[]>
   running: Accessor<boolean>
   mode: Accessor<UvrProcessingMode>
   costPerSong?: Accessor<number | undefined>
   onStart: () => void
+  /** While this device can't separate the songs and our servers can't yet. */
+  insteadOfStart?: UvrQueueWait
   /** Requeue every failed row so Process can rerun them - on whatever
    *  processing mode is selected at that moment. */
   onRetryFailed: () => void
@@ -127,6 +138,19 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
         0,
       )
   }
+  const batchPrice = (): SongPrice | null => {
+    const credits = batchCost()
+    if (credits === undefined) return null
+    return {
+      credits,
+      from: props
+        .items()
+        .some(
+          (item) =>
+            item.status === 'queued' && item.durationSeconds === undefined,
+        ),
+    }
+  }
   const activeIndex = () =>
     props
       .items()
@@ -150,6 +174,10 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
     return Math.round(total / props.items().length)
   }
 
+  /** Nothing can start yet: what it takes stands in the card instead. */
+  const waits = () =>
+    !props.running() && !allFinished() && props.insteadOfStart !== undefined
+
   return (
     <section class="uvr-queue" aria-label="Upload queue">
       <div class="uvr-queue-head">
@@ -163,7 +191,7 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
               <Show when={!allFinished()} fallback={finishedTitle()}>
                 {props.running()
                   ? `Track ${Math.max(1, activeIndex() + 1)} of ${props.items().length}`
-                  : `${props.items().length} song${props.items().length === 1 ? '' : 's'} ready`}
+                  : `${props.items().length} song${props.items().length === 1 ? '' : 's'}${waits() ? '' : ' ready'}`}
               </Show>
             </h3>
           </div>
@@ -215,7 +243,11 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
                   </Show>
                 </div>
                 <div class="uvr-queue-state-line">
-                  <span>{statusLabel[item.status]}</span>
+                  <span>
+                    {waits() && item.status === 'queued'
+                      ? props.insteadOfStart?.notYet
+                      : statusLabel[item.status]}
+                  </span>
                   <Show when={item.message !== undefined}>
                     <span class="uvr-queue-message">{item.message}</span>
                   </Show>
@@ -277,14 +309,22 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
         </For>
       </ol>
 
+      <Show when={waits() && props.insteadOfStart}>
+        {(instead) => (
+          <div class="uvr-queue-instead">{instead().view(batchPrice)}</div>
+        )}
+      </Show>
+
       <div class="uvr-queue-footer">
         <div class="uvr-queue-footnote">
           <Show
             when={props.running() && !allFinished()}
             fallback={
               <Show when={!allFinished()} fallback={finishedNote()}>
-                Songs run one at a time. You can keep this tab in the
-                background.
+                <Show when={!waits()}>
+                  Songs run one at a time. You can keep this tab in the
+                  background.
+                </Show>
               </Show>
             }
           >
@@ -326,18 +366,20 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
             >
               <Trash2 /> Clear
             </button>
-            <button
-              type="button"
-              class="uvr-queue-button uvr-queue-button--primary"
-              onClick={() => props.onStart()}
-              disabled={queuedCount() === 0}
-            >
-              {props.mode() === 'server' ? <Zap /> : <Cpu />}
-              Process {queuedCount()}
-              <Show when={batchCost() !== undefined}>
-                {` · up to ${batchCost()} cr`}
-              </Show>
-            </button>
+            <Show when={!props.insteadOfStart}>
+              <button
+                type="button"
+                class="uvr-queue-button uvr-queue-button--primary"
+                onClick={() => props.onStart()}
+                disabled={queuedCount() === 0}
+              >
+                {props.mode() === 'server' ? <Zap /> : <Cpu />}
+                Process {queuedCount()}
+                <Show when={batchCost() !== undefined}>
+                  {` · up to ${batchCost()} cr`}
+                </Show>
+              </button>
+            </Show>
           </Show>
           <Show when={allFinished()}>
             <Show when={errorCount() > 0}>

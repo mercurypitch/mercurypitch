@@ -2283,6 +2283,10 @@
   background: rgba(155, 124, 246, 0.1);
 }
 
+[data-theme='light'] .uvr-queue-mode--server {
+  color: #5b2fb0;
+}
+
 .uvr-queue-mode svg {
   width: 0.78rem;
   height: 0.78rem;
@@ -2529,6 +2533,20 @@
   color: #eee9ff;
   background: rgba(155, 124, 246, 0.14);
   border-color: rgba(155, 124, 246, 0.3);
+}
+
+.uvr-pick-again {
+  margin: 0.75rem 0;
+  font-size: 0.88rem;
+}
+
+.uvr-queue-instead {
+  padding: 0 0.85rem 0.9rem;
+}
+
+.uvr-queue-instead .uvr-queue-button {
+  border-color: var(--border);
+  font-size: 0.85rem;
 }
 
 .uvr-queue-footer {

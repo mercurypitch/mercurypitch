@@ -19,10 +19,14 @@ import { fetchBillingMe, fetchPricing, formatTierPrice, isTierSoon, priceListUrl
 import { trackEvent } from '@/lib/analytics'
 import { stashPendingPurchase } from '@/lib/consent'
 import { colorTokenVars } from '@/lib/css-color-token'
+import { deviceNoun } from '@/lib/device-noun'
 import { packsAsked, packsShown } from '@/lib/launch-offer'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { failureLine } from '@/lib/no-answer-copy'
 import { leaveFor } from '@/lib/page-leave'
 import { formatPrice, referencePriceLine } from '@/lib/price-format'
+import { SONG_NEEDS_SERVER } from '@/lib/song-needs-server.messages'
+import { splitsHere } from '@/lib/splits-here'
 import type { UvrProcessingMode } from '@/stores/app-store'
 import { setUvrProcessingMode, uvrProcessingMode } from '@/stores/app-store'
 import { balanceVersion } from '@/stores/billing-store'
@@ -177,6 +181,12 @@ export const PricingPanel: Component = () => {
     if (mode !== null) setUvrProcessingMode(mode)
   }
 
+  /** The ways to separate a song, without the one this device doesn't have. */
+  const tiers = (all: readonly PricingPlan[]): readonly PricingPlan[] =>
+    IS_NATIVE_BUILD || splitsHere()
+      ? all
+      : all.filter((tier) => tierMode(tier.id) !== 'local')
+
   return (
     <div class={styles.panel} data-testid="pricing-panel">
       <Show when={me()}>
@@ -197,8 +207,9 @@ export const PricingPanel: Component = () => {
       <LaunchOfferProgress offer={me()?.offer} states={['counting']} />
 
       <p class={styles.intro}>
-        On-device separation is free forever. Credits only cover faster
-        server-side processing.
+        {IS_NATIVE_BUILD || splitsHere()
+          ? 'On-device separation is free forever. Credits only cover faster server-side processing.'
+          : SONG_NEEDS_SERVER.whyServers(deviceNoun())}
       </p>
 
       <Show when={pricing.loading}>
@@ -221,7 +232,7 @@ export const PricingPanel: Component = () => {
             <Show when={p().tiers.length > 0}>
               <h4 class={styles.heading}>Processing — pick your default</h4>
               <div class={styles.grid}>
-                <For each={p().tiers}>
+                <For each={tiers(p().tiers)}>
                   {(tier, i) => (
                     <button
                       type="button"

@@ -36,6 +36,7 @@ import { IconArrowLeft, IconArrowRight, } from '@/components/hidden-features-ico
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
+import { splitsHere } from '@/lib/splits-here'
 import { Headphones, ImportFile, Music, MusicBoard, Playlist, SingMic, StageCurtains, Voice, } from './icons'
 import { KARAOKE_GUIDE } from './karaoke-guide.messages'
 import { KARAOKE_ROOM_CLOUD } from './karaoke-room.cloud.messages'
@@ -115,7 +116,7 @@ export const UvrGuide: Component<UvrGuideProps> = (props) => {
               separation, and no choice of where it happens. */}
           <p class={styles.guideTip}>
             <strong>{KARAOKE_ROOM_CLOUD.nothingStreamed}</strong>
-            {IS_NATIVE_BUILD
+            {IS_NATIVE_BUILD || !splitsHere()
               ? ` ${KARAOKE_ROOM_CLOUD.youSupply}`
               : ' You supply the audio; separation happens on your own device unless you choose the studio GPU.'}
           </p>

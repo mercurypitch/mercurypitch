@@ -31,6 +31,7 @@ import { jamPhoneLayout } from '@/lib/jam/jam-phone-layout'
 import { jamRoomIsOpen } from '@/lib/jam/jam-room-presence'
 import { keyNameFor } from '@/lib/key-names'
 import { CAN_TAKE_PAYMENT, IS_NATIVE_BUILD } from '@/lib/native-build'
+import { splitsHere } from '@/lib/splits-here'
 import { STUDIO_LIBRARY_TOUR_STEPS, studioTourSteps } from '@/lib/studio-tour'
 import type { TourKey } from '@/lib/tour-ids'
 import type { TourSettingName } from '@/lib/tour-screen'
@@ -757,9 +758,13 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     targetSelector: '[data-tour="settings.credits"]',
     // "top up here" is only true where there is a top-up to reach; a build
     // that cannot take payment shows the same tab without the packs.
-    description: CAN_TAKE_PAYMENT
-      ? 'Credits pay for separating songs on the Cloud GPU. Everything that runs on your device is free. Pick where songs get separated, see what each one costs, check your balance and top up here.'
-      : 'Credits pay for separating songs on the Cloud GPU. Everything that runs on your device is free. Pick where songs get separated, see what each one costs and check your balance here.',
+    description: `Credits pay for separating songs on the Cloud GPU. Everything that runs on your device is free. ${
+      splitsHere() ? 'Pick where songs get separated, see' : 'See'
+    } what each one costs${
+      CAN_TAKE_PAYMENT
+        ? ', check your balance and top up here.'
+        : ' and check your balance here.'
+    }`,
     placement: 'bottom',
     section: 'settings-general',
     requiredTab: TAB_SETTINGS,

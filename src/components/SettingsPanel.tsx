@@ -30,6 +30,7 @@ import type { PracticeScope, UiMode } from '@/features/tabs/constants'
 import { activeVoiceCommands } from '@/features/voice-control/voice-command-registry'
 import { GITHUB_URL } from '@/lib/contact-links'
 import { APP_VERSION, COMMIT_SHA, IS_DEV } from '@/lib/defaults'
+import { deviceNoun } from '@/lib/device-noun'
 import type { PerformanceMode } from '@/lib/device-tier'
 import { deviceClass, deviceTier, PERFORMANCE_MODE_DESCRIPTIONS, PERFORMANCE_MODE_LABELS, PERFORMANCE_MODES, performanceMode, refreshDeviceTierAttributes, setPerformanceMode, } from '@/lib/device-tier'
 import { PAGES_IN_LANGUAGES } from '@/lib/i18n/page-language'
@@ -38,6 +39,8 @@ import { CAN_TAKE_PAYMENT, IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { ResetScope } from '@/lib/reset-app-data'
 import { resetAppData } from '@/lib/reset-app-data'
 import { isScoreMode, SCORE_MODE_INFO, SCORE_MODES } from '@/lib/score-window'
+import { SONG_NEEDS_SERVER } from '@/lib/song-needs-server.messages'
+import { splitsHere } from '@/lib/splits-here'
 import { adsr, gridLinesVisible, playbackSpeed, reverbConfig, setAttack, setBand, setDecay, setDetectionThreshold, setGridLinesVisible, setMinAmplitude, setMinConfidence, setPlaybackSpeed, setRelease, setReverbType, setReverbWetness, setSensitivity, setShowFocusBall, setShowHistoryPanel, setShowMascot, setShowPitchDisplay, setShowPlaybackBall, setShowPlaybackSetup, setShowPlayhead, setShowStats, setSustain, settings, setTonicAnchor, showFocusBall, showHistoryPanel, showMascot, showPitchDisplay, showPlaybackBall, showPlaybackSetupInfo, showPlayhead, showStats, } from '@/stores'
 import { deleteAllSessionGroups, deleteAllUvrSessions, showNotification, startVoiceTour, } from '@/stores'
 import { showConsoleLog, toggleConsoleLog, } from '@/stores/developer-console-store'
@@ -1316,37 +1319,49 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             <h3 class={styles.settingsSectionTitle}>Song Preparation</h3>
             <div class={styles.settingsDivider} />
 
-            <p class={styles.settingsDesc}>
-              How a song is turned into karaoke stems. On-device separation is
-              free and private but needs a capable machine. Cloud GPU separation
-              uses credits; the Credits tab shows what each song costs.
-              Automatic picks the cloud while your account has credits, and this
-              device when it has none.
-            </p>
+            {/* No choice on an iPhone or iPad: only our servers can do it. */}
+            <Show
+              when={IS_NATIVE_BUILD || splitsHere()}
+              fallback={
+                IS_NATIVE_BUILD ? null : (
+                  <p class={styles.settingsDesc}>
+                    {SONG_NEEDS_SERVER.whyServers(deviceNoun())}
+                  </p>
+                )
+              }
+            >
+              <p class={styles.settingsDesc}>
+                How a song is turned into karaoke stems. On-device separation is
+                free and private but needs a capable machine. Cloud GPU
+                separation uses credits; the Credits tab shows what each song
+                costs. Automatic picks the cloud while your account has credits,
+                and this device when it has none.
+              </p>
 
-            <div class={styles.settingsRow}>
-              <label for="karaoke-processing-mode">Separation</label>
-              <SafeSelect
-                value={uvrProcessingModeChoice() ?? 'auto'}
-                onChange={(e) => {
-                  const value = e.target.value
-                  if (value === 'local' || value === 'server')
-                    setUvrProcessingMode(value)
-                  else clearUvrProcessingMode()
-                }}
-                id="karaoke-processing-mode"
-                data-testid="karaoke-processing-mode"
-              >
-                <option value="auto">Automatic</option>
-                <option value="local">On this device (free)</option>
-                <option value="server">Cloud GPU (uses credits)</option>
-              </SafeSelect>
-              <small>
-                On-device separation is unavailable on low-power hardware such
-                as televisions — prepare songs on a phone or computer and open
-                them here.
-              </small>
-            </div>
+              <div class={styles.settingsRow}>
+                <label for="karaoke-processing-mode">Separation</label>
+                <SafeSelect
+                  value={uvrProcessingModeChoice() ?? 'auto'}
+                  onChange={(e) => {
+                    const value = e.target.value
+                    if (value === 'local' || value === 'server')
+                      setUvrProcessingMode(value)
+                    else clearUvrProcessingMode()
+                  }}
+                  id="karaoke-processing-mode"
+                  data-testid="karaoke-processing-mode"
+                >
+                  <option value="auto">Automatic</option>
+                  <option value="local">On this device (free)</option>
+                  <option value="server">Cloud GPU (uses credits)</option>
+                </SafeSelect>
+                <small>
+                  On-device separation is unavailable on low-power hardware such
+                  as televisions — prepare songs on a phone or computer and open
+                  them here.
+                </small>
+              </div>
+            </Show>
           </div>
 
           {/* Shazam & Sing */}

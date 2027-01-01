@@ -8,6 +8,7 @@ import { hasValidToken, requireAuth } from '@/db/services/auth-service'
 import { getAuthToken } from '@/db/services/user-service'
 import { CAN_TAKE_PAYMENT, IS_NATIVE_BUILD, UVR_ORIGIN, } from '@/lib/native-build'
 import { failureText } from '@/lib/no-answer-copy'
+import { splitsHere } from '@/lib/splits-here'
 
 /** Empty origin on the web: its page is on the worker that serves this. A
  *  native page is not, so its build names that worker's host. */
@@ -704,7 +705,7 @@ export async function processAudio(
 
 /** Clear offline copy for cloud separation, pointing web users at Browser mode. */
 export function offlineCloudSeparationMessage(): string {
-  return IS_NATIVE_BUILD
+  return IS_NATIVE_BUILD || !splitsHere()
     ? 'You appear to be offline: cloud studio separation needs an internet connection. Reconnect and try again.'
     : 'You appear to be offline: cloud studio separation needs an internet connection. Switch to Browser mode to separate on this device.'
 }
@@ -712,6 +713,9 @@ export function offlineCloudSeparationMessage(): string {
 /** Append an on-device fallback hint to server disruption errors on the web. */
 export function withBrowserModeFallbackHint(message: string): string {
   if (IS_NATIVE_BUILD) return message
+  // The server names a mode that an iPhone's browser doesn't have.
+  if (!splitsHere())
+    return message.replace(/\s*Use Browser mode instead\.?/i, '')
   if (/Browser mode/i.test(message)) return message
   if (
     /temporarily offline|no GPU workers|GPU service is inactive|cannot reach the GPU service/i.test(

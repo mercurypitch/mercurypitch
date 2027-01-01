@@ -312,6 +312,25 @@ export async function runUvrSessionPreparation(
   }
 }
 
+/** True where `file` is in the library, or on its way there from our servers:
+ *  preparing it again costs nothing. */
+export async function songIsHere(file: File): Promise<boolean> {
+  try {
+    await initSessionStore()
+    const hash = await computeFileHash(file)
+    if (getUvrSessionByHash(hash) !== undefined) return true
+    const match = await findSessionByFileHash(hash)
+    return (
+      match?.status === 'completed' ||
+      (match?.processingMode === 'server' &&
+        (match.apiSessionId ?? '') !== '' &&
+        (match.status === 'processing' || match.status === 'finalizing'))
+    )
+  } catch {
+    return false
+  }
+}
+
 /** Prepare one source file, reusing completed or recoverable matching work. */
 export async function prepareUvrSong(
   file: File,

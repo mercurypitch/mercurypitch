@@ -1,0 +1,46 @@
+/* The words and the spacing. Each page brings its own buttons. */
+.ways {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.8rem;
+}
+
+.ways p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.why {
+  text-wrap: pretty;
+  font-weight: 600;
+}
+
+.way {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.way a {
+  color: inherit;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+/* Back without the song: the sentence, and the way to credits. */
+.again {
+  display: grid;
+  justify-items: start;
+  margin-bottom: 0.9rem;
+}
+
+.again button {
+  min-height: 44px;
+}
+
+/* A finger's height, and the card's width: the ways stand as one column. */
+.way button {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+}

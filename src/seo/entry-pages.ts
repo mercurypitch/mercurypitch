@@ -316,7 +316,7 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
       },
       {
         q: 'Does it work with any song?',
-        a: 'It works with audio files from your own library. Signed out, or without credits, a song is separated in your browser, for free, and isn’t uploaded. Signed in with credits, it is uploaded and separated on our servers in studio quality, which uses credits. Once you are signed in, the button above Add a song switches between the two.',
+        a: 'It works with audio files from your own library. Signed out, or without credits, a song is separated in your browser, for free, and isn’t uploaded. An iPhone or iPad doesn’t give a web page enough memory for that, so there our servers separate it. Signed in with credits, it is uploaded and separated on our servers in studio quality, which uses credits. Once you are signed in, the button above Add a song switches between the two.',
       },
       {
         q: 'Can it score my singing?',
@@ -780,7 +780,7 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
       },
       {
         q: 'Does the separation happen on my device?',
-        a: 'It depends on your account. Signed out, or without credits, the song is separated in your browser, for free, and isn’t uploaded. Signed in with credits, the ones you got for signing up included, it is uploaded and separated on our servers, which gives the cleanest result and uses credits. You can switch: once you are signed in, the button above Add a song goes between On this device and Studio quality. Separation in Settings, under Karaoke, has the same choice. Your choice is kept for the next songs.',
+        a: 'It depends on your account. Signed out, or without credits, the song is separated in your browser, for free, and isn’t uploaded. An iPhone or iPad doesn’t give a web page enough memory for that, so there every song goes to our servers. Signed in with credits, the ones you got for signing up included, it is uploaded and separated on our servers, which gives the cleanest result and uses credits. You can switch: once you are signed in, the button above Add a song goes between On this device and Studio quality. Separation in Settings, under Karaoke, has the same choice. Your choice is kept for the next songs.',
       },
       {
         q: 'What can I use it on?',
