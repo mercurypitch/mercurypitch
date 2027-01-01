@@ -89,7 +89,7 @@
 /* A name somebody typed, in the question: a song's, a playlist's. Two lines
    of it at most, one in the title, and then an ellipsis; a screen reader
    still reads all of it. Beside it stays room for the quotes and the
-   question mark, which no browser parts from it. */
+   question mark. */
 .dialog > h4 strong,
 .dialog > p strong {
   display: -webkit-inline-box;
@@ -100,8 +100,17 @@
   vertical-align: bottom;
 }
 
+/* Cut at the letter, so the quote after it stands close. */
 .dialog > h4 strong {
-  -webkit-line-clamp: 1;
+  display: inline-block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A browser may break the line between a name and the quote after it:
+   balanced, the two go down together. */
+.dialog > h4 {
+  text-wrap: balance;
 }
 
 .actions {

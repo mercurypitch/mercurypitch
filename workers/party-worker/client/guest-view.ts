@@ -12,7 +12,7 @@ import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import { autoAdvanceHtml, endedSong, followAfterClock, isOrbCounting, onAutoAdvanceTap, playedRowHtml, renderAfterCard, stopAfterCountdown, stopOrbWatch, syncAfterCountdown, watchOrbLand, } from './guest-after'
 import { assignPickerHtml, canAssign, ICON_ASSIGN, isSingingIt, nowAssignButtonHtml, queueAssignButtonHtml, } from './guest-assign'
-import { noNotesHint, onLayoutTap, stageLayoutHtml } from './guest-layout'
+import { holdsSong, noNotesHint, onLayoutTap, stageLayoutHtml, } from './guest-layout'
 import { inkAttr, inkOf, namesHtml } from './guest-light'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
 import { onOriginalTap, originalButton, originalSlider, showLevel, } from './guest-original'
@@ -423,7 +423,8 @@ function renderNow(state: PublicState): void {
   stopAfterCountdown()
   stopOrbWatch()
   if (current === null) renderNowIdle(now, state, hint)
-  else renderNowSinging(now, state, current, why, hint)
+  else
+    renderNowSinging(now, state, current, holdsSong(why, state, isHost()), hint)
 }
 
 const orbIn = (id: string): HTMLElement =>

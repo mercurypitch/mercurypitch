@@ -39,12 +39,17 @@ export function readAttachment(ws: WebSocket): Attachment {
   )
 }
 
-/** A TV has a song on stage that nobody sings in, or one with a singer (''). */
-export function noteNoVocals(ws: WebSocket, itemId: string): boolean {
+/** A TV has a song on stage that nobody sings in, or one with a singer ('').
+ * `tell` is called when that is news. */
+export function noteNoVocals(
+  ws: WebSocket,
+  itemId: string,
+  tell: () => void,
+): void {
   const tv = readAttachment(ws)
-  if (tv.role !== 'tv' || (tv.noVocalsOf ?? '') === itemId) return false
+  if (tv.role !== 'tv' || (tv.noVocalsOf ?? '') === itemId) return
   ws.serializeAttachment({ ...tv, noVocalsOf: itemId } satisfies Attachment)
-  return true
+  tell()
 }
 
 /** Whether a page is a phone that has this song. */

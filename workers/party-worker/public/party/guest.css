@@ -767,6 +767,7 @@ button.link {
   font-weight: 600;
 }
 .now-hint {
+  text-wrap: balance;
   margin-top: 0.5rem;
   font-size: 0.875rem;
   color: var(--ink-2);

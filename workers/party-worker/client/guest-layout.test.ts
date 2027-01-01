@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { PublicItem, PublicState } from '../src/protocol'
-import { noNotesHint, stageLayoutHtml } from './guest-layout'
+import { holdsSong, noNotesHint, stageLayoutHtml } from './guest-layout'
 import { phone } from './guest-state'
 
 function makeItem(kind: 'example' | 'phone' | 'youtube'): PublicItem {
@@ -59,6 +59,15 @@ describe('the line about a song without vocals', () => {
 })
 
 describe('host phone TV layout controls', () => {
+  it('leaves the card of a song that runs as it is', () => {
+    const state = makeState({ noVocals: true })
+    const line = noNotesHint(state, true)
+    expect(holdsSong(line, state, true)).toBe('')
+    expect(holdsSong('', state, true)).toBe('')
+    const waits = 'Waiting for OK on the TV'
+    expect(holdsSong(waits, state, true)).toBe(waits)
+  })
+
   it('shows one "On the TV" switch for hosts on our songs with no fold and no override line when matching party', () => {
     const state = makeState()
     const html = stageLayoutHtml(state, state.current, true)

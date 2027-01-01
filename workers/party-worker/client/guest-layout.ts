@@ -6,10 +6,10 @@
 // (button.link). A tap switches this song; while this song differs from the
 // party's default, one line below offers "Keep for every song". Guests see none.
 
+import { STAGE_ENGLISH } from '../../../src/lib/tv-stage/stage-words'
 import type { PublicItem, PublicState } from '../src/protocol'
 import type { StageLayout } from '../src/stage-layout'
 import { activeStageLayout, readStageLayout } from '../src/stage-layout'
-import { STAGE_ENGLISH } from '../../../src/lib/tv-stage/stage-words'
 import { escapeHtml } from './common'
 import { isSingingIt } from './guest-assign'
 import { isHost, phone } from './guest-state'
@@ -81,6 +81,16 @@ export function noNotesHint(state: PublicState, host: boolean): string {
   const { current, noVocals } = state
   if (noVocals !== true || current === null) return ''
   return host || isSingingIt(current, state) ? STAGE_ENGLISH.noVocals : ''
+}
+
+/** What of `why` holds the song up: nothing, where it only says why there are
+ * no notes. Such a song runs like any other. */
+export function holdsSong(
+  why: string,
+  state: PublicState,
+  host: boolean,
+): string {
+  return why === noNotesHint(state, host) ? '' : why
 }
 
 /** Host-only "On the TV" switch inside #now for our own songs while the TV is
