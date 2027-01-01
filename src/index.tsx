@@ -136,8 +136,9 @@ normalizeAdminEntryRoute()
 stepAsideForLesson(window.location.search)
 // The owner's switches for experimental features, asked once and never
 // waited on: the page renders on the switches this browser heard last, or
-// on this build's default, and follows the answer when it lands. Only this
-// entry asks; the native app stays on its build's default
+// on this build's default, and follows the answer when it lands. The other
+// pages ask once they can send a song (src/lib/uvr-processing-pipeline.ts);
+// the native app stays on its build's default
 // (src/stores/experimental-features-store.ts).
 //
 // The tabs learn which features are on from the store, connected here
