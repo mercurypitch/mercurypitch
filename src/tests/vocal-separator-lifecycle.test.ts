@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { VocalSeparator } from '@/lib/vocal-separator'
+import { SPLITTER_NOT_STARTED_MESSAGE } from '@/lib/splitter-engine'
+import { VocalSeparator, WORKER_CRASH_MESSAGE } from '@/lib/vocal-separator'
 
 class MockWorker {
   static instances: MockWorker[] = []
@@ -81,5 +82,52 @@ describe('VocalSeparator lifecycle', () => {
       data: { type: 'ready', provider: 'wasm' },
     } as MessageEvent)
     await expect(again).resolves.toBeUndefined()
+  })
+  it('ends a load that the worker crashed in, and can be tried again', async () => {
+    const separator = new VocalSeparator()
+    const crashed = MockWorker.instances[0]
+    const initialization = separator.initialize('/models/vocals.onnx')
+
+    crashed.onerror?.({ message: 'out of memory' } as ErrorEvent)
+
+    await expect(initialization).rejects.toThrow(WORKER_CRASH_MESSAGE)
+    expect(crashed.terminate).toHaveBeenCalledTimes(1)
+
+    const again = separator.initialize('/models/vocals.onnx')
+    MockWorker.instances[1].onmessage?.({
+      data: { type: 'ready', provider: 'wasm' },
+    } as MessageEvent)
+    await expect(again).resolves.toBeUndefined()
+  })
+
+  // What a browser reports when the worker's file is not there: no reason.
+  it('asks for a reload when the worker never arrived', async () => {
+    const separator = new VocalSeparator()
+    const initialization = separator.initialize('/models/vocals.onnx')
+    MockWorker.instances[0].onerror?.({} as ErrorEvent)
+    await expect(initialization).rejects.toThrow(SPLITTER_NOT_STARTED_MESSAGE)
+    // The file is still missing: no other worker asks for it before a try does.
+    expect(MockWorker.instances).toHaveLength(1)
+
+    const again = separator.initialize('/models/vocals.onnx')
+    expect(MockWorker.instances).toHaveLength(2)
+    MockWorker.instances[1].onerror?.({} as ErrorEvent)
+    await expect(again).rejects.toThrow(SPLITTER_NOT_STARTED_MESSAGE)
+    expect(MockWorker.instances).toHaveLength(2)
+  })
+
+  it('ends a separation that the worker crashed in', async () => {
+    const separator = new VocalSeparator()
+    const worker = MockWorker.instances[0]
+    const initialization = separator.initialize('/models/vocals.onnx')
+    worker.onmessage?.({
+      data: { type: 'ready', provider: 'wasm' },
+    } as MessageEvent)
+    await initialization
+
+    const separation = separator.separate(new Float32Array([0]), 44100)
+    worker.onerror?.({ message: 'out of memory' } as ErrorEvent)
+
+    await expect(separation).rejects.toThrow(WORKER_CRASH_MESSAGE)
   })
 })
