@@ -70,6 +70,9 @@ Croatian: no modern recording with free words was found. On a public-domain reco
 the two models agree within 100 ms. That is agreement, not proof. Both models write this language in Latin and Cyrillic letters mixed, so `croatian.py` adds up both spellings of
 a letter. Without that the line scores halve.
 
+Three of these figures come from the trial's own log, and their raw files weren't kept: the 0.4 s and 0.3 s of the card, the 66 Croatian words, and
+the line scores that halve without both spellings.
+
 Not tested: phone recordings, a modern Croatian song.
 
 ## Licences
