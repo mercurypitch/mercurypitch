@@ -1887,6 +1887,8 @@ describe('Google Drive connect and tokens', () => {
   async function connectDrive(overrides?: {
     scope?: string
     refreshToken?: string | null
+    /** What Google's page says instead of a code. */
+    error?: string
   }): Promise<{
     db: AuthDatabase
     env: Env
@@ -1944,6 +1946,8 @@ describe('Google Drive connect and tokens', () => {
     expect(authUrl.searchParams.get('prompt')).toContain('consent')
     const state = authUrl.searchParams.get('state') as string
 
+    const error = overrides?.error
+    const answer = error === undefined ? 'code=valid' : `error=${error}`
     const grantedScope =
       overrides?.scope ??
       'openid email profile https://www.googleapis.com/auth/drive.file'
@@ -1981,7 +1985,7 @@ describe('Google Drive connect and tokens', () => {
     )
     const callback = await handleAuth(
       new Request(
-        `https://api.test/api/auth/google/callback?code=valid&state=${encodeURIComponent(state)}`,
+        `https://api.test/api/auth/google/callback?${answer}&state=${encodeURIComponent(state)}`,
       ),
       env,
       '/api/auth/google/callback',
@@ -2062,6 +2066,19 @@ describe('Google Drive connect and tokens', () => {
     })
     expect(location).toContain('gdrive_error=declined')
     expect(db.driveTokens.get(userId)).toBeUndefined()
+  })
+
+  it('says so when the user presses Cancel on Google’s page', async () => {
+    // An answer about the sign-in would be dropped: nobody signed in.
+    const canceled = await connectDrive({ error: 'access_denied' })
+    expect(canceled.location).toBe(
+      'https://app.test/settings#gdrive_error=declined',
+    )
+    expect(canceled.db.driveTokens.get(canceled.userId)).toBeUndefined()
+    const broken = await connectDrive({ error: 'server_error' })
+    expect(broken.location).toBe(
+      'https://app.test/settings#gdrive_error=refused',
+    )
   })
 
   it('connecting a Drive never changes who you are signed in as', async () => {

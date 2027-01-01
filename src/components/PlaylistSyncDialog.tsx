@@ -201,10 +201,14 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
     if (driveState() === 'disconnected') {
       stashPendingPlaylistSync(current.playlistId)
       await connectDrive()
-      // connectDrive() navigates away on success; reaching here means it failed.
-      clearPendingPlaylistSync()
+      // Without an error the page is on its way to Google, and this still runs
+      // before it is gone. The playlist is what the page goes on with when it
+      // comes back, so only a start that failed forgets it.
       const err = driveError()
-      if (err !== null && err !== '') setErrorText(err)
+      if (err !== null && err !== '') {
+        clearPendingPlaylistSync()
+        setErrorText(err)
+      }
       return
     }
     await runSync(current)

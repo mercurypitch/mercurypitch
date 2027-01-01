@@ -3346,6 +3346,11 @@ async function handleGoogleCallback(
 
   const oauthError = url.searchParams.get('error')
   if (oauthError) {
+    // A Drive pass isn't a sign-in: the app waits for a word about Drive.
+    if (state.drive === true) {
+      const why = oauthError === 'access_denied' ? 'declined' : 'refused'
+      return redirect(`${state.returnTo}#gdrive_error=${why}`)
+    }
     return redirectWithError(state.returnTo, oauthError, bind)
   }
   const code = url.searchParams.get('code')
