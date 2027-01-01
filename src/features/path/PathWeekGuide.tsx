@@ -1,13 +1,26 @@
+// ============================================================
+// PathWeekGuide: the card a week of the Ascent opens into
+// ============================================================
+//
+// The guided path, week by week: what a week is for, the drills that serve
+// it, and the button that starts today's session. Both views of the Path page
+// draw it. What the weeks hold is in path-content.ts, and their words are in
+// path-weeks.messages.ts.
+
 import type { Component } from 'solid-js'
 import { createMemo, For, onMount, Show } from 'solid-js'
 import type { PathWeek } from '@/features/path/path-content'
 import { DAYS_PER_WEEK } from '@/features/path/path-content'
 import type { WeekState } from '@/features/path/path-progress'
 import { ringFill, startAscent } from '@/features/path/path-progress'
+import { PATH_WEEK_GUIDE } from '@/features/path/path-week-guide.messages'
+import { PATH_WEEKS } from '@/features/path/path-weeks.messages'
+import { exerciseInLine } from '@/features/routines/segment-labels'
 import { launchRoutineSegment, useDailyRoutine, } from '@/features/routines/use-daily-routine'
 import { getZenExercise } from '@/features/zen/exercise-catalog'
 import { ascentGuidedAssignmentsForWeek, refreshGuidedContent, } from '@/features/zen/guided-content-store'
 import { findIdentificationDrill, findThresholdDrill } from '@/lib/ear/drills'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { showNotification } from '@/stores/notifications-store'
 import { openSingingZen, startEarDrill, startExercise } from '@/stores/ui-store'
 import styles from './PathWeekGuide.module.css'
@@ -33,6 +46,17 @@ export interface PathWeekGuideProps {
 interface WeekZenExercise {
   exerciseId: string
   exerciseVersion?: number
+}
+
+/** A pattern's title, where its edition is at hand. */
+const zenTitle = (exercise: WeekZenExercise): string | undefined =>
+  getZenExercise(exercise.exerciseId, exercise.exerciseVersion)?.title
+
+function zenTip(exercise: WeekZenExercise): string {
+  const title = zenTitle(exercise)
+  return title === undefined
+    ? PATH_WEEK_GUIDE.zenTipUnnamed
+    : PATH_WEEK_GUIDE.zenTip({ exercise: title })
 }
 
 export const PathWeekGuide: Component<PathWeekGuideProps> = (props) => {
@@ -80,27 +104,43 @@ export const PathWeekGuide: Component<PathWeekGuideProps> = (props) => {
     // should cost them nothing.
     const first = template?.segments?.[0]
     if (first === undefined) return
-    showNotification("Today's routine is done — running it again.", 'info')
+    showNotification(
+      `${PATH_WEEK_GUIDE.routineDone} — ${PATH_WEEK_GUIDE.runningAgain}`,
+      'info',
+    )
     launchRoutineSegment(first)
   }
+
+  const week = (): number => props.week.order
+  const theme = (): string => props.themeLabel
+  /**
+   * The day the card is about: the one tapped, else the next one to do.
+   * ringFill is the count of days COMPLETED, and shown as it was it read
+   * "Day 2 of 7" while day 3 was selected.
+   */
+  const day = (): number =>
+    props.selectedDay ?? Math.min(DAYS_PER_WEEK, ringFill(week()) + 1)
+  /** About how long today's session takes, in whole minutes. */
+  const minutes = (): number =>
+    Math.max(1, Math.round(routine.totalDurationSec() / 60) || 8)
 
   return (
     <div class={`${styles.card} path-week-card`}>
       <div class={styles.kicker}>
-        Week {props.week.order} · {props.themeLabel}
-        <Show when={props.state === 'active'}>
-          {' '}
-          {/* ringFill is the count of days COMPLETED, so this read
-              "Day 2 of 7" while day 3 was selected — it was never the
-              day being shown. Show the tapped day; fall back to the next
-              one to do, which is completed + 1. */}
-          · Day{' '}
-          {props.selectedDay ??
-            Math.min(DAYS_PER_WEEK, ringFill(props.week.order) + 1)}{' '}
-          of {DAYS_PER_WEEK}
-        </Show>
+        {props.state === 'active'
+          ? withSlots(
+              PATH_WEEK_GUIDE.kickerDay(
+                DAYS_PER_WEEK,
+                slots('week', 'theme', 'day', 'n'),
+              ),
+              { week, theme, day, n: () => DAYS_PER_WEEK },
+            )
+          : withSlots(PATH_WEEK_GUIDE.kicker(slots('week', 'theme')), {
+              week,
+              theme,
+            })}
       </div>
-      <h3 class={styles.cardTitle}>{props.week.title}</h3>
+      <h3 class={styles.cardTitle}>{PATH_WEEKS.title(props.week.theme)}</h3>
 
       {/* No direction in the locked line below: the card is shared by both
           path views, and they run opposite ways — the plain view's day rail
@@ -111,31 +151,32 @@ export const PathWeekGuide: Component<PathWeekGuideProps> = (props) => {
         when={props.state !== 'locked'}
         fallback={
           <p class={styles.focus}>
-            Unlocks after Week {props.week.order - 1}. One day opens at a time,
-            each as your practice goal is met.
+            {withSlots(PATH_WEEK_GUIDE.unlocks(slots('week')), {
+              week: () => props.week.order - 1,
+            })}
           </p>
         }
       >
-        <p class={styles.focus}>{props.week.focus}</p>
+        <p class={styles.focus}>{PATH_WEEKS.focus(props.week.theme)}</p>
 
-        <Show when={props.week.coachNote !== undefined}>
-          <p class={styles.coachNote}>
-            <svg
-              class={styles.coachQuote}
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M7 7h4v4c0 3-1.6 5-4.5 6l-.5-1.4C7.7 14.9 8.5 14 8.5 12H7V7Zm7 0h4v4c0 3-1.6 5-4.5 6l-.5-1.4c1.7-.7 2.5-1.6 2.5-3.6H14V7Z" />
-            </svg>
-            {props.week.coachNote}
-          </p>
-        </Show>
+        <p class={styles.coachNote}>
+          <svg
+            class={styles.coachQuote}
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M7 7h4v4c0 3-1.6 5-4.5 6l-.5-1.4C7.7 14.9 8.5 14 8.5 12H7V7Zm7 0h4v4c0 3-1.6 5-4.5 6l-.5-1.4c1.7-.7 2.5-1.6 2.5-3.6H14V7Z" />
+          </svg>
+          {PATH_WEEKS.coach(props.week.theme)}
+        </p>
 
         <ul class={styles.goals}>
-          <For each={props.week.goals}>{(goal) => <li>{goal}</li>}</For>
+          <For each={props.week.goals}>
+            {(goal) => <li>{PATH_WEEKS.goal(goal)}</li>}
+          </For>
         </ul>
 
         <Show when={props.state === 'active'}>
@@ -149,7 +190,13 @@ export const PathWeekGuide: Component<PathWeekGuideProps> = (props) => {
               />
             </div>
             <span class={styles.miniText}>
-              {ringFill(props.week.order)} / {DAYS_PER_WEEK} days
+              {withSlots(
+                PATH_WEEK_GUIDE.days(DAYS_PER_WEEK, slots('done', 'n')),
+                {
+                  done: () => ringFill(props.week.order),
+                  n: () => DAYS_PER_WEEK,
+                },
+              )}
             </span>
           </div>
         </Show>
@@ -161,9 +208,11 @@ export const PathWeekGuide: Component<PathWeekGuideProps> = (props) => {
                 type="button"
                 class={styles.chip}
                 onClick={() => startExercise(exercise)}
-                title={`Practice ${exercise} now`}
+                title={PATH_WEEK_GUIDE.practiceDrill({
+                  exercise: exerciseInLine(exercise),
+                })}
               >
-                {exercise}
+                {exerciseInLine(exercise)}
               </button>
             )}
           </For>
@@ -173,9 +222,13 @@ export const PathWeekGuide: Component<PathWeekGuideProps> = (props) => {
                 type="button"
                 class={`${styles.chip} ${styles.earChip}`}
                 onClick={() => startEarDrill(drillId)}
-                title={`Measure this in the Ear Lab: ${earDrillName(drillId)}`}
+                title={PATH_WEEK_GUIDE.earDrillTip({
+                  drill: earDrillName(drillId),
+                })}
               >
-                Ear Lab · {earDrillName(drillId)}
+                {withSlots(PATH_WEEK_GUIDE.earDrill(slots('drill')), {
+                  drill: () => earDrillName(drillId),
+                })}
               </button>
             )}
           </For>
@@ -194,14 +247,11 @@ export const PathWeekGuide: Component<PathWeekGuideProps> = (props) => {
                     source: 'path',
                   })
                 }
-                title={`Open ${
-                  getZenExercise(exercise.exerciseId, exercise.exerciseVersion)
-                    ?.title ?? 'guided pattern'
-                } in Zen practice`}
+                title={zenTip(exercise)}
               >
-                Zen ·{' '}
-                {getZenExercise(exercise.exerciseId, exercise.exerciseVersion)
-                  ?.title ?? exercise.exerciseId}
+                {withSlots(PATH_WEEK_GUIDE.zen(slots('exercise')), {
+                  exercise: () => zenTitle(exercise) ?? exercise.exerciseId,
+                })}
               </button>
             )}
           </For>
@@ -213,7 +263,7 @@ export const PathWeekGuide: Component<PathWeekGuideProps> = (props) => {
             class={`${styles.cta} path-cta`}
             onClick={() => startAscent()}
           >
-            Begin The Ascent
+            {PATH_WEEK_GUIDE.begin}
           </button>
         </Show>
         <Show when={props.started && props.state === 'active'}>
@@ -222,25 +272,28 @@ export const PathWeekGuide: Component<PathWeekGuideProps> = (props) => {
             class={`${styles.cta} path-cta`}
             onClick={practiceToday}
           >
-            {routine.isComplete() ? 'Practice again · ~' : 'Practice today · ~'}
-            {Math.max(1, Math.round(routine.totalDurationSec() / 60) || 8)} min
+            {withSlots(
+              (routine.isComplete()
+                ? PATH_WEEK_GUIDE.practiceAgain
+                : PATH_WEEK_GUIDE.practiceToday)(minutes(), slots('n')),
+              { n: minutes },
+            )}
           </button>
         </Show>
         <Show when={props.started && props.state === 'available'}>
           <p class={styles.replayNote}>
-            Preview this week through any drill above. Your daily progress
-            continues on Week {props.currentOrder}.
+            {withSlots(PATH_WEEK_GUIDE.preview(slots('week')), {
+              week: () => props.currentOrder,
+            })}
           </p>
         </Show>
         <Show when={props.started && props.state === 'complete'}>
-          <p class={styles.replayNote}>
-            Complete. These drills stay open whenever you want to revisit them.
-          </p>
+          <p class={styles.replayNote}>{PATH_WEEK_GUIDE.revisit}</p>
         </Show>
 
         <Show when={props.week.resources.length > 0}>
           <div class={styles.resources}>
-            <div class={styles.resHead}>Go deeper</div>
+            <div class={styles.resHead}>{PATH_WEEK_GUIDE.goDeeper}</div>
             <For each={props.week.resources}>
               {(resource) => (
                 <a
@@ -251,10 +304,15 @@ export const PathWeekGuide: Component<PathWeekGuideProps> = (props) => {
                 >
                   <b>{resource.title}</b>
                   <span>
-                    {resource.author}
-                    {resource.minutes !== undefined
-                      ? ` · ${resource.minutes} min`
-                      : ''}
+                    {resource.minutes === undefined
+                      ? resource.author
+                      : withSlots(
+                          PATH_WEEK_GUIDE.byline(
+                            resource.minutes,
+                            slots('author'),
+                          ),
+                          { author: () => resource.author },
+                        )}
                   </span>
                 </a>
               )}

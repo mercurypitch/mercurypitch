@@ -1,19 +1,21 @@
 import type { Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, For, Show, untrack, } from 'solid-js'
-import { ASCENT_WEEKS, DAYS_PER_WEEK, PATH_THEME_LABEL, } from '@/features/path/path-content'
+import { ASCENT_WEEKS, DAYS_PER_WEEK } from '@/features/path/path-content'
+import { PATH_PAGE } from '@/features/path/path-page.messages'
 import type { WeekState } from '@/features/path/path-progress'
 import { pathComplete, pathProgress, ringFill, weekState, } from '@/features/path/path-progress'
 import type { PathDayState } from '@/features/path/path-view'
 import { buildPathDayNodes } from '@/features/path/path-view'
+import { PATH_WEEKS } from '@/features/path/path-weeks.messages'
 import { PathViewToggle } from '@/features/path/PathViewToggle'
 import { PathWeekGuide } from '@/features/path/PathWeekGuide'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import styles from './PlainPathView.module.css'
 
 function weekStatus(state: WeekState, order: number): string {
-  if (state === 'complete') return 'Complete'
-  if (state === 'active') return `${ringFill(order)} of ${DAYS_PER_WEEK} days`
-  if (state === 'available') return 'Ready to begin'
-  return 'Locked'
+  return state === 'active'
+    ? PATH_PAGE.daysOf(DAYS_PER_WEEK, { done: ringFill(order) })
+    : PATH_PAGE.state(state)
 }
 
 function nodeStateClass(state: PathDayState): string {
@@ -21,23 +23,6 @@ function nodeStateClass(state: PathDayState): string {
   if (state === 'current') return styles.nodeCurrent
   if (state === 'available') return styles.nodeAvailable
   return styles.nodeLocked
-}
-
-function nodeLabel(
-  weekOrder: number,
-  day: number,
-  state: PathDayState,
-): string {
-  if (state === 'complete') {
-    return `Week ${weekOrder}, day ${day}, completed. Open week details`
-  }
-  if (state === 'current') {
-    return `Week ${weekOrder}, day ${day}, current. Open week details`
-  }
-  if (state === 'available') {
-    return `Week ${weekOrder}, day ${day}, ready. Open week details`
-  }
-  return `Week ${weekOrder}, day ${day}, locked`
 }
 
 export const PlainPathView: Component = () => {
@@ -98,19 +83,24 @@ export const PlainPathView: Component = () => {
 
       <div class={styles.hero}>
         <div>
-          <p class={styles.eyebrow}>MercuryPitch · Guided Path</p>
-          <h1>Your Path</h1>
-          <p class={styles.tagline}>
-            Seven focused weeks. Each daily goal illuminates the next control
-            from left to right.
-          </p>
+          <p class={styles.eyebrow}>{PATH_PAGE.eyebrow}</p>
+          <h1>{PATH_PAGE.yourPath}</h1>
+          <p class={styles.tagline}>{PATH_PAGE.listTagline}</p>
         </div>
         <div class={styles.heroControl}>
           <Show when={started()}>
             <p class={styles.progressSummary}>
-              Week {currentOrder()} of {ASCENT_WEEKS.length}
+              {withSlots(
+                PATH_PAGE.weekOf(ASCENT_WEEKS.length, slots('week', 'n')),
+                {
+                  week: () => currentOrder(),
+                  n: () => ASCENT_WEEKS.length,
+                },
+              )}
               <span aria-hidden="true"> · </span>
-              {totalDays()} practice {totalDays() === 1 ? 'day' : 'days'}
+              {withSlots(PATH_PAGE.practiceDays(totalDays(), slots('n')), {
+                n: () => totalDays(),
+              })}
             </p>
           </Show>
         </div>
@@ -122,8 +112,8 @@ export const PlainPathView: Component = () => {
             7/7
           </span>
           <div>
-            <h2>The Ascent, complete</h2>
-            <p>Every week remains open for replay and review.</p>
+            <h2>{PATH_PAGE.listFinished}</h2>
+            <p>{PATH_PAGE.listFinishedText}</p>
           </div>
         </div>
       </Show>
@@ -157,15 +147,19 @@ export const PlainPathView: Component = () => {
                     }}
                   >
                     <span class={styles.weekOrder}>
-                      <span>Week</span>
+                      <span>{PATH_PAGE.weekLabel}</span>
                       {String(week.order).padStart(2, '0')}
                     </span>
                     <span class={styles.weekCopy}>
                       <span class={styles.weekTheme}>
-                        {PATH_THEME_LABEL[week.theme]}
+                        {PATH_WEEKS.theme(week.theme)}
                       </span>
-                      <span class={styles.weekTitle}>{week.title}</span>
-                      <span class={styles.weekFocus}>{week.subtitle}</span>
+                      <span class={styles.weekTitle}>
+                        {PATH_WEEKS.title(week.theme)}
+                      </span>
+                      <span class={styles.weekFocus}>
+                        {PATH_WEEKS.subtitle(week.theme)}
+                      </span>
                     </span>
                     <span
                       class={`${styles.weekState} ${styles[`state${state()[0]!.toUpperCase()}${state().slice(1)}`]}`}
@@ -178,7 +172,7 @@ export const PlainPathView: Component = () => {
                     <div
                       class={styles.dayRail}
                       role="group"
-                      aria-label={`Week ${week.order}: seven practice days`}
+                      aria-label={PATH_PAGE.weekDays({ week: week.order })}
                     >
                       <For each={nodes()}>
                         {(node) => (
@@ -190,11 +184,10 @@ export const PlainPathView: Component = () => {
                             aria-current={
                               node.state === 'current' ? 'step' : undefined
                             }
-                            aria-label={nodeLabel(
-                              week.order,
-                              node.day,
-                              node.state,
-                            )}
+                            aria-label={PATH_PAGE.dayButton(node.state, {
+                              week: week.order,
+                              day: node.day,
+                            })}
                             onClick={() => {
                               setSelectedWeek(week.order)
                               setSelectedDay(node.day)
@@ -225,7 +218,9 @@ export const PlainPathView: Component = () => {
                               </Show>
                             </span>
                             <span class={styles.dayCaption}>
-                              Day {node.day}
+                              {withSlots(PATH_PAGE.day(slots('day')), {
+                                day: () => node.day,
+                              })}
                             </span>
                           </button>
                         )}
@@ -244,7 +239,7 @@ export const PlainPathView: Component = () => {
                       state={state()}
                       currentOrder={currentOrder()}
                       started={started()}
-                      themeLabel={PATH_THEME_LABEL[week.theme]}
+                      themeLabel={PATH_WEEKS.theme(week.theme)}
                       selectedDay={
                         selectedWeek() === week.order ? selectedDay() : null
                       }
@@ -257,10 +252,7 @@ export const PlainPathView: Component = () => {
         </For>
       </div>
 
-      <p class={styles.foot}>
-        Completed days stay open. The next day unlocks when your daily practice
-        goal is met; missing a day never erases progress.
-      </p>
+      <p class={styles.foot}>{PATH_PAGE.listFoot}</p>
     </div>
   )
 }

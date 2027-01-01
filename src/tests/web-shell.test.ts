@@ -134,3 +134,14 @@ describe('the menus App.tsx mounts', () => {
     expect(app).toContain(`${folded}<AppSidebar `)
   })
 })
+
+// The phone app has no way to either: it draws no Path, and starts no daily
+// routine. So it carries no word of theirs.
+describe('the Path and the daily routine', () => {
+  it('are left out of the phone app', () => {
+    expect(app).toContain('{IS_NATIVE_BUILD ? null : <PathPage />}')
+    expect(source('src/features/routines/RoutineRibbon.tsx')).toContain(
+      'RoutineRibbon: Component<RoutineRibbonProps> = IS_NATIVE_BUILD ? () => null : WebRoutineRibbon',
+    )
+  })
+})

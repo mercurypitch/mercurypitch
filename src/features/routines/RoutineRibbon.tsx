@@ -23,8 +23,12 @@ import type { Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, } from 'solid-js'
 import type { ExerciseType } from '@/features/exercises/types'
 import { TAB_HOME } from '@/features/tabs/constants'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { setActiveTab } from '@/stores/ui-store'
 import { AUTO_CONTINUE_SECONDS, autoContinueEnabled, noteAutoContinueDismissed, shouldOfferToDisable, } from './auto-continue'
+import { shownRoutineName } from './routine-names'
+import { ROUTINE_RIBBON } from './routine-ribbon.messages'
 import styles from './RoutineRibbon.module.css'
 import { exerciseLabel, segmentVariantLabel } from './segment-labels'
 import type { RoutineSegment } from './types'
@@ -63,14 +67,16 @@ export interface RoutineRibbonProps {
 
 /** What a segment calls itself in the chip row. */
 function segmentTitle(seg: RoutineSegment): string {
-  if (seg.type === 'challenge-prep') return 'Challenge'
+  if (seg.type === 'challenge-prep') return ROUTINE_RIBBON.challenge
   const variant = segmentVariantLabel(seg)
   if (variant !== undefined) return variant
   const exercise = seg.config.exercise
-  return exercise === undefined ? 'Practice' : exerciseLabel(exercise)
+  return exercise === undefined
+    ? ROUTINE_RIBBON.practice
+    : exerciseLabel(exercise)
 }
 
-export const RoutineRibbon: Component<RoutineRibbonProps> = (props) => {
+const WebRoutineRibbon: Component<RoutineRibbonProps> = (props) => {
   const routine = useDailyRoutine()
   const transitionBlocked = (): boolean => props.transitionBlocked?.() ?? false
 
@@ -117,11 +123,9 @@ export const RoutineRibbon: Component<RoutineRibbonProps> = (props) => {
       (props.isComplete?.() ?? false) &&
       props.onRunAgain !== undefined,
   )
-  const runAgainLabel = (): string =>
-    `Start run ${Math.min(
-      routine.currentSegmentRuns() + 1,
-      routine.currentSegmentReps(),
-    )} of ${routine.currentSegmentReps()}`
+  /** The run they are on, or about to start, counted from one. */
+  const run = (): number =>
+    Math.min(routine.currentSegmentRuns() + 1, routine.currentSegmentReps())
 
   // --- Auto-continue ------------------------------------------------------
   // Seconds left, or null when nothing is counting. setInterval rather than
@@ -214,26 +218,35 @@ export const RoutineRibbon: Component<RoutineRibbonProps> = (props) => {
       <div class={styles.ribbon} data-testid="routine-ribbon">
         <div class={styles.head}>
           <span class={styles.kicker}>
-            {routine.template()?.name ?? "Today's session"}
+            {shownRoutineName(routine.template()?.name ?? '')}
           </span>
           {/* Where the ROUTINE is, not where this drill is: finishing a
               segment moves the count on, which is what makes "3 of 4" and
               "Next: Scale Runner" tell the same story. */}
           <span class={styles.count}>
-            {Math.min(doneCount() + 1, segments().length)} of{' '}
-            {segments().length}
+            {withSlots(
+              ROUTINE_RIBBON.segmentOf(
+                segments().length,
+                slots('segment', 'n'),
+              ),
+              {
+                segment: () => Math.min(doneCount() + 1, segments().length),
+                n: () => segments().length,
+              },
+            )}
           </span>
           {/* Which run of this segment they are on. Without it, a drill that
               asks for five runs looks broken on the first four: a good run
               ends, nothing ticks, no "Next" appears. */}
           <Show when={myIndex() !== -1 && routine.currentSegmentReps() > 1}>
             <span class={styles.reps} data-testid="routine-ribbon-reps">
-              Run{' '}
-              {Math.min(
-                routine.currentSegmentRuns() + 1,
-                routine.currentSegmentReps(),
-              )}{' '}
-              of {routine.currentSegmentReps()}
+              {withSlots(
+                ROUTINE_RIBBON.runOf(
+                  routine.currentSegmentReps(),
+                  slots('run', 'n'),
+                ),
+                { run, n: () => routine.currentSegmentReps() },
+              )}
             </span>
           </Show>
           <button
@@ -244,7 +257,7 @@ export const RoutineRibbon: Component<RoutineRibbonProps> = (props) => {
               if (!transitionBlocked()) setActiveTab(TAB_HOME)
             }}
           >
-            Back to routine
+            {ROUTINE_RIBBON.back}
           </button>
         </div>
 
@@ -282,7 +295,9 @@ export const RoutineRibbon: Component<RoutineRibbonProps> = (props) => {
                   launchRoutineSegment(next())
                 }}
               >
-                Next: {segmentTitle(next())}
+                {withSlots(ROUTINE_RIBBON.next(slots('segment')), {
+                  segment: () => segmentTitle(next()),
+                })}
                 <Show when={remaining()}>
                   {(left) => (
                     <span class={styles.tick} aria-hidden="true">
@@ -323,13 +338,15 @@ export const RoutineRibbon: Component<RoutineRibbonProps> = (props) => {
                   data-testid="routine-stay"
                   onClick={cancelCountdown}
                 >
-                  Stay here
+                  {ROUTINE_RIBBON.stay}
                 </button>
                 {/* Announced once — the text is constant while it counts, so
                     this does not read out a new number every second. */}
                 <span class={styles.srOnly} aria-live="polite">
-                  Continuing to {segmentTitle(next())} in{' '}
-                  {AUTO_CONTINUE_SECONDS} seconds. Choose Stay here to cancel.
+                  {ROUTINE_RIBBON.continuing(AUTO_CONTINUE_SECONDS, {
+                    segment: segmentTitle(next()),
+                    stay: ROUTINE_RIBBON.stay,
+                  })}
                 </span>
               </Show>
 
@@ -344,7 +361,7 @@ export const RoutineRibbon: Component<RoutineRibbonProps> = (props) => {
                     setRoutinePrefs((p) => ({ ...p, autoContinue: false }))
                   }}
                 >
-                  Stop counting down
+                  {ROUTINE_RIBBON.stopCounting}
                 </button>
               </Show>
             </div>
@@ -369,7 +386,9 @@ export const RoutineRibbon: Component<RoutineRibbonProps> = (props) => {
                 props.onRunAgain!()
               }}
             >
-              {runAgainLabel()}
+              {ROUTINE_RIBBON.startRun(routine.currentSegmentReps(), {
+                run: run(),
+              })}
               <Show when={remaining()}>
                 {(left) => (
                   <span class={styles.tick} aria-hidden="true">
@@ -410,11 +429,12 @@ export const RoutineRibbon: Component<RoutineRibbonProps> = (props) => {
                 data-testid="routine-stay"
                 onClick={cancelCountdown}
               >
-                Stay here
+                {ROUTINE_RIBBON.stay}
               </button>
               <span class={styles.srOnly} aria-live="polite">
-                Starting the next run in {AUTO_CONTINUE_SECONDS} seconds. Choose
-                Stay here to cancel.
+                {ROUTINE_RIBBON.startingRun(AUTO_CONTINUE_SECONDS, {
+                  stay: ROUTINE_RIBBON.stay,
+                })}
               </span>
             </Show>
 
@@ -428,7 +448,7 @@ export const RoutineRibbon: Component<RoutineRibbonProps> = (props) => {
                   setRoutinePrefs((p) => ({ ...p, autoContinue: false }))
                 }}
               >
-                Stop counting down
+                {ROUTINE_RIBBON.stopCounting}
               </button>
             </Show>
           </div>
@@ -436,12 +456,20 @@ export const RoutineRibbon: Component<RoutineRibbonProps> = (props) => {
 
         <Show when={myIndex() === -1 && nextSegment() === null}>
           <p class={styles.finished}>
-            That was the last one — today&rsquo;s session is complete.
+            {`${ROUTINE_RIBBON.last} — ${ROUTINE_RIBBON.lastMore}`}
           </p>
         </Show>
       </div>
     </Show>
   )
 }
+
+/**
+ * The ribbon, or nothing at all inside the native app. The exercise's frame
+ * is in the app too, and no screen of the app starts a daily routine.
+ */
+export const RoutineRibbon: Component<RoutineRibbonProps> = IS_NATIVE_BUILD
+  ? () => null
+  : WebRoutineRibbon
 
 export default RoutineRibbon

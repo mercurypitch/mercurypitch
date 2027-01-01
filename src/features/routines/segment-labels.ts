@@ -12,34 +12,26 @@
 // when the exercise has modes — which mode. Kept here rather than in either
 // list so Home and the sidebar panel cannot drift apart.
 
-import type { ExerciseType } from '@/features/exercises/types'
-import type { WarmupPattern } from '@/features/exercises/warmup/warmup-steps'
 import { normalizeWarmupPattern } from '@/features/exercises/warmup/warmup-steps'
 import type { RoutineSegment } from '@/features/routines/types'
+import type { ExerciseType } from '@/lib/domain/exercise-contracts'
+import { exerciseRecordName } from '@/lib/exercise-record-name'
+import { isNamedExercise, SEGMENT_LABELS } from './segment-labels.messages'
 
 /**
- * Chip-length names for the warm-up routines.
+ * An exercise's name as a row draws it: long-note is Long Note.
  *
- * Not `WARMUP_PATTERN_LABELS` — those spell themselves out for the picker,
- * where there is room ("Gentle (breath + hums)"). A chip sits beside a
- * duration in a 12px sidebar row, so it gets the head of the name only.
+ * A routine can come by a link, and a link can name an exercise this version
+ * does not know. That one goes by its id in words.
  */
-const WARMUP_PATTERN_CHIPS: Record<WarmupPattern, string> = {
-  full: 'Full',
-  gentle: 'Gentle',
-  'lip-trill': 'Lip trills',
-  sirens: 'Sirens',
-  'ascending-scale': 'Scales',
-  cooldown: 'Cool-down',
-}
+export const exerciseLabel = (type: ExerciseType | string): string =>
+  isNamedExercise(type)
+    ? SEGMENT_LABELS.exercise(type)
+    : exerciseRecordName(type)
 
-/** Title-case an exercise slug for display: long-note → Long Note. */
-export function exerciseLabel(type: ExerciseType | string): string {
-  return type
-    .split('-')
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(' ')
-}
+/** The same inside a sentence, which English still says by the id. */
+export const exerciseInLine = (type: ExerciseType | string): string =>
+  isNamedExercise(type) ? SEGMENT_LABELS.exerciseInLine(type) : type
 
 /**
  * Which mode of the exercise this segment runs, or undefined when the
@@ -55,7 +47,10 @@ export function segmentVariantLabel(seg: RoutineSegment): string | undefined {
     seg.type === 'cooldown' ||
     seg.config.exercise === 'warmup'
   if (!isGuidedWarmup) return undefined
-  return WARMUP_PATTERN_CHIPS[
-    normalizeWarmupPattern(seg.config.pattern ?? seg.config.mode)
-  ]
+  // Not `WARMUP_PATTERN_LABELS`: those spell themselves out for the picker,
+  // where there is room ("Gentle (breath + hums)"). A chip sits beside a
+  // duration in a 12px sidebar row, so it gets the head of the name only.
+  return SEGMENT_LABELS.pattern(
+    normalizeWarmupPattern(seg.config.pattern ?? seg.config.mode),
+  )
 }

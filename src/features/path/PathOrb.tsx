@@ -11,6 +11,7 @@ import type { Component, JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
 import type { WeekTheme } from '@/features/path/path-content'
 import { DAYS_PER_WEEK } from '@/features/path/path-content'
+import { PATH_ORB } from '@/features/path/path-orb.messages'
 import type { WeekState } from '@/features/path/path-progress'
 import { WeekIcon } from '@/features/path/WeekIcon'
 import styles from './PathOrb.module.css'
@@ -136,7 +137,11 @@ export const PathOrb: Component<PathOrbProps> = (props) => {
       class={`${styles.wrap} ${stateClass()} ${props.theme !== undefined ? styles.hasIcon : ''}`}
       style={{ width: `${size()}px`, height: `${size()}px` }}
       role="img"
-      aria-label={`Week ${props.state === 'complete' ? 'complete' : `${props.fill} of ${DAYS_PER_WEEK} days`}`}
+      aria-label={
+        props.state === 'complete'
+          ? PATH_ORB.complete
+          : PATH_ORB.days(DAYS_PER_WEEK, { done: props.fill })
+      }
     >
       <div
         class={styles.orbImg}

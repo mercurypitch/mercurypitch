@@ -3,7 +3,7 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
-import { exerciseLabel, segmentVariantLabel, } from '@/features/routines/segment-labels'
+import { exerciseInLine, exerciseLabel, segmentVariantLabel, } from '@/features/routines/segment-labels'
 import type { RoutineSegment } from '@/features/routines/types'
 
 const seg = (
@@ -15,6 +15,17 @@ describe('exerciseLabel', () => {
   it('title-cases a slug', () => {
     expect(exerciseLabel('long-note')).toBe('Long Note')
     expect(exerciseLabel('warmup')).toBe('Warmup')
+  })
+})
+
+// A routine comes by a link as well, and anyone can write a link.
+describe('an exercise without a name', () => {
+  it.each([
+    ['moon-walk', 'Moon Walk'],
+    ['constructor', 'Constructor'],
+  ])('goes by its id: %s', (id, words) => {
+    expect(exerciseLabel(id)).toBe(words)
+    expect(exerciseInLine(id)).toBe(id)
   })
 })
 

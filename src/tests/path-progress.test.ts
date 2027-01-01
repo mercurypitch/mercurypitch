@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { ASCENT_WEEKS, DAYS_PER_WEEK } from '@/features/path/path-content'
 import type { PathProgress } from '@/features/path/path-progress'
 import { activePathExercises, ENDOWED_DAY, mergePathProgress, pathComplete, pathFreeRoam, pathProgress, recordPathPracticeDay, resetAscent, ringFill, setPathFreeRoam, startAscent, weekState, } from '@/features/path/path-progress'
+import { PATH_WEEKS } from '@/features/path/path-weeks.messages'
 
 const day = (n: number): string => `2026-08-${String(n).padStart(2, '0')}` // distinct local dates
 
@@ -160,9 +161,16 @@ describe('path content sanity', () => {
     expect(ASCENT_WEEKS.map((w) => w.order)).toEqual([1, 2, 3, 4, 5, 6, 7])
     for (const w of ASCENT_WEEKS) {
       expect(w.exercises.length).toBeGreaterThan(0)
-      expect(w.title.length).toBeGreaterThan(0)
-      expect(w.focus.length).toBeGreaterThan(20)
       expect(w.goals.length).toBeGreaterThanOrEqual(2)
+    }
+  })
+
+  // The weeks keep a title and a subtitle for the page that edits the Ascent
+  // and for Jam's songs. A singer reads both from messages.
+  it('names a week in the data as the page does in English', () => {
+    for (const { theme, title, subtitle } of ASCENT_WEEKS) {
+      expect(PATH_WEEKS.title(theme)).toBe(title)
+      expect(PATH_WEEKS.subtitle(theme)).toBe(subtitle)
     }
   })
 })

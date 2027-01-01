@@ -31,7 +31,8 @@ vi.mock('@/features/routines/use-daily-routine', () => ({
   }),
 }))
 
-import { ASCENT_ID, ASCENT_WEEKS, PATH_THEME_LABEL, } from '@/features/path/path-content'
+import { ASCENT_ID, ASCENT_WEEKS } from '@/features/path/path-content'
+import { PATH_WEEKS } from '@/features/path/path-weeks.messages'
 import { PathWeekGuide } from '@/features/path/PathWeekGuide'
 import { getZenExercise, restoreSeedZenExercises, zenExerciseCatalog, } from '@/features/zen/exercise-catalog'
 import { ascentGuidedAssignments, ascentGuidedAssignmentsForWeek, guidedContentLoadState, refreshGuidedContent, resetGuidedContent, } from '@/features/zen/guided-content-store'
@@ -257,7 +258,7 @@ describe('Ascent week Zen launches', () => {
         state="available"
         currentOrder={1}
         started={false}
-        themeLabel={PATH_THEME_LABEL[week.theme]}
+        themeLabel={PATH_WEEKS.theme(week.theme)}
       />
     ))
 
@@ -302,7 +303,7 @@ describe('Ascent week Zen launches', () => {
         state="active"
         currentOrder={1}
         started={true}
-        themeLabel={PATH_THEME_LABEL[week.theme]}
+        themeLabel={PATH_WEEKS.theme(week.theme)}
       />
     )
     render(renderWeek)

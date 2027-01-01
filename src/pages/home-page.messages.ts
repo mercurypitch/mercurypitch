@@ -119,14 +119,9 @@ const EN = {
   howChosen: "How today's session is chosen",
   chosen:
     'Four short segments, picked from your practice history. The weak-spot drill targets whatever you have been missing most. Pick a length and it builds one for you.',
-  // A menu of three lengths, by its name to a screen reader, and the three,
-  // each with about how many minutes it takes.
+  // A menu of three lengths, by its name to a screen reader. The three are
+  // `lengthOption` in src/features/routines/daily-routine.messages.ts.
   sessionLength: 'Session length',
-  length: select({
-    short: 'Short (~5 min)',
-    standard: 'Standard (~8 min)',
-    long: 'Long (~12 min)',
-  }),
   // The large button that makes one.
   startSession: "Start today's session",
 
@@ -154,8 +149,8 @@ const EN = {
   resume: 'Resume',
   // The tip over the tick beside that button, which marks the segment done by
   // hand: for a guided segment, which has no score, and for one that would
-  // have been scored. The first is also the button that says yes when the
-  // page asks if they are sure.
+  // have been scored. The second asks first
+  // (src/features/routines/manual-complete.messages.ts).
   markDone: 'Mark done',
   markDoneUnsung: 'Mark done without singing',
   // A link under the list: it puts this session away.
@@ -205,8 +200,6 @@ export type HomePageMessages = typeof EN
  *                English fills it at 320 px
  *   notNow       a button, Inter 500 at 11.84 px (5.73), in one row with
  *                "Create a free account": 38 characters for the two
- *   markDone     as `delete` in confirm-dialog.messages.ts, whose place it
- *                takes beside `cancel` from there
  */
 const BUDGETS = {
   rooms: 7,
@@ -220,7 +213,6 @@ const BUDGETS = {
   resume: 10,
   repair: 43,
   notNow: 11,
-  markDone: 20,
 } as const
 
 export const HOME_PAGE = /* @__PURE__ */ defineCopy(
