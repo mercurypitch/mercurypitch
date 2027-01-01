@@ -6,14 +6,21 @@
 // frame: the program is asked for at once and never waited on (the driver
 // compiles beside the page where it offers KHR_parallel_shader_compile, see
 // src/lib/merc/programs.ts for what asking too early costs), and the five
-// printed sheets go up one at a time. While the card moves there are two
-// draws a frame with the reflection on the floor, one without, and no upload.
+// printed sheets go up one at a time. While the card moves there are seven
+// draws a frame with the reflection on the floor, four without, and no upload.
+//
+// The card is drawn as it is wound (card-mesh.ts), which leaves out the side
+// toward the eye; that one comes next, with the culling turned round. Near a
+// face it fades in over the line of gold that the resting card has there. But
+// where nothing is drawn yet the night would show through a fading side, so it
+// is drawn twice: in full into those gaps first, then faded over the gold.
+// What light it has glows round the card last.
 //
 // dispose() hands the context back. A browser keeps about sixteen of them
 // and drops the oldest for a new one, so a reveal that kept its own would in
 // time take Merc's.
 
-import { CARD_THICKNESS, cardMesh, VERTEX_SIZE } from './card-mesh'
+import { CARD_THICKNESS, cardMesh, EYE, VERTEX_SIZE } from './card-mesh'
 import { CARD_FRAG, CARD_VERT } from './card-shaders'
 import type { CardFrame } from './reveal-frame'
 
@@ -21,7 +28,8 @@ import type { CardFrame } from './reveal-frame'
 export const CARD_SHEETS = ['tA', 'mA', 'tB', 'mB', 'tP'] as const
 export type CardSheet = (typeof CARD_SHEETS)[number]
 
-const UNIFORMS = [
+/** What a picture is told. card-shaders.spec.ts holds the shader to these names. */
+export const CARD_UNIFORMS = [
   'uP',
   'uR',
   'uT',
@@ -32,13 +40,24 @@ const UNIFORMS = [
   'uLt',
   'uMir',
   'uLight',
+  'uSide',
+  'uMeet',
+  'uShine',
+  'uNear',
 ] as const
-type Uniform = (typeof UNIFORMS)[number]
+type Uniform = (typeof CARD_UNIFORMS)[number]
 
-/** The eye stands this many card heights away. */
-const EYE = 2.6
 const NEAR = 0.5
 const FAR = 6
+
+/** What uNear says of a draw: the card as it is wound, the side toward the
+ *  eye, and that side where nothing is drawn yet. */
+const AS_WOUND = 0
+const NEAR_SIDE = 1
+const INTO_GAPS = 2
+
+/** A side that faces the eye no more than this has no glow. */
+const GLOW_FROM = 0.06
 
 export interface CardRenderer {
   /** Hands the driver the program to compile. Apart from the context, since
@@ -107,6 +126,8 @@ export function createCardRenderer(
     readonly isSoftware: (renderer: unknown) => boolean
     readonly software?: boolean
     readonly onLost: () => void
+    /** How high up the side the two lights meet (card-edge.ts). */
+    readonly meet: number
   },
 ): CardRenderer | null {
   const software = options.software === true
@@ -135,10 +156,9 @@ export function createCardRenderer(
   const parallel = gl.getExtension('KHR_parallel_shader_compile')
   let program: WebGLProgram | null = null
   const mesh = cardMesh()
-  const triangles = mesh.length / VERTEX_SIZE
   const buffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-  gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW)
+  gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW)
   const sheets = new Map<CardSheet, WebGLTexture>()
   let places: Record<Uniform, WebGLUniformLocation | null> | null = null
   let stage = { width: 1, height: 1 }
@@ -189,7 +209,7 @@ export function createCardRenderer(
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
     gl.clearColor(0, 0, 0, 0)
     return Object.fromEntries(
-      UNIFORMS.map((name) => [name, gl.getUniformLocation(made, name)]),
+      CARD_UNIFORMS.map((name) => [name, gl.getUniformLocation(made, name)]),
     ) as Record<Uniform, WebGLUniformLocation | null>
   }
 
@@ -230,6 +250,54 @@ export function createCardRenderer(
     if (canvas.width !== w) canvas.width = w
     if (canvas.height !== h) canvas.height = h
     if (!gone) gl.viewport(0, 0, w, h)
+  }
+
+  const drawCard = (near: WebGLUniformLocation | null): void => {
+    gl.uniform1f(near, AS_WOUND)
+    gl.drawArrays(gl.TRIANGLES, 0, mesh.glow)
+  }
+
+  /** The side toward the eye. Its triangles look inwards, so it is their
+   *  backs that are seen; on the floor, where the card is mirrored, it is
+   *  their fronts. */
+  const drawSide = (
+    near: WebGLUniformLocation | null,
+    floor: boolean,
+  ): void => {
+    const side = (): void =>
+      gl.drawArrays(gl.TRIANGLES, mesh.side, mesh.glow - mesh.side)
+    gl.enable(gl.BLEND)
+    gl.cullFace(floor ? gl.BACK : gl.FRONT)
+    if (!floor) {
+      gl.uniform1f(near, INTO_GAPS)
+      gl.blendFunc(gl.ONE_MINUS_DST_ALPHA, gl.ONE)
+      gl.depthMask(false)
+      side()
+      gl.depthMask(true)
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+    }
+    gl.uniform1f(near, NEAR_SIDE)
+    side()
+    gl.cullFace(gl.BACK)
+    gl.disable(gl.BLEND)
+  }
+
+  const drawGlow = (): void => {
+    gl.enable(gl.BLEND)
+    // Light on light comes up to white and not over it, and darkens nothing.
+    gl.blendFuncSeparate(
+      gl.ONE,
+      gl.ONE_MINUS_SRC_COLOR,
+      gl.ONE,
+      gl.ONE_MINUS_SRC_ALPHA,
+    )
+    gl.disable(gl.DEPTH_TEST)
+    gl.disable(gl.CULL_FACE)
+    gl.drawArrays(gl.TRIANGLES, mesh.glow, mesh.count - mesh.glow)
+    gl.enable(gl.CULL_FACE)
+    gl.enable(gl.DEPTH_TEST)
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+    gl.disable(gl.BLEND)
   }
 
   const draw = (f: CardFrame): void => {
@@ -279,19 +347,26 @@ export function createCardRenderer(
     gl.uniform1f(at.uBand, f.band)
     gl.uniform2f(at.uLt, f.lightX, f.lightY)
     gl.uniform1f(at.uLight, f.brightness)
+    const { side, facing, gap, flash } = f.edge
+    const glows = facing > GLOW_FROM
+    gl.uniform2f(at.uSide, side, facing)
+    gl.uniform3f(at.uMeet, gap, options.meet, flash)
+    gl.uniform1f(at.uShine, f.shine)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     if (f.mirror > 0.01) {
       // The floor: the same card once more, upside down and fading.
       gl.uniform3f(at.uMir, 1, middleY - 0.545, f.mirror)
       gl.cullFace(gl.FRONT)
       gl.enable(gl.BLEND)
-      gl.drawArrays(gl.TRIANGLES, 0, triangles)
-      gl.disable(gl.BLEND)
-      gl.cullFace(gl.BACK)
+      drawCard(at.uNear)
+      drawSide(at.uNear, true)
+      if (glows) drawGlow()
       gl.clear(gl.DEPTH_BUFFER_BIT)
     }
     gl.uniform3f(at.uMir, 0, 0, 0)
-    gl.drawArrays(gl.TRIANGLES, 0, triangles)
+    drawCard(at.uNear)
+    drawSide(at.uNear, false)
+    if (glows) drawGlow()
   }
 
   const dispose = (): void => {

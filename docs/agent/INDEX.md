@@ -161,8 +161,8 @@ These are the rules that break things when ignored.
 | `guided-voice` | [index.ts](../../src/lib/guided-voice/index.ts) | 4.7k | Guided Voice — local assessment science and safety foundation |
 | `i18n` | [copy.ts](../../src/lib/i18n/copy.ts) | 4.1k | Copy: typed messages that read the app language, English when in doubt A surface keeps its English beside itself, in `<surface>.messages.... |
 | `backgrounds` | [background-catalog.ts](../../src/lib/backgrounds/background-catalog.ts) | 3.4k | Background catalog — one typed registry for every performance environment Supporter sources are opaque protected keys, never public asset... |
+| `twin-reveal` | [twin-reveal.ts](../../src/lib/twin-reveal/twin-reveal.ts) | 3.2k | Twin reveal — the card that turns until it shows the voice twin One reveal for the website and the phone app, without a framework: make i... |
 | `sync` | [sync-protocol.ts](../../src/lib/sync/sync-protocol.ts) | 2.8k | ── Sync wire protocol How a portable bundle crosses a DataChannel: the receiver pulls. |
-| `twin-reveal` | [twin-reveal.ts](../../src/lib/twin-reveal/twin-reveal.ts) | 2.8k | Twin reveal — the card that turns until it shows the voice twin One reveal for the website and the phone app, without a framework: make i... |
 | `mirror` | [metrics.ts](../../src/lib/mirror/metrics.ts) | 2.5k | Voice Mirror — pure metrics over F0 frame streams. |
 | `transcription` | [transcription-score.ts](../../src/lib/transcription/transcription-score.ts) | 2.5k | Scoring a transcription against a tab Shared by `node scripts/transcribe-bench.mjs` and the Lab's transcription bench, so a number on scr... |
 | `song-name` | [song-name.ts](../../src/lib/song-name/song-name.ts) | 2.2k | A song file's name, read into the words that name the song A song is saved under the name of the file it came from, and a downloaded file... |

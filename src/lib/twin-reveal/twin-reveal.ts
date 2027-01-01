@@ -20,6 +20,7 @@
 // Nobody waits for it: whatever goes wrong in here, `onDone(true)` comes, and
 // with it the words and the button that lead on.
 
+import { meetingHeight } from './card-edge'
 import type { RevealCard, Sheet } from './card-print'
 import { blankSheet, packMask, printRangeSide, printTwinSide, shred, shredSide, } from './card-print'
 import type { CardRenderer } from './card-renderer'
@@ -141,6 +142,7 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
         isSoftware: options.isSoftware,
         software: options.software,
         onLost: lostContext,
+        meet: meetingHeight(card.range, card.band),
       })
       canvas = renderer === null ? null : made
     } catch {
@@ -211,9 +213,10 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
     }
     if (renderer === null) return false
     // The first draw makes the driver finish what it put off; do it unseen.
+    // At one second it shows its edge, which glows.
     renderer.resize(64, 104, 1)
     const unseen = stageLayout(64, 104)
-    for (const t of [0, 2.6, REVEAL_END]) {
+    for (const t of [0, 1, 2.6, REVEAL_END]) {
       renderer.draw({ ...cardFrame(lookAt(t), unseen), mirror: 1 })
     }
     return true
@@ -335,12 +338,17 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
   const draw = (): void => {
     if (stage === null || layout === null) return
     const now = look()
-    const frame = cardFrame(now, layout, {
-      yaw: hand.yaw,
-      pitch: hand.pitch,
-      hoverX: hover.x,
-      hoverY: hover.y,
-    })
+    const frame = cardFrame(
+      now,
+      layout,
+      {
+        yaw: hand.yaw,
+        pitch: hand.pitch,
+        hoverX: hover.x,
+        hoverY: hover.y,
+      },
+      still,
+    )
     // Not before the card is ready: the first draw waits for the driver.
     if (renderer !== null && kind === 'live') {
       sharpen()
@@ -676,6 +684,7 @@ export function createTwinReveal(options: TwinRevealOptions): TwinReveal {
       still = next
       tellPlayable()
       if (next && (playing || skipping !== null)) finish()
+      else draw()
     },
     relayout,
     dispose,

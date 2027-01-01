@@ -5,9 +5,9 @@
 
 import { describe, expect, it } from 'vitest'
 import { CARD_WIDTH } from './card-mesh'
-import { lookAt, REVEAL_END } from './reveal-clock'
+import { lookAt, REVEAL_END, skipFrom, skipLook } from './reveal-clock'
 import type { StageNeeds } from './reveal-frame'
-import { cardFrame, ringAt, stageLayout } from './reveal-frame'
+import { cardFrame, NO_HAND, ringAt, stageLayout } from './reveal-frame'
 
 const px = (value: string): number => parseFloat(value)
 
@@ -233,6 +233,59 @@ describe('one frame', () => {
       stageLayout(1440, 900, { top: 0, bottom: 0, foot: 240 }),
     )
     expect(wide.mirror).toBe(1)
+  })
+
+  it('has the light of the side that the hand turns to the eye', () => {
+    const phone = stageLayout(390, 844, { top: 0, bottom: 0, foot: 106 })
+    const end = lookAt(REVEAL_END)
+    const turned = (yaw: number, still = false) =>
+      cardFrame(end, phone, { ...NO_HAND, yaw }, still).edge
+    expect(turned(0).facing).toBe(0)
+    // The resting card stands a little off: that much less to its edge.
+    const toEdge = 90 - (end.angle % 360)
+    expect(turned(toEdge).facing).toBeCloseTo(1, 6)
+    expect(turned(toEdge).gap).toBeCloseTo(0, 6)
+    expect(turned(toEdge - 40).gap).toBeGreaterThan(0.2)
+    expect(turned(toEdge - 40, true).gap).toBe(0)
+  })
+
+  it('dims the side of a big tablet’s card in the last whirl, not under a hand', () => {
+    const need = { top: 0, bottom: 0, foot: 106 }
+    const tablet = stageLayout(1024, 1366, need)
+    // The last whirl passes the card's edge at these three moments.
+    for (const t of [5.46, 5.83, 6.32]) {
+      expect(cardFrame(lookAt(t), tablet).shine).toBeLessThan(0.45)
+      expect(cardFrame(lookAt(t), stageLayout(440, 956, need)).shine).toBe(1)
+    }
+    // By the card's own size: it is still small as it whirls in.
+    expect(cardFrame(lookAt(1.27), tablet).shine).toBe(1)
+    const hand = { ...NO_HAND, yaw: 97 }
+    expect(cardFrame(lookAt(REVEAL_END), tablet, hand).shine).toBe(1)
+  })
+
+  it('keeps that light steady until the last edge, and when somebody taps', () => {
+    for (const [width, height] of [
+      [768, 1024],
+      [820, 1180],
+      [1024, 1366],
+      [1920, 1080],
+    ]) {
+      const at = stageLayout(width, height, { top: 0, bottom: 0, foot: 106 })
+      const shines: number[] = []
+      for (let t = 2.3; t <= 6.32; t += 1 / 60) {
+        const { shine } = cardFrame(lookAt(t), at)
+        shines.push(shine)
+        expect(cardFrame(skipLook(skipFrom(t), 0), at).shine).toBe(shine)
+      }
+      expect(Math.max(...shines) - Math.min(...shines)).toBeLessThan(0.1)
+    }
+  })
+
+  it('knows that a card beside its words shows some of its side at rest', () => {
+    const wide = stageLayout(1440, 900, { top: 0, bottom: 0, foot: 240 })
+    const { edge } = cardFrame(lookAt(REVEAL_END), wide)
+    expect(edge.side).toBe(1)
+    expect(edge.facing).toBeGreaterThan(0.1)
   })
 
   it('has one ring of light, as the card lands', () => {
