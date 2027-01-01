@@ -16,6 +16,7 @@ import json
 import logging
 import os
 import sys
+import threading
 import time
 import types
 
@@ -28,7 +29,8 @@ sys.path.insert(0, HERE)
 
 import word_times as wt  # noqa: E402
 
-LETTERS = {c: i for i, c in enumerate("_abcdefghijklmnopqrstuvwxyzčž")}
+# The real model has signs and digits among its letters as well.
+LETTERS = {c: i for i, c in enumerate("_abcdefghijklmnopqrstuvwxyzčž'7(-\",!")}
 NEVER = float("inf")
 
 
@@ -162,6 +164,27 @@ def test_a_word_without_letters_gets_a_time_between(monkeypatch):
     assert line["s"][0] < line["s"][1] < line["s"][2]
 
 
+@pytest.mark.parametrize(
+    "word,sung",
+    [("(de", "de"), ('"de"', "de"), ("-de,", "de"), ("'de'", "de"), ("De!", "de"),
+     ("de-bo", "debo"), ("d'e", "d'e"), ("d\u2019e", "d'e"), ("\u02bcde", "de"), ("7", ""), ("c\u030ce", "če")],
+)
+def test_only_letters_are_sung(word, sung):
+    assert wt.spell(word, LETTERS) == [LETTERS[c] for c in sung]
+
+
+def test_a_sign_before_a_word_does_not_pull_it_early(monkeypatch):
+    voice = heard_as(monkeypatch, "__(________de_bo__")
+    assert starts(wt.time_words(voice, [["(de", "bo)"]], NEVER)) == [11, 14]
+
+
+@pytest.mark.parametrize("clear,sure", [(0.4, True), (0.2, False)])
+def test_a_line_is_sure_from_030(monkeypatch, clear, sure):
+    voice = heard_as(monkeypatch, "__de_bo__", clear)
+    (line,) = wt.time_words(voice, [["de", "bo"]], NEVER)
+    assert line["sure"] is sure
+
+
 def test_a_word_ends_when_the_voice_falls_silent():
     sr = wt.SAMPLE_RATE
     voice = np.r_[np.ones(sr // 2), np.zeros(sr // 2), np.ones(sr)].astype("float32")
@@ -219,6 +242,37 @@ def test_windows_join_without_a_gap(monkeypatch):
     assert len(heard) == seconds * 50
 
 
+def _hears_a_knock(monkeypatch):
+    """A model that hears "a" in the frame with a knock in it."""
+    torch = pytest.importorskip("torch")
+
+    class Net:
+        aux = types.SimpleNamespace(weight=torch.zeros(1))
+
+        def __call__(self, x):
+            loud = x[0, : x.shape[1] // wt.FRAME * wt.FRAME].view(-1, wt.FRAME)
+            knock = (loud.abs().amax(-1) > 20).float() * 9
+            return torch.stack([torch.ones_like(knock), knock], -1)[None], None
+
+    monkeypatch.setattr(wt, "_model", Net())
+    monkeypatch.setattr(wt, "_letters", {"a": 1})
+
+
+@pytest.mark.parametrize("second", [3, 19, 21, 30, 45])
+def test_a_sound_is_heard_when_it_is_there_in_every_window(monkeypatch, second):
+    _hears_a_knock(monkeypatch)
+    voice = np.zeros(50 * wt.SAMPLE_RATE, np.float32)
+    voice[second * wt.SAMPLE_RATE + 5] = 1
+    heard, _ = wt.hear(voice, ["a"], NEVER)
+    assert np.flatnonzero(heard[:, 0] > heard[:, 1]).tolist() == [second * 50]
+
+
+def test_listening_stops_at_the_deadline(monkeypatch):
+    _hears_a_knock(monkeypatch)
+    with pytest.raises(wt.Refused, match="took-too-long"):
+        wt.hear(np.zeros(wt.SAMPLE_RATE, np.float32), ["a"], time.time() - 1)
+
+
 # ── A job ────────────────────────────────────────────────────────
 
 GOOD = [["de", "bo"]]
@@ -243,14 +297,58 @@ def test_lyrics_of_another_shape_or_size_are_refused(raw):
     assert wt.for_job("voice.flac", raw, "cpu") == {"error": "lyrics-refused"}
 
 
-def test_any_failure_is_an_answer_and_the_log_keeps_the_lyrics_out(monkeypatch, caplog):
+@pytest.mark.parametrize("kind", [RuntimeError, SystemExit])
+def test_any_failure_is_an_answer_and_the_log_keeps_the_lyrics_out(
+    monkeypatch, caplog, capfd, kind
+):
     def broken(_device):
-        raise RuntimeError("no place for the word fusgul")
+        raise kind("no place for the word fusgul")
 
     monkeypatch.setattr(wt, "load", broken)
     with caplog.at_level(logging.DEBUG):
         assert wt.for_job("voice.flac", [["fusgul"]], "cuda") == {"error": "failed"}
-    assert "RuntimeError" in caplog.text and "fusgul" not in caplog.text
+    assert kind.__name__ in caplog.text
+    assert "fusgul" not in caplog.text + "".join(capfd.readouterr())
+
+
+def test_the_step_keeps_to_its_time(monkeypatch):
+    seen = []
+    monkeypatch.setattr(wt, "load", lambda _device: None)
+    monkeypatch.setattr(wt, "read_voice", lambda *_: None)
+    monkeypatch.setattr(wt, "time_words", lambda *a: seen.append(a[2]) or [])
+    monkeypatch.setattr(wt, "MAX_SECONDS", 5.0)
+    assert wt.for_job("voice.flac", [["de"]], "cuda") == {"lines": []}
+    assert 4 < seen[0] - time.time() <= 5
+
+
+def test_a_step_that_hangs_is_left_behind_and_not_tried_again(monkeypatch, caplog):
+    """A card that no longer answers can't be interrupted from inside."""
+    woken = threading.Event()
+    calls = []
+    monkeypatch.setattr(wt, "load", lambda _d: calls.append(1) or woken.wait(20))
+    monkeypatch.setattr(wt, "MAX_SECONDS", 0.1)
+    monkeypatch.setattr(wt, "GRACE_SECONDS", 0.1)
+    monkeypatch.setattr(wt, "_hanging", None)
+    t0 = time.time()
+    for _song in range(2):
+        answer = wt.for_job("voice.flac", [["de"]], "cuda")
+        assert answer == {"error": "took-too-long"}
+    assert time.time() - t0 < 5
+    assert wt.hangs() and len(calls) == 1
+    woken.set()
+    wt._hanging.join(5)
+    assert not wt.hangs()
+
+
+@pytest.mark.parametrize("switch,loads", [("0", 0), ("1", 1)])
+def test_the_model_is_loaded_at_the_start_only_when_it_is_on(
+    monkeypatch, switch, loads
+):
+    calls = []
+    monkeypatch.setattr(wt, "SWITCH", switch)
+    monkeypatch.setattr(wt, "load", calls.append)
+    wt.init_worker("cuda")
+    assert len(calls) == loads
 
 
 def test_the_answer_and_the_log_hold_no_word_of_the_lyrics(monkeypatch, caplog):
@@ -318,8 +416,10 @@ def stems(answer):
     return sorted(s["stem"] for s in answer["stems"])
 
 
-def test_the_step_gets_the_voice_and_its_answer_goes_along(run, monkeypatch):
+def test_the_step_gets_the_voice_and_its_answer_goes_along(run, monkeypatch, caplog):
     seen = {}
+    caplog.set_level(logging.DEBUG)
+    lyrics = [["fusgul", "kamitra"]]
 
     def for_job(path, lines, device):
         with open(path, "rb") as fh:
@@ -327,8 +427,9 @@ def test_the_step_gets_the_voice_and_its_answer_goes_along(run, monkeypatch):
         return {"lines": [{"s": [1.0], "e": [1.2], "score": 0.9, "sure": True}]}
 
     monkeypatch.setattr(wt, "for_job", for_job)
-    answer = run(lyrics_lines=GOOD)
-    assert seen == {"voice": b"Vocals", "lines": GOOD, "device": "cuda"}
+    answer = run(lyrics_lines=lyrics)
+    assert seen == {"voice": b"Vocals", "lines": lyrics, "device": "cuda"}
+    assert "fusgul" not in json.dumps(answer) + caplog.text
     assert answer["word_times"]["lines"][0]["s"] == [1.0]
     assert stems(answer) == ["instrumental", "vocal"]
     assert "word_times" in answer["timings"]
@@ -344,6 +445,15 @@ def test_a_step_that_breaks_leaves_the_song_as_it_was(run, monkeypatch):
     answer = run(lyrics_lines=GOOD)
     assert answer.pop("word_times") == {"error": "failed"}
     assert answer["stems"] == without["stems"]
+
+
+@pytest.mark.parametrize("hangs", [True, False])
+def test_a_worker_whose_card_hangs_is_replaced_after_the_song(run, monkeypatch, hangs):
+    monkeypatch.setattr(wt, "for_job", lambda *_a: {"error": "took-too-long"})
+    monkeypatch.setattr(wt, "hangs", lambda: hangs)
+    answer = run(lyrics_lines=GOOD)
+    assert stems(answer) == ["instrumental", "vocal"]
+    assert answer.get("refresh_worker", False) is hangs
 
 
 @pytest.mark.parametrize(
