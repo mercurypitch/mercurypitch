@@ -5,7 +5,7 @@
 // ============================================================
 
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi, } from 'vitest'
-import { cutFor, endSong, foot, heard, lines, openTvPage, pass, press, screenNow, singNext, } from './testing/tv-page'
+import { cutFor, endSong, foot, heard, lines, loseSound, openTvPage, pass, pauseFor, press, screenNow, singNext, } from './testing/tv-page'
 
 const THANKS = 'Thank you, the numbers are here.'
 
@@ -37,6 +37,27 @@ describe('a TV that measures', () => {
     endSong()
   })
 
+  it('says when the song’s sound had a gap, and nothing in a pause', async () => {
+    await singNext('gap')
+    await pass(4000)
+    lines()
+    loseSound(300)
+    await pass(2000)
+    const paces = (): string[] =>
+      lines().filter((line) => line.startsWith('pace'))
+    expect(paces()).toEqual([expect.stringMatching(/sound lost 300 ms$/)])
+    await pass(1000)
+    await pauseFor(7000)
+    // What came before the pause, and no more.
+    expect(paces()).toHaveLength(1)
+    await pass(4100)
+    expect(paces()).toEqual([
+      expect.stringMatching(/sound lost 0 ms$/),
+      expect.stringMatching(/sound lost 0 ms$/),
+    ])
+    endSong()
+  })
+
   it('tells the room that the song is over, then the numbers, and then says thank you', async () => {
     await singNext('b')
     await pass(3000)
@@ -54,6 +75,8 @@ describe('a TV that measures', () => {
     expect(foot()).toMatchObject({ text: '' })
     await pass(200)
     expect(foot()).toEqual({ text: THANKS, isThanks: true, hasButtons: false })
+    await pass(5000)
+    expect(lines()).toEqual([])
     // The one who sings next needs the buttons.
     await singNext('c')
     expect(foot()).toMatchObject({ text: '', hasButtons: true })
@@ -64,7 +87,8 @@ describe('a TV that measures', () => {
     await singNext('d')
     await pass(3000)
     lines()
-    await cutFor(4000, endSong)
+    // Longer than the page goes on trying.
+    await cutFor(70_000, endSong)
     expect(lines().filter((line) => line.startsWith('song |'))).toHaveLength(2)
     expect(foot().text).toBe(THANKS)
   })
@@ -72,9 +96,10 @@ describe('a TV that measures', () => {
   it('leaves the party its words when somebody presses on and on', async () => {
     await singNext('e')
     await pass(3000)
-    for (let n = 0; n < 15; n += 1) {
+    // The log has a line for each press. So many, the room wouldn't take.
+    for (let n = 0; n < 60; n += 1) {
       press(n % 2 === 0 ? 'ArrowLeft' : 'Escape')
-      await pass(800)
+      await pass(200)
     }
     endSong()
     await pass(15_000)

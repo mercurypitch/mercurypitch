@@ -93,6 +93,8 @@ describe('a picture of the real stage', () => {
     nextFrame(16.7)
     clock += 5
     goOn()
+    // What the page does itself, between two pictures.
+    stage.spent!('singer', 2)
 
     const { parts, pictures, size } = stage.pace!()
     expect({ pictures, size }).toEqual({ pictures: 1, size: '1920x1080' })
@@ -102,9 +104,10 @@ describe('a picture of the real stage', () => {
       score: 3,
       sign: 7,
       browser: 5,
+      singer: 2,
     })
     const all = Object.keys(parts).reduce((sum, name) => sum + parts[name], 0)
-    expect(all).toBe(66)
+    expect(all).toBe(68)
   })
 
   it('is timed only where the page asked for it', async () => {

@@ -46,7 +46,7 @@ vi.mock('../original-sound', () => ({
     }
   },
 }))
-const sound = { began: 0, end: (): void => undefined }
+const sound = { began: 0, isPaused: false, end: (): void => undefined }
 vi.mock('../song-sound', () => ({
   createSongSound: (events: { onPlaying(): void; onEnded(): void }) => {
     sound.end = events.onEnded
@@ -63,7 +63,7 @@ vi.mock('../song-sound', () => ({
       isOn: () => true,
       isRunning: () => true,
       isWaiting: () => false,
-      isPaused: () => false,
+      isPaused: () => sound.isPaused,
       context: () => null,
       setLevel: () => undefined,
       describe: () => `t=${String(Date.now() - sound.began)}`,
@@ -235,6 +235,19 @@ export async function singNext(id: string): Promise<void> {
 }
 
 export const endSong = (): void => sound.end()
+
+/** The song's sound comes so much later from now on. */
+export function loseSound(ms: number): void {
+  sound.began += ms
+}
+
+/** The song's sound stands for so long, and somebody asked for that. */
+export async function pauseFor(ms: number): Promise<void> {
+  sound.isPaused = true
+  await pass(ms)
+  sound.isPaused = false
+  loseSound(ms)
+}
 
 /** The connection goes, and comes back after so long. */
 export async function cutFor(ms: number, meanwhile: () => void): Promise<void> {

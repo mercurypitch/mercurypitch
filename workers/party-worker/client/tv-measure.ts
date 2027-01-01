@@ -6,12 +6,12 @@
 // while one of our songs is on stage, and the numbers go where the player log
 // goes: to the room, which prints them. Never on the live site.
 //
-// Every two seconds: the pictures, the slowest and the late ones, and what each
-// part of a picture cost (stage/stage-pace.ts), and how much time the song's
-// sound has lost. The original singer going on or off starts two new seconds, so
-// that what it cost stands alone. A pause is no part of the song. After the song
-// there is one line for all of it. The TV says that one until the room confirms
-// it, and then says thank you.
+// Every two seconds: the pictures, the slowest and the late ones, what each part
+// of a picture cost (stage/stage-pace.ts), and how much time the song's sound has
+// lost. The original singer going on or off starts two new seconds, so that what
+// it cost stands alone. A pause is no part of the song. After the song there is
+// one line for all of it. The TV says that one until the room confirms it, and
+// then says thank you.
 //
 // Tests: tv-measure.test.ts.
 
