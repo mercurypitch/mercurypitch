@@ -4,8 +4,8 @@
 //
 // A score was gone with the tab, so the page met a singer who came back as a
 // stranger. The best share in tune of each song's first verse is kept in this
-// browser, and nowhere else, with the song sung last. The page opens on that
-// one (KaraokeHero.tsx), and the card after a verse says how the new score
+// browser, with the song sung last, whether the singer is signed in or not.
+// The page opens on that one (KaraokeHero.tsx), and the card after a verse says how the new score
 // stands against the best before it (FirstVerse.tsx).
 //
 // Read from localStorage as the page's other choices are (karaoke-view.ts):

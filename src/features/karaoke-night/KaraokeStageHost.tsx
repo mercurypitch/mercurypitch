@@ -24,6 +24,7 @@ import type { JSX } from 'solid-js'
 import { batch, createEffect, createSignal, onMount, Show, untrack, } from 'solid-js'
 import { LyricsUploaderStyles } from '@/components/LyricsUploader'
 import { StemMixer, StemMixerStyles } from '@/components/StemMixer'
+import { recordActivity } from '@/db/services/user-activity-service'
 import type { NightMusicSessionGuard } from '@/features/play-along/night-music-import'
 import { ensureSessionHydrated } from '@/features/stem-mixer/karaoke-playlist-runner'
 import { emitCoachEvent } from '@/lib/coach-events'
@@ -210,6 +211,10 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
               onScored={(percent) => {
                 keepVerse(props.song.sessionId, percent)
                 firstScore()
+                void recordActivity('karaoke_scored', {
+                  refId: props.song.sessionId,
+                  meta: { accuracy: Math.round(percent), part: 'first-verse' },
+                })
               }}
               onSongHeard={() =>
                 showNotification(FIRST_VERSE.songHeard, 'info')
