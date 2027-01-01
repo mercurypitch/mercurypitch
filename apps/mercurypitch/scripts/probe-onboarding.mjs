@@ -691,6 +691,16 @@ const readLayout = () => {
 }
 
 async function expectLayout(page, how) {
+  // A tapped control is drawn smaller until it lets go (src/shell/shell.css).
+  await page
+    .waitForFunction(
+      () => document.querySelector('button:active') === null,
+      undefined,
+      { timeout: 2000 },
+    )
+    .catch(() => {
+      throw new Error(`${how}: a button stays pressed`)
+    })
   const layout = await page.evaluate(readLayout)
   if (layout.problems.length > 0) {
     throw new Error(`${how}: ${layout.problems.join('; ')}`)
