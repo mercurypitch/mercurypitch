@@ -11,8 +11,8 @@ Nothing you do shows yet, and the phone app contains none of these modules (it s
 
 - The account: `components/account/{account-section 39, two-factor 29, passkeys, voice-section 32, session-list 12, delete-account-row 8}`.
 - People: `components/friends/friends` 23, `features/community/profile-view` 16.
-- Money: `components/billing/{pricing-panel, promo-code-card 28, credit-cost-guide, donate-panel 14, billing-refusals, supporter-badge 6}`, `lib/{launch-offer 9,
-  price-format 3, plan-credits}`.
+- Money: `components/billing/{pricing-panel 23, promo-code-card 28, credit-cost-guide, donate-panel 14, billing-refusals, plan-credits, supporter-badge 6}`,
+  `lib/{launch-offer 9, price-format 3}`.
 
 **Not yours: `purchase-withdrawals` and `withdrawal-refusals`.** They speak of the right to cancel and stay English on every page until the lawyer has
 read a translation. Give them no catalog, and say nothing of that right in your own modules that the English does not say.

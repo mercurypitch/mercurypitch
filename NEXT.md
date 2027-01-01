@@ -11947,3 +11947,21 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Read the other session's new lines in five languages (twin-reveal, party: layout, original singer): good, nothing to mend.
 - PREPARED: worktree /home/user/wt/lang-home on 5fe520c55f5ea5299ea1552f736f63e13ef8ecbe (branch feat/web-i18n-home-languages), briefs/prompts/sent-lang-home.txt, scratch lang-home, ports 5705-5709. ORDER for free places: lang-home first, then 17 (worktree web-17 ready), then lang-account, 18, lang-exercises, 16 after 15, 36, 37, 39.
 - Writers at 12:42: 11 in its last tests, 15 has its commit da15ea807 and runs its deliberate mistakes, 12 has five commits and tests.
+
+## 01 Jan 13:43 UTC
+- PART 11 HANDED BACK: 1ccad9acaa4ab84f5d5e294569a8ce95c217bc20 on f34dc0398 (refs/keep/web-11-handed), 50 files, 131 messages (296 texts, 1,005 words) in eleven modules. Agent (builder) finished, never resume. Open: my review of its five questions, rebase onto main 5fe520c55 (old base f34dc0398eb9e4464984b92bb4765e0e3cafe4f0; only INDEX.md conflicts), lanes a, c, then b, PR, merge.
+- lang-home STARTED (agent (builder)), base 5fe520c55f5ea5299ea1552f736f63e13ef8ecbe.
+- Hourly look 13:03: 0 answers; main's full run on bd31fc54b green.
+
+## 01 Jan 13:45 UTC
+- PART 15 HANDED BACK: dafa6f9521b7862b158bc56f73c27f4ff17cf23b on 978af65debd1caec22125669ae54c953d60b9a9e (refs/keep/web-15-handed), 147 messages (177 texts) in seven modules (settings-panel 30, settings-practice 58, settings-voice-control 13, settings-sound 23, settings-karaoke 16, tier-selector 3, guide-voices 4). Agent (builder) finished, never resume. Open: its five questions, rebase (old base 978af65de…), lanes, PR, merge.
+- PART 17 STARTED on main 75aa3b7bacc1b6bec04d814d7a24bf9093eae031 (worktree reset there before the start), ports 5665-5669. Working now: 12 ((builder)), lang-home ((builder)), 17.
+- PART 11 on main 75aa3b7ba: head 954f1eb592e0c577388ec0710e48f85b9a45442c (refs/keep/web-11-coming, patch 6fbb46bb0439 the same), lane a runs (bf04bh3vb, web-gates/exercises-notes).
+- TABLET FAULT (website, before a run): card 480 px at 820 px window with the side panel; layout goes by @media (min-width:700px), not by the card: ten drills cut. Mend = container query (small pass 7). Tools: web-11/tools/cut-all.mjs, tablet/card.mjs; server 5570 (pid tablet/server.pid).
+
+## 01 Jan 14:15 UTC
+- PART 15 on main 75aa3b7ba: head ca7c910f6192f731142a389797028c8ae8f1fcae (refs/keep/web-15-coming, patch 032604dd77a0 the same), lane a runs (bl7at9j90, web-gates/settings-singing): types exit 0.
+- PART 11 lane a on 954f1eb59: types 0 (163 s), app check 0 (278 s), related 13,466 of 13,469 in 923 files; three ran out of time in two files at a load of 14 to 18 (drum-night/DrumNightApp.test.tsx, ear-lab/resolution-shape-pseudo.room.test.tsx): run again alone (bdygd3rm8, web-gates/exercises-notes/again-two.log). Lane c runs (b56bfnau0, twelve specs).
+- TABLET MEND WRITTEN: branch feat/web-exercise-tablet-cards, /home/user/wt/tablet, commit dde2abcd7 on main 75aa3b7ba (8 files; papers tablet/papers/COMMIT.txt), a pull request of its own. Not a container query after all: launch-pin.ts (the sheet already asks itself whether Start is in sight) now asks for its width too: cuts a drawing or a control = stacked as a phone's; a dial under 200 px or a cut frame = stacked where the whole stack is in sight. Row: max-width 100%, timer column min(330px, 40vw, 42%), Sing It in Time's tune max-width 100%. Seen with tablet/all.mjs (numbers and pictures of all 21 drills) at 820x1180, 900x1200, 960x1280, 1024x1366, 1024x768, 1180x820, 1000x760: nothing cut, nothing scrolls; 1440x900, 1400x806, 1024x560, 768x1024: as before. Besides the twelve cut drills seven drew the dial 0 to 137 px wide on upright tablets. To do: lanes c and a and the app's suite, then the pull request. Task #118.
+- Small pass 7 keeps the copy items only; it waits for parts 11 and 15.
+- Another session opened the drafts #1961 to #1968; #1965 touches ExerciseShell.tsx, as 11 and 12 do.
