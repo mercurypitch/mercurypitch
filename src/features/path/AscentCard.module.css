@@ -48,9 +48,9 @@
   font-size: 15px;
   font-weight: 650;
   color: #f2f2fb;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Two rows where one has no room. Held on one, the title set how wide Home's
+     own column is: 13 px more than a phone of 320 px has. */
+  text-wrap: pretty;
 }
 .sub {
   margin-top: 1px;

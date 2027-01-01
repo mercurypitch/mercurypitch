@@ -122,6 +122,14 @@
   color: var(--text-primary, #e6edf3);
 }
 
+/* A password is a word of any length, not six spaced digits: the page's own
+   letters, and room for the placeholder in every language. */
+.passwordInput {
+  box-sizing: border-box;
+  width: min(240px, 100%);
+  font-family: inherit;
+  letter-spacing: normal;
+}
 .codeInput:focus {
   outline: none;
   border-color: var(--accent, #58a6ff);

@@ -13,6 +13,7 @@ vi.mock('@/db', () => ({ getDb: async () => adapter }))
 
 import type { KaraokeSongScore } from '@/stores/karaoke-playlist-store'
 import { addItem, advance, beginCountdown, beginCurrentSong, createPlaylist, createPlaylistWithItems, currentIndex, currentSong, deletePlaylist, getPlaylist, getPlaylistsReactive, isPlaylistActive, nextSong, perSongScores, phase, prev, queue, removeItem, renamePlaylist, reorderItems, reportSongScore, restartPlaylist, setItemKeyShift, setItemShuffleWithinGroup, setItemSinger, setPlaylistPlayMode, setPlaylistShuffleOrder, startPlaylist, stopPlaylist, } from '@/stores/karaoke-playlist-store'
+import { importUvrSession } from '@/stores/uvr-store'
 
 const SCORE: KaraokeSongScore = {
   totalNotes: 10,
@@ -39,6 +40,29 @@ async function startedPlaylist(sessionIds: string[]) {
   startPlaylist(pl.id)
   return pl
 }
+
+describe('the songs of a setlist', () => {
+  // The stage and the "Up next" line said "Blue Moon.mp3".
+  it('are called by their file without its ending', async () => {
+    for (const [sessionId, name] of [
+      ['blue', 'Blue Moon.mp3'],
+      ['mr', 'Mr. Brightside'],
+    ] as const) {
+      importUvrSession({
+        sessionId,
+        status: 'completed',
+        progress: 100,
+        createdAt: 1,
+        originalFile: { name, size: 1, mimeType: 'audio/mpeg' },
+      })
+    }
+
+    await startedPlaylist(['blue', 'mr'])
+
+    expect(currentSong()?.songTitle).toBe('Blue Moon')
+    expect(nextSong()?.songTitle).toBe('Mr. Brightside')
+  })
+})
 
 describe('playlist CRUD', () => {
   it('CRUD-1: creates a playlist with an empty item list', async () => {

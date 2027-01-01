@@ -431,9 +431,16 @@ const HomePage: Component = () => {
             </div>
           </Show>
 
-          <Show when={(streak()?.freezes ?? 0) > 0}>
+          {/* The streak is read after Home is drawn, and nearly every one
+              has a freeze banked. The line keeps its place until then, so
+              what stands below it does not move down by a row. */}
+          <Show when={streak() === undefined || streak()!.freezes > 0}>
             <div class={styles.streakMeta}>
-              <span>{counted(HOME_PAGE.freezesBanked, streak()!.freezes)}</span>
+              <span>
+                {streak() === undefined
+                  ? '\u00a0'
+                  : counted(HOME_PAGE.freezesBanked, streak()!.freezes)}
+              </span>
             </div>
           </Show>
 

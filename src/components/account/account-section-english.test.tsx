@@ -200,9 +200,7 @@ const SAYS: Record<keyof typeof SECTION, string[]> = {
   }),
   // What the server said, as the layer under the screen puts it.
   'a listing that is refused': card({
-    error: [
-      'ServerAdapter: 403  on http://api.test/api/userProfiles/user-1 — {"error":"Forbidden"}',
-    ],
+    error: ['Could not save that. Try again.'],
   }),
   'product updates that would not go on': card({
     error: ['Could not turn product updates on'],

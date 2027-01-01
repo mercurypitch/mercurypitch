@@ -5,7 +5,8 @@
 // jsdom applies no CSS, so what a rule covers is read from the sheet. The
 // stay variant's two buttons are disabled while the dialog is busy, as the
 // pair's are, and must say so the same way. An icon keeps its size beside a
-// label that takes two rows on a small phone.
+// label that takes two rows on a small phone, and a row of three answers
+// wraps: held on one row, Cancel stood 32 px outside the box at 320 px.
 
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -40,6 +41,12 @@ describe("the stay variant's buttons", () => {
         '.quiet:disabled',
       ]),
     )
+  })
+})
+
+describe('a row of three answers', () => {
+  it('wraps, and the pair keep their one row', () => {
+    expect(selectorsSetting('flex-wrap', 'wrap')).toEqual(['.three'])
   })
 })
 
