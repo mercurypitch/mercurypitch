@@ -22,6 +22,7 @@
 // last in its own cleanup, after stopping its loop and its sounds.
 
 import { createEffect } from 'solid-js'
+import { micQuestionStands, onMicAnswer } from '@/lib/mic-question'
 import { registerMicIndicator } from '@/lib/mic-sentinel'
 import { setExerciseFocus } from '@/stores/native-shell-store'
 import { onAppLeave } from './app-leave'
@@ -86,14 +87,28 @@ export function createRoomLife(): RoomLife {
     watch: (watch) => {
       if (watching) throw new Error('A room watches its screen once')
       watching = true
+      // The phone's question for the microphone takes the app out of the
+      // front with the singer still here: a leaving heard while it stands
+      // waits for the answer, and counts if they are not back with it
+      // (mic-question.ts).
+      let heldBack = false
+      const leave = (): void => {
+        if (micQuestionStands()) heldBack = true
+        else watch.leave()
+      }
+      const stopMicAnswer = onMicAnswer((back) => {
+        const gone = heldBack && !back
+        heldBack = false
+        if (gone) watch.leave()
+      })
       // The clock stops with the page, and a room must not go on without
       // the singer hearing it.
       const onVisibility = (): void => {
-        if (document.visibilityState === 'hidden') watch.leave()
+        if (document.visibilityState === 'hidden') leave()
       }
       document.addEventListener('visibilitychange', onVisibility)
       // Or with the page still showing: the clock's park (app-leave.ts).
-      const stopAppLeave = onAppLeave(watch.leave)
+      const stopAppLeave = onAppLeave(leave)
 
       const awake = createScreenAwake()
       createEffect(() => {
@@ -111,6 +126,7 @@ export function createRoomLife(): RoomLife {
       unwatch = () => {
         document.removeEventListener('visibilitychange', onVisibility)
         stopAppLeave()
+        stopMicAnswer()
         unregisterIndicator()
         awake.set(false)
         if (watch.holdsFocus === true) setExerciseFocus(false)
