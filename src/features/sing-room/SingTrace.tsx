@@ -16,7 +16,10 @@ import { For, Show } from 'solid-js'
 import { SING_ROOM } from './sing-room.messages'
 import styles from './sing-room.module.css'
 
-/** The rows the two static traces are drawn against. */
+/** The height the two static traces are drawn in. */
+const DRAWN_HEIGHT = 140
+
+/** The rows they are drawn against. */
 const GRID = [
   { y: 35, label: 'B3' },
   { y: 70, label: 'A3' },
@@ -37,38 +40,47 @@ interface SingTraceProps {
 }
 
 export const SingTrace: Component<SingTraceProps> = (props) => (
-  <svg
-    class={styles.trace}
-    viewBox="0 0 353 140"
-    preserveAspectRatio="none"
-    role="img"
-    aria-label={
-      props.variant === 'silent' ? SING_ROOM.traceSilent : SING_ROOM.traceDemo
-    }
-    data-testid={`sing-trace-${props.variant}`}
-  >
-    <g class={styles.traceGrid}>
+  <>
+    <svg
+      class={styles.trace}
+      viewBox={`0 0 353 ${DRAWN_HEIGHT}`}
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={
+        props.variant === 'silent' ? SING_ROOM.traceSilent : SING_ROOM.traceDemo
+      }
+      data-testid={`sing-trace-${props.variant}`}
+    >
+      <g class={styles.traceGrid}>
+        <For each={GRID}>
+          {(row) => <line x1="0" x2="353" y1={row.y} y2={row.y} />}
+        </For>
+      </g>
+      <Show when={props.variant === 'demo'}>
+        <path class={styles.traceTarget} d="M0 70H353" />
+      </Show>
+      <path
+        class={
+          props.variant === 'silent' ? styles.traceSilent : styles.traceDemo
+        }
+        d={props.variant === 'silent' ? SILENT_PATH : DEMO_PATH}
+      />
+    </svg>
+    {/* Beside the drawing, which stretches to the box it is given. */}
+    <Show when={props.labelled === true}>
       <For each={GRID}>
         {(row) => (
-          <>
-            <line x1="0" x2="353" y1={row.y} y2={row.y} />
-            <Show when={props.labelled === true}>
-              <text x="4" y={row.y - 4}>
-                {row.label}
-              </text>
-            </Show>
-          </>
+          <span
+            class={styles.traceName}
+            style={{ top: `${(row.y / DRAWN_HEIGHT) * 100}%` }}
+            aria-hidden="true"
+          >
+            {row.label}
+          </span>
         )}
       </For>
-    </g>
-    <Show when={props.variant === 'demo'}>
-      <path class={styles.traceTarget} d="M0 70H353" />
     </Show>
-    <path
-      class={props.variant === 'silent' ? styles.traceSilent : styles.traceDemo}
-      d={props.variant === 'silent' ? SILENT_PATH : DEMO_PATH}
-    />
-  </svg>
+  </>
 )
 
 /**
