@@ -38,6 +38,8 @@ const server = vi.hoisted(() => ({
   mute: false,
   /** An upload takes until the test lets it arrive. */
   sending: false,
+  /** So does reading the song's file from the device. */
+  reading: false,
   /** What it says of a job that it was not told to call off. */
   says: 'completed',
   /** How long a call-off and an answer take. */
@@ -68,7 +70,11 @@ vi.mock('@/db/services/uvr-service', async (importOriginal) => {
     server.diskFull && stem !== 'original'
       ? { ok: false, quotaExceeded: true }
       : real.saveStemBlobDurable(sessionId, stem, ...rest)
-  return { ...real, saveStemBlobDurable }
+  const getOriginalFileBlob: typeof real.getOriginalFileBlob = async (id) => {
+    while (server.reading) await new Promise((later) => setTimeout(later, 5))
+    return real.getOriginalFileBlob(id)
+  }
+  return { ...real, saveStemBlobDurable, getOriginalFileBlob }
 })
 // A separator that is thrown away while it loads, as the switch between the
 // processor and the graphics card does.
@@ -189,6 +195,7 @@ beforeEach(async () => {
     deaf: false,
     mute: false,
     sending: false,
+    reading: false,
     says: 'completed',
     slow: 0,
     calledOff: [],
@@ -201,7 +208,7 @@ afterEach(async () => {
   cleanup()
   // No try of this test is asked about in the next one.
   Object.assign(server, { busy: false, atWork: false, stuck: false })
-  server.sending = false
+  Object.assign(server, { sending: false, reading: false })
   await vi.waitFor(() => expect(isServerPollActive('rp_gpu_job1')).toBe(false))
   vi.unstubAllGlobals()
 })
@@ -449,6 +456,18 @@ describe('a song cancelled on an old answer', () => {
       await pressAgain()
       await vi.waitFor(() => expect(server.jobs).toBe(3))
       server.sending = false
+      await vi.waitFor(() => expect(only()?.status).toBe('completed'))
+      expect(only()?.apiSessionId).toBe(sent[2])
+      expect(server.calledOff).toEqual(sent.slice(0, 2))
+    })
+
+    it('does so while the newer run still reads the file', async () => {
+      server.reading = true
+      await pressAgain()
+      await vi.waitFor(() => expect(only()?.status).toBe('processing'))
+      server.sending = false
+      await vi.waitFor(() => expect(server.calledOff).toEqual(sent.slice(0, 2)))
+      server.reading = false
       await vi.waitFor(() => expect(only()?.status).toBe('completed'))
       expect(only()?.apiSessionId).toBe(sent[2])
       expect(server.calledOff).toEqual(sent.slice(0, 2))

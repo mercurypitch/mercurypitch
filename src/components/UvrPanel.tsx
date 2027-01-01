@@ -46,7 +46,7 @@ import { deleteUvrSessionWithWarning } from '@/lib/uvr-delete'
 import { cancelSong, songLeftByCancel, startCollecting, stopCollecting, } from '@/lib/uvr-paid-song'
 import type { ProcessingCallbacks } from '@/lib/uvr-processing-pipeline'
 import { destroyPipeline, getActiveProvider, isServerPollActive, preInitModel, resumeServerSession, runUvrPipeline, } from '@/lib/uvr-processing-pipeline'
-import { RunReplaced } from '@/lib/uvr-run-replaced'
+import { claimSong, RunReplaced } from '@/lib/uvr-run-replaced'
 import { prepareUvrSong, songIsHere } from '@/lib/uvr-song-preparation'
 import type { StemSplitPart } from '@/lib/uvr-stem-split'
 import { PART_STEM_DISPLAY, StemSplitError } from '@/lib/uvr-stem-split'
@@ -1448,6 +1448,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     status: 'completed' | 'error' | 'cancelled'
     message?: string
   }> => {
+    claimSong(sessionId)
     let file: File | null = fileOverride ?? null
     if (!file) {
       // Retry path: original file is no longer in memory, load from IndexedDB

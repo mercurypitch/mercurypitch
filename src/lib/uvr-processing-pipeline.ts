@@ -21,7 +21,7 @@ import { IS_NATIVE_BUILD } from './native-build'
 import { splitsHere } from './splits-here'
 import type { OutputFile, UploadProgress } from './uvr-api'
 import { DEFAULT_PROCESS_REQUEST, deleteSession, getOutputFile, KEEP_POLLING, pollForCompletion, processAudio, TerminalPollError, } from './uvr-api'
-import { RunReplaced } from './uvr-run-replaced'
+import { claimSong, RunReplaced } from './uvr-run-replaced'
 import { VocalSeparator } from './vocal-separator'
 import type { LyricsLines, WordTimesLine } from './word-times-contract'
 import type * as WordTimesSong from './word-times-song'
@@ -639,9 +639,6 @@ async function pollAndPersistServer(
   }
 }
 
-/** The last run that was started for a song. */
-const latestRun = new Map<string, object>()
-
 async function processServer(
   file: File,
   sessionId: string,
@@ -656,10 +653,7 @@ async function processServer(
   const eta =
     SERVER_ETA_PROFILES[requestedModel] ?? SERVER_ETA_PROFILES.roformer
   const wanted = !isGivenUp(sessionId)
-  const run = {}
-  latestRun.set(sessionId, run)
-  /** Cancelled, and then asked for once more while this run went on. */
-  const replaced = () => latestRun.get(sessionId) !== run
+  const replaced = claimSong(sessionId)
   const [durationSecs, lyricsLines] = await Promise.all([
     audioDurationSecs(file),
     lyricsToSend(sessionId, file, signal),
