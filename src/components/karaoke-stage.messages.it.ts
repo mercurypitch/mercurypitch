@@ -95,10 +95,10 @@ export const MESSAGES = registerCatalog('i18n:karaoke-stage.it', {
   // ── Notices ──
   micQuietens: select({
     phone:
-      'Quando il microfono è acceso, la riduzione del rumore del tuo telefono abbassa la base. Per rialzarla usa il pulsante della musica, accanto al\u00a0microfono.',
-    iPad: 'Quando il microfono è acceso, la riduzione del rumore del tuo iPad abbassa la base. Per rialzarla usa il pulsante della musica, accanto al\u00a0microfono.',
+      'Quando il microfono è acceso, la riduzione del rumore del tuo telefono abbassa la base. Per rialzarla usa il pulsante della\u00a0musica.',
+    iPad: 'Quando il microfono è acceso, la riduzione del rumore del tuo iPad abbassa la base. Per rialzarla usa il pulsante della\u00a0musica.',
     tablet:
-      'Quando il microfono è acceso, la riduzione del rumore del tuo tablet abbassa la base. Per rialzarla usa il pulsante della musica, accanto al\u00a0microfono.',
+      'Quando il microfono è acceso, la riduzione del rumore del tuo tablet abbassa la base. Per rialzarla usa il pulsante della\u00a0musica.',
   }),
   micUnavailable: 'Microfono non disponibile',
   micLost: 'Il microfono è stato scollegato.',

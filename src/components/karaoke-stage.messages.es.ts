@@ -93,10 +93,10 @@ export const MESSAGES = registerCatalog('i18n:karaoke-stage.es', {
   // ── Notices ──
   micQuietens: select({
     phone:
-      'La cancelación de ruido de tu teléfono baja el acompañamiento mientras el micrófono está activado. El botón de la música, junto al micrófono, lo vuelve a subir.',
-    iPad: 'La cancelación de ruido de tu iPad baja el acompañamiento mientras el micrófono está activado. El botón de la música, junto al micrófono, lo vuelve a subir.',
+      'La cancelación de ruido de tu teléfono baja el acompañamiento mientras el micrófono está activado. El botón de la música lo vuelve a subir.',
+    iPad: 'La cancelación de ruido de tu iPad baja el acompañamiento mientras el micrófono está activado. El botón de la música lo vuelve a subir.',
     tablet:
-      'La cancelación de ruido de tu tableta baja el acompañamiento mientras el micrófono está activado. El botón de la música, junto al micrófono, lo vuelve a subir.',
+      'La cancelación de ruido de tu tableta baja el acompañamiento mientras el micrófono está activado. El botón de la música lo vuelve a subir.',
   }),
   micUnavailable: 'Micrófono no disponible',
   micLost: 'Se ha perdido la conexión con el micrófono.',

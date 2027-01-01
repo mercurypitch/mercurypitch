@@ -66,13 +66,14 @@ export function publishFootSpace(
     if (style.display !== 'none' && when?.() !== false) {
       const below = (): number =>
         Math.max(0, window.innerHeight - el.getBoundingClientRect().bottom)
-      // A bar in the page flow has no `bottom` of its own (a relative one
-      // reads 0px); its gap is what lies below it, such as the tab bar under
+      // Only a fixed bar's `bottom` is measured from the window's foot. One in
+      // the page flow has none of its own (a relative one reads 0px), and an
+      // absolute one's is from its stage, which can stand on the cookie
+      // banner. Their gap is what lies below them, such as the tab bar under
       // the Studio's phone dock or under a phone stage's transport.
-      const inFlow =
-        style.position === 'static' || style.position === 'relative'
       const bottom = Number.parseFloat(style.bottom)
-      const gap = !inFlow && Number.isFinite(bottom) ? bottom : below()
+      const gap =
+        style.position === 'fixed' && Number.isFinite(bottom) ? bottom : below()
       const space =
         of === 'below'
           ? below()

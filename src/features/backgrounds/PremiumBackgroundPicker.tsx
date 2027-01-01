@@ -33,6 +33,8 @@ interface PremiumBackgroundPickerProps {
   onSelect?: (option: RuntimeBackgroundOption) => boolean | Promise<boolean>
   busy?: Accessor<boolean>
   error?: Accessor<string | null>
+  /** Notifies the host when the picker drawer or popover opens or closes. */
+  onOpenChange?: (open: boolean) => void
 }
 
 interface BackgroundArtworkProps {
@@ -289,6 +291,12 @@ export function PremiumBackgroundPicker(props: PremiumBackgroundPickerProps) {
   const [panelPosition, setPanelPosition] = createSignal({ top: 0, left: 0 })
   const [selectionPending, setSelectionPending] = createSignal(false)
   const [selectionFailed, setSelectionFailed] = createSignal(false)
+  createEffect(() => {
+    props.onOpenChange?.(open())
+  })
+  onCleanup(() => {
+    props.onOpenChange?.(false)
+  })
   let trigger: HTMLButtonElement | undefined
   let panel: HTMLDivElement | undefined
   const copy = () => PICKER_COPY[props.controller.surface]
