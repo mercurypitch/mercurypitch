@@ -83,7 +83,7 @@
 import type { Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show, untrack, } from 'solid-js'
 import { KARAOKE_ROOM_CLOUD } from '@/components/karaoke-room.cloud.messages'
-import type { GuideLevel, HostedMixerControls, StemMixerHosting, } from '@/components/stem-mixer-hosting'
+import type { HostedMixerControls, StemMixerHosting, } from '@/components/stem-mixer-hosting'
 import { StemMixer } from '@/components/StemMixer'
 import { whenBundledExamplesSeeded } from '@/features/karaoke-night/seed-examples'
 import { roomName } from '@/features/rooms/room-names'
@@ -99,6 +99,7 @@ import { nativeDeviceApi, nativeShellApi, registerRunControls, roomArrivalHeld, 
 import { checkOutputSoon, SONG_SETTLE_MS } from '@/stores/output-check'
 import { arrivalCue, arrivalSong } from './karaoke-arrival'
 import { karaokeClockReport } from './karaoke-clock-report'
+import type { Cue, CueOptions } from './karaoke-cue'
 import { importsInFlight, markKaraokeSongPlayed } from './karaoke-import-queue'
 import { createMediaButtons } from './karaoke-media-buttons'
 import { createKaraokeNotesOption } from './karaoke-notes-option'
@@ -106,7 +107,7 @@ import { pinnedRoomToggle } from './karaoke-pinned-toggle'
 import { KARAOKE_ROOM } from './karaoke-room.messages'
 import styles from './karaoke-room.module.css'
 import { createRoomFind } from './karaoke-room-find'
-import type { RoomSong, RoomStems } from './karaoke-room-library'
+import type { RoomSong } from './karaoke-room-library'
 import { hydrateSong, roomLibrary } from './karaoke-room-library'
 import { karaokeBackgroundPlay, karaokeLibraryRequest, karaokeLyricsSize, karaokeNoteGlyphs, karaokePlayNext, karaokeSongRequest, karaokeStagedSong, lastSungSong, parkKaraokeSong, rememberSungSong, setKaraokeStagedSong, takeKaraokeLibraryRequest, takeKaraokeSongRequest, takeParkedKaraokeSong, } from './karaoke-room-store'
 import { karaokeSongs, songsOptionRow } from './karaoke-songs'
@@ -129,26 +130,6 @@ export const KARAOKE_AUDIO_OWNER = 'karaoke-room'
 
 /** How long after the singer is back the microphone they had on returns. */
 export const MIC_RESTORE_DELAY_MS = 500
-
-/** One song put on the stage. A new cue is a new mixer. */
-interface Cue {
-  readonly key: number
-  readonly song: RoomSong
-  readonly stems: RoomStems
-  readonly autoPlay: boolean
-  readonly seekSec: number | undefined
-  /** The guide vocal to put back once the mixer is up, or null. */
-  readonly guide: GuideLevel | null
-  /** The song the room opened with; see `KaraokeStageHosting.arriving`. */
-  readonly arriving: boolean
-}
-
-interface CueOptions {
-  readonly autoPlay: boolean
-  readonly seekSec?: number
-  readonly guide?: GuideLevel | null
-  readonly arriving?: boolean
-}
 
 export const KaraokeRoomStage: Component = () => {
   const device = untrack(nativeDeviceApi)
