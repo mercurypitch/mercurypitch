@@ -451,8 +451,9 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
         take(fetchExample(item.media.id))
       if (sound === null) return
       const setting = slider.setting()
+      const at = isRunning ? backing.position() : null
       if (!setting.on) {
-        playing?.rest()
+        playing?.rest(at)
         beganAt = 0
         backing.setLevel(1)
         return
@@ -461,7 +462,7 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
       if (playing === null) return
       const mix = originalMix(setting)
       playing.setLevel(mix.voice)
-      playing.follow(isRunning ? backing.position() : null)
+      playing.follow(at)
       const isSounding = playing.isSounding()
       if (isSounding) heardAt = Date.now()
       if (isSounding && beganAt === 0) beganAt = Date.now()

@@ -269,8 +269,89 @@ describe('the original singer on the TV', () => {
     await run(1200)
     expect(sounding()).toHaveLength(0)
     expect(backing.levels[backing.levels.length - 1]).toBe(1)
-    expect(FakeContext.last?.suspend).toHaveBeenCalled()
     expect(original.isHeard()).toBe(false)
+  })
+
+  it('is back at once after a line without it, and leaves the TV’s sound running', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    original.act('original')
+    await run(5000)
+    const context = FakeContext.last!
+    const decoding = vi.spyOn(context, 'decodeAudioData')
+    // From the first piece into the second, where nobody hears it.
+    original.act('off')
+    await run(4500)
+    expect(sounding()).toHaveLength(0)
+    decoding.mockClear()
+    original.act('original')
+    await run(100)
+    expect(sounding()).toHaveLength(1)
+    expect(Math.abs(behind())).toBeLessThan(0.02)
+    expect(decoding).not.toHaveBeenCalled()
+    expect(FakeContext.last).toBe(context)
+    expect(context.suspend).not.toHaveBeenCalled()
+  })
+
+  it('leaves the TV’s sound alone at once where the song stands without it', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    original.act('original')
+    await run(1500)
+    const context = FakeContext.last!
+    original.act('off')
+    await run(500)
+    expect(context.suspend).not.toHaveBeenCalled()
+    // Some TVs have one player, and the voice may have taken it.
+    backing.position = () => 2.2
+    await run(1500)
+    expect(context.suspend).toHaveBeenCalledTimes(1)
+    backing.position = () => backing.at
+    await run(1000)
+    expect(context.resume).not.toHaveBeenCalled()
+    expect(sounding()).toHaveLength(0)
+  })
+
+  it('leaves it alone in a pause too, and comes back after it', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    original.act('original')
+    await run(1500)
+    const context = FakeContext.last!
+    original.act('off')
+    await run(500)
+    backing.runs = false
+    await run(100)
+    expect(context.suspend).toHaveBeenCalledTimes(1)
+    backing.runs = true
+    await run(500)
+    expect(context.resume).not.toHaveBeenCalled()
+    original.act('original')
+    await run(1000)
+    expect(sounding()).toHaveLength(1)
+    expect(Math.abs(behind())).toBeLessThan(0.02)
+  })
+
+  it('gives the TV its sound back once nobody has wanted the voice for a while', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    original.act('original')
+    await run(1500)
+    const context = FakeContext.last!
+    original.act('original')
+    await run(19_000)
+    expect(context.suspend).not.toHaveBeenCalled()
+    await run(2000)
+    expect(context.suspend).toHaveBeenCalledTimes(1)
+    const decoding = vi.spyOn(context, 'decodeAudioData')
+    await run(20_000)
+    expect(decoding).not.toHaveBeenCalled()
+    expect(context.resume).not.toHaveBeenCalled()
+
+    original.act('original')
+    await run(1000)
+    expect(sounding()).toHaveLength(1)
+    expect(Math.abs(behind())).toBeLessThan(0.02)
   })
 
   it('is moved when the two clocks part, and never the backing', async () => {

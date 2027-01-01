@@ -29,6 +29,10 @@ const RIGHT_SHARE = 0.25
 const STANDS_MS = 1200
 /** In and out without a click. */
 const FADE_SEC = 0.02
+/** Somebody who turns it off often wants it back a line later. For so long it
+ * keeps up with the backing, and is there at once: to start the TV's sound, read
+ * the clocks and decode takes it half a second, and a TV some of its pictures. */
+const READY_MS = 20 * 1000
 
 export interface OriginalSound {
   /** Where the backing is, in seconds, or null while it makes no sound. Said
@@ -38,8 +42,9 @@ export interface OriginalSound {
   setLevel(level: number): void
   /** It can be heard now. */
   isSounding(): boolean
-  /** Off for now: it leaves the TV's sound alone. */
-  rest(): void
+  /** Off for now, and told as often where the backing is. After a while, or as
+   * soon as the backing stands, it leaves the TV's sound alone. */
+  rest(at: number | null): void
   stop(): void
   describe(): string
 }
@@ -97,6 +102,8 @@ export function playAlong(
   let jumps = 0
   let last = -1
   let lastAt = 0
+  /** When it was turned off, or 0. */
+  let restsSince = 0
   /** How often it was moved, and the furthest. */
   let moves = 0
   let furthest = 0
@@ -211,25 +218,32 @@ export function playAlong(
     }
   }
 
+  /** Reads the clocks, and has the pieces near the song's place. False while the
+   * backing makes no sound, or stands. */
+  function keepsUp(at: number | null): at is number {
+    if (at === null) {
+      if (last !== -1) forget()
+      return false
+    }
+    read(at)
+    if (Date.now() - lastAt > STANDS_MS) {
+      hush()
+      return false
+    }
+    fetchPieces(at)
+    return true
+  }
+
   return {
     follow(at) {
       if (over) return
-      if (at === null) {
-        if (last !== -1) forget()
-        return
-      }
-      if (context.state !== 'running') {
+      restsSince = 0
+      if (at !== null && context.state !== 'running') {
         // Only one of its own. The backing's is the backing's to wake.
         if (shared === null) void context.resume()
         return
       }
-      read(at)
-      if (Date.now() - lastAt > STANDS_MS) {
-        hush()
-        return
-      }
-      fetchPieces(at)
-      if (readings.length < ENOUGH) return
+      if (!keepsUp(at) || readings.length < ENOUGH) return
       // The next piece came too late. It fades in on a line of its own: this
       // one's end is cut off.
       if (line !== null && line.sources.length === 0) hush()
@@ -246,9 +260,14 @@ export function playAlong(
     },
     isSounding: () =>
       line !== null && line.sources.length > 0 && context.state === 'running',
-    rest() {
+    rest(at) {
+      if (over) return
+      hush()
+      if (restsSince === 0) restsSince = Date.now()
+      if (context.state !== 'running') return
+      if (Date.now() - restsSince < READY_MS && keepsUp(at)) return
       forget()
-      if (shared === null && context.state === 'running') void context.suspend()
+      if (shared === null) void context.suspend()
     },
     stop() {
       over = true
