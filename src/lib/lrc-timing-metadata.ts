@@ -6,7 +6,7 @@
 // syntax. Unknown ID tags are ignored by conventional LRC players, so exports
 // carry one compact x-mp-timing tag for lossless MercuryPitch round-trips.
 
-import type { LyricsTimingExtension, WordSweepPoint, WordSweepTimingsMap, WordTimingsMap, } from '@/features/stem-mixer/types'
+import type { LyricsTimingExtension, WordSweepPoint, WordSweepTimingsMap, WordTimingsMap, } from '@/lib/word-timings'
 import type { ParsedLrcLine } from './lyrics-service'
 import { parseLrcEntries, parseLrcOffsetTag } from './lyrics-service'
 

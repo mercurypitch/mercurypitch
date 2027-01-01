@@ -20,7 +20,7 @@
 
 import type { LyricsData } from '@/db/services/lyrics-db-service'
 import { addLyricsToDb, changeLyricsInDb, loadLyricsFromDbStrict, } from '@/db/services/lyrics-db-service'
-import type { WordTimingsMap } from '@/features/stem-mixer/types'
+import type { WordTimingsMap } from '@/lib/word-timings'
 import { getUvrSession } from '@/stores/uvr-store'
 import { writeOutRows } from './lrc-saved-rows'
 import { lyricsFromMatch } from './lrclib-record'

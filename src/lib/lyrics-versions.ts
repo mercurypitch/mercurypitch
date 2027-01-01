@@ -12,7 +12,7 @@
 //
 // Tests: src/tests/lyrics-versions.test.ts
 
-import type { WordSweepTimingsMap, WordTimingsMap, } from '@/features/stem-mixer/types'
+import type { WordSweepTimingsMap, WordTimingsMap } from '@/lib/word-timings'
 import { parseLrcTimingMetadata } from './lrc-timing-metadata'
 
 export type LyricsVersionKind =
