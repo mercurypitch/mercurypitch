@@ -55,7 +55,7 @@ for (const [screen, width, height] of [
     await expect(reveal).toHaveAttribute('data-done', 'on', { timeout: 20000 })
     expect((await portrait).status()).toBe(200)
     const words = reveal.getByRole('heading', { level: 1 })
-    await expect(words).toHaveText(/^You and .+ share 2\d tenor notes$/)
+    await expect(words).toHaveText(/^You and .+\sshare 2\d tenor notes$/)
     await expect(words).toBeFocused()
 
     // Somebody is on the card: its picture weighs far more than the night

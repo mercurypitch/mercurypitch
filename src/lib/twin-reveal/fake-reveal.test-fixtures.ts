@@ -6,7 +6,8 @@
 //     import('@/lib/twin-reveal/fake-reveal.test-fixtures'))
 //
 // It prints and draws nothing (jsdom has no canvas). The test says when the
-// card comes to rest.
+// card lands, and with `fakeWorld.late` when there is one at all. Like the
+// real one, a card that was ready before comes to its end inside `mount`.
 
 import { vi } from 'vitest'
 import type { RevealKind, RevealStage, TwinReveal, TwinRevealOptions, } from './twin-reveal'
@@ -16,23 +17,51 @@ export interface FakeReveal extends TwinReveal {
   /** Set once it is on a stage. */
   stage: RevealStage | null
   disposed: boolean
-  /** The card comes to rest. */
+  /** The card lands and comes to rest. */
   readonly land: () => void
 }
 
 /** Every engine made, newest last. Empty it between tests. */
 export const reveals: FakeReveal[] = []
 
-/** What the next engines turn out to be. */
-export const fakeWorld: { kind: RevealKind } = { kind: 'live' }
+interface FakeWorld {
+  /** What the next engines turn out to be. */
+  kind: RevealKind
+  /** What they wait for; null for a card printed ahead. */
+  late: Promise<unknown> | null
+}
+
+export const fakeWorld: FakeWorld = { kind: 'live', late: null }
+
+/** Empties the list, and the next engines are live and ready again. */
+export function resetReveals(): void {
+  reveals.length = 0
+  Object.assign(fakeWorld, { kind: 'live', late: null })
+}
 
 export function createTwinReveal(options: TwinRevealOptions): FakeReveal {
-  const { kind } = fakeWorld
+  const { kind, late } = fakeWorld
+  let ready = late === null
+  let hurried = false
+  const begin = (): void => {
+    const { stage } = made
+    if (!ready || stage === null || made.disposed) return
+    const plays = kind === 'live' && !options.still
+    stage.onCanPlay(plays)
+    if (stage.seen === true || hurried || !plays) stage.onDone(true)
+  }
   const made: FakeReveal = {
     options,
     stage: null,
     disposed: false,
-    ready: Promise.resolve(kind),
+    ready:
+      late === null
+        ? Promise.resolve(kind)
+        : late.then(() => {
+            ready = true
+            begin()
+            return kind
+          }),
     mount: (stage) => {
       made.stage = stage
       stage.onLayout({
@@ -50,13 +79,18 @@ export function createTwinReveal(options: TwinRevealOptions): FakeReveal {
           'margin-top': '0',
         },
       })
-      if (stage.seen === true || options.still || kind !== 'live') made.land()
+      begin()
     },
-    land: () => made.stage?.onDone(true),
+    land: () => {
+      made.stage?.onLand?.()
+      made.stage?.onDone(true)
+    },
     play: vi.fn(() => made.stage?.onDone(false)),
-    skip: vi.fn(() => made.land()),
+    skip: vi.fn(() => {
+      if (ready) made.land()
+      else hurried = true
+    }),
     seek: vi.fn(),
-    canPlay: () => kind === 'live' && !options.still,
     setStill: vi.fn(),
     relayout: vi.fn(),
     dispose: vi.fn(() => {

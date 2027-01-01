@@ -10,8 +10,11 @@
   z-index: 0;
   overflow: hidden;
   /* Nothing in here is in the flow: the script reads this, and keeps the
-     buttons off a phone's home bar. */
-  padding-bottom: env(safe-area-inset-bottom, 0);
+     buttons off a phone's home bar and off the cookie banner. */
+  padding-bottom: max(
+    env(safe-area-inset-bottom, 0px),
+    var(--consent-banner-space, 0px)
+  );
   background: linear-gradient(180deg, #0b1026 0, #141033 55%, #090714 100%);
   color: #f4f0ff;
   font-family:
@@ -239,10 +242,6 @@
   color: #ddd7f2;
   font-size: 15px;
   text-align: center;
-}
-
-.note:empty {
-  display: none;
 }
 
 .note span {

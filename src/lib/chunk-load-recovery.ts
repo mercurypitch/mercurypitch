@@ -39,10 +39,16 @@
  * Nor is a page without its words in another language: it stays whole in
  * English (src/lib/i18n/page-language.ts), and a reload would ask for the
  * same missing file again.
+ *
+ * Nor one without a file that something else can stand in for: the voice
+ * twin's turning card, asked for while a first visitor sings
+ * (src/lib/optional-load.ts). Whose file it was is known only once the import
+ * has failed too, so while one is on its way the answer waits for that.
  */
 
 import { PAGES_IN_LANGUAGES, pageWordsUnderway } from './i18n/page-language'
 import { languageFileName } from './language-files'
+import { isForgiven, optionalUnderway } from './optional-load'
 import { forgetLeaving, isLeaving, lastLeave, leavesThePage, noteLeaving, } from './page-leave'
 import { reloadToLatest } from './pwa-service-worker'
 
@@ -159,12 +165,22 @@ export function installChunkLoadRecovery(
     reload()
   }
 
-  const handlePreloadError: EventListener = () => {
+  const answer = (): void => {
     if (isLeaving(now())) {
       droppedBy = lastLeave()
       return
     }
     recover()
+  }
+  const handlePreloadError: EventListener = (event) => {
+    if (!optionalUnderway()) {
+      answer()
+      return
+    }
+    const { payload } = event as Event & { payload?: unknown }
+    setTimeout(() => {
+      if (!isForgiven(payload)) answer()
+    })
   }
   const handleClick: EventListener = (event) => {
     if (leavesThePage(event as MouseEvent)) noteLeaving(now())

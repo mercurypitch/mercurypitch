@@ -1,7 +1,7 @@
 # The Twin's Reveal: EARS Requirements
 
 > **EARS** = Easy Approach to Requirements Syntax
-> Version: 1.0 | Date: 2027-01-01 | Scope: the card that turns from the
+> Version: 1.1 | Date: 2027-01-01 | Scope: the card that turns from the
 > singer's own range to their voice twin, in First Light, the Voice Mirror and
 > the phone app's onboarding
 
@@ -18,7 +18,9 @@ and the door each surface puts it behind);
 `src/features/onboarding/FirstLight.reveal.test.tsx`,
 `src/features/mirror/TwinPeek.test.tsx`,
 `src/features/mirror/MirrorApp.reveal.test.tsx`,
+`src/lib/optional-load.test.ts`,
 `apps/mercurypitch/src/onboarding/TwinReveal.dom.test.tsx`,
+`apps/mercurypitch/src/onboarding/NativeOnboarding.reveal.dom.test.tsx`,
 `src/e2e/twin-reveal.spec.ts` (the built page, on a phone and a computer)
 
 EARS keywords: **WHEN** (event), **WHILE** (state), **IF/THEN** (unwanted
@@ -29,6 +31,10 @@ Background: the owner chose this reveal from two mockups on 26 December 2026
 performance on everywhere"). There is one of it. What the surfaces add is
 their own way on, their share, and what stands in for it where it cannot be
 shown.
+
+Open for the owner: the heading is the mockup's, "You and ... share 24 tenor
+notes". Nobody has measured the singer, so the notes are named as the voice
+type's (REQ-TWR-002).
 
 ## What is shown
 
@@ -53,23 +59,28 @@ nobody has measured the singer. Verified by `twin-card.test.ts`.
 
 **WHEN** the card rests, the screen shall say who the singer shares how many
 notes with, and the range with its width, over one wide button that says what
-it does, then the small ones. The heading shall take the keyboard focus, so a
-screen reader says the result and Tab goes on to the button; **IF** the focus
-is elsewhere on the page **THEN** it shall stay there. Verified by
-`TwinRevealDoor.test.tsx`.
+it does, then the small ones. The heading shall take the keyboard focus once it
+is in view, so a screen reader says the result and Tab goes on to the button;
+**IF** the focus is elsewhere on the page **THEN** it shall stay there. A word
+on a share or a copied link shall be read out and go again after five seconds;
+what the microphone refused shall stay. Verified by `TwinRevealDoor.test.tsx`
+and `TwinPeek.test.tsx`.
 
 ### REQ-TWR-004: Any tap brings the end
 
 **WHILE** the card turns, a tap, Space, Enter or Escape shall bring it to its
 end in about half a second, turning forward by less than one round, and no
-button shall be in reach before that. Verified by `reveal-clock.test.ts`,
+button shall be in reach before that. **WHILE** the card is still on its way,
+the same shall have it open on its end. Verified by `reveal-clock.test.ts`,
 `twin-reveal.test.ts` and `TwinRevealDoor.test.tsx`.
 
 ### REQ-TWR-005: The card keeps clear
 
 **Ubiquitous:** The resting card shall cover neither a button nor the page's
-own bar, from 320 by 568 to 1920 by 1080, upright and on its side. Verified by
-`reveal-frame.test.ts`.
+own bar, from 320 by 568 to 1920 by 1080, upright and on its side. Card and
+buttons shall keep off a phone's home bar and off the cookie banner, also when
+it comes or goes. Verified by `reveal-frame.test.ts`, `TwinRevealDoor.test.tsx`
+and `foot-stack-css.test.ts`.
 
 ## On every device
 
@@ -77,9 +88,11 @@ own bar, from 320 by 568 to 1920 by 1080, upright and on its side. Verified by
 
 **WHEN** the range is known, the card shall be printed while the singer reads
 the next instruction and nothing is recorded, its code fetched before that.
-The reveal shall be in a file of its own, on no surface's first load.
-Verified by `reveal-loader.test.ts`, `BeatVoiceprint.test.tsx` and
-`MirrorApp.reveal.test.tsx`.
+The reveal shall be in a file of its own, on no surface's first load. Nothing
+shall wait for the graphics driver while the page is on screen. Verified by
+`reveal-loader.test.ts`, `twin-reveal.test.ts`, `BeatVoiceprint.test.tsx`,
+`FirstLight.reveal.test.tsx`, `MirrorApp.reveal.test.tsx` and the app's
+`NativeOnboarding.reveal.dom.test.tsx`.
 
 ### REQ-TWR-007: Slow frames cost sharpness first
 
@@ -90,21 +103,28 @@ its sharpness. Verified by `frame-ladder.test.ts`.
 
 ### REQ-TWR-008: The flat picture
 
-**IF** there is no WebGL 2, only a software renderer, or the context is lost
-**THEN** the flat picture of the end shall be shown at once, with the same
-words and buttons and no "Play it again". Verified by `twin-reveal.test.ts`.
+**IF** there is no WebGL 2, only a software renderer, no shader, or the context
+is lost **THEN** the flat picture of the end shall be shown at once, with the
+same words and buttons. "Play it again" shall be there only while there is
+something to play. Verified by `twin-reveal.test.ts` and
+`TwinRevealDoor.test.tsx`.
 
 ### REQ-TWR-009: Less motion
 
-**WHERE** the system asks for less motion, or a surface does, the end shall be
-shown at once. Verified by `twin-reveal.test.ts`.
+**WHERE** the system asks for less motion, the end shall be shown at once, also
+when that was switched on after the card was printed or while it turns. Verified
+by `twin-reveal.test.ts` and `TwinRevealDoor.test.tsx`.
 
 ### REQ-TWR-010: Nobody waits
 
-**IF** the card has not come in 6 seconds, its file is gone, the browser has
-no canvas, or the range names no twin **THEN** the surface shall show what it
-showed before: `BeatTwin`, the Mirror's panel, or the app's two cards.
-Verified by `reveal-loader.test.ts`, `TwinRevealDoor.test.tsx`,
+**IF** the card has not come in 6 seconds, whatever of it is late, its file is
+gone, the browser has no canvas, or the range names no twin **THEN** the
+surface shall show what it showed before: `BeatTwin`, the Mirror's panel, or
+the app's two cards. A file that does not come shall not load the page again:
+somebody may be singing. **WHILE** the card is late, the light it will stand in
+shall come and go. **IF** a turning card comes to no end in 16 seconds on
+screen **THEN** the end shall be shown. Verified by `optional-load.test.ts`,
+`reveal-loader.test.ts`, `TwinRevealDoor.test.tsx`, `twin-reveal.test.ts`,
 `FirstLight.reveal.test.tsx`, `TwinPeek.test.tsx` and
 `TwinReveal.dom.test.tsx`.
 
@@ -120,10 +140,11 @@ the surface that had it printed. Verified by `card-renderer.test.ts`,
 ### REQ-TWR-012: First Light and the app keep their own row away
 
 **WHILE** the card turns, the bar at the top with its way out shall be away,
-and back as it rests. In the app Merc shall say nothing until then, and the
-tap in the hand shall come with the landing. A reveal gone back to shall open
-on its end. Verified by `FirstLight.reveal.test.tsx` and
-`TwinReveal.dom.test.tsx`.
+and back as it rests. In the app Merc shall say nothing until then and not be
+drawn behind the card, and the tap in the hand shall come as the card lands. A
+reveal gone back to shall open on its end. Verified by
+`FirstLight.reveal.test.tsx`, `TwinReveal.dom.test.tsx` and
+`NativeOnboarding.reveal.dom.test.tsx`.
 
 ### REQ-TWR-013: The Voice Mirror's is a dialog
 

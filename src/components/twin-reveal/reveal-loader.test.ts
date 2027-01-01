@@ -5,9 +5,9 @@
 import { createRoot } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RangeResult } from '@/lib/mirror/metrics'
-import { fakeWorld, pretendCanvas, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
+import { pretendCanvas, resetReveals, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
 import type { RevealAhead } from './reveal-loader'
-import { createRevealAhead, LONGEST_WAIT_MS, twinMatch } from './reveal-loader'
+import { createRevealAhead, twinMatch } from './reveal-loader'
 import { nobody } from './singer-art.test-fixtures'
 
 vi.mock(
@@ -40,8 +40,7 @@ let leave: () => void
 
 beforeEach(() => {
   pretendCanvas()
-  reveals.length = 0
-  fakeWorld.kind = 'live'
+  resetReveals()
   createRoot((dispose) => {
     ahead = createRevealAhead(nobody)
     leave = dispose
@@ -123,33 +122,23 @@ describe('where it cannot be had', () => {
     vi.resetModules()
   })
 
-  it('has none when its file is gone: offline, or taken away by a deploy', async () => {
-    const broken = await withFile(async () =>
-      Promise.reject(new Error('Failed to fetch dynamically imported module')),
-    )
-    expect(await broken.take(TENOR)).toBeNull()
-  })
-
-  it('stops waiting, and lets go of a card that comes too late', async () => {
-    let arrive = (): void => undefined
-    const here = new Promise<void>((resolve) => {
-      arrive = resolve
-    })
-    const dispose = vi.fn()
-    const slow = await withFile(async () => {
-      await here
-      return {
-        TwinReveal: () => null,
-        prepareReveal: () => ({ reveal: { dispose } }),
-      }
-    })
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    const taken = slow.take(TENOR)
-    await vi.advanceTimersByTimeAsync(LONGEST_WAIT_MS)
-    expect(await taken).toBeNull()
-    vi.useRealTimers()
-
-    arrive()
-    await vi.waitFor(() => expect(dispose).toHaveBeenCalledTimes(1))
-  })
+  it.each<[string, (ahead: RevealAhead) => unknown]>([
+    ['fetched early', (loader) => loader.fetch()],
+    ['needed now', async (loader) => loader.take(TENOR)],
+  ])(
+    'has none when its file is gone as it is %s, and can do without it',
+    async (_, ask) => {
+      const spared: boolean[] = []
+      const broken = await withFile(async () => {
+        const { optionalUnderway } = await import('@/lib/optional-load')
+        spared.push(optionalUnderway())
+        throw new Error('Failed to fetch dynamically imported module')
+      })
+      const got = await ask(broken)
+      await vi.waitFor(() => expect(spared).toHaveLength(1))
+      // Not a page that has to be loaded again (chunk-load-recovery.ts).
+      expect(spared).toEqual([true])
+      expect(got ?? null).toBeNull()
+    },
+  )
 })

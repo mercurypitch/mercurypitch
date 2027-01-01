@@ -35,13 +35,17 @@ export interface TwinRevealProps {
   keeps?: boolean
   onGo: () => void
   onShare?: () => void
-  /** A word on what was just tapped: a link copied, a mic that is shut. */
+  /** A word on what was just tapped, gone again after a moment: a link copied. */
   note?: string | null
+  /** What keeps the way on shut, there for as long as it does. */
+  trouble?: string | null
   /** One more small button, as the surface words and draws it. */
   more?: JSX.Element
   insets?: StageInsets
   /** Seen before: it opens on its end. */
   seen?: boolean
+  /** The turning card stands still on the twin: a tap in the hand. */
+  onLand?: () => void
   onRest?: (resting: boolean) => void
 }
 
@@ -64,6 +68,7 @@ export function TwinReveal(props: TwinRevealProps): JSX.Element {
       line={rangeLine(match)}
       insets={props.insets}
       seen={props.seen}
+      onLand={() => props.onLand?.()}
       onRest={(resting) => props.onRest?.(resting)}
     >
       {(ways) => (
@@ -73,6 +78,7 @@ export function TwinReveal(props: TwinRevealProps): JSX.Element {
           share={TWIN_REVEAL.shareButton}
           onShare={props.onShare}
           note={props.note}
+          trouble={props.trouble}
           again={TWIN_REVEAL.playAgain}
           onAgain={ways.playAgain}
           more={props.more}

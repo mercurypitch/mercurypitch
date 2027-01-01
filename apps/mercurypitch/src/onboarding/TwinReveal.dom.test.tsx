@@ -15,7 +15,7 @@ import { createRevealAhead } from '@/components/twin-reveal/reveal-loader'
 import { legendSingerArt } from '@/features/mirror/LegendCaricature'
 import type { RangeResult } from '@/lib/mirror/metrics'
 import { singerForRange } from '@/lib/mirror/singer-match'
-import { fakeWorld, pretendCanvas, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
+import { fakeWorld, pretendCanvas, resetReveals, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
 import type { RenderedShell } from '../shell/render-for-test'
 import { renderShell } from '../shell/render-for-test'
 import { settle } from './onboarding-capture.test-fixtures'
@@ -127,8 +127,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   pretendCanvas()
-  reveals.length = 0
-  fakeWorld.kind = 'live'
+  resetReveals()
   hand.taps = 0
 })
 
@@ -147,8 +146,12 @@ describe('the turning card', () => {
     expect(controller.mercState()).not.toBe('celebrate')
     expect(hand.taps).toBe(0)
 
-    reveals[0].land()
+    // It stands still, and its buttons come half a second later.
+    reveals[0].stage?.onLand?.()
+    expect(controller.turning()).toBe(true)
+    expect(hand.taps).toBe(1)
 
+    reveals[0].stage?.onDone(true)
     expect(controller.turning()).toBe(false)
     expect(controller.mercState()).toBe('celebrate')
     expect(hand.taps).toBe(1)

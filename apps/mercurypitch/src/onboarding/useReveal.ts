@@ -71,8 +71,12 @@ export interface RevealController {
   readonly seen: Accessor<boolean>
   /** The card is turning: nothing else is on the screen, and nothing said. */
   readonly turning: Accessor<boolean>
+  /** The turning card is up, at rest too: Merc is not on the screen. */
+  readonly staged: Accessor<boolean>
   /** The turning card says how far it is. */
   readonly stage: (state: RevealState) => void
+  /** It stands still on the twin, a moment before its buttons come. */
+  readonly landed: () => void
   /** Share this range: the share sheet, with the twin the cards show. */
   readonly share: (range: RangeResult) => void
   /**
@@ -119,6 +123,7 @@ export function useReveal(options: RevealOptions = {}): RevealController {
   const [shareNote, setShareNote] = createSignal<string | null>(null)
   const [seen, setSeen] = createSignal(false)
   const [turning, setTurning] = createSignal(false)
+  const [staged, setStaged] = createSignal(false)
   let sharing = false
   /** Between `arrive` and `leave`. */
   let up = false
@@ -152,6 +157,7 @@ export function useReveal(options: RevealOptions = {}): RevealController {
 
   const stage = (state: RevealState): void => {
     setTurning(state === 'turning')
+    setStaged(state !== 'away')
     if (!up) return
     callOffTwin()
     if (state === 'turning') setTwinShown(false)
@@ -179,7 +185,11 @@ export function useReveal(options: RevealOptions = {}): RevealController {
     still,
     seen,
     turning,
+    staged,
     stage,
+    landed: () => {
+      if (up) twinBeat()
+    },
     arrive: (again = false) => {
       up = true
       callOffTwin()

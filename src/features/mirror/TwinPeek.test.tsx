@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-l
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
 import { createRevealAhead } from '@/components/twin-reveal/reveal-loader'
 import type { RangeResult } from '@/lib/mirror/metrics'
-import { fakeWorld, pretendCanvas, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
+import { fakeWorld, pretendCanvas, resetReveals, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
 import { legendSingerArt } from './LegendCaricature'
 import type { TwinPeekProps } from './TwinPeek'
 import { TwinPeek } from './TwinPeek'
@@ -49,8 +49,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   pretendCanvas()
-  reveals.length = 0
-  fakeWorld.kind = 'live'
+  resetReveals()
 })
 
 afterEach(() => {
@@ -80,6 +79,15 @@ describe('the twin, met mid-run', () => {
     expect(reveals[0].disposed).toBe(true)
   })
 
+  it('has the keys on the card inside the dialog: one of them ends the turn', async () => {
+    show()
+    const card = await screen.findByTestId('twin-reveal')
+    await waitFor(() => expect(document.body.style.overflow).toBe('hidden'))
+    expect(card).toHaveFocus()
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: ' ' })
+    expect(reveals[0].skip).toHaveBeenCalledTimes(1)
+  })
+
   it('offers the notes to come, and a link to the twin', async () => {
     const onGo = vi.fn()
     const onCopyLink = vi.fn()
@@ -94,8 +102,12 @@ describe('the twin, met mid-run', () => {
     expect(onGo).toHaveBeenCalledTimes(1)
   })
 
-  it('opens on its end after a reload, and says what the microphone refused', async () => {
-    show({ seen: true, micTrouble: 'The microphone is off.' })
+  it('opens on its end after a reload, and says what the microphone refused, not a link that was copied', async () => {
+    show({
+      seen: true,
+      micTrouble: 'The microphone is off.',
+      shareStatus: { text: 'Link copied.', tone: 'ok' },
+    })
     await screen.findByTestId('twin-reveal')
     expect(reveals[0].stage?.seen).toBe(true)
     expect(screen.getByTestId('twin-reveal-note')).toHaveTextContent(

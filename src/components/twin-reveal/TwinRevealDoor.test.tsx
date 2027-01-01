@@ -3,10 +3,15 @@
 // where it cannot be shown
 // ============================================================
 
-import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
+import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { createRoot, createSignal } from 'solid-js'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
-import { fakeWorld, pretendCanvas, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
+import { fakeWorld, pretendCanvas, resetReveals, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
+import type { ReadyReveal } from './reveal-loader'
 import { createRevealAhead } from './reveal-loader'
+import { NOTE_MS } from './RevealButtons'
 import { nobody } from './singer-art.test-fixtures'
 import type { RevealState, TwinRevealDoorProps } from './TwinRevealDoor'
 import { TwinRevealDoor } from './TwinRevealDoor'
@@ -38,6 +43,32 @@ function show(over: Partial<TwinRevealDoorProps> = {}) {
 
 const stage = () => screen.findByTestId('twin-reveal')
 
+/** The card comes when the test says so. */
+function lateCard(): () => void {
+  let bring = (): void => undefined
+  fakeWorld.late = new Promise<void>((resolve) => {
+    bring = resolve
+  })
+  return bring
+}
+
+/** A phone whose setting for less motion the test can turn. */
+function motionSetting(less: boolean) {
+  const heard = new Set<() => void>()
+  const setting = {
+    matches: less,
+    addEventListener: (_: string, hear: () => void) => heard.add(hear),
+    removeEventListener: (_: string, hear: () => void) => heard.delete(hear),
+  }
+  vi.stubGlobal('matchMedia', () => setting)
+  return {
+    turn: (to: boolean) => {
+      setting.matches = to
+      heard.forEach((hear) => hear())
+    },
+  }
+}
+
 // The reveal is its own file on a page. Here it is compiled on the first ask,
 // which can take longer than a test waits for an element.
 beforeAll(async () => {
@@ -46,13 +77,13 @@ beforeAll(async () => {
 
 beforeEach(() => {
   pretendCanvas()
-  reveals.length = 0
+  resetReveals()
   states.length = 0
-  fakeWorld.kind = 'live'
 })
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -83,7 +114,127 @@ describe('while the card turns', () => {
   )
 })
 
+describe('while the card is on its way', () => {
+  it('has the night up, and the keys, before there is anything else', () => {
+    show({ box: { 'data-testid': 'box' } })
+    const box = screen.getByTestId('box')
+    expect(screen.queryByTestId('twin-reveal')).toBeNull()
+    expect(box.style.position).toBe('absolute')
+    expect(box.style.background).toContain('linear-gradient')
+    expect(box).toHaveFocus()
+    expect(states).toEqual(['turning'])
+  })
+
+  it.each([
+    ['goes on breathing', false, Infinity],
+    ['only comes up where less motion is asked for', true, 1],
+  ])(
+    'has a light where the card will stand, until it does: it %s',
+    async (_, less, iterations) => {
+      motionSetting(less)
+      const animate = vi.fn()
+      HTMLElement.prototype.animate = animate
+      const bring = lateCard()
+      show()
+      expect(screen.getByTestId('twin-reveal-light')).toBeInTheDocument()
+      expect(animate).toHaveBeenCalledExactlyOnceWith(
+        expect.anything(),
+        expect.objectContaining({ iterations }),
+      )
+      await stage()
+      expect(screen.getByTestId('twin-reveal-light')).toBeInTheDocument()
+      bring()
+      await waitFor(() =>
+        expect(screen.queryByTestId('twin-reveal-light')).toBeNull(),
+      )
+      Reflect.deleteProperty(HTMLElement.prototype, 'animate')
+    },
+  )
+
+  it.each(['a tap', 'Enter', 'Escape'])(
+    'takes %s for the end, where the card then opens',
+    async (sign) => {
+      show({ box: { 'data-testid': 'box' } })
+      const box = screen.getByTestId('box')
+      if (sign === 'a tap') fireEvent.pointerDown(box)
+      else expect(fireEvent.keyDown(box, { key: sign })).toBe(false)
+      await stage()
+      expect(reveals[0].stage?.seen).toBe(true)
+      expect(states).toEqual(['turning', 'resting'])
+    },
+  )
+
+  it('gives way to the surface’s own view after six seconds, whatever is late', async () => {
+    lateCard()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    show()
+    await vi.advanceTimersByTimeAsync(5900)
+    expect(screen.getByTestId('twin-reveal')).toBeInTheDocument()
+    expect(screen.queryByText('In words')).toBeNull()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(screen.getByText('In words')).toBeInTheDocument()
+    expect(screen.queryByTestId('twin-reveal')).toBeNull()
+    expect(reveals[0].disposed).toBe(true)
+    expect(states).toEqual(['turning', 'away'])
+  })
+
+  it('does so for its code too, and lets go of a card that comes after', async () => {
+    let bring = (_: ReadyReveal): void => undefined
+    const take = async (): Promise<ReadyReveal> =>
+      new Promise((resolve) => {
+        bring = resolve
+      })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    show({ ahead: { fetch: vi.fn(), prepare: vi.fn(), take } })
+    await vi.advanceTimersByTimeAsync(6100)
+    expect(screen.getByText('In words')).toBeInTheDocument()
+    vi.useRealTimers()
+
+    await createRoot(async (dispose) => {
+      const late = await createRevealAhead(nobody).take(MATCH)
+      if (late === null) throw new Error('No card')
+      dispose()
+      expect(reveals[0].disposed).toBe(false)
+      bring(late)
+    })
+    await waitFor(() => expect(reveals[0].disposed).toBe(true))
+    expect(screen.queryByTestId('twin-reveal')).toBeNull()
+  })
+
+  it('has no limit on a card that is there', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    show()
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(screen.getByTestId('twin-reveal')).toBeInTheDocument()
+    expect(screen.queryByText('In words')).toBeNull()
+  })
+})
+
 describe('at rest', () => {
+  // A browser gives the focus to nothing hidden, and jsdom does.
+  it.each([
+    ['met before', () => show({ seen: true })],
+    ['drawn flat', () => ((fakeWorld.kind = 'flat'), show())],
+    ['shown with less motion', () => (motionSetting(true), show())],
+  ])(
+    'has the words in view before the heading gets the focus, for a twin %s',
+    async (_, open) => {
+      const seen: (string | undefined)[] = []
+      const look = (e: FocusEvent): void => {
+        if (!(e.target instanceof HTMLHeadingElement)) return
+        seen.push(screen.getByTestId('twin-reveal').dataset.done)
+      }
+      document.addEventListener('focusin', look)
+      open()
+      await stage()
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { level: 1 })).toHaveFocus(),
+      )
+      document.removeEventListener('focusin', look)
+      expect(seen).toEqual(['on'])
+    },
+  )
+
   it('reads out the result, and Tab goes on to the buttons', async () => {
     show()
     await stage()
@@ -131,6 +282,52 @@ describe('at rest', () => {
     )
   })
 
+  it('has the place for a word in the page before there is one, or it is not read out', async () => {
+    show()
+    await stage()
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    // Raw CSS: jsdom has no styles from a module, and would not miss it.
+    const css = readFileSync(
+      resolve(__dirname, 'RevealStage.module.css'),
+      'utf-8',
+    )
+    expect(css).not.toMatch(/\.note:empty/)
+  })
+
+  it('takes a word away after a moment, and leaves what keeps the way shut', async () => {
+    const [note, setNote] = createSignal<string | null>(null)
+    const [trouble, setTrouble] = createSignal<string | null>(null)
+    show({
+      get note() {
+        return note()
+      },
+      get trouble() {
+        return trouble()
+      },
+    })
+    await stage()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const said = screen.getByTestId('twin-reveal-note')
+    setNote('Link copied.')
+    expect(said).toHaveTextContent('Link copied.')
+    vi.advanceTimersByTime(NOTE_MS)
+    expect(said).toBeEmptyDOMElement()
+
+    setTrouble('The microphone is off.')
+    vi.advanceTimersByTime(NOTE_MS * 4)
+    expect(said).toHaveTextContent('The microphone is off.')
+  })
+
+  it('draws the card anew for a button, before the button is heard: its surface may copy the screen', async () => {
+    const order: string[] = []
+    show({ onGo: () => order.push('go') })
+    await stage()
+    reveals[0].land()
+    vi.mocked(reveals[0].relayout).mockImplementation(() => order.push('draw'))
+    fireEvent.click(screen.getByTestId('twin-reveal-go'))
+    expect(order).toEqual(['draw', 'go'])
+  })
+
   it('has no Share where the surface gives none', async () => {
     show()
     await stage()
@@ -148,6 +345,16 @@ describe('at rest', () => {
     expect(await stage()).toHaveFocus()
   })
 
+  it('offers it only where there is something to play, as that changes', async () => {
+    show()
+    await stage()
+    reveals[0].land()
+    reveals[0].stage?.onCanPlay(false)
+    expect(screen.queryByTestId('twin-reveal-again')).toBeNull()
+    reveals[0].stage?.onCanPlay(true)
+    expect(screen.getByTestId('twin-reveal-again')).toBeInTheDocument()
+  })
+
   it('leaves the focus alone when it is somewhere else on the page', async () => {
     show()
     await stage()
@@ -163,6 +370,44 @@ describe('at rest', () => {
     show({ seen: true })
     await stage()
     expect(states.at(-1)).toBe('resting')
+  })
+})
+
+describe('the phone under it', () => {
+  it('is asked for less motion as the card comes up, and heard when it changes', async () => {
+    const motion = motionSetting(true)
+    const page = show()
+    await stage()
+    const { setStill } = reveals[0]
+    expect(setStill).toHaveBeenLastCalledWith(true)
+    motion.turn(false)
+    expect(setStill).toHaveBeenLastCalledWith(false)
+    motion.turn(true)
+    expect(setStill).toHaveBeenLastCalledWith(true)
+    page.unmount()
+    motion.turn(false)
+    expect(setStill).toHaveBeenLastCalledWith(true)
+  })
+
+  it('keeps its foot, and so does a cookie banner that comes and goes', async () => {
+    const watched = new Map<Element, () => void>()
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private readonly call: () => void) {}
+        observe = (el: Element) => watched.set(el, this.call)
+        disconnect = vi.fn()
+      },
+    )
+    show({ insets: { top: 50, bottom: 20 } })
+    const night = await stage()
+    const needs = () => reveals[0].stage?.needs()
+    expect(needs()).toMatchObject({ top: 50, bottom: 20 })
+    night.style.paddingBottom = '148px'
+    expect(needs()).toMatchObject({ top: 50, bottom: 148 })
+    vi.mocked(reveals[0].relayout).mockClear()
+    watched.get(night)?.()
+    expect(reveals[0].relayout).toHaveBeenCalledTimes(1)
   })
 })
 

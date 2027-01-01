@@ -2064,7 +2064,9 @@ async function walkRange(browser, args, frame, kit) {
     const range = await measureRange(page, kit, 'range')
     await shoot('onboarding-range')
     const card = await reveal(page, kit, range)
-    await expectSwap(page, kit, 'view', 'the card')
+    // The card that turns brings its own night, which fades in.
+    const night = (await page.locator(TURNING).count()) > 0
+    await expectSwap(page, kit, night ? 'fade' : 'view', 'the card')
     await expectStep(page, 3, 'the card')
     expectNoMint(mints, 'the card')
     await expectAloud(page, kit, 'voiceprint', 'the card')

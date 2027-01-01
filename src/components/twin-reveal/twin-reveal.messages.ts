@@ -9,9 +9,11 @@
 // notes in gold and the notes of the twin's voice type (tenor, alto) in
 // violet beside them.
 //
-// We do not know which notes the famous singer can sing, so no line may say
-// so. What is counted are the singer's own notes that belong to the twin's
-// voice type: "22 tenor notes in common".
+// We do not know which notes the famous singer can sing, so no line may name
+// one of theirs or say that they have as many. What is counted are the
+// singer's own notes that belong to the twin's voice type: "22 tenor notes in
+// common". `share` says it with the owner's own word from the mockup, "You
+// and ... share", and never without the voice type.
 //
 // The words on the card are printed into a picture. A long one shrinks until
 // it fits, so short ones look best.

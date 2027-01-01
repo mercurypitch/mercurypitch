@@ -71,7 +71,8 @@ export const TwinPeek: Component<TwinPeekProps> = (props) => {
           seen={props.seen}
           go={MIRROR_RUN.addAccuracy}
           onGo={() => props.onGo()}
-          note={props.micTrouble ?? props.shareStatus?.text ?? null}
+          note={props.shareStatus?.text}
+          trouble={props.micTrouble}
           more={
             <button
               type="button"

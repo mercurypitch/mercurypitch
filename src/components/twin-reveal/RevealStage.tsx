@@ -14,10 +14,12 @@
 // buttons.
 
 import type { JSX } from 'solid-js'
-import { createSignal, onCleanup, onMount, Show } from 'solid-js'
+import { createEffect, createSignal, on, onCleanup, onMount, Show, } from 'solid-js'
+import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
 import type { StageInsets, StageLayout } from '@/lib/twin-reveal/reveal-frame'
 import { NO_INSETS, paintSky } from '@/lib/twin-reveal/reveal-frame'
 import type { TwinReveal } from '@/lib/twin-reveal/twin-reveal'
+import { endsTheTurn } from './reveal-keys'
 import styles from './RevealStage.module.css'
 
 export interface RevealStageProps {
@@ -32,6 +34,8 @@ export interface RevealStageProps {
   insets?: StageInsets
   /** Seen before: it opens on its end. */
   seen?: boolean
+  /** The turning card stands still on the twin. */
+  onLand?: () => void
   /** True as the card comes to rest, false as it is played again. */
   onRest?: (resting: boolean) => void
   /** The buttons. `playAgain` is there only where there is something to play. */
@@ -52,10 +56,26 @@ export function RevealStage(props: RevealStageProps): JSX.Element {
   let ring!: HTMLDivElement
   let end!: HTMLDivElement
 
+  // Only the stage's own focus moves on, and the button's that is hidden as
+  // the card is played again. In an effect: the page has the words in view
+  // by then, and a browser gives the focus to nothing hidden.
+  createEffect(
+    on(
+      done,
+      (now) => {
+        if (!stage.contains(document.activeElement)) return
+        ;(now ? heading : stage).focus({ preventScroll: true })
+      },
+      { defer: true },
+    ),
+  )
+
   onMount(() => {
     // One handle for the stage's life, whatever the prop does later.
     const reveal = props.reveal
     stage.focus({ preventScroll: true })
+    // It may have been switched off since the card was printed.
+    reveal.setStill(prefersReducedMotion())
     reveal.mount({
       seen: props.seen,
       host,
@@ -77,30 +97,33 @@ export function RevealStage(props: RevealStageProps): JSX.Element {
         }
         setLayout(next)
       },
+      onLand: () => props.onLand?.(),
       onDone: (now) => {
-        setPlayable(reveal.canPlay())
         setDone(now)
         props.onRest?.(now)
-        // Only the stage's own focus moves on, and the button's that is
-        // hidden as the card is played again.
-        if (!stage.contains(document.activeElement)) return
-        ;(now ? heading : stage).focus({ preventScroll: true })
       },
+      onCanPlay: setPlayable,
     })
+    // The stage for its foot, which the cookie banner takes and gives back.
     const grown =
       typeof ResizeObserver === 'function'
         ? new ResizeObserver(() => reveal.relayout())
         : null
     grown?.observe(end)
+    grown?.observe(stage)
 
     const onKey = (e: KeyboardEvent): void => {
-      if (done() || e.defaultPrevented) return
-      if (e.key !== ' ' && e.key !== 'Enter' && e.key !== 'Escape') return
+      if (done() || !endsTheTurn(e)) return
       e.preventDefault()
       reveal.skip()
     }
     // On the stage itself: an overlay keeps its keys from the page behind it.
     stage.addEventListener('keydown', onKey)
+    // What a button does may begin with a copy of this screen (the app fades
+    // one out), and a WebGL canvas can be copied only in the task it was
+    // drawn in.
+    const onPress = (): void => reveal.relayout()
+    stage.addEventListener('click', onPress, true)
 
     const motion =
       typeof window.matchMedia === 'function'
@@ -112,6 +135,7 @@ export function RevealStage(props: RevealStageProps): JSX.Element {
     onCleanup(() => {
       grown?.disconnect()
       stage.removeEventListener('keydown', onKey)
+      stage.removeEventListener('click', onPress, true)
       motion?.removeEventListener('change', onMotion)
       reveal.dispose()
       // The sky's canvas too: iOS counts every one of them.

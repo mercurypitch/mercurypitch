@@ -33,7 +33,7 @@ vi.mock('@/components/twin-reveal/TwinReveal', async (original) => {
 })
 
 import { hold, seeded } from '@/lib/mirror/demo-frames'
-import { fakeWorld, reveals } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
+import { resetReveals, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
 import { mic } from './mirror-edges.fixture'
 import { leavePage, openPage, pass, press } from './mirror-page.fixture'
 import { RUN } from './mirror-run.fixture'
@@ -47,8 +47,7 @@ beforeEach(() => {
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   }))
-  reveals.length = 0
-  fakeWorld.kind = 'live'
+  resetReveals()
 })
 afterEach(leavePage)
 

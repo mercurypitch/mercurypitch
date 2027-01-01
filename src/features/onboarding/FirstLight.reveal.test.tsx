@@ -45,9 +45,44 @@ vi.mock('@/lib/merc/gpu-gate', async (importOriginal) =>
   (await import('./FirstLight.fixture')).fake.gpuGate(importOriginal),
 )
 
-import type { MirrorResult } from '@/lib/mirror/metrics'
-import { pretendCanvas, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
-import { comingBeat, currentBeat, openBeat, recordVoiceprint, resetOnboarding, } from '@/stores/onboarding-store'
+const loader = vi.hoisted(() => ({ fetches: 0 }))
+vi.mock('@/components/twin-reveal/reveal-loader', async (importOriginal) => {
+  const real = await importOriginal<typeof LoaderModule>()
+  return {
+    ...real,
+    createRevealAhead: (
+      artOf: Parameters<typeof real.createRevealAhead>[0],
+    ) => {
+      const ahead = real.createRevealAhead(artOf)
+      const fetch = (): void => {
+        loader.fetches += 1
+        ahead.fetch()
+      }
+      return { ...ahead, fetch }
+    },
+  }
+})
+// The run itself has its tests in beats/BeatVoiceprint.test.tsx.
+vi.mock('./beats/BeatVoiceprint', () => ({
+  BeatVoiceprint: (props: {
+    onRange?: (range: RangeResult) => void
+    onComplete: (result: MirrorResult, glides: F0Frame[][]) => void
+  }) => (
+    <>
+      <button onClick={() => props.onRange?.(SUNG.range as RangeResult)}>
+        The range is known
+      </button>
+      <button onClick={() => props.onComplete(SUNG, [])}>
+        The run is over
+      </button>
+    </>
+  ),
+}))
+
+import type * as LoaderModule from '@/components/twin-reveal/reveal-loader'
+import type { F0Frame, MirrorResult, RangeResult } from '@/lib/mirror/metrics'
+import { fakeWorld, pretendCanvas, resetReveals, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
+import { chooseTrack, comingBeat, currentBeat, openBeat, recordVoiceprint, resetOnboarding, } from '@/stores/onboarding-store'
 import { FirstLight } from './FirstLight'
 import { mocks, VOICEPRINT } from './FirstLight.fixture'
 import styles from './onboarding.module.css'
@@ -85,7 +120,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
   vi.spyOn(console, 'info').mockImplementation(() => undefined)
-  reveals.length = 0
+  resetReveals()
+  loader.fetches = 0
   pretendCanvas()
   resetOnboarding()
   vi.stubGlobal('matchMedia', () => ({
@@ -119,6 +155,23 @@ describe('the twin beat as a reveal', () => {
     ).toHaveFocus()
   })
 
+  it('has its code as the voiceprint starts, its card before the last step, and shows that one', async () => {
+    render(() => <FirstLight />)
+    expect(loader.fetches).toBe(0)
+    chooseTrack('full')
+    openBeat('voiceprint')
+    expect(loader.fetches).toBe(1)
+
+    fireEvent.click(screen.getByText('The range is known'))
+    await waitFor(() => expect(reveals).toHaveLength(1))
+    expect(reveals[0].stage).toBeNull()
+
+    fireEvent.click(screen.getByText('The run is over'))
+    await stage()
+    expect(reveals).toHaveLength(1)
+    expect(reveals[0].stage).not.toBeNull()
+  })
+
   it('names the next step on its button, and goes there', async () => {
     await atTheTwin()
     await stage()
@@ -150,6 +203,14 @@ describe('the twin beat as a reveal', () => {
     await atTheTwin({ ...VOICEPRINT, range: null })
     expect(screen.queryByTestId('twin-reveal')).toBeNull()
     expect(screen.getByText("Here's what Merc heard")).toBeInTheDocument()
+    expect(bar()).not.toHaveClass(styles.railAway)
+  })
+
+  it('opens on the heading of the words that come in the place of a card', async () => {
+    fakeWorld.kind = 'none'
+    await atTheTwin()
+    const heading = await screen.findByText(/^Your range overlaps/u)
+    expect(heading).toHaveFocus()
     expect(bar()).not.toHaveClass(styles.railAway)
   })
 
