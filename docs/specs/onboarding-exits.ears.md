@@ -1,7 +1,7 @@
 # Onboarding exits: EARS Requirements
 
 > **EARS** = Easy Approach to Requirements Syntax
-> Version: 1.2 | Date: 2026-10-25 | Scope: every way out of the First Light
+> Version: 1.3 | Date: 2027-01-01 | Scope: every way out of the First Light
 > onboarding, where each one lands, what each one counts, and when one asks
 > first
 
@@ -88,6 +88,11 @@ plan is due, and on the Map once it is answered or turned down. Verified by
 "takes the %s beat to the questions, counted as a skip, with the flow still
 open" and "takes a beat to the Map once the plan is answered, counted as a
 skip" in `FirstLight.test.tsx`.
+
+**WHILE** the twin's card turns, the rail with its "Not now" shall be away: a
+tap anywhere, Space, Enter or Escape brings the card to its end, and the rail
+back with it. Verified by "has the screen to itself while the card turns, and
+gives the way out back at rest" in `FirstLight.reveal.test.tsx`.
 
 ### REQ-EX-005: Nothing is measured on the way out
 

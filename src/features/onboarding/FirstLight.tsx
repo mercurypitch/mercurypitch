@@ -19,19 +19,22 @@ import { shareVoiceprintRecord } from '@/features/mirror/voiceprint-share'
 import { BeatPlan, PLAN_SKIP_ASK } from '@/features/plan/BeatPlan'
 import { stopTarget } from '@/features/plan/build-plan'
 import { markPlanShown, planRecord } from '@/features/plan/plan-store'
+import { createRevealAhead, twinMatch, } from '@/features/twin-reveal/reveal-loader'
+import type { RevealState } from '@/features/twin-reveal/TwinRevealDoor'
 import { openVoiceConstellation } from '@/features/voice-constellation/navigation'
 import { shareOutcomeStatus } from '@/lib/card-share'
 import { formatDate } from '@/lib/i18n/format'
 import { isolateKeys } from '@/lib/keyboard-isolation'
 import { giftOfferLine } from '@/lib/launch-gift-copy'
-import type { F0Frame, MirrorResult } from '@/lib/mirror/metrics'
+import type { F0Frame, MirrorResult, RangeResult } from '@/lib/mirror/metrics'
 import { summarize } from '@/lib/mirror/metrics'
 import { cleanRange, singerForRange } from '@/lib/mirror/singer-match'
 import { leaveFor, onShownAgain } from '@/lib/page-leave'
 import { startTabTour } from '@/lib/room-tour-door'
+import type { StageInsets } from '@/lib/twin-reveal/reveal-frame'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { claimGiftNow, giftWaiting, rememberGiftOffered, } from '@/stores/launch-gift-store'
-import { advanceBeat, chooseTrack, closeOnboarding, currentBeat, deferOnboarding, finishOnboarding, firstNote, leaveOnboardingByLink, markMicDenied, micDenied, onboardingBeads, onboardingProgress, openBeat, recordFirstNote, recordSavedVoiceprints, recordVoiceprint, replayMode, savedVoiceprints, setBeatsAvailable, setPlanDue, voiceprint, voiceStrip, } from '@/stores/onboarding-store'
+import { advanceBeat, chooseTrack, closeOnboarding, comingBeat, currentBeat, deferOnboarding, finishOnboarding, firstNote, leaveOnboardingByLink, markMicDenied, micDenied, onboardingBeads, onboardingProgress, openBeat, recordFirstNote, recordSavedVoiceprints, recordVoiceprint, replayMode, savedVoiceprints, setBeatsAvailable, setPlanDue, voiceprint, voiceStrip, } from '@/stores/onboarding-store'
 import { loadFeaturedPromo, offeredPromo } from '@/stores/promo-store'
 import { openAuthModal, setActiveTab, startExercise } from '@/stores/ui-store'
 import type { ActiveTab } from '@/types'
@@ -42,7 +45,7 @@ import { BeatKeep } from './beats/BeatKeep'
 import type { MapGift } from './beats/BeatMap'
 import { BeatMap } from './beats/BeatMap'
 import { BeatPrints } from './beats/BeatPrints'
-import { BeatTwin } from './beats/BeatTwin'
+import { BeatReveal } from './beats/BeatReveal'
 import { BeatVoiceprint } from './beats/BeatVoiceprint'
 import { pickFirstStop } from './first-stop'
 import type { Beat, OnboardingTrack } from './flow'
@@ -88,6 +91,30 @@ export interface FirstLightProps {
 
 export const FirstLight: Component<FirstLightProps> = (props) => {
   const [twin, setTwin] = createSignal<string | null>(null)
+
+  let overlayRef: HTMLDivElement | undefined
+  let frameRef: HTMLDivElement | undefined
+  let railRef: HTMLDivElement | undefined
+
+  // The twin's reveal has the whole screen while it is up. Its code comes as
+  // the voiceprint starts, its card is printed before the last step.
+  const ahead = createRevealAhead()
+  const [reveal, setReveal] = createSignal<RevealState>('away')
+  const staged = (): boolean => reveal() !== 'away'
+  createEffect(() => {
+    if (currentBeat() === 'voiceprint') ahead.fetch()
+  })
+  /** What the rail keeps of the reveal's stage: its button reaches lowest. */
+  const stageInsets = (): StageInsets => {
+    const way = railRef?.querySelector('button')
+    if (way == null || overlayRef === undefined) return { top: 0, bottom: 0 }
+    const { top } = overlayRef.getBoundingClientRect()
+    return { top: way.getBoundingClientRect().bottom - top, bottom: 0 }
+  }
+  const handleRange = (range: RangeResult): void => {
+    const match = twinMatch(range)
+    if (match !== null) ahead.prepare(match)
+  }
 
   // The four questions are asked while the person's plan is due: not answered
   // and not turned down. Read once, as the flow opens, and handed to the walk
@@ -439,9 +466,10 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
   /** The picture behind the current beat (plates.ts). */
   const plate = (): Plate => plateFor(currentBeat())
 
-  /** Is Merc drawn where the star field's arc runs: on a plate, or on the questions? */
+  /** Is Merc drawn where the star field's arc runs: on a plate, or on the
+   *  questions? Or is the whole field behind the twin's reveal? */
   const fieldAway = (): boolean =>
-    plate() !== 'plain' || currentBeat() === 'questions'
+    plate() !== 'plain' || currentBeat() === 'questions' || staged()
 
   /** The plain sky recedes behind the word beats, and behind the
    *  voiceprint: on a wide screen its brightest lines cross the step
@@ -520,8 +548,6 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
   // the close button at the top right, and focused on open it wore its
   // ring on the welcome, pointing at the way out. From the beat, the first
   // Tab reaches the beat's own button.
-  let overlayRef: HTMLDivElement | undefined
-  let frameRef: HTMLDivElement | undefined
   useFocusTrap(() => overlayRef, {
     isOpen: () => true,
     // The app's shortcuts listen on window and the flow opens over live tabs:
@@ -638,7 +664,12 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
         />
       </div>
 
-      <div ref={frameRef} class={styles.frame} tabIndex={-1}>
+      <div
+        ref={frameRef}
+        class={styles.frame}
+        classList={{ [styles.frameStage]: staged() }}
+        tabIndex={-1}
+      >
         <Switch>
           <Match when={currentBeat() === 'sky'}>
             <BeatMuseum
@@ -679,13 +710,18 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
             <BeatVoiceprint
               onComplete={handleVoiceprint}
               onDenied={handleMicDenied}
+              onRange={handleRange}
             />
           </Match>
           <Match when={currentBeat() === 'twin' && voiceprint() !== null}>
-            <BeatTwin
+            <BeatReveal
               result={voiceprint() as MirrorResult}
               strip={voiceStrip()}
               planDue={planDueAtOpen}
+              ahead={ahead}
+              keeps={comingBeat() === 'keep'}
+              insets={stageInsets()}
+              onState={setReveal}
               onContinue={() => advanceBeat()}
               onShare={handleShareVoiceprint}
             />
@@ -741,7 +777,11 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
       {/* After the frame in the DOM, so Tab reaches the beat's own controls
           before the way out; `order` keeps it at the top on screen. */}
       <Show when={currentBeat() !== 'sky'}>
-        <div class={styles.rail}>
+        <div
+          ref={railRef}
+          class={styles.rail}
+          classList={{ [styles.railAway]: reveal() === 'turning' }}
+        >
           <div class={styles.progress}>
             {/* Floored at 10%: an empty bar on the first screen reads as
               "nothing has happened yet", and endowed progress is the

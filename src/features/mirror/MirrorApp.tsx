@@ -15,6 +15,7 @@ import { createEffect, createSignal, For, onCleanup, onMount, Show, } from 'soli
 import { LegalLinks } from '@/components/LegalLinks'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import { saveVoiceprint } from '@/db/services/voiceprint-service'
+import { createRevealAhead, twinMatch, } from '@/features/twin-reveal/reveal-loader'
 import type { ShareStatus } from '@/lib/card-share'
 import { cardToPngBlob, cardToUnfurlBlob, copyCardToClipboard, copyOutcomeStatus, datedFilename, shareCard, shareOutcomeStatus, } from '@/lib/card-share'
 import { runCountIn, waitAbortable } from '@/lib/count-in'
@@ -48,15 +49,14 @@ import type { MirrorEntryIntent } from './entry-intent'
 import { isCheckupVisit } from './entry-intent'
 import { trackFunnel } from './funnel'
 import { HowItWorks } from './HowItWorks'
-import { IconLink, IconSpark } from './icons'
-import { legendArt, LegendCaricature, legendTierSrc } from './LegendCaricature'
+import { legendArt, legendTierSrc } from './LegendCaricature'
 import { LiveViz, MicLevelBar } from './LiveViz'
 import { MIRROR_RESULTS } from './mirror-results.messages'
 import { MIRROR_RUN } from './mirror-run.messages'
 import type { MirrorScreen } from './MirrorBackdrop'
 import { MirrorBackdrop, plateFor } from './MirrorBackdrop'
 import { MirrorLanding } from './MirrorLanding'
-import { FreeResults, loadThenAndNow, Results, ShareStatusNote, } from './MirrorResults'
+import { FreeResults, loadThenAndNow, Results, } from './MirrorResults'
 import type { RevealMode } from './RevealCard'
 import { renderSummaryCard } from './shared-voiceprint-card'
 import { SharedVoiceprintWelcome } from './SharedVoiceprintWelcome'
@@ -65,8 +65,7 @@ import { TaskDemo } from './TaskDemo'
 import type { ThenAndNowView } from './ThenAndNowPanel'
 import { playReferenceTone } from './tone-player'
 import { TrustInfo } from './TrustInfo'
-import { twinPeekLine } from './twin-peek-line'
-import { voiceTypeName } from './voice-type-name'
+import { TwinPeek } from './TwinPeek'
 import { copyVoiceprintLink, linkCopyStatus } from './voiceprint-share'
 
 // 8s was long enough that people ran out of glide and stood there filling
@@ -168,9 +167,8 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     initialSessionState(),
   )
   const [subPhase, setSubPhase] = createSignal<SubPhase>('brief')
-  // The legend shown by the mid-run twin peek, held separately from the
-  // results-card reveal so the two cannot fight over one signal.
-  const [peekLegend, setPeekLegend] = createSignal<string | null>(null)
+  /** The twin's reveal, printed while the singer reads what the hold is. */
+  const ahead = createRevealAhead()
   /** A checkpoint was restored and the flow has not been re-entered yet, so
    *  the peek's CTA must acquire the mic (inside its tap, for iOS) and jump
    *  to the match phase rather than resolving a gate nobody is awaiting. */
@@ -393,8 +391,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
    *  resetAll()/cancel already release it. */
   function twinPeek(gen: number): Promise<void> {
     if (cancelled || gen !== flowGen) return Promise.resolve()
-    const legend = singerForRange(session().range)
-    if (legend === null) return Promise.resolve()
+    if (singerForRange(session().range) === null) return Promise.resolve()
     // Save point. From here a reload can pick the run back up instead of
     // charging someone a second minute for the answer they already earned.
     const state = session()
@@ -407,7 +404,6 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
       })
       history.replaceState(history.state, '', `#${CHECKPOINT_HASH}`)
     }
-    setPeekLegend(legend)
     setSubPhase('twin-peek')
     // Meeting the twin here is the meeting — metTwin is sticky and gates both
     // the medallion on the front card and twinReady ("Share with twin"). Left
@@ -436,7 +432,6 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     abortCount()
     releaseIntroGate()
     setSubPhase('brief')
-    setPeekLegend(null)
     setPendingResume(false)
     // Starting over abandons the save point on purpose — otherwise the next
     // #twin load would resurrect a run the person deliberately dropped.
@@ -807,7 +802,10 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     dispatch({ type: 'glide-done', frames: glideDown })
     trackFunnel('task_glide_done')
 
-    // Task B — hold.
+    // Task B — hold. Its instructions are the quiet moment the twin's card
+    // is printed in: the range is known, and nothing is being recorded.
+    const match = twinMatch(session().range)
+    if (match !== null) ahead.prepare(match)
     await taskIntro(gen)
     if (!alive()) return
     if (!(await prepare())) return
@@ -1038,8 +1036,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     if (localStorage === null) return false
     const saved = loadCheckpoint(localStorage)
     if (saved === null) return false
-    const legend = singerForRange(saved.range)
-    if (legend === null) return false
+    if (singerForRange(saved.range) === null) return false
     teardownAudio()
     flowGen++
     abortCount()
@@ -1057,7 +1054,6 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
       range: saved.range,
     })
     setMetTwin(true)
-    setPeekLegend(legend)
     setPendingResume(true)
     setSubPhase('twin-peek')
     return true
@@ -1261,7 +1257,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
    *  says exactly that much. Unfurls as the twin's card with the range. */
   async function onCopyPeekLink(): Promise<void> {
     const range = session().range
-    const legend = peekLegend()
+    const legend = singerForRange(range)
     if (range === null || legend === null) return
     if (copyingLink()) return
     setCopyingLink(true)
@@ -1616,116 +1612,34 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
       {/* The twin, revealed the moment the range makes it knowable. The five
           match notes below become an offer rather than a toll: they sharpen
           accuracy and cannot change the answer already on screen. */}
-      <Show when={subPhase() === 'twin-peek' && peekLegend() !== null}>
-        <section class="mirror-panel mirror-peek">
-          <TrustInfo />
-          {/* The same treatment as the results card's back face — full-bleed
-              portrait under a scrim with the caption over it — rather than a
-              thumbnail. This is the payoff landing, so the twin gets the
-              frame. Held at the portraits' native 4:5 so nothing is cropped
-              away; the square share card does its own 1:1 crop later. */}
-          <div
-            class="mirror-peek-card"
-            classList={{
-              'has-image':
-                legendTierSrc(peekLegend() as string, 'full') !== undefined,
+      <Show when={subPhase() === 'twin-peek' ? session().range : null} keyed>
+        {(range) => (
+          <TwinPeek
+            range={range}
+            ahead={ahead}
+            seen={pendingResume()}
+            micTrouble={
+              // A resumed run sits at phase 'match', where the mic panel does
+              // not render and the reducer ignores 'mic-denied' — so without
+              // this a revoked permission would leave the button doing
+              // nothing at all. pendingResume stays true after a failure, so
+              // the tap is still a retry.
+              pendingResume() && (micError() !== null || micSilent())
+                ? (micError()?.message ?? MIC_PANEL.quiet)
+                : null
+            }
+            shareStatus={shareStatus()}
+            onGo={() => {
+              // The note about a copied link belongs to this screen.
+              setShareStatus(null)
+              // After a reload there is no gate to release — the mic has to
+              // be re-acquired, and it must happen inside this tap.
+              if (pendingResume()) void start('guided')
+              else releaseIntroGate()
             }}
-          >
-            <Show
-              when={legendTierSrc(peekLegend() as string, 'full')}
-              fallback={
-                <div class="mirror-legend-portrait">
-                  <LegendCaricature legend={peekLegend() as string} />
-                </div>
-              }
-            >
-              {(src) => (
-                <>
-                  {/* Tier picked by the browser from real device pixels
-                      rather than by arithmetic here: box width x DPR, so
-                      zoom, DPR and orientation are all handled at once and
-                      the mushy-caricature failure cannot come back. `sizes`
-                      mirrors .mirror-peek-card's width — keep them in sync.
-                      If a browser rejects the min() expression it falls back
-                      to 100vw and over-picks `full`, which errs sharp. */}
-                  <img
-                    class="mirror-back-img"
-                    src={src()}
-                    srcset={`${legendTierSrc(peekLegend() as string, 'mid') ?? src()} 360w, ${src()} 928w`}
-                    sizes="min(400px, 82vw, 35vh)"
-                    alt=""
-                  />
-                  <div class="mirror-back-scrim" />
-                </>
-              )}
-            </Show>
-            <div class="mirror-legend-caption">
-              <span class="mirror-legend-kicker">
-                <IconSpark size={10} />
-                {` ${VOICEPRINT.yourTwin} `}
-                <IconSpark size={10} />
-              </span>
-              <strong class="mirror-legend-name">{peekLegend()}</strong>
-              <span class="mirror-legend-epithet">
-                {legendArt(peekLegend() as string).epithet}
-              </span>
-              <Show when={session().range?.voiceHint}>
-                <span class="mirror-legend-type">
-                  {withSlots(VOICEPRINT.typeRange(slots('type')), {
-                    type: () => voiceTypeName(session().range?.voiceHint ?? ''),
-                  })}
-                </span>
-              </Show>
-            </div>
-          </div>
-          <p>
-            {twinPeekLine(
-              peekLegend() as string,
-              session().range?.voiceHint ?? null,
-            )}
-          </p>
-          <div class="mirror-actions">
-            <button
-              class="mirror-cta mirror-cta-ready"
-              onClick={() => {
-                // The note about a copied link belongs to this screen.
-                setShareStatus(null)
-                // After a reload there is no gate to release — the mic has to
-                // be re-acquired, and it must happen inside this tap.
-                if (pendingResume()) void start('guided')
-                else releaseIntroGate()
-              }}
-            >
-              {MIRROR_RUN.addAccuracy}
-            </button>
-            {/* Quiet on purpose: the button above is the way on, and this
-                must not compete with it. But the twin is what people want to
-                show someone, and this is where they meet it. */}
-            <button
-              type="button"
-              class="mirror-textbtn mirror-peek-link"
-              data-testid="mirror-peek-copy-link"
-              onClick={() => void onCopyPeekLink()}
-            >
-              <IconLink size={16} />
-              {MIRROR_RUN.copyLink}
-            </button>
-            {/* A resumed run sits at phase 'match', where the mic panel does
-                not render and the reducer ignores 'mic-denied' — so without
-                this a revoked permission would leave the button doing
-                nothing at all. pendingResume stays true after a failure, so
-                the tap above is still a retry. */}
-            <Show
-              when={pendingResume() && (micError() !== null || micSilent())}
-            >
-              <p class="mirror-error">
-                {micError()?.message ?? MIC_PANEL.quiet}
-              </p>
-            </Show>
-          </div>
-          <p class="mirror-dim">{MIRROR_RUN.fiveNotes}</p>
-          <ShareStatusNote status={shareStatus()} />
-        </section>
+            onCopyLink={() => void onCopyPeekLink()}
+          />
+        )}
       </Show>
 
       <Show when={isTaskPhase() && subPhase() !== 'twin-peek'}>

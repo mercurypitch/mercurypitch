@@ -46,7 +46,7 @@ import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { registerMicIndicator } from '@/lib/mic-sentinel'
 import type { DemoKind } from '@/lib/mirror/demo-timeline'
 import { buildDemoTimeline } from '@/lib/mirror/demo-timeline'
-import type { F0Frame, MatchTake, MirrorResult } from '@/lib/mirror/metrics'
+import type { F0Frame, MatchTake, MirrorResult, RangeResult, } from '@/lib/mirror/metrics'
 import { computeMirrorResult, computeRange, pickMatchTargets, } from '@/lib/mirror/metrics'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { startReferenceTone } from '@/lib/reference-tone'
@@ -145,6 +145,12 @@ export interface BeatVoiceprintProps {
   onComplete: (result: MirrorResult, glides: F0Frame[][]) => void
   /** Mic died mid-run — route onward rather than stall on a dead take. */
   onDenied: () => void
+  /**
+   * The range the run will end on, said before the last step while the
+   * singer reads what to do and nothing is recorded: the time for work that
+   * would disturb a take.
+   */
+  onRange?: (range: RangeResult) => void
 }
 
 export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
@@ -487,6 +493,7 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
 
     if (targets.length > 0) {
       setStep(4)
+      if (glideRange !== null) props.onRange?.(glideRange)
       // One gate before the series, not one per note: rounds 2-5 keeping
       // their rhythm is what makes it feel like call-and-response rather
       // than five separate exercises.

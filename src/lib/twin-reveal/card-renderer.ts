@@ -1,0 +1,319 @@
+// ============================================================
+// Card renderer — one WebGL2 context, one program, five pictures
+// ============================================================
+//
+// Draws the voice twin's card. Everything slow happens before the first
+// frame: the program is asked for at once and never waited on (the driver
+// compiles beside the page where it offers KHR_parallel_shader_compile, see
+// src/lib/merc/programs.ts for what asking too early costs), and the five
+// printed sheets go up one at a time. While the card moves there are two
+// draws a frame with the reflection on the floor, one without, and no upload.
+//
+// dispose() hands the context back. A browser keeps about sixteen of them
+// and drops the oldest for a new one, so a reveal that kept its own would in
+// time take Merc's.
+
+import { CARD_THICKNESS, cardMesh, VERTEX_SIZE } from './card-mesh'
+import { CARD_FRAG, CARD_VERT } from './card-shaders'
+import type { CardFrame } from './reveal-frame'
+
+/** The sheets by the shader's own names: twin, its mask, range, its mask, painting. */
+export const CARD_SHEETS = ['tA', 'mA', 'tB', 'mB', 'tP'] as const
+export type CardSheet = (typeof CARD_SHEETS)[number]
+
+const UNIFORMS = [
+  'uP',
+  'uR',
+  'uT',
+  'uL',
+  'uVeil',
+  'uCap',
+  'uBand',
+  'uLt',
+  'uMir',
+  'uLight',
+] as const
+type Uniform = (typeof UNIFORMS)[number]
+
+/** The eye stands this many card heights away. */
+const EYE = 2.6
+const NEAR = 0.5
+const FAR = 6
+
+export interface CardRenderer {
+  /** True once the driver has finished the program; asking never waits. */
+  readonly linked: () => boolean
+  /** Sends one printed sheet up; the caller may let go of it after. */
+  readonly upload: (sheet: CardSheet, source: HTMLCanvasElement) => void
+  /** The stage in CSS pixels, and device pixels for each of them. */
+  readonly resize: (width: number, height: number, density: number) => void
+  readonly draw: (frame: CardFrame) => void
+  readonly dispose: () => void
+}
+
+/** Column-major turn: yaw first, then pitch, then roll. Degrees. */
+export function turnMatrix(yaw: number, pitch: number, roll: number): number[] {
+  const rad = Math.PI / 180
+  const [cy, sy] = [Math.cos(yaw * rad), Math.sin(yaw * rad)]
+  const [cx, sx] = [Math.cos(pitch * rad), Math.sin(pitch * rad)]
+  const [cz, sz] = [Math.cos(roll * rad), Math.sin(roll * rad)]
+  const times = (a: readonly number[], b: readonly number[]): number[] => {
+    const r: number[] = []
+    for (let c = 0; c < 3; c++) {
+      for (let i = 0; i < 3; i++) {
+        r.push(
+          a[i] * b[c * 3] + a[3 + i] * b[c * 3 + 1] + a[6 + i] * b[c * 3 + 2],
+        )
+      }
+    }
+    return r
+  }
+  const aboutY = [cy, 0, -sy, 0, 1, 0, sy, 0, cy]
+  const aboutX = [1, 0, 0, 0, cx, sx, 0, -sx, cx]
+  const aboutZ = [cz, sz, 0, -sz, cz, 0, 0, 0, 1]
+  return times(aboutZ, times(aboutX, aboutY))
+}
+
+function startProgram(gl: WebGL2RenderingContext): WebGLProgram {
+  const program = gl.createProgram()
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, CARD_VERT],
+    [gl.FRAGMENT_SHADER, CARD_FRAG],
+  ] as const) {
+    const shader = gl.createShader(type)
+    if (shader === null) throw new Error('No shader object')
+    gl.shaderSource(shader, source)
+    gl.compileShader(shader)
+    gl.attachShader(program, shader)
+    // Goes with the program.
+    gl.deleteShader(shader)
+  }
+  gl.linkProgram(program)
+  return program
+}
+
+/**
+ * Null where the browser has no WebGL2 to give, or only one drawn by the CPU
+ * (`software` takes that one all the same: for pictures, never for a page).
+ * `onLost` is called at most once, when the context is gone for good as far
+ * as this renderer is concerned: it does not build itself up again.
+ */
+export function createCardRenderer(
+  canvas: HTMLCanvasElement,
+  options: {
+    readonly isSoftware: (renderer: unknown) => boolean
+    readonly software?: boolean
+    readonly onLost: () => void
+  },
+): CardRenderer | null {
+  const software = options.software === true
+  const gl = canvas.getContext('webgl2', {
+    antialias: true,
+    alpha: true,
+    premultipliedAlpha: true,
+    powerPreference: 'high-performance',
+    failIfMajorPerformanceCaveat: !software,
+  })
+  if (gl === null) return null
+  const giveBack = (): void => {
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+  }
+  if (!software) {
+    const info = gl.getExtension('WEBGL_debug_renderer_info')
+    const name: unknown = gl.getParameter(
+      info === null ? gl.RENDERER : info.UNMASKED_RENDERER_WEBGL,
+    )
+    if (options.isSoftware(name)) {
+      giveBack()
+      return null
+    }
+  }
+
+  const parallel = gl.getExtension('KHR_parallel_shader_compile')
+  const program = startProgram(gl)
+  const mesh = cardMesh()
+  const triangles = mesh.length / VERTEX_SIZE
+  const buffer = gl.createBuffer()
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+  gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW)
+  const sheets = new Map<CardSheet, WebGLTexture>()
+  let places: Record<Uniform, WebGLUniformLocation | null> | null = null
+  let stage = { width: 1, height: 1 }
+  let gone = false
+
+  const lost = (e: Event): void => {
+    e.preventDefault()
+    if (gone) return
+    gone = true
+    options.onLost()
+  }
+  canvas.addEventListener('webglcontextlost', lost)
+
+  const linked = (): boolean =>
+    !gone &&
+    (parallel === null ||
+      gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR) === true)
+
+  // The first read of the program waits for the driver, so it is left until
+  // somebody draws.
+  const begin = (): Record<Uniform, WebGLUniformLocation | null> => {
+    if (gl.getProgramParameter(program, gl.LINK_STATUS) !== true) {
+      throw new Error(`Card program: ${gl.getProgramInfoLog(program)}`)
+    }
+    gl.useProgram(program)
+    for (const [name, size, offset] of [
+      ['p', 3, 0],
+      ['n', 3, 12],
+      ['k', 1, 24],
+    ] as const) {
+      const at = gl.getAttribLocation(program, name)
+      gl.enableVertexAttribArray(at)
+      gl.vertexAttribPointer(at, size, gl.FLOAT, false, VERTEX_SIZE * 4, offset)
+    }
+    CARD_SHEETS.forEach((name, unit) => {
+      gl.uniform1i(gl.getUniformLocation(program, name), unit)
+    })
+    gl.enable(gl.DEPTH_TEST)
+    gl.enable(gl.CULL_FACE)
+    gl.cullFace(gl.BACK)
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+    gl.clearColor(0, 0, 0, 0)
+    return Object.fromEntries(
+      UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)]),
+    ) as Record<Uniform, WebGLUniformLocation | null>
+  }
+
+  const upload = (sheet: CardSheet, source: HTMLCanvasElement): void => {
+    if (gone) return
+    const old = sheets.get(sheet)
+    if (old !== undefined) gl.deleteTexture(old)
+    const texture = gl.createTexture()
+    sheets.set(sheet, texture)
+    gl.activeTexture(gl.TEXTURE0 + CARD_SHEETS.indexOf(sheet))
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    const set = (name: number, value: number): void =>
+      gl.texParameteri(gl.TEXTURE_2D, name, value)
+    set(gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    set(gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    set(gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    set(gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    // A card seen from the side: without it the print turns to mush there.
+    const slant = gl.getExtension('EXT_texture_filter_anisotropic')
+    if (slant !== null) {
+      const most = Number(gl.getParameter(slant.MAX_TEXTURE_MAX_ANISOTROPY_EXT))
+      gl.texParameterf(
+        gl.TEXTURE_2D,
+        slant.TEXTURE_MAX_ANISOTROPY_EXT,
+        Math.min(8, most),
+      )
+    }
+  }
+
+  const resize = (width: number, height: number, density: number): void => {
+    stage = { width, height }
+    const w = Math.max(1, Math.round(width * density))
+    const h = Math.max(1, Math.round(height * density))
+    if (canvas.width !== w) canvas.width = w
+    if (canvas.height !== h) canvas.height = h
+    if (!gone) gl.viewport(0, 0, w, h)
+  }
+
+  const draw = (f: CardFrame): void => {
+    if (gone || sheets.size < CARD_SHEETS.length || f.height <= 0) return
+    places ??= begin()
+    const at = places
+    // One unit is the card's height, and the eye keeps its distance, so the
+    // card's size on the stage is exact at its middle.
+    const across = stage.width / f.height
+    const up = stage.height / f.height
+    const depth = FAR - NEAR
+    gl.uniformMatrix4fv(
+      at.uP,
+      false,
+      new Float32Array([
+        (2 * EYE) / across,
+        0,
+        0,
+        0,
+        0,
+        (2 * EYE) / up,
+        0,
+        0,
+        0,
+        0,
+        -(FAR + NEAR) / depth,
+        -1,
+        0,
+        0,
+        (-2 * FAR * NEAR) / depth,
+        0,
+      ]),
+    )
+    gl.uniformMatrix3fv(at.uR, false, turnMatrix(f.yaw, f.pitch, f.roll))
+    const middleY = (stage.height / 2 - f.y) / f.height
+    gl.uniform3f(
+      at.uT,
+      (f.x - stage.width / 2) / f.height,
+      middleY,
+      -EYE - CARD_THICKNESS / 2,
+    )
+    gl.uniform1f(at.uL, f.line)
+    gl.uniform1f(at.uVeil, f.veil)
+    gl.uniform1f(at.uCap, f.caption)
+    gl.uniform1f(at.uBand, f.band)
+    gl.uniform2f(at.uLt, f.lightX, f.lightY)
+    gl.uniform1f(at.uLight, f.brightness)
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    if (f.mirror > 0.01) {
+      // The floor: the same card once more, upside down and fading.
+      gl.uniform3f(at.uMir, 1, middleY - 0.545, f.mirror)
+      gl.cullFace(gl.FRONT)
+      gl.enable(gl.BLEND)
+      gl.drawArrays(gl.TRIANGLES, 0, triangles)
+      gl.disable(gl.BLEND)
+      gl.cullFace(gl.BACK)
+      gl.clear(gl.DEPTH_BUFFER_BIT)
+    }
+    gl.uniform3f(at.uMir, 0, 0, 0)
+    gl.drawArrays(gl.TRIANGLES, 0, triangles)
+  }
+
+  const dispose = (): void => {
+    canvas.removeEventListener('webglcontextlost', lost)
+    const already = gone
+    gone = true
+    if (already) {
+      // The driver took everything back; the canvas still holds its pixels.
+      canvas.width = 0
+      canvas.height = 0
+      return
+    }
+    for (const texture of sheets.values()) gl.deleteTexture(texture)
+    sheets.clear()
+    gl.deleteBuffer(buffer)
+    const finish = (polls: number): void => {
+      const busy =
+        parallel !== null &&
+        polls > 0 &&
+        !gl.isContextLost() &&
+        gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR) !== true
+      // Losing a context while Windows still compiles for it holds the page
+      // until that ends, so wait for it beside the page (Merc's lesson).
+      if (busy) {
+        window.setTimeout(() => finish(polls - 1), 200)
+        return
+      }
+      gl.deleteProgram(program)
+      giveBack()
+      canvas.width = 0
+      canvas.height = 0
+    }
+    finish(300)
+  }
+
+  return { linked, upload, resize, draw, dispose }
+}

@@ -89,7 +89,12 @@ const PIN_LOW = '[data-testid="onboarding-pin-low"]'
 const PIN_HIGH = '[data-testid="onboarding-pin-high"]'
 const CARD_RANGE = '[data-testid="onboarding-card-range"]'
 const TWIN = '[data-testid="onboarding-twin"]'
-const CONTINUE = '[data-testid="onboarding-continue"]'
+/** The turning card's own stage, and the line under its heading at rest. */
+const TURNING = '[data-testid="twin-reveal"]'
+const TURNED = `${TURNING}[data-done="on"]`
+/** The way on, on whichever of the two reveals is up, and on the line. */
+const CONTINUE =
+  '[data-testid="onboarding-continue"], [data-testid="twin-reveal-go"]'
 const SEE_SAVED = '[data-testid="onboarding-see-saved"]'
 const KEEP = '[data-testid="account-offer"]'
 const KEEP_NOT_NOW = '[data-testid="keep-not-now"]'
@@ -545,8 +550,9 @@ const readLayout = () => {
     rangeMeaning: id('range-meaning'),
     findRange: id('find-range'),
     seeSaved: id('see-saved'),
-    continue: id('continue'),
-    share: id('share'),
+    continue: id('continue') ?? box('[data-testid="twin-reveal-go"]'),
+    share: id('share') ?? box('[data-testid="twin-reveal-share"]'),
+    playAgain: box('[data-testid="twin-reveal-again"]'),
     retry: id('retry'),
     withoutMic: id('without-mic'),
     sungLane: id('sung-lane'),
@@ -577,6 +583,7 @@ const readLayout = () => {
     'seeSaved',
     'continue',
     'share',
+    'playAgain',
     'retry',
     'withoutMic',
     'again',
@@ -635,6 +642,10 @@ const readLayout = () => {
     ['continue', 'findRange'],
     ['findRange', 'share'],
     ['continue', 'share'],
+    ['continue', 'playAgain'],
+    ['share', 'playAgain'],
+    ['playAgain', 'findRange'],
+    ['skip', 'continue'],
     ['steps', 'sungLane'],
     ['skip', 'sungLane'],
     ['line', 'sungLane'],
@@ -1461,16 +1472,33 @@ async function measureRange(page, kit, how) {
 }
 
 /**
- * The card, which comes by itself once the range has had its moment, or on
+ * The reveal, which comes by itself once the range has had its moment, or on
  * `see`, the first note's own See my voice, for a range kept: it says the
  * range, the twin is found, and the three ways on are Keep, the range again
- * and Share.
+ * and Share. It is the card that turns, waited for until it rests; the two
+ * cards for a range with no twin, and in a webview that cannot draw the other.
  */
 async function reveal(page, kit, range, see = null) {
   if (see !== null) await page.locator(see).tap()
   await expectBeat(page, kit, 'reveal', 'the card')
+  await page
+    .waitForFunction(
+      ([turned, cards]) =>
+        document.querySelector(turned) !== null ||
+        document.querySelector(cards) !== null,
+      [TURNED, CARD_RANGE],
+      // It turns for eight seconds.
+      { timeout: kit.stepTimeoutMs + 8000 },
+    )
+    .catch(() => {
+      throw new Error('reveal: no card came to rest')
+    })
   await settleAnimations(page, LAYER)
-  const card = (await page.locator(CARD_RANGE).textContent())?.trim() ?? ''
+  const turned = (await page.locator(TURNED).count()) > 0
+  const words = turned
+    ? page.locator(`${TURNING} h1 + p`)
+    : page.locator(CARD_RANGE)
+  const card = (await words.textContent())?.trim() ?? ''
   // The range in words, as Merc says it, and how wide: "E2 to G4 \u00b7
   // about two octaves".
   if (!card.startsWith(`${range.low} to ${range.high} \u00b7 `)) {
@@ -1486,6 +1514,11 @@ async function reveal(page, kit, range, see = null) {
   )
   if (ways.join('|') !== 'Keep my voiceprint|Find my range again') {
     throw new Error(`reveal: the ways on read ${JSON.stringify(ways)}`)
+  }
+  if (turned) {
+    await expectLayout(page, 'reveal')
+    const shared = await page.locator(`${TURNING} h1`).textContent()
+    return `"${card}", "${shared?.trim() ?? ''}"`
   }
   // The twin comes in as its own card as the print finishes: no button.
   if ((await page.locator(TWIN).count()) === 0) {

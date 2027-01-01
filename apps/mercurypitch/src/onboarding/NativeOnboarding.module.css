@@ -61,6 +61,12 @@
   animation: onboarding-in var(--mp-in, 280ms) ease-out both;
 }
 
+/* Over the reveal's night, which has the whole layer. */
+.layer[data-beat='reveal'] .top {
+  position: relative;
+  z-index: 1;
+}
+
 /* A bar a step, lit from the left up to the one the singer is on. */
 .steps {
   flex: 1 1 auto;

@@ -14,6 +14,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MirrorResult } from '@/lib/mirror/metrics'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import type { OpenResult, ProbeResult, VoiceSession } from '@/lib/voice-session'
 
@@ -249,6 +250,30 @@ describe('the voiceprint counter', () => {
     ])
     const outOfThree = run.screens.filter((text) => /\bof 3\b/.test(text))
     expect(outOfThree).toEqual([])
+  })
+
+  it('says the range once, before the last step, while its words are read', async () => {
+    const order: string[] = []
+    const onRange = vi.fn(() => order.push(counter()))
+    const onComplete = vi.fn()
+    render(() => (
+      <BeatVoiceprint
+        onComplete={onComplete}
+        onDenied={() => {}}
+        onRange={onRange}
+      />
+    ))
+    for (let i = 0; i < 1000 && onComplete.mock.calls.length === 0; i++) {
+      const ready = readyButton()
+      if (ready !== null) fireEvent.click(ready)
+      await vi.advanceTimersByTimeAsync(250)
+    }
+
+    expect(onRange).toHaveBeenCalledTimes(1)
+    expect(order).toEqual(['Step 4 of 4 · Match'])
+    // The same range the run ends on, so the card printed for it is the one.
+    const [result] = onComplete.mock.calls[0] as [MirrorResult]
+    expect(onRange).toHaveBeenCalledWith(result.range)
   })
 
   it('counts the five-note match as it goes, then puts the count away', async () => {

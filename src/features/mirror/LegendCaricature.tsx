@@ -47,7 +47,7 @@ export interface LegendArt {
 
 // Portrait canvas is 220 × 280. A single connected bust so every legend reads
 // as the same "person", varied only by hair / accessory + constellation.
-const BASE_BODY =
+export const LEGEND_BUST =
   'M110,52 C86,52 72,72 72,98 C72,118 82,134 94,142 L94,150 ' +
   'C58,158 40,200 34,280 L186,280 C180,200 162,158 126,150 L126,142 ' +
   'C138,134 148,118 148,98 C148,72 134,52 110,52 Z'
@@ -766,6 +766,15 @@ export function legendArt(name: string): LegendDrawing {
 }
 
 /**
+ * What is drawn when there is no picture: the singer's own constellation, or
+ * the shared one for a singer nobody has drawn yet.
+ */
+export function legendConstellation(name: string): LegendDrawing {
+  const own = legendArt(name)
+  return own.stars.length > 0 ? own : FALLBACK
+}
+
+/**
  * Which sized asset a box should be handed.
  *
  * The full portraits are 928x1152. Handing one to a 30x37 box asks the
@@ -825,12 +834,7 @@ export const LegendCaricature: Component<{
    */
   tier?: LegendTier
 }> = (props) => {
-  // What is drawn when there is no picture: the singer's own constellation,
-  // or the shared one for a singer nobody has drawn yet.
-  const art = (): LegendDrawing => {
-    const own = legendArt(props.legend)
-    return own.stars.length > 0 ? own : FALLBACK
-  }
+  const art = (): LegendDrawing => legendConstellation(props.legend)
   const starAt = (i: number): Star => art().stars[i]
   const src = (): string | undefined =>
     legendTierSrc(props.legend, props.tier ?? 'full')
@@ -872,7 +876,7 @@ export const LegendCaricature: Component<{
               stroke="rgba(150,165,255,0.22)"
               stroke-width="0.6"
             >
-              <path d={BASE_BODY} />
+              <path d={LEGEND_BUST} />
               <For each={art().silhouette ?? []}>{(d) => <path d={d} />}</For>
             </g>
 

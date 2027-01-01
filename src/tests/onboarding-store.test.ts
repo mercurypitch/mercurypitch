@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { BEAT_ORDER } from '@/features/onboarding/flow'
 import type { MirrorResult } from '@/lib/mirror/metrics'
-import { advanceBeat, chooseTrack, closeOnboarding, currentBeat, firstNote, flowOpen, markMicDenied, micDenied, onboardingBeads, openBeat, openMuseumHall, recordFirstNote, recordVoiceprint, replayMode, resetOnboarding, setBeatsAvailable, setPlanDue, startOnboarding, track, voiceStrip, } from '@/stores/onboarding-store'
+import { advanceBeat, chooseTrack, closeOnboarding, comingBeat, currentBeat, firstNote, flowOpen, markMicDenied, micDenied, onboardingBeads, openBeat, openMuseumHall, recordFirstNote, recordVoiceprint, replayMode, resetOnboarding, setBeatsAvailable, setPlanDue, startOnboarding, track, voiceStrip, } from '@/stores/onboarding-store'
 
 describe('onboarding replay', () => {
   it('startOnboarding clears mic denial, track and first note', () => {
@@ -101,6 +101,24 @@ describe('the questions in the walk', () => {
 
     // Assert
     expect(currentBeat()).toBe('map')
+  })
+
+  it('names the beat that comes next without going there', () => {
+    // Arrange
+    resetOnboarding()
+    setBeatsAvailable(BEAT_ORDER)
+    chooseTrack('full')
+    recordVoiceprint(RESULT)
+    openBeat('twin')
+
+    // Act, Assert: asked twice, and still on the twin.
+    expect(comingBeat()).toBe('keep')
+    expect(comingBeat()).toBe('keep')
+    expect(currentBeat()).toBe('twin')
+
+    // A walk without Keep comes to something else.
+    setBeatsAvailable(BEAT_ORDER.filter((beat) => beat !== 'keep'))
+    expect(comingBeat()).not.toBe('keep')
   })
 
   it('draws a bead for the questions while the plan is due', () => {

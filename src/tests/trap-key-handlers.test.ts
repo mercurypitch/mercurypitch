@@ -60,6 +60,17 @@ const HOSTS = [
     ],
   },
   {
+    // The twin's reveal over the Voice Mirror. First Light's own reaches the
+    // same stage from its entry above.
+    name: "the Voice Mirror's twin",
+    entry: 'src/features/mirror/TwinPeek.tsx',
+    reaches: [
+      'src/features/twin-reveal/TwinRevealDoor.tsx',
+      'src/features/twin-reveal/RevealStage.tsx',
+      'src/lib/use-focus-trap.ts',
+    ],
+  },
+  {
     name: 'the Guitar Night mix controls',
     entry: 'src/features/guitar-night/GuitarNightMixControls.tsx',
     reaches: ['src/components/icons.tsx', 'src/lib/use-focus-trap.ts'],
