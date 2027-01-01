@@ -439,13 +439,21 @@
    whose column is wider than the stack leaves it (Karaoke's, 320 px)
    publishes its width, --page-column-space (lib/foot-space.ts), and the
    stack narrows to stand beside it: at 780x360 it lay over Karaoke's key.
+   A page's dock is the floor only as far as one notice still fits over it:
+   the Piano stage's bar stands above the open cookie question, and at
+   568x320 that left the stack 5 px. The notice then lies over the bar until
+   it goes, and hands it the taps.
    The condition is SHORT_TOUCH_LANDSCAPE_QUERY (use-viewport.ts). */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
   .notificationContainer {
+    --toast-dock: min(
+      var(--page-dock-space, 0px),
+      calc(100dvh - 48px - 1.2rem - 5.5rem)
+    );
     --toast-floor: max(
       var(--tabbar-space, 0px),
       var(--safe-bottom, 0px),
-      var(--page-dock-space, 0px),
+      var(--toast-dock),
       var(--consent-banner-space, 0px),
       var(--verify-banner-space, 0px)
     );
@@ -465,6 +473,13 @@
     max-height: calc(100dvh - 48px - var(--toast-floor) - 1.2rem);
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  /* As above: a browser with no dvh stands the stack on the whole dock. */
+  @supports not (height: 1dvh) {
+    .notificationContainer {
+      --toast-dock: var(--page-dock-space, 0px);
+    }
   }
 
   /* Over the stage's notes, as the phone's stack is over its page: the

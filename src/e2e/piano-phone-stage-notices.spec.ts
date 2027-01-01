@@ -45,11 +45,15 @@ async function openPiano(
   await expect(page.locator(BAR)).toBeVisible({ timeout: 20_000 })
 }
 
-/** A notice as the app raises one, at rest: its box, and the bar's. */
+type Box = [left: number, top: number, right: number, bottom: number]
+
+/** A notice as the app raises one, alone in the stack and at rest: its box,
+ *  the stack's and the bar's. */
 async function noticeAndBar(
   page: Page,
-): Promise<{ notice: number[]; bar: number[] }> {
-  await page.evaluate(() => {
+  message = 'Your mic is off. Turn it on to be heard and scored.',
+): Promise<{ notice: Box; stack: Box; bar: Box }> {
+  await page.evaluate((message) => {
     const pp = (
       window as unknown as {
         __pp: {
@@ -63,32 +67,32 @@ async function noticeAndBar(
         }
       }
     ).__pp
-    pp.appStore.showNotification(
-      'Your mic is off. Turn it on to be heard and scored.',
-      'info',
-      { durationMs: 60_000 },
-    )
-  })
+    pp.appStore.showNotification(message, 'info', { durationMs: 60_000 })
+  }, message)
   const notice = page
     .getByRole('region', { name: 'Notifications' })
     .locator('> div')
-    .first()
+    .filter({ hasText: message })
   await expect(notice).toBeVisible()
   await notice.evaluate((el) =>
     Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
   )
-  const box = async (sel: string): Promise<number[]> =>
-    page.evaluate((s) => {
-      const r = document.querySelector(s)!.getBoundingClientRect()
-      return [r.left, r.top, r.right, r.bottom].map(Math.round)
-    }, sel)
-  return {
-    notice: await notice.evaluate((el) => {
-      const r = el.getBoundingClientRect()
-      return [r.left, r.top, r.right, r.bottom].map(Math.round)
-    }),
-    bar: await box(BAR),
-  }
+  return notice.evaluate((el, barSelector) => {
+    const stack = el.parentElement!
+    // A dev server has no servers behind it, and the app says so in a notice.
+    for (const other of stack.children) {
+      if (other !== el) (other as HTMLElement).style.display = 'none'
+    }
+    const box = (of: Element): Box => {
+      const r = of.getBoundingClientRect()
+      return [r.left, r.top, r.right, r.bottom].map(Math.round) as Box
+    }
+    return {
+      notice: box(el),
+      stack: box(stack),
+      bar: box(document.querySelector(barSelector)!),
+    }
+  }, BAR)
 }
 
 for (const size of [
@@ -110,5 +114,40 @@ for (const size of [
       },
       `notice ${notice.join(', ')}, bar ${bar.join(', ')}`,
     ).toEqual({ onTheBar: true, inTheWindow: true })
+  })
+}
+
+// While the cookie question is open, the bar stands above it. On a phone on
+// its side that leaves no room for a notice over the bar, and a strip of 5 px
+// was all there was of it at 568x320. The build has no question here, so the
+// room it takes is said in its place (ConsentBanner.tsx).
+for (const { question, ...size } of [
+  { width: 568, height: 320, question: 172 },
+  { width: 740, height: 360, question: 153 },
+]) {
+  test(`at ${size.width}x${size.height}, a notice is whole while the cookie question is open @smoke`, async ({
+    page,
+  }) => {
+    await openPiano(page, size)
+    await page.evaluate((space) => {
+      document.documentElement.style.setProperty(
+        '--consent-banner-space',
+        `${space}px`,
+      )
+    }, question)
+
+    const { notice, stack } = await noticeAndBar(
+      page,
+      'Your mic is off. Turn it on to be heard and scored while the song plays, or go on without it.',
+    )
+
+    expect(
+      {
+        whole: notice[1] >= stack[1] && notice[3] <= stack[3],
+        aboveTheQuestion: stack[3] <= size.height - question,
+        underTheHeader: stack[1] >= 48,
+      },
+      `notice ${notice.join(', ')}, stack ${stack.join(', ')}`,
+    ).toEqual({ whole: true, aboveTheQuestion: true, underTheHeader: true })
   })
 }

@@ -187,6 +187,7 @@ export const SingingMobileStage: Component<SingingMobileStageProps> = (
     <div
       classList={{
         [styles.stage]: true,
+        [styles.aboveQuestion]: true,
         [styles.sideways]: isShortTouchLandscape(),
         // The session pill below is in the column: on its side the key's
         // chip steps aside for it (the stylesheet's `.inSession`).

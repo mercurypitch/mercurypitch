@@ -223,3 +223,31 @@ describe('Toast is a plain single-row rectangle', () => {
     expect(size('.notificationBody > strong')).toBe(size('.notificationText'))
   })
 })
+
+// A page's bar can stand high up: Piano's does over the open cookie question,
+// and the stack on it came out 5 px high at 568x320
+// (src/e2e/piano-phone-stage-notices.spec.ts).
+describe('REQ-TMV-004 — Notices on a phone on its side', () => {
+  const block = NOTIFICATIONS_CSS.slice(
+    NOTIFICATIONS_CSS.indexOf(
+      '@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px)',
+    ),
+    NOTIFICATIONS_CSS.indexOf('@media (prefers-reduced-motion'),
+  )
+
+  it("stands on the page's bar as far as one notice still fits over it", () => {
+    expect(block).toMatch(
+      /--toast-dock\s*:\s*min\(\s*var\(--page-dock-space, 0px\),\s*calc\(100dvh - [^;]*\)\s*\);/,
+    )
+    expect(block).toMatch(
+      /--toast-floor\s*:\s*max\([^;]*var\(--toast-dock\)[^;]*\);/,
+    )
+  })
+
+  // As for the upright phone above: `bottom` reads it through a var().
+  it('stands on the whole bar in a browser without dvh', () => {
+    expect(block).toMatch(
+      /@supports not \(height: 1dvh\) \{\s*\.notificationContainer \{\s*--toast-dock\s*:\s*var\(--page-dock-space, 0px\);/,
+    )
+  })
+})
