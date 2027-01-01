@@ -50,9 +50,10 @@ else the page did in between. `sound lost` says how much later the song's sound
 comes than two seconds before: a gap in it. That is sure only a second after the
 gap, so it may be on the next line. The two seconds after the singer goes on or
 off have a line of their own, and a pause has none. After the song there is one
-line for all of it and one for the singer, where a gap counts to the press
-before it. The TV sends those until the server confirms them, and then says
-thank you. While the page has a lot to tell the party, lines are left out.
+line for all of it and one for the singer. There a gap counts to the press
+before it, or to one less than a second after it. The TV sends those until the
+server confirms them, and then says thank you. While the page has a lot to tell
+the party, lines are left out.
 
 No line of `?debug=1` names a song or the party: in the server's log each starts
 with `[tv ` and six characters of the room's id, the same all through a party.

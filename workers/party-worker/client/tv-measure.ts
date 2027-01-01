@@ -167,11 +167,10 @@ function createSoundWatch() {
       if (at - since <= SETTLED_MS) before = Math.min(before, late)
       readings.push({ at, late })
     },
-    /** In milliseconds. */
+    /** In milliseconds. Below zero, it has caught up with some. */
     lost(): number {
       const now = performance.now()
       readings = readings.filter(({ at }) => now - at <= SETTLED_MS)
-      if (since === null || now - since < SETTLED_MS) return 0
       if (readings.length === 0) return 0
       const late = Math.min(...readings.map((one) => one.late))
       const lost = late - before
@@ -251,7 +250,8 @@ export function createTvMeasure(page: {
     if (pace === undefined || song.isPaused) return
     const { fresh, settling } = song
     const lost = song.sound.lost()
-    const cause = fresh ?? settling
+    // A voice that goes off holds up nothing: the gap is from the "on" before.
+    const cause = fresh?.isOn === true ? fresh : (settling ?? fresh)
     if (cause !== null) cause.lost += lost
     if (fresh !== null) {
       fresh.slowest = pace.slowest
@@ -262,7 +262,7 @@ export function createTvMeasure(page: {
       ...song,
       all,
       lost: song.lost + lost,
-      settling: fresh,
+      settling: fresh === null ? null : cause,
       fresh: null,
     }
     const after =
@@ -323,7 +323,6 @@ export function createTvMeasure(page: {
       isPaused,
       runsSince: performance.now(),
       sound: createSoundWatch(),
-      settling: null,
     }
     startOver()
   }
@@ -347,8 +346,12 @@ export function createTvMeasure(page: {
       if (position !== null) song.sound.at(position)
       const { here, on } = original.view()
       const isOn = here && on
-      if (isOn !== (latest()?.isOn ?? false))
+      const before = latest()
+      if (isOn !== (before?.isOn ?? false)) {
         turn(isOn, performance.now() - took)
+        // The page took the voice off itself, because of the "on" before.
+        if (on && !here) song = { ...song, settling: before }
+      }
       stage.spent?.('singer', took)
       if (song.fresh !== null) song.fresh.took = Math.max(song.fresh.took, took)
       const last = latest()

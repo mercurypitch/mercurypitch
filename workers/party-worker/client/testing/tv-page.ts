@@ -58,27 +58,34 @@ const sound = {
   began: 0,
   stoodAt: null as number | null,
   isPaused: false,
-  isOver: false,
+  hasFailed: false,
   end: (): void => undefined,
+  fail: (_code: number): void => undefined,
 }
 vi.mock('../song-sound', () => ({
-  createSongSound: (events: { onPlaying(): void; onEnded(): void }) => {
+  createSongSound: (events: {
+    onPlaying(): void
+    onEnded(): void
+    onFailed(code: number): void
+  }) => {
     sound.end = events.onEnded
+    sound.fail = events.onFailed
     return {
       load() {
         sound.began = performance.now()
-        sound.stoodAt = null
-        sound.isOver = false
+        sound.hasFailed = false
         setTimeout(events.onPlaying, 30)
       },
       play: () => undefined,
       pause: () => undefined,
       stop: () => undefined,
       position: () =>
-        ((sound.stoodAt ?? performance.now()) - sound.began) / 1000,
+        sound.hasFailed
+          ? 0
+          : ((sound.stoodAt ?? performance.now()) - sound.began) / 1000,
       seconds: () => 600,
-      isOn: () => !sound.isPaused && !sound.isOver,
-      isRunning: () => sound.stoodAt === null,
+      isOn: () => !sound.isPaused && !sound.hasFailed,
+      isRunning: () => sound.stoodAt === null && !sound.hasFailed,
       isWaiting: () => false,
       isPaused: () => sound.isPaused,
       context: () => null,
@@ -177,6 +184,8 @@ class Line {
         after: { itemId, kind: 'held', revealMs: 0 },
       }
     }
+    if (message.t === 'failed')
+      party = { ...party, current: null, after: undefined }
     this.say({ t: 'state', s: party })
   }
   close(): void {
@@ -266,10 +275,12 @@ export async function singNext(id: string): Promise<void> {
   await pass(100)
 }
 
-export function endSong(): void {
-  sound.stoodAt = performance.now()
-  sound.isOver = true
-  sound.end()
+export const endSong = (): void => sound.end()
+
+/** The browser can't go on with the song. */
+export function failSong(): void {
+  sound.hasFailed = true
+  sound.fail(4)
 }
 
 /** A host takes the song off the stage. */
