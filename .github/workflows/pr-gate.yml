@@ -3,7 +3,12 @@ name: PR Gate
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    # Not ready_for_review. No job looks at whether a pull request is a draft,
+    # so a draft gets its checks with every push, and marking it ready started
+    # the same jobs on the same commit a second time (PR 1909, 1 Jan 2027), on
+    # machines that other pull requests were waiting for. The checks of the
+    # last push stand when a draft becomes ready.
+    types: [opened, synchronize, reopened]
   # Branch pushes only. A release tag points at a commit main has already
   # gated, so a second full run proves nothing new, and on v0.9.16 and v0.9.17
   # it failed 45 of the 51 Beside Cue adventure jobs that had just passed on
