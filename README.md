@@ -116,7 +116,7 @@ never sit behind that cosmetic layer.
 
 ## Run locally
 
-Requires Node.js 22+ and pnpm.
+Requires Node.js 22.19+ and pnpm.
 
 ```bash
 git clone https://github.com/mercurypitch/mercurypitch.git
