@@ -9,6 +9,7 @@ import type { OpenedPlaylist, OpenedSong, PhoneSongsModule, Sending, SendingEven
 import type { SongHeader, VoiceHeader } from '../client/song-link'
 import { AND_VOICE, FULL, GO_ON, GOT_IT, HOLD, isRelayed, offerOf, openLink, troubleBetween, } from '../client/song-link'
 import type { IceServer } from '../src/protocol'
+import { oneByOne } from './one-by-one'
 import { isInDrive, listDrive, listDrivePlaylists, readDriveSong, } from './phone-drive'
 import { listLibrary, listLibraryPlaylists, readLibrarySong, } from './phone-library'
 import type { PartSound, SongFile } from './song-file'
@@ -22,6 +23,8 @@ const MAX_SONGS = 12
 /** So much of a voice goes out before it asks whether another song comes. */
 const VOICE_PART = 64 * 1024
 const HELD_MS = 200
+/** Reading a sound has no end of its own on a phone that lost its way in it. */
+const READ_MS = 60_000
 
 interface KeptSong {
   readonly header: SongHeader
@@ -31,6 +34,8 @@ interface KeptSong {
 }
 
 const songs = new Map<string, KeptSong>()
+/** Songs and original singers: one of them is read and packed at a time. */
+const inTurn = oneByOne(READ_MS)
 
 function measure(audio: Blob): Promise<number> {
   return new Promise((resolve) => {
@@ -57,8 +62,9 @@ async function sendVoice(
   signal: { aborted: boolean },
   isHeld: () => boolean,
 ): Promise<void> {
-  const { audio, mime } = await read()
-  if (signal.aborted) return
+  const voice = await inTurn(() => (signal.aborted ? null : read()))
+  if (voice === null || signal.aborted) return
+  const { audio, mime } = voice
   const header: VoiceHeader = { voiceBytes: audio.byteLength, mime }
   channel.send(JSON.stringify(header))
   for (let from = 0; from < audio.byteLength; from += VOICE_PART) {
@@ -86,6 +92,7 @@ function sendSong(
   let offer = ''
   let answer = ''
   const hangUp = () => {
+    if (isThere && !over) events.onVoice?.(false)
     over = true
     signal.aborted = true
     clearTimeout(timer)
@@ -126,6 +133,7 @@ function sendSong(
     if (word === AND_VOICE && song.voice !== null && !isThere) {
       isThere = true
       events.onDone()
+      events.onVoice?.(true)
       sendVoice(channel, song.voice, signal, () => isHeld).catch(fail)
     }
     if (word !== GOT_IT && word !== FULL) return
@@ -207,12 +215,12 @@ const module: PhoneSongsModule = {
   drivePlaylists: listDrivePlaylists,
   async take(songId, onProgress) {
     const options = { measure, onProgress }
-    let read: Awaited<ReturnType<typeof readDriveSong>> = await readLibrarySong(
-      songId,
-      options,
-    )
-    if (read === 'not_here' && isInDrive(songId))
-      read = await readDriveSong(songId, options)
+    const read = await inTurn(async () => {
+      const here = await readLibrarySong(songId, options)
+      return here === 'not_here' && isInDrive(songId)
+        ? readDriveSong(songId, options)
+        : here
+    })
     return typeof read === 'string' ? { ok: false, problem: read } : keep(read)
   },
   prune(keepIds) {
