@@ -23,7 +23,7 @@ import { PushedScreen } from './PushedScreen'
 import { RoomVisit } from './room-visit'
 import { RoomVolumeHint } from './RoomVolumeHint'
 import type { PushedScreen as PushedScreenId } from './run-shell-store'
-import { popScreen, pushed, pushedStack, pushScreen } from './run-shell-store'
+import { pushed, pushedStack, pushScreen } from './run-shell-store'
 import { SCREEN_TITLES } from './screen-titles.messages'
 import { AboutScreen } from './settings/AboutScreen'
 import { AccountNameScreen } from './settings/AccountNameScreen'
@@ -43,6 +43,7 @@ import { RoomNoiseScreen } from './settings/RoomNoiseScreen'
 import { SettingsScreen } from './settings/SettingsScreen'
 import { StorageScreen } from './settings/StorageScreen'
 import { ThisPhoneScreen } from './settings/ThisPhoneScreen'
+import { backFromPushed } from './shell-navigation'
 
 export interface ShellScreensProps {
   /**
@@ -236,7 +237,7 @@ export function ShellScreens(props: ShellScreensProps): JSX.Element {
       {(screen) => (
         <PushedScreen
           title={titleOf(screen)}
-          onBack={popScreen}
+          onBack={backFromPushed}
           bleed={isFullBleed(screen)}
           focusTitle={TITLE_FOCUS.has(screen)}
           swipeBack={SWIPE_BACK.has(screen)}

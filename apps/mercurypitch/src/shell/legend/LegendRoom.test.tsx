@@ -616,6 +616,22 @@ describe('Back', () => {
     expect(pushed()).toBeNull()
   })
 
+  it('closes the ask over a result first, and keeps the result', async () => {
+    fakeTake.set({
+      phase: 'result',
+      kind: 'ranked',
+      challenge: legend(),
+      saveState: 'failed',
+    })
+    await settle()
+    q('[data-testid="legend-again"]')?.click()
+    expect(q('[data-testid="legend-consent"]')).not.toBeNull()
+
+    expect(performBack(host())).toBe('room-overlay')
+    expect(q('[data-testid="legend-consent"]')).toBeNull()
+    expect(fakeTake.done).not.toHaveBeenCalled()
+  })
+
   it('closes the ask before a ranked take, and stays at the door', () => {
     q('[data-testid="legend-sing"]')?.click()
 

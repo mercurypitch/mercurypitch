@@ -2,8 +2,9 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import type { Accessor } from 'solid-js'
 import { createSignal, Show } from 'solid-js'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { APP_KEYS, overheard, stopOverhearing } from '@/tests/utils/trap-keys'
+import { closeBackDialog } from './back-dialogs'
 import { isolateKeys } from './keyboard-isolation'
 import { useFocusTrap } from './use-focus-trap'
 
@@ -300,5 +301,28 @@ describe('useFocusTrap keeping the keys under another dialog', () => {
     setNote(false)
     await settle()
     expect(screen.getByRole('dialog', { name: 'Under' })).toHaveFocus()
+  })
+})
+
+describe('useFocusTrap and a phone’s Back', () => {
+  afterEach(cleanup)
+
+  // The app's own build is tested with the shell that asks
+  // (shell-navigation.room-sheets.test.tsx).
+  it('hands nothing over on the website', () => {
+    const close = vi.fn()
+    const Dialog = () => {
+      let dialog: HTMLDivElement | undefined
+      useFocusTrap(() => dialog, { isOpen: () => true, onClose: close })
+      return (
+        <div ref={dialog} role="dialog" aria-modal="true" tabindex="-1">
+          <button type="button">Close</button>
+        </div>
+      )
+    }
+    render(() => <Dialog />)
+
+    expect(closeBackDialog()).toBe(false)
+    expect(close).not.toHaveBeenCalled()
   })
 })
