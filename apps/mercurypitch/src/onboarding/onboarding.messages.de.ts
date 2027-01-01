@@ -73,7 +73,6 @@ export const MESSAGES = registerCatalog('i18n:onboarding.de', {
   slideDownNudge: 'Sing einen bequemen Ton auf „uuu“, dann gleite nach unten.',
   slideUpNudge: 'Sing denselben Ton auf „uuu“, dann gleite nach oben.',
   listenFirst: 'Hör erst zu, dann bist du dran.',
-  mercsTurnSing: 'Merc ist dran. Tippen, um sofort zu singen',
   unheard: 'Da kam ich nicht mit. Tippe auf das Mikrofon und gleite auf „uuu“.',
   narrow:
     'Das blieb nah an einem Ton. Tippe auf das Mikrofon und gleite noch ein Stück weiter.',
@@ -159,6 +158,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.de', {
   threeNotes: 'Drei Töne',
   wholeLine: 'Ganze Phrase',
   mercsTurn: 'Merc ist dran',
+  myTurn: 'Jetzt ich',
   humAlong: 'Summ gern mit. Dieser Teil wird nicht gewertet.',
   turnNext: 'Direkt danach bist du dran.',
   getReady: 'Mach dich bereit',

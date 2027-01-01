@@ -14,6 +14,11 @@
 // with what was found under it. Nothing there to tap: the next beat comes by
 // itself (moment.ts).
 //
+// While Merc says what to do, or shows it, the mic is not the singer's: it
+// looks that, and a tap on it does nothing, so nobody taps his part away by
+// mistake. For one who would rather go now there is My turn, at the edge of
+// the screen on the caption's row, well away from the mic.
+//
 // Kept a slot high under the caption whatever it holds, so the mic stays
 // put as the words under it change.
 
@@ -21,7 +26,7 @@ import type { JSX } from 'solid-js'
 import { Show } from 'solid-js'
 import type { MicState } from '@/components/room-kit/mic-state'
 import { MicButton } from '@/components/room-kit/RoomControls'
-import { CheckIcon } from '../shell/icons'
+import { CheckIcon, SkipOnIcon } from '../shell/icons'
 import { MIC_CLASS } from './beat-swap'
 import styles from './NativeOnboarding.module.css'
 import { ONBOARDING_COPY } from './onboarding-copy'
@@ -43,6 +48,10 @@ export interface MicFootProps {
   /** Off the singer's turn: the words under the mic. The label, left out. */
   caption?: string
   onTap: () => void
+  /** Merc has it: the mic does nothing, and My turn is there. */
+  mercHas: boolean
+  /** My turn, tapped. */
+  onMyTurn: () => void
   /** Under the caption, off the singer's turn. */
   children?: JSX.Element
 }
@@ -59,9 +68,15 @@ export function MicFoot(props: MicFootProps): JSX.Element {
         return props.caption ?? props.label
     }
   }
+  let well: HTMLDivElement | undefined
+  /** It goes with the tap, and the mic has the focus it had. */
+  const myTurn = (): void => {
+    props.onMyTurn()
+    well?.querySelector('button')?.focus({ preventScroll: true })
+  }
   return (
     <>
-      <div class={`${styles.micWell} ${MIC_CLASS}`}>
+      <div ref={well} class={`${styles.micWell} ${MIC_CLASS}`}>
         <Show
           when={props.state !== 'done'}
           fallback={
@@ -81,19 +96,33 @@ export function MicFoot(props: MicFootProps): JSX.Element {
             progress={props.progress}
             pulse={false}
             disabled={false}
+            away={props.mercHas}
             label={singing() ? ONBOARDING_COPY.listening : props.label}
             onClick={() => props.onTap()}
             testId="onboarding-mic"
           />
         </Show>
       </div>
-      <p
-        class={styles.caption}
-        aria-hidden="true"
-        data-testid="onboarding-mic-caption"
-      >
-        {caption()}
-      </p>
+      <div class={styles.captionRow}>
+        <p
+          class={styles.caption}
+          aria-hidden="true"
+          data-testid="onboarding-mic-caption"
+        >
+          {caption()}
+        </p>
+        <Show when={props.mercHas}>
+          <button
+            type="button"
+            class={`${styles.secondary} ${styles.small} ${styles.myTurn}`}
+            onClick={myTurn}
+            data-testid="onboarding-my-turn"
+          >
+            {ONBOARDING_COPY.myTurn}
+            <SkipOnIcon size={16} />
+          </button>
+        </Show>
+      </div>
       <div class={styles.slot}>
         <Show when={singing()} fallback={props.children}>
           <p class={styles.fine} data-testid="onboarding-stops-itself">

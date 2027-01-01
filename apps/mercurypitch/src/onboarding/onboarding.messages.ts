@@ -130,8 +130,6 @@ const EN = {
   slideUpNudge: "The same note on 'ooo', then glide up.",
   // Under the mic while Merc shows a glide, before the singer's.
   listenFirst: 'Listen first, then you try.',
-  // The mic's name to a screen reader while he does: what a tap does.
-  mercsTurnSing: "Merc's turn. Tap to sing now",
   // No range in what was heard: the mic is shut, a tap tries again.
   unheard: "I couldn't follow that one. Tap the mic and glide on 'ooo'.",
   // A range of one note, more or less.
@@ -246,6 +244,9 @@ const EN = {
   wholeLine: 'The whole line',
   // Under the mic while Merc sings: whose turn it is.
   mercsTurn: "Merc's turn",
+  // The button beside that, at the screen's edge: the singer would rather not
+  // hear him out, and sings now. One or two short words, for a phone 320 wide.
+  myTurn: 'My turn',
   // Under that, while he sings it for them to learn: humming along helps, and
   // nothing they hum is scored.
   humAlong: "Hum along if you like. This part isn't scored.",

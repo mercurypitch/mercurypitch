@@ -146,6 +146,8 @@ export interface MercDemo {
    * when nothing has sounded. A later call, or `cancel`, drops it.
    */
   whenQuiet: (then: () => void) => void
+  /** How long `whenQuiet` would wait now, ms. */
+  quietIn: () => number
   /** Drops a `then` still waiting. */
   cancel: () => void
 }
@@ -190,6 +192,12 @@ export function createMercDemo(deps: MercDemoDeps): MercDemo {
     return seconds
   }
 
+  const quietIn = (): number =>
+    Math.max(
+      clock === null ? 0 : msOf(quietAt - clock.currentTime),
+      msOf(deps.words?.clearIn(RESPONSE_GATE_SECONDS) ?? 0),
+    )
+
   return {
     play: (ctx, notes, line) => {
       stop()
@@ -202,10 +210,7 @@ export function createMercDemo(deps: MercDemoDeps): MercDemo {
     stop,
     whenQuiet: (then) => {
       const mine = ++waiting
-      const ms = Math.max(
-        clock === null ? 0 : msOf(quietAt - clock.currentTime),
-        msOf(deps.words?.clearIn(RESPONSE_GATE_SECONDS) ?? 0),
-      )
+      const ms = quietIn()
       if (ms === 0) {
         then()
         return
@@ -214,6 +219,7 @@ export function createMercDemo(deps: MercDemoDeps): MercDemo {
         if (waiting === mine) then()
       })
     },
+    quietIn,
     cancel: () => {
       waiting += 1
     },

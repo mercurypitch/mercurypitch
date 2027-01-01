@@ -70,7 +70,13 @@ export interface MercWords {
    * one whose recording is not in: nothing waits for a file.
    */
   readonly before: (line: SpokenId, clock: AudioContext) => number
-  /** Off the speaker, at once: a tap, a start, the beat gone. */
+  /**
+   * The mic was tapped while he says a line at rest: he says it to its end,
+   * and what comes next waits for him (`clearIn`). One not on the speaker yet
+   * is dropped.
+   */
+  readonly finish: () => void
+  /** Off the speaker, at once: his part passed over, the beat gone. */
   readonly hush: () => void
   /** How long until the speaker has been clear of his words for `gate` s, s. */
   readonly clearIn: (gate: number) => number
@@ -118,6 +124,10 @@ export function createMercWords(deps: MercWordsDeps): MercWords {
       if (seconds === 0) return 0
       said.add(line)
       return seconds + BREATH_SEC
+    },
+    finish: () => {
+      if (speech.speaking()) resting = false
+      else hush()
     },
     hush,
     clearIn: speech.clearIn,

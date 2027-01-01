@@ -20,11 +20,12 @@
 }
 
 /* It gives under the finger: the mic itself lights only once it is open. */
-.mic:active:not(:disabled) {
+.mic:active:not(:disabled, [aria-disabled='true']) {
   transform: scale(0.95);
 }
 
-.mic:disabled {
+.mic:disabled,
+.mic[aria-disabled='true'] {
   cursor: default;
 }
 
@@ -89,7 +90,7 @@
     transition: none;
   }
 
-  .mic:active:not(:disabled) {
+  .mic:active:not(:disabled, [aria-disabled='true']) {
     transform: none;
   }
 }

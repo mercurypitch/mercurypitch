@@ -65,7 +65,6 @@ export const MESSAGES = registerCatalog('i18n:onboarding.hr', {
   slideDownNudge: 'Otpjevaj „uuu” na tonu koji ti leži pa klizi prema dolje.',
   slideUpNudge: 'Otpjevaj „uuu” na istom tonu pa klizi prema gore.',
   listenFirst: 'Prvo poslušaj pa probaj ti.',
-  mercsTurnSing: 'Sad pjeva Merc. Dodirni i pjevaj odmah',
   unheard: 'To nisam uspio pratiti. Dodirni mikrofon i klizi na „uuu”.',
   narrow:
     'Glas je ostao blizu jednog tona. Dodirni mikrofon i klizi još dalje.',
@@ -148,6 +147,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.hr', {
   threeNotes: 'Tri tona',
   wholeLine: 'Cijela fraza',
   mercsTurn: 'Sad pjeva Merc',
+  myTurn: 'Moj red',
   humAlong: 'Ako želiš, pjevuši uz njega. Ovaj dio se ne boduje.',
   turnNext: 'Odmah nakon toga si ti na redu.',
   getReady: 'Pripremi se',

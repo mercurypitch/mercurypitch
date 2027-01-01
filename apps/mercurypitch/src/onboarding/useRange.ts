@@ -24,9 +24,11 @@
 // start. Where to start and where to stop are the two things a singer has to
 // know before the first try, and the line that said so went by under his
 // slide, unread. A slide's window opens only once his voice has left the
-// speaker. A tap while he talks or sings is a singer who knows it already: he
-// stops, and it is their turn. With no audio clock running, nothing plays and
-// the slide is read at once.
+// speaker. A tap on the mic while he talks or sings changes nothing: his turn
+// is a few seconds, theirs comes by itself, and a tap that cut him short left
+// a new singer listened to for a slide they had not heard (the owner's try,
+// January 2027). Skip is the way past the step. With no audio clock running,
+// nothing plays and the slide is read at once.
 //
 // A measured range is saved at once, as an onboarding voiceprint
 // (voiceprint-service.ts, as the web's First Light does): before any
@@ -68,6 +70,7 @@ import { exposeForE2E } from '@/lib/test-utils'
 import type { SlideWay } from './merc-demos'
 import { createMercDemo, slideNotes } from './merc-demos'
 import type { MercWords } from './merc-words'
+import { createTapGuard } from './moment'
 import { DEMO_MIDI, midiOf } from './note-lane'
 import type { LadderView } from './range-ladder'
 import { emptyLadder, growLadder, reachCents } from './range-ladder'
@@ -110,11 +113,15 @@ export interface RangeController {
    */
   readonly start: () => void
   /**
-   * The mic: start in ready or after a miss; while Merc shows a slide, the
-   * singer's turn; while it listens, finish a slide there is enough of, else
-   * stop.
+   * The mic: start in ready or after a miss; while it listens, finish a slide
+   * there is enough of, else stop. Nothing while Merc shows a slide, nor in
+   * the moment after.
    */
   readonly tapMic: () => void
+  /** Merc says what to do, or shows it: the mic is not the singer's yet. */
+  readonly mercHas: Accessor<boolean>
+  /** His part passed over: the singer's own slide, at once. */
+  readonly myTurn: () => void
   /** The mic's notice's Try again. */
   readonly retry: () => void
   /** The onboarding is leaving: the mic shut and nothing more read. */
@@ -259,6 +266,7 @@ export function useRange(options: RangeOptions = {}): RangeController {
 
   // ── The slides ─────────────────────────────────────────────
   const running = (): boolean => readingSlide(untrack(state).phase)
+  const taps = createTapGuard()
   const loop = createFrameLoop(screenFrame, { alive: life.alive, running })
 
   /** The mic shut and the loop stopped; Merc at rest. */
@@ -299,6 +307,7 @@ export function useRange(options: RangeOptions = {}): RangeController {
 
   /** The singer's slide is read from now: a window of its own. */
   const listen = (): void => {
+    taps.changed()
     merc.set('reach')
     ladderAt = Number.NEGATIVE_INFINITY
     capture.startWindow()
@@ -379,8 +388,24 @@ export function useRange(options: RangeOptions = {}): RangeController {
     if (now.kind === 'quiet') stopListening()
   }
 
+  /** The first slide, once Merc has said what he was saying at the tap. */
+  const firstSlide = (clock: AudioContext | null): void => {
+    const { run } = untrack(state)
+    if (clock === null) {
+      nextSlide(clock, 'down')
+      return
+    }
+    slide.whenQuiet(() => {
+      const now = untrack(state)
+      if (showing(now.phase) && now.run === run) nextSlide(clock, 'down')
+    })
+  }
+
   const start = (): void => {
     if (listening(untrack(state).phase)) return
+    taps.changed()
+    // He is heard out: a tap skips nothing of his.
+    options.words?.finish()
     slides = []
     batch(() => {
       dispatch({ type: 'start' })
@@ -395,7 +420,7 @@ export function useRange(options: RangeOptions = {}): RangeController {
         setSingMicGranted(true)
         const clock = capture.runningAudio()
         dispatch({ type: 'mic-ready', run, demo: clock !== null })
-        nextSlide(clock, 'down')
+        firstSlide(clock)
       },
       onFail: (run, block: CaptureFailure) => {
         dispatch({ type: 'mic-failed', run, block })
@@ -479,17 +504,19 @@ export function useRange(options: RangeOptions = {}): RangeController {
     start,
     tapMic: () => {
       const { phase } = untrack(state)
-      // Measured: the moment before the reveal, not a start.
-      if (phase === 'done') return
-      if (showing(phase)) {
-        slide.stop()
-        thenListen()
-        return
-      }
+      // Measured: the moment before the reveal, not a start. Merc's turn, or
+      // the singer's only just begun: a tap meant for his.
+      if (phase === 'done' || showing(phase) || taps.settling()) return
       const taken = running() ? slideTaken(capture.peekFrames()) : null
       if (taken !== null) slid(taken, null)
       else if (listening(phase)) stopListening()
       else start()
+    },
+    mercHas: () => showing(state().phase),
+    myTurn: () => {
+      if (!showing(untrack(state).phase)) return
+      slide.stop()
+      thenListen()
     },
     retry: start,
     // Back to ready as well as quiet, so a start still opening the mic no

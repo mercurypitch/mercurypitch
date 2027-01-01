@@ -61,6 +61,8 @@ export interface HeardWords {
   /** How long from now the speaker is still his, s. */
   speaking: number
   hushed: number
+  /** Times he was let finish what he was saying. */
+  finished: number
 }
 
 export function heardWords(): HeardWords {
@@ -69,11 +71,15 @@ export function heardWords(): HeardWords {
     takes: 0,
     speaking: 0,
     hushed: 0,
+    finished: 0,
     words: {
       rest: () => undefined,
       before: (line) => {
         heard.before.push(line)
         return heard.takes
+      },
+      finish: () => {
+        heard.finished += 1
       },
       hush: () => {
         heard.hushed += 1
@@ -123,7 +129,8 @@ export function heardSpeech(): HeardSpeech {
       prepare: (lines) => {
         heard.prepared.push(...lines)
       },
-      clearIn: (gate) => (heard.now === null ? 0 : heard.takes + gate),
+      clearIn: (gate) =>
+        heard.now === null || heard.takes === 0 ? 0 : heard.takes + gate,
       hush: () => {
         heard.now = null
       },

@@ -16,12 +16,12 @@ import type { RenderedShell } from '../shell/render-for-test'
 import { renderShell } from '../shell/render-for-test'
 import type { FirstNoteViewProps } from './FirstNoteView'
 import { FirstNoteView, noteSays } from './FirstNoteView'
-import { HUM_QUIET_MS, HUM_STOPPED_QUIET_MS } from './merc-demos'
+import { HUM_QUIET_MS } from './merc-demos'
 import { heardWords } from './merc-spoken.test-fixtures'
 import styles from './NativeOnboarding.module.css'
 import { DEMO_MIDI } from './note-lane'
 import type { Stand } from './onboarding-capture.test-fixtures'
-import { flushFrame, frameSpan, heardVoice, noteTake, quietTake, settle, stand, stillClock, stubFrames, } from './onboarding-capture.test-fixtures'
+import { flushFrame, frameSpan, heardVoice, noteTake, quietTake, settle, stand, stillClock, stubFrames, tapMicAgain, tapMicFor, } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY, voicePromise } from './onboarding-copy'
 import type { FirstNoteController, FirstNoteOptions } from './useFirstNote'
 import { GREET_MS, KEPT_MS, useFirstNote } from './useFirstNote'
@@ -185,7 +185,7 @@ describe('the first note', () => {
     expect(controller?.mercVoice().voiced).toBe(false)
   })
 
-  it('stops the hum on a tap of the mic, and opens the window only once it has died away', async () => {
+  it('hears the hum out on a tap of the mic, however often, and opens the window only then', async () => {
     const s = stand()
     s.clock = stillClock()
     const merc = heardVoice()
@@ -196,17 +196,23 @@ describe('the first note', () => {
     q('onboarding-mic')?.click()
     await settle()
 
-    expect(merc.calls[0].stopped).toBe(true)
+    expect(merc.calls[0].stopped).toBe(false)
     expect(controller?.state().phase).toBe('listen')
-    // The hum's tail on the mic is not the singer: nothing is read of it.
+    // Open, and his still: it looks as if it is not the singer's turn yet.
+    expect(micState()).toBe('wait')
+    // The hum on the mic is not the singer: nothing is read of it.
     expect(s.calls.startWindow).toBe(0)
     s.frames = noteTake(220)
     flushFrame()
     expect(controller?.state().phase).toBe('listen')
 
-    vi.advanceTimersByTime(HUM_STOPPED_QUIET_MS)
+    tapMicFor(HUM_QUIET_MS - 1)
+    expect(s.calls.startWindow).toBe(0)
+    expect(controller?.state().phase).toBe('listen')
+    vi.advanceTimersByTime(1)
 
     expect(s.calls.startWindow).toBe(1)
+    expect(micState()).toBe('sing')
     s.frames = noteTake(220)
     flushFrame()
     expect(controller?.state().phase).toBe('heard')
@@ -250,7 +256,9 @@ describe('the first note', () => {
     show(s, {}, true, undefined, false, words.words)
 
     q('onboarding-mic')?.click()
-    expect(words.hushed).toBeGreaterThan(0)
+    // A tap skips nothing of his: he says it to its end.
+    expect(words.finished).toBe(1)
+    expect(words.hushed).toBe(0)
     await settle()
 
     // Open, and listening on the screen: what it hears of him is not read.
@@ -262,6 +270,38 @@ describe('the first note', () => {
     s.frames = noteTake(220)
     flushFrame()
     expect(controller?.state().phase).toBe('heard')
+  })
+
+  it('has My turn at the edge while he is heard out: the singer at once, his words gone', async () => {
+    const s = stand()
+    const words = heardWords()
+    words.speaking = 2
+    show(s, {}, true, undefined, false, words.words)
+    expect(q('onboarding-my-turn')).toBeNull()
+
+    q('onboarding-mic')?.click()
+    await settle()
+
+    expect(q('onboarding-my-turn')?.textContent).toBe(ONBOARDING_COPY.myTurn)
+    expect(q('onboarding-mic-caption')?.textContent).toBe(
+      ONBOARDING_COPY.mercsTurn,
+    )
+    expect(q('onboarding-mic')?.getAttribute('aria-disabled')).toBe('true')
+    tapMicFor(1000)
+    expect(words.hushed).toBe(0)
+    expect(s.calls.startWindow).toBe(0)
+
+    words.speaking = 0
+    q('onboarding-my-turn')?.click()
+
+    expect(words.hushed).toBe(1)
+    expect(s.calls.startWindow).toBe(1)
+    expect(micState()).toBe('sing')
+    expect(q('onboarding-my-turn')).toBeNull()
+    expect(q('onboarding-mic')?.getAttribute('aria-disabled')).toBeNull()
+    // His words' own timer opens no second window.
+    vi.advanceTimersByTime(3000)
+    expect(s.calls.startWindow).toBe(1)
   })
 
   it("says the mic's promise once, by the first ask, and not under a refusal", async () => {
@@ -458,7 +498,7 @@ describe('the first note', () => {
     flushFrame()
     expect(controller?.state().phase).toBe('listen')
 
-    q('onboarding-mic')?.click()
+    tapMicAgain()
 
     expect(controller?.state().phase).toBe('heard')
     expect(q('onboarding-note')?.textContent).toBe('A3')
@@ -500,7 +540,7 @@ describe('the first note', () => {
     q('onboarding-without-mic')?.click()
     expect(withoutMic).toHaveBeenCalledTimes(1)
     // The tap tries again, and the way on without the mic stands aside.
-    q('onboarding-mic')?.click()
+    tapMicAgain()
     expect(s.calls.acquire).toBe(2)
     expect(q('onboarding-without-mic')).toBeNull()
   })
@@ -533,7 +573,10 @@ describe('the first note', () => {
     const s = stand()
     show(s)
     await listen()
+    // Not the other half of a double tap.
     q('onboarding-mic')?.click()
+    expect(controller?.state().phase).toBe('listen')
+    tapMicAgain()
     expect(controller?.state().phase).toBe('hello')
     expect(s.calls.release).toBeGreaterThan(0)
     expect(micState()).toBe('ready')

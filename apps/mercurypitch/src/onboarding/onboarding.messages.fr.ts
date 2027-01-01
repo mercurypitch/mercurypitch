@@ -77,7 +77,6 @@ export const MESSAGES = registerCatalog('i18n:onboarding.fr', {
   slideUpNudge:
     'La même note sur «\u00a0ouuu\u00a0», puis fais-la glisser vers le haut.',
   listenFirst: 'Écoute d’abord, puis essaie.',
-  mercsTurnSing: 'Au tour de Merc. Appuie pour chanter tout de suite',
   unheard:
     'Je n’ai pas pu te suivre. Appuie sur le micro et fais glisser un «\u00a0ouuu\u00a0».',
   narrow:
@@ -163,6 +162,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.fr', {
   threeNotes: 'Trois notes',
   wholeLine: 'Toute la phrase',
   mercsTurn: 'Au tour de Merc',
+  myTurn: 'À moi',
   humAlong: 'Fredonne avec Merc si tu veux. Cette partie ne compte pas.',
   turnNext: 'Juste après, c’est à toi.',
   getReady: 'Prépare-toi',

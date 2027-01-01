@@ -25,8 +25,9 @@ import { COUNT_IN_SEC, COUNT_LEAD_SEC } from './line-count'
 import { EARLY_SEC } from './line-trace'
 import { lineSaysText, LineView } from './LineView'
 import { heardWords } from './merc-spoken.test-fixtures'
+import { TAP_SETTLE_MS } from './moment'
 import type { Stand } from './onboarding-capture.test-fixtures'
-import { flushFrame, settle, stand, stubFrames, } from './onboarding-capture.test-fixtures'
+import { flushFrame, settle, stand, stubFrames, tapMicAgain, tapMicFor, } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY } from './onboarding-copy'
 import type { TimedNote } from './sung-line'
 import { LINE, lineNotes, THREE } from './sung-line'
@@ -198,7 +199,8 @@ async function tap(): Promise<void> {
 
 /** The words in the slot under that. */
 const slot = (): string | null =>
-  q('onboarding-mic-caption')?.nextElementSibling?.textContent ?? null
+  q('onboarding-mic-caption')?.parentElement?.nextElementSibling?.textContent ??
+  null
 const counted = (): string | null => q('onboarding-count')?.textContent ?? null
 
 /** An audio clock running at zero, moved on by hand (`clockTo`). */
@@ -285,7 +287,7 @@ describe('the sung line', () => {
     expect(caption()).toBe(ONBOARDING_COPY.mercsTurn)
     expect(slot()).toBe(ONBOARDING_COPY.turnNext)
     expect(q('onboarding-mic')?.getAttribute('aria-label')).toBe(
-      ONBOARDING_COPY.mercsTurnSing,
+      ONBOARDING_COPY.mercsTurn,
     )
     expect(localStorage.getItem(GRANT)).toBe('true')
     // Two seconds in: his first four notes lit, in his colour.
@@ -601,13 +603,16 @@ describe('the sung line', () => {
     expect(bars('data-hit').every((hit) => hit === null)).toBe(true)
   })
 
-  it('takes a tap while he sings as the singer going ahead', async () => {
+  it('takes My turn while he sings as the singer going ahead', async () => {
     const s = stand()
     show(s)
     await tap()
     to(s, 2)
 
-    q('onboarding-mic')?.click()
+    // The mic is his: a tap on it changes nothing.
+    tapMicAgain()
+    expect(stopped).toBe(0)
+    q('onboarding-my-turn')?.click()
     expect(stopped).toBe(1)
     expect(controller?.state().phase).toBe('call')
     // The last of him has to leave the speaker before the count.
@@ -628,7 +633,10 @@ describe('the sung line', () => {
     to(s, CALL_END + RESPONSE_GATE_SECONDS + 1)
     const stops = count.stopped
 
+    // A tap meant for Merc's turn, as it ends, does not stop theirs.
     q('onboarding-mic')?.click()
+    expect(controller?.state().phase).toBe('turn')
+    tapMicAgain()
 
     expect(controller?.state().phase).toBe('ready')
     expect(s.calls.release).toBeGreaterThan(0)
@@ -803,7 +811,7 @@ describe('hearing it first, with the mic shut', () => {
     expect(s.calls.acquire).toBe(0)
   })
 
-  it('gives way to a tap while he sings, and counts the singer in', async () => {
+  it('gives way to My turn while he sings, not to the mic, and counts the singer in', async () => {
     const s = stand()
     const clock = runningClock(s)
     show(s)
@@ -811,24 +819,107 @@ describe('hearing it first, with the mic shut', () => {
     clock.currentTime = LEAD + 2
     flushFrame()
 
-    await tap()
+    tapMicFor(1000)
+    expect(stopped).toBe(0)
+    expect(controller?.state().phase).toBe('listen')
+    q('onboarding-my-turn')?.click()
+    await opened()
 
     expect(stopped).toBe(1)
     expect(sung).toHaveLength(1)
     expect(controller?.state().phase).toBe('turn')
   })
 
-  it('still sings it first for a tap before his first note', async () => {
+  it('keeps the mic his in every hearing, not the first alone', async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    show(s)
+    await hearIt(clock)
+    vi.advanceTimersByTime(TAP_SETTLE_MS)
+    q('onboarding-hear-again')?.click()
+    clock.currentTime += LEAD + 2
+    flushFrame()
+
+    tapMicFor(1000)
+
+    expect(controller?.state().phase).toBe('listen')
+    expect(stopped).toBe(0)
+    expect(s.calls.acquire).toBe(0)
+    expect(micState()).toBe('wait')
+    expect(slot()).toBe(ONBOARDING_COPY.humAlong)
+    q('onboarding-my-turn')?.click()
+    await opened()
+    expect(controller?.state().phase).toBe('turn')
+  })
+
+  it('hears him out on a tap while he says a line at rest, then counts in; My turn is there', async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    const words = heardWords()
+    show(
+      s,
+      () => 60,
+      async () => Promise.resolve(null),
+      words.words,
+    )
+    await hearIt(clock)
+    words.speaking = 3
+    const hushed = words.hushed
+
+    await tap()
+
+    expect(words.finished).toBe(1)
+    expect(words.hushed).toBe(hushed)
+    expect(s.calls.startWindow).toBe(0)
+    expect(caption()).toBe(ONBOARDING_COPY.mercsTurn)
+    expect(q('onboarding-my-turn')).not.toBeNull()
+    tapMicFor(1000)
+    expect(s.calls.startWindow).toBe(0)
+    words.speaking = 0
+    vi.advanceTimersByTime((3 + RESPONSE_GATE_SECONDS) * 1000 - 1000)
+
+    expect(s.calls.startWindow).toBe(1)
+    expect(count.tones).toHaveLength(4)
+    expect(caption()).toBe(ONBOARDING_COPY.getReady)
+    expect(q('onboarding-my-turn')).toBeNull()
+  })
+
+  it('counts in at once for My turn while he says a line at rest', async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    const words = heardWords()
+    show(
+      s,
+      () => 60,
+      async () => Promise.resolve(null),
+      words.words,
+    )
+    await hearIt(clock)
+    words.speaking = 3
+    await tap()
+    const hushed = words.hushed
+
+    words.speaking = 0
+    q('onboarding-my-turn')?.click()
+
+    expect(words.hushed).toBe(hushed + 1)
+    expect(s.calls.startWindow).toBe(1)
+    vi.advanceTimersByTime(4000)
+    expect(s.calls.startWindow).toBe(1)
+    expect(controller?.state().phase).toBe('turn')
+  })
+
+  it('sings it first, once, whatever is tapped before his first note', async () => {
     const s = stand()
     runningClock(s)
     show(s)
     controller?.arrive()
     await tap()
-    // The arrival the tap overtook sings nothing.
     await vi.advanceTimersByTimeAsync(VOICE_WAIT_MS)
     await settle()
 
-    expect(controller?.state().phase).toBe('call')
+    expect(controller?.state().phase).toBe('listen')
+    expect(s.calls.acquire).toBe(0)
     expect(sung).toHaveLength(1)
   })
 
@@ -914,7 +1005,7 @@ describe('hearing it first, with the mic shut', () => {
     expect(starts[0]).toBeCloseTo(1.4 + LEAD)
   })
 
-  it('takes a tap over his words as having read them: he sings at once', async () => {
+  it('takes My turn over his words as having read them: the count, and he sings nothing', async () => {
     const s = stand()
     const clock = runningClock(s)
     const words = heardWords()
@@ -928,14 +1019,16 @@ describe('hearing it first, with the mic shut', () => {
     controller?.arrive()
     clock.currentTime = 0.5
     const hushed = words.hushed
-    // Said once, so the tap has nothing more of it to wait for.
-    words.takes = 0
     await tap()
+    expect(words.hushed).toBe(hushed)
+    expect(controller?.state().phase).toBe('listen')
 
+    q('onboarding-my-turn')?.click()
+    await opened()
     expect(words.hushed).toBeGreaterThan(hushed)
-    expect(controller?.state().phase).toBe('call')
-    expect(sung).toHaveLength(1)
-    expect(starts[0]).toBeCloseTo(0.5 + LEAD)
+    expect(controller?.state().phase).toBe('turn')
+    await vi.advanceTimersByTimeAsync(VOICE_WAIT_MS)
+    expect(sung).toHaveLength(0)
   })
 
   it('has him say it before a first hearing asked for, with the mic open', async () => {

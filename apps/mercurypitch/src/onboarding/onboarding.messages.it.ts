@@ -77,7 +77,6 @@ export const MESSAGES = registerCatalog('i18n:onboarding.it', {
   slideUpNudge: 'La stessa nota su “uuu”, poi falla scivolare in su.',
   listenFirst: 'Prima ascolta, poi prova tu.',
   // `Tocca a Merc` would stand under a microphone that asks for a tap.
-  mercsTurnSing: 'Ora canta Merc. Tocca per cantare subito',
   unheard:
     'Non sono riuscito a seguirti. Tocca il microfono e fai scivolare un “uuu”.',
   narrow:
@@ -163,6 +162,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.it', {
   threeNotes: 'Tre note',
   wholeLine: 'Tutta la frase',
   mercsTurn: 'Ora canta Merc',
+  myTurn: 'A me',
   humAlong: 'Se vuoi, canticchia con Merc. Questa parte non conta.',
   turnNext: 'Subito dopo tocca a te.',
   getReady: 'Preparati',

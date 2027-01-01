@@ -35,11 +35,11 @@ import { ASK_BEAT_MS, askAfterSignIn, resetVoiceprintAsk, voiceprintAskOpen, voi
 import { performBack } from '../shell/shell-navigation'
 import type { HeardSpeech } from './merc-spoken.test-fixtures'
 import { RECORDED } from './merc-spoken.test-fixtures'
-import { MOMENT_MS, RANGE_MOMENT_MS, SKIP_SETTLE_MS } from './moment'
+import { MOMENT_MS, RANGE_MOMENT_MS, TAP_SETTLE_MS } from './moment'
 import { NativeOnboarding, SKIP_BEAT_MS } from './NativeOnboarding'
 import styles from './NativeOnboarding.module.css'
 import type { Stand } from './onboarding-capture.test-fixtures'
-import { flushFrame, noteTake, quietTake, settle, stand, stubFrames, tapSkip, } from './onboarding-capture.test-fixtures'
+import { flushFrame, noteTake, quietTake, settle, stand, stubFrames, tapMicAgain, tapSkip, } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY } from './onboarding-copy'
 import { ONBOARDING_KEY, resetOnboardingFlagForTests, settleOnboarding, } from './onboarding-flag'
 import { abandonOnboarding, installNativeOnboarding, LEAVE_MS, onboardingExit, onboardingMounted, openOnboarding, openRangeFinder, } from './onboarding-layer'
@@ -550,7 +550,7 @@ describe('Skip, top right: past this step, to the next', () => {
     await settle()
     expect(beat()).toBe('range')
 
-    vi.advanceTimersByTime(SKIP_SETTLE_MS - 1)
+    vi.advanceTimersByTime(TAP_SETTLE_MS - 1)
     q('onboarding-skip')?.click()
 
     expect(s.capture.held()).toBe(true)
@@ -1106,8 +1106,12 @@ describe('what he says aloud', () => {
     const now = aloud.heard?.now ?? null
     return now === null ? null : RECORDED[now as keyof typeof RECORDED]
   }
+  /** He has come to its end. */
+  const saidIt = (): void => {
+    if (aloud.heard !== null) aloud.heard.now = null
+  }
 
-  it('is the line in his bubble at each step at rest, and nothing while the mic is open', async () => {
+  it("is the line in his bubble at each step at rest, said to its end, and nothing in the singer's turn", async () => {
     const s = mount('onboarding')
     expect(saying()).toBe("Hi, I'm Merc.")
     expect(saying()).toBe(said())
@@ -1116,8 +1120,9 @@ describe('what he says aloud', () => {
     expect(saying()).toBe(said())
 
     q('onboarding-mic')?.click()
-    // Off the speaker inside the tap, before the mic is open.
-    expect(saying()).toBeNull()
+    // The tap skips nothing: he says it to its end.
+    expect(saying()).toBe(ONBOARDING_COPY.ask)
+    saidIt()
     await settle()
     s.frames = noteTake(220)
     flushFrame()
@@ -1147,10 +1152,12 @@ describe('what he says aloud', () => {
 
     expect(said()).toBe(ONBOARDING_COPY.missed)
     expect(saying()).toBe(said())
+    saidIt()
+    vi.advanceTimersByTime(TAP_SETTLE_MS)
     await openMic()
     expect(saying()).toBeNull()
     // Stopped by hand: the ask is back in the bubble, and not in the air.
-    q('onboarding-mic')?.click()
+    tapMicAgain()
     expect(said()).toBe(ONBOARDING_COPY.ask)
     expect(saying()).toBeNull()
   })
