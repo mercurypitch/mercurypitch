@@ -194,8 +194,9 @@ export class VocalSeparator {
           this.pendingRequest.reject(new Error(msg.message))
           this.pendingRequest = null
         } else if (msg.requestId === -1) {
-          // Init error
-          this._clearGpuTimer()
+          // Init error. The engine in that worker refuses every further setup,
+          // so the next try gets a fresh one.
+          this._replaceWorker()
           this._status = 'error'
           this._error = msg.message
           if (this.readyResolve) {

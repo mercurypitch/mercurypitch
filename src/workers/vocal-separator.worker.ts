@@ -4,13 +4,14 @@
 // Handles: init (load model), separate (process audio), cancel.
 // ============================================================
 
-import { configureWasmPaths, getValidatedWasmBase, } from '@irchiinnuss/pitch-engine/assets'
+import { getValidatedWasmBase } from '@irchiinnuss/pitch-engine/assets'
 import type * as OrtModule from 'onnxruntime-web'
 import type { InferenceSession, Tensor } from 'onnxruntime-web'
 import { computeChunkRanges, overlapAdd, UVR_CHUNK_CONFIG, } from '../lib/audio-chunker'
 import { IS_DEV } from '../lib/defaults'
 import { getCachedModel, setCachedModel } from '../lib/model-cache'
 import { configurePitchEngineAssetsFromEnv } from '../lib/pitch-engine-assets'
+import { pointEngineAtItsFiles, splitterSetupFailure, } from '../lib/splitter-engine'
 import { stftForward, stftInverse } from '../lib/stft-engine'
 
 // A worker is its own module graph: the configuration the main thread gave
@@ -216,7 +217,7 @@ async function loadModel(
   if (!ort) {
     const validatedBase = await getValidatedWasmBase()
     ort = await import('onnxruntime-web')
-    configureWasmPaths(ort, validatedBase)
+    pointEngineAtItsFiles(ort, validatedBase)
   }
 
   // If activeProviders is already set to wasm (due to fallback), don't reset it
@@ -562,10 +563,11 @@ self.onmessage = async (e: MessageEvent<WorkerInMessage>) => {
           provider: activeProviders[0],
         } satisfies WorkerOutMessage)
       } catch (err) {
+        console.error('[vocal-separator] setup failed:', err)
         postMessage({
           type: 'error',
           requestId: -1,
-          message: `Init failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: splitterSetupFailure(err),
         } satisfies WorkerOutMessage)
       }
       break
