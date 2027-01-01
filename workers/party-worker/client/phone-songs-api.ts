@@ -60,6 +60,9 @@ export interface SendingEvents {
   onProgress(ratio: number): void
   /** The TV has all of it. */
   onDone(): void
+  /** After that: the original singer follows, and then is there, or never will
+   * be. A phone that sleeps in between sends none. */
+  onVoice?(isOnItsWay: boolean): void
   onFailed(trouble: Trouble): void
   /** The TV takes it once another song was sung, and asks again. */
   onFull(): void

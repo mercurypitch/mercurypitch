@@ -3,6 +3,12 @@ import type { PhoneSongsModule, SendingEvents } from '../client/phone-songs-api'
 import { AND_VOICE, FULL, GO_ON, GOT_IT, HOLD } from '../client/song-link'
 import { BACKING, PREP, songFile, VOCAL } from './testing/made-up-song'
 
+const library = vi.hoisted(() => ({ read: vi.fn() }))
+vi.mock('./phone-library', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  readLibrarySong: library.read,
+}))
+
 /** The phone's end of a link that is open at once. */
 class FakeLink {
   static last: FakeLink
@@ -44,6 +50,7 @@ const heard = {
   onDone: vi.fn(),
   onFailed: vi.fn(),
   onFull: vi.fn(),
+  onVoice: vi.fn(),
 } satisfies SendingEvents
 
 async function sending(parts = [VOCAL, BACKING, PREP]) {
@@ -78,6 +85,7 @@ describe('a song a phone sends', () => {
     expect(heard.onDone).toHaveBeenCalledTimes(1)
     expect(link.closed).toBe(true)
     expect(sent).toHaveLength(count)
+    expect(heard.onVoice).not.toHaveBeenCalled()
   })
 
   it('is done before the original singer follows, who waits for other songs', async () => {
@@ -96,8 +104,10 @@ describe('a song a phone sends', () => {
     say(GO_ON)
     await vi.waitFor(() => expect(sent[count + 1]).toBe(300))
     expect(link.closed).toBe(false)
+    expect(heard.onVoice.mock.calls).toEqual([[true]])
     say(GOT_IT)
     expect(link.closed).toBe(true)
+    expect(heard.onVoice.mock.calls).toEqual([[true], [false]])
     expect(heard.onDone).toHaveBeenCalledTimes(1)
   })
 
@@ -108,6 +118,27 @@ describe('a song a phone sends', () => {
     link.channel.onclose()
     expect(link.closed).toBe(true)
     expect(heard.onFailed).not.toHaveBeenCalled()
+    expect(heard.onVoice.mock.calls).toEqual([[true], [false]])
+  })
+
+  it('reads no original singer while another song is read', async () => {
+    const { say, sent } = await sending()
+    const count = sent.length
+    let readIt = (_problem: string): void => undefined
+    library.read.mockReturnValueOnce(
+      new Promise((resolve) => {
+        readIt = resolve
+      }),
+    )
+    const taken = songs.take('another', () => undefined)
+    say(AND_VOICE)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(library.read).toHaveBeenCalledTimes(1)
+    expect(sent).toHaveLength(count)
+
+    readIt('not_packed')
+    expect(await taken).toEqual({ ok: false, problem: 'not_packed' })
+    await vi.waitFor(() => expect(sent.length).toBeGreaterThan(count))
   })
 
   it('names no original singer where the file has none', async () => {
