@@ -54,9 +54,17 @@ export interface StageRow {
   readonly label: string
 }
 
+/** The name of the note to sing now, and where it ends. */
+export interface NowName {
+  readonly x: number
+  readonly y: number
+  readonly label: string
+}
+
 export interface LaneView {
   readonly rows: readonly StageRow[]
   readonly notes: readonly StageNote[]
+  readonly nowName: NowName | null
   /** The voice as path data, '' before any of it is heard. */
   readonly voice: string
   /** The voice's newest point, while it still sounds. */
@@ -99,6 +107,11 @@ export const LANE = {
   pad: 48,
   /** How high a note is drawn, its row through the middle of it. */
   noteHeight: 24,
+  /** From the name of the note being sung to that note: clear of the voice's
+   *  tip, on the now line, and of the check on the note before. */
+  nameGap: 20,
+  /** The least x that name ends at: on its row's own, at the left edge. */
+  nameLeast: 46,
   /** A tip older than this is not drawn: the voice has stopped. */
   tipSec: 0.15,
   /** A longer silence than this between two points lifts the pen. */
@@ -154,6 +167,29 @@ function voicePath(
   return d
 }
 
+/**
+ * The name of the note to sing now, left of it on its row. Inside the note it
+ * had no room from the moment a short one was due, which is when it is read;
+ * over it, a voice a little sharp would run behind it. Notes of one pitch
+ * after each other have it before the first of them, off their checks.
+ */
+function nowNameOf(
+  targets: readonly ResolvedZenTarget[],
+  now: ResolvedZenTarget | undefined,
+  x: (sec: number) => number,
+  y: (midi: number) => number,
+): NowName | null {
+  if (now === undefined) return null
+  let first = targets.indexOf(now)
+  while (first > 0 && targets[first - 1].startMidi === now.startMidi) first -= 1
+  const before = x(targets[first].startSec) - LANE.nameGap
+  return {
+    x: r1(Math.max(LANE.nameLeast, before)),
+    y: r1(y(now.startMidi)),
+    label: midiToNoteNameOctave(Math.round(now.startMidi)),
+  }
+}
+
 function lookOf(
   target: ResolvedZenTarget,
   highlight: ZenTargetHighlight | undefined,
@@ -177,7 +213,7 @@ export function laneView(
 ): LaneView {
   const nowX = r1(box.width * LANE.nowShare)
   if (targets.length === 0) {
-    return { rows: [], notes: [], voice: '', tip: null, nowX }
+    return { rows: [], notes: [], nowName: null, voice: '', tip: null, nowX }
   }
   const { y, rows } = pitchScale(
     targets.map((target) => target.startMidi),
@@ -187,17 +223,20 @@ export function laneView(
   )
   const x = (sec: number): number => nowX + (sec - clock) * LANE.pxPerSec
   const notes: StageNote[] = []
+  let now: ResolvedZenTarget | undefined
   for (const target of targets) {
     const left = x(target.startSec)
     const right = x(target.endSec) - LANE.gap
     if (right < -LANE.pxPerSec || left > box.width + LANE.pxPerSec) continue
     const highlight = highlights.get(target.id)
+    const look = lookOf(target, highlight, clock)
+    if (look === 'now') now ??= target
     notes.push({
       id: target.id,
       x: r1(left),
       width: r1(Math.max(LANE.gap, right - left)),
       y: r1(y(target.startMidi)),
-      look: lookOf(target, highlight, clock),
+      look,
       glow: highlight?.glow ?? 0,
       label: midiToNoteNameOctave(Math.round(target.startMidi)),
     })
@@ -214,7 +253,8 @@ export function laneView(
     }
     break
   }
-  return { rows, notes, voice, tip, nowX }
+  const nowName = nowNameOf(targets, now, x, y)
+  return { rows, notes, nowName, voice, tip, nowX }
 }
 
 /** No note of the line has reached the now line yet: the count-in. */
@@ -224,6 +264,15 @@ export function inCountIn(
 ): boolean {
   const first = targets[0]
   return first === undefined || clock < first.startSec
+}
+
+/** The first note is still to come or still to be sung. */
+export function onFirstNote(
+  targets: readonly ResolvedZenTarget[],
+  clock: number,
+): boolean {
+  const first = targets[0]
+  return first === undefined || clock < first.endSec
 }
 
 /** The whole take at once, for its result. */
