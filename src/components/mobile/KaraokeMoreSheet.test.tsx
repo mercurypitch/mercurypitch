@@ -38,6 +38,7 @@ const SIZES = [
 
 function mountSheet(
   opts: {
+    hideControls?: boolean
     autoplay?: boolean
     noLoop?: boolean
     hasNotes?: boolean
@@ -71,6 +72,7 @@ function mountSheet(
   const [loopOn, setLoopOn] = createSignal(false)
   const [playhead, setPlayhead] = createSignal(0)
   const [autoplayOn, setAutoplayOn] = createSignal(false)
+  const [hideControlsOn, setHideControlsOn] = createSignal(true)
   const binding: KaraokeMoreBinding = {
     speed,
     onSpeed: setSpeed,
@@ -103,6 +105,14 @@ function mountSheet(
       close={close}
       lyrics={lyrics}
       binding={opts.noLoop === true ? undefined : binding}
+      hideControls={
+        opts.hideControls === true
+          ? {
+              on: hideControlsOn,
+              toggle: () => setHideControlsOn((on) => !on),
+            }
+          : undefined
+      }
       autoplay={
         opts.autoplay === true
           ? { on: autoplayOn, toggle: () => setAutoplayOn((on) => !on) }
@@ -497,6 +507,26 @@ describe('the order of the sheet', () => {
         'Speed',
         'Loop A to B',
       ],
+    ])
+  })
+
+  it('places Hide controls while singing first under Playing when provided', () => {
+    mountSheet({ hideControls: true, autoplay: true, hasNotes: true })
+    const sheet = screen.getByTestId('karaoke-more-sheet')
+
+    const controls = [
+      ...sheet.querySelectorAll(
+        '[role="group"], [role="radiogroup"], [role="switch"]',
+      ),
+    ].map((el) => el.getAttribute('aria-label'))
+
+    expect(controls).toEqual([
+      'Text size',
+      'Show notes over the lyrics',
+      'Hide controls while singing',
+      'Play the next song automatically',
+      'Speed',
+      'Loop A to B',
     ])
   })
 

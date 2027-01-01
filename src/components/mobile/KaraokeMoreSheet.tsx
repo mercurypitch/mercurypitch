@@ -29,6 +29,7 @@
 
 import type { Component, JSX } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
+import { HIDE_CONTROLS } from '@/components/hide-controls.messages'
 import { OptionSection, OptionsSheet } from '@/components/mobile/OptionsSheet'
 import { TvSheetClose } from '@/components/mobile/TvSheetClose'
 import { isTvDevice } from '@/lib/device-tier'
@@ -79,6 +80,8 @@ interface KaraokeMoreSheetProps {
   lyrics: KaraokeMoreLyrics
   /** Speed and the loop, where the stage's host has them. */
   binding?: KaraokeMoreBinding
+  /** Auto-hiding stage controls while singing: first row under Playing. */
+  hideControls?: { on: () => boolean; toggle: () => void }
   /** Autoplay, where the stage has songs to go on to. */
   autoplay?: { on: () => boolean; toggle: () => void }
 }
@@ -314,6 +317,17 @@ export const KaraokeMoreSheet: Component<KaraokeMoreSheetProps> = (props) => (
       </OptionSection>
 
       <OptionSection label="Playing">
+        <Show when={props.hideControls}>
+          {(hideControls) => (
+            <Row label={HIDE_CONTROLS.hideControls}>
+              <Switch
+                on={hideControls().on()}
+                label={HIDE_CONTROLS.hideControls}
+                onToggle={() => hideControls().toggle()}
+              />
+            </Row>
+          )}
+        </Show>
         <Show when={props.autoplay}>
           {(autoplay) => (
             <Row label="Play the next song automatically">

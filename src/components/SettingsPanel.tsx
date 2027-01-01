@@ -51,9 +51,10 @@ import { setVoiceControlEngine, setVoiceWakeWordWhilePlaying, voiceControlEngine
 import { CHARACTER_INFO, characterSounds, colorCodeNotes, flameMode, fontFamily, scoreMode, selectedCharacter, setCharacterSounds, setColorCodeNotes, setFlameMode, setFontFamily, setScoreMode, setShowAccuracyPercent, setShowPracticeResultPopup, setShowSidebarNoteList, showAccuracyPercent, showPracticeResultPopup, showSidebarNoteList, } from '@/stores/settings-store'
 import { pitchAlgorithm, setPitchAlgorithm } from '@/stores/settings-store'
 import { PITCH_BUFFER_DESCRIPTIONS, PITCH_BUFFER_LABELS, PITCH_BUFFER_SIZES, pitchBufferSize, setPitchBufferSize, } from '@/stores/settings-store'
-import { practiceScope, setPracticeScope, setSwipeNavEnabled, setUiMode, swipeNavEnabled, uiMode, } from '@/stores/settings-store'
+import { hideControlsWhileSinging, practiceScope, setHideControlsWhileSinging, setPracticeScope, setSwipeNavEnabled, setUiMode, swipeNavEnabled, uiMode, } from '@/stores/settings-store'
 import { setSettingsAnchor, setSettingsSection, setShowWelcome, settingsAnchor, settingsSection, } from '@/stores/ui-store'
 import { clearUvrProcessingMode, setUvrProcessingMode, uvrProcessingModeChoice, } from '@/stores/uvr-store'
+import { HIDE_CONTROLS } from './hide-controls.messages'
 import { MicSensitivitySlider } from './MicSensitivitySlider'
 import styles from './SettingsPanel.module.css'
 
@@ -1439,6 +1440,30 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
 
         <Show when={activeTab() === 'display'}>
           {PAGES_IN_LANGUAGES && <LanguageSetting />}
+
+          <div class={styles.settingsSection}>
+            <h3 class={styles.settingsSectionTitle}>{HIDE_CONTROLS.singing}</h3>
+            <div class={styles.settingsDivider} />
+
+            <div class={styles.settingsRow}>
+              <label for="set-hide-controls-while-singing">
+                {HIDE_CONTROLS.hideControls}
+              </label>
+              <label class={styles.settingsToggle}>
+                <input
+                  type="checkbox"
+                  id="set-hide-controls-while-singing"
+                  checked={hideControlsWhileSinging()}
+                  onChange={(e) => {
+                    setHideControlsWhileSinging(e.currentTarget.checked)
+                  }}
+                  data-testid="hide-controls-while-singing-toggle"
+                />
+                <span class={styles.settingsSlider} />
+              </label>
+            </div>
+          </div>
+
           {/* Graphics quality — the escape hatch for a device the automatic
               detection reads wrong in either direction. */}
           <div class={styles.settingsSection}>
