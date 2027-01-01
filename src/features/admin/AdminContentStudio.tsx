@@ -1,5 +1,5 @@
 import type { Component, JSX } from 'solid-js'
-import { createSignal, For, Match, onCleanup, onMount, Show, Suspense, Switch, } from 'solid-js'
+import { createSignal, Match, onCleanup, onMount, Show, Suspense, Switch, } from 'solid-js'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { X } from '@/components/icons'
 import { AdminWeeklyPage } from '@/features/challenges/AdminWeeklyPage'
@@ -22,6 +22,11 @@ import { AdminFeaturesPage } from './AdminFeaturesPage'
 import { AdminGamesPage } from './AdminGamesPage'
 import { AdminLessonsPage } from './AdminLessonsPage'
 import { AdminPremiumPerksPage } from './AdminPremiumPerksPage'
+import { PanelLeft } from './console/console-icons'
+import { consoleSection } from './console/console-sections'
+import { createConsoleSide } from './console/console-side'
+import type { ConsoleSideHandle } from './console/ConsoleSide'
+import { ConsoleSide } from './console/ConsoleSide'
 
 type AuthStatus =
   | 'locked'
@@ -36,80 +41,7 @@ interface AdminContentStudioProps {
   onClose: () => boolean
 }
 
-interface SectionMeta {
-  id: AdminSection
-  label: string
-  shortLabel: string
-  description: string
-}
-
 type ContentStudioLeaveAction = AdminContentLeaveIntent | { type: 'change-key' }
-
-const SECTIONS: readonly SectionMeta[] = [
-  {
-    id: 'exercises',
-    label: 'Vocal Exercises',
-    shortLabel: 'Exercises',
-    description:
-      'Author reusable pitch patterns, singing cues, guidance, and example audio.',
-  },
-  {
-    id: 'ascent',
-    label: 'The Ascent',
-    shortLabel: 'Ascent',
-    description:
-      'Arrange published exercises into a deliberate seven-week practice journey.',
-  },
-  {
-    id: 'weekly',
-    label: 'Weekly Challenges',
-    shortLabel: 'Weekly',
-    description:
-      'Schedule the live challenge, scoring target, and reference material.',
-  },
-  {
-    id: 'achievements',
-    label: 'Achievements',
-    shortLabel: 'Achievements',
-    description:
-      'Shape the long-term goal ladder singers climb: bands, targets, icons.',
-  },
-  {
-    id: 'demo-song',
-    label: 'Karaoke Demo',
-    shortLabel: 'Demo',
-    description:
-      'Swap the song a first-time visitor sings, and correct its lyrics.',
-  },
-  {
-    id: 'premium-perks',
-    label: 'Premium Perks',
-    shortLabel: 'Perks',
-    description:
-      'Ship protected stage art, assign supporter access, and audit room passes.',
-  },
-  {
-    id: 'lessons',
-    label: 'Find Your Pitch Lessons',
-    shortLabel: 'Lessons',
-    description:
-      'Publish or unpublish each lesson, choose its hook and tease, and see what the site serves.',
-  },
-  {
-    id: 'features',
-    label: 'Experimental Features',
-    shortLabel: 'Features',
-    description:
-      'Switch an experimental feature, Studio first, on or off for this environment, or back to its build default.',
-  },
-  {
-    id: 'games',
-    label: 'Party Games Packs',
-    shortLabel: 'Party Games',
-    description:
-      'Author, import, and publish versioned Kviz na Eks and Bez Filtera packs live without an app deploy.',
-  },
-] as const
 
 /**
  * THESIS: one focused production room for the content that guides a singer.
@@ -119,8 +51,9 @@ const SECTIONS: readonly SectionMeta[] = [
  * pin that exact version into The Ascent.
  * FIRST VIEWPORT: catalogue, active editor and production canvas remain
  * legible together on desktop; mobile becomes one deliberate vertical flow.
- * FORM: studio console rather than dashboard, with navigation as a permanent
- * rail and content tools treated as parts of the same instrument.
+ * FORM: studio console rather than dashboard, with navigation as a side of
+ * round tokens that folds to icons or away (console/ConsoleSide.tsx), and
+ * content tools treated as parts of the same instrument.
  */
 
 export const AdminContentStudio: Component<AdminContentStudioProps> = (
@@ -140,9 +73,23 @@ export const AdminContentStudio: Component<AdminContentStudioProps> = (
   let workspaceHeading: HTMLHeadingElement | undefined
   let authRequest = 0
   let previousBodyOverflow = ''
+  const side = createConsoleSide()
+  let sideHandle: ConsoleSideHandle | undefined
+  let menuButton: HTMLButtonElement | undefined
+  const [scrolled, setScrolled] = createSignal(false)
 
-  const currentSection = (): SectionMeta =>
-    SECTIONS.find((section) => section.id === props.section) ?? SECTIONS[0]
+  const currentSection = () => consoleSection(props.section)
+  const isPhone = (): boolean => side.layout() === 'phone'
+
+  const account = () =>
+    authStatus() === 'unlocked'
+      ? {
+          name: accessIdentity()?.subject ?? 'Owner access',
+          leaveLabel: isAccessSessionKey(verifiedKey())
+            ? 'Sign out of Access'
+            : 'Change admin key',
+        }
+      : null
 
   const performLeave = (action: ContentStudioLeaveAction): void => {
     setContentDirty(false)
@@ -197,6 +144,12 @@ export const AdminContentStudio: Component<AdminContentStudioProps> = (
     requestLeave({ type: 'close' })
   }
 
+  /** Party Games takes the whole width; a week's form would only be stretched. */
+  const widthOf = () => ({
+    [styles.workspaceWide]: !['weekly', 'games'].includes(props.section),
+    [styles.workspaceFull]: props.section === 'games',
+  })
+
   const focusAuthInput = (): void => {
     queueMicrotask(() => authInput?.focus({ preventScroll: true }))
   }
@@ -207,8 +160,11 @@ export const AdminContentStudio: Component<AdminContentStudioProps> = (
 
   useFocusTrap(() => studio, {
     isOpen: () => true,
-    onClose: close,
-    initialFocus: () => (storedKey === '' ? authInput : studio),
+    // Escape takes away what lies on top first, and then the studio.
+    onClose: () => {
+      if (sideHandle?.dismiss() !== true) close()
+    },
+    initialFocus: () => (storedKey === '' ? (authInput ?? studio) : studio),
   })
 
   const refreshRuntimeContent = (): void => {
@@ -323,85 +279,70 @@ export const AdminContentStudio: Component<AdminContentStudioProps> = (
         aria-modal="true"
         aria-labelledby="admin-studio-title"
         tabindex="-1"
+        data-side={side.view()}
       >
-        <header class={styles.header}>
-          <div class={styles.identity}>
-            <span class={styles.monogram} aria-hidden="true">
-              MP
-            </span>
-            <div>
-              <span class={styles.productName}>MercuryPitch</span>
-              <h1 id="admin-studio-title">Content Studio</h1>
-            </div>
-          </div>
-          <div class={styles.headerActions}>
-            <Show when={authStatus() === 'unlocked'}>
-              <span class={styles.verified}>
-                <span aria-hidden="true" />
-                {accessIdentity() !== null
-                  ? `Owner access · ${accessIdentity()!.subject}`
-                  : 'Owner access'}
-              </span>
-              <button
-                type="button"
-                class={styles.mobileChangeKey}
-                onClick={changeKey}
-                aria-label={
-                  isAccessSessionKey(verifiedKey())
-                    ? 'Sign out of Cloudflare Access'
-                    : 'Change admin key'
-                }
-              >
-                {isAccessSessionKey(verifiedKey()) ? 'Sign out' : 'Key'}
-              </button>
-            </Show>
-            <button
-              type="button"
-              class={styles.closeButton}
-              onClick={close}
-              aria-label="Close Content Studio"
-              title="Close Content Studio"
-            >
-              <X />
-            </button>
-          </div>
-        </header>
+        <h1 id="admin-studio-title" class={styles.srOnly}>
+          Content Studio
+        </h1>
 
-        <div class={styles.body}>
-          <nav class={styles.navigation} aria-label="Content Studio sections">
-            <div class={styles.navHeading}>Authoring</div>
-            <For each={SECTIONS}>
-              {(section) => (
+        <ConsoleSide
+          section={props.section}
+          side={side}
+          account={account()}
+          onNavigate={navigate}
+          onLeaveAccount={changeKey}
+          onClose={close}
+          menuButton={() => menuButton}
+          onReady={(handle) => (sideHandle = handle)}
+        />
+
+        {/* Under a side that somebody opened the page is out of reach. One the
+            pointer brought up at the edge leaves the focus where it was. */}
+        <div class={styles.page} inert={side.over() === 'press'}>
+          <div
+            class={styles.pageHead}
+            classList={{
+              [styles.srOnly]: isPhone(),
+              [styles.pageHeadLined]: scrolled(),
+            }}
+          >
+            <div class={styles.pageTitle} classList={widthOf()}>
+              <Show when={side.view() === 'hidden'}>
                 <button
+                  ref={menuButton}
                   type="button"
-                  class={styles.navItem}
-                  classList={{
-                    [styles.navItemActive]: props.section === section.id,
-                  }}
-                  aria-current={
-                    props.section === section.id ? 'page' : undefined
-                  }
-                  onClick={() => navigate(section.id)}
+                  class={styles.headButton}
+                  onClick={() => sideHandle?.open()}
+                  aria-label="Show the sections"
+                  title="Show the sections"
+                  aria-expanded={side.over() !== null}
+                  aria-controls="admin-console-side"
                 >
-                  <span>{section.shortLabel}</span>
-                  <small>{section.description}</small>
+                  <PanelLeft />
                 </button>
-              )}
-            </For>
-            <Show when={authStatus() === 'unlocked'}>
+              </Show>
+              <h2 ref={workspaceHeading} tabindex="-1">
+                {currentSection().label}
+              </h2>
+            </div>
+            <Show when={!isPhone()}>
               <button
                 type="button"
-                class={styles.changeKey}
-                onClick={changeKey}
+                class={`${styles.headButton} ${styles.closeButton}`}
+                onClick={close}
+                aria-label="Close Content Studio"
+                title="Close Content Studio"
               >
-                {isAccessSessionKey(verifiedKey())
-                  ? 'Sign out of Access'
-                  : 'Change admin key'}
+                <X />
               </button>
             </Show>
-          </nav>
+          </div>
 
-          <main class={styles.main} aria-busy={authStatus() === 'checking'}>
+          <main
+            class={styles.main}
+            aria-busy={authStatus() === 'checking'}
+            onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 0)}
+          >
             <Show
               when={authStatus() === 'unlocked'}
               fallback={
@@ -481,22 +422,7 @@ export const AdminContentStudio: Component<AdminContentStudioProps> = (
                 </div>
               }
             >
-              <div
-                class={styles.workspace}
-                classList={{
-                  [styles.workspaceWide]: props.section !== 'weekly',
-                }}
-              >
-                <div class={styles.contentHeader}>
-                  <div>
-                    <span class={styles.sectionLabel}>Content Studio</span>
-                    <h2 ref={workspaceHeading} tabindex="-1">
-                      {currentSection().label}
-                    </h2>
-                    <p>{currentSection().description}</p>
-                  </div>
-                </div>
-
+              <div class={styles.workspace} classList={widthOf()}>
                 {/* The studio's OWN Suspense boundary. The nearest one above
                     is App's, wrapping the whole lazy studio with no fallback
                     — so a section that suspends mid-session (Weekly reads a
