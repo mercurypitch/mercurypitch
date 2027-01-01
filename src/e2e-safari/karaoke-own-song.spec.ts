@@ -8,15 +8,12 @@
 // Chromium, on a server that sends no rules, and saw nothing. So this one runs
 // the built site in WebKit, with the headers of dist/_headers.
 //
-// The model and the song are made up. The engine's own files are the real
-// ones, answered here as the storage host would.
+// The model and the song are made up. The engine is the real one, from the
+// built site itself.
 
 import { expect, test } from '@playwright/test'
-import { readFile } from 'node:fs/promises'
-import { basename } from 'node:path'
 import { madeUpSong, modelThatChangesNothing } from './splitter-stand-in'
 
-const ENGINE_FILES = 'node_modules/onnxruntime-web/dist/'
 const FROM_ANYWHERE = { 'access-control-allow-origin': '*' }
 
 test('a song is split on the device and lands in the library', async ({
@@ -39,15 +36,9 @@ test('a song is split on the device and lands in the library', async ({
       headers: FROM_ANYWHERE,
     }),
   )
-  await page.route(/\/ort-wasm[^/]*\.(mjs|wasm)$/u, async (route) => {
-    const file = basename(new URL(route.request().url()).pathname)
-    await route.fulfill({
-      body: await readFile(`${ENGINE_FILES}${file}`),
-      contentType: file.endsWith('.wasm')
-        ? 'application/wasm'
-        : 'text/javascript',
-      headers: FROM_ANYWHERE,
-    })
+  const engine: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('ort-wasm')) engine.push(request.url())
   })
 
   await page.goto('/karaoke-night')
@@ -65,4 +56,8 @@ test('a song is split on the device and lands in the library', async ({
   ).toBeVisible({ timeout: 60_000 })
   await expect(page.locator('.kn-error')).toHaveCount(0)
   expect(refused.filter((line) => /ort-wasm|\.onnx/u.test(line))).toEqual([])
+  // The full engine takes gigabytes in Safari (splitter-engine.ts), and no
+  // limit ends a page here. So what is checked is that it never comes.
+  expect(engine.map((url) => new URL(url).hostname)).toEqual(['localhost'])
+  expect(engine[0]).not.toMatch(/jsep|asyncify/u)
 })

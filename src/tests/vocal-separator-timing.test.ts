@@ -6,7 +6,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { WorkerCompleteMessage, WorkerInMessage, WorkerOutMessage, } from '@/workers/vocal-separator.worker'
 
-vi.mock('onnxruntime-web', () => ({
+// The page here has one thread, so the worker takes the engine for that.
+vi.mock('onnxruntime-web/wasm', () => ({
   env: { wasm: {} },
   Tensor: class {
     constructor(
@@ -55,6 +56,7 @@ describe('the parts a song is separated into', () => {
     const scope: { onmessage?: (event: { data: WorkerInMessage }) => unknown } =
       {}
     vi.stubGlobal('self', scope)
+    vi.stubGlobal('location', new URL('http://localhost/worker.js'))
     vi.stubGlobal('postMessage', (message: WorkerOutMessage) => {
       posted.push(message)
     })
