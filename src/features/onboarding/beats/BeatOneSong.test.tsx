@@ -183,24 +183,108 @@ describe('Sing', () => {
     expect(mic.isOpen).toBe(true)
   })
 
-  it.each([
-    [true, 1],
-    [false, 0],
-  ])(
-    'counts the notes of a singer, and none where it is not sure: %s',
-    async (sure, said) => {
-      Object.assign(mic, { sure, midi: 64 })
+  it('counts the notes on the line, and says nothing where there are none', async () => {
+    for (const [midi, said] of [
+      [64, 1],
+      [null, 0],
+    ] as const) {
+      mic.midi = midi
       mic.hears = { singing: true, level: 0.5 }
       await open(true)
-      // Long enough to hold every E of the song, sure or not.
+      // Long enough to hold every E of the song.
       await settle(20_000)
       expect(button('Merc can hear you')).toBeTruthy()
       mic.hears = { singing: false, level: 0 }
       mic.midi = null
       await settle(1500)
       expect(screen.queryAllByText(/in tune/)).toHaveLength(said)
-    },
-  )
+      cleanup()
+    }
+  })
+
+  it('stays on when it opened under a finger that held for the example', async () => {
+    mic.allowed = true
+    vi.stubGlobal('navigator', {
+      ...navigatorFacts(),
+      userActivation: { hasBeenActive: false },
+    })
+    await open(false)
+    const hold = button('Hold to sing')
+    fireEvent.pointerDown(hold, { pointerId: 1 })
+    await settle(900)
+    expect(button('Your microphone is on')).toBeTruthy()
+    fireEvent.pointerUp(hold, { pointerId: 1 })
+    fireEvent.click(hold)
+    await settle(900)
+    expect(mic.isOpen).toBe(true)
+    expect(button('Your microphone is on')).toBeTruthy()
+    press(hold)
+    expect(mic.isOpen).toBe(false)
+  })
+
+  it('stays on when it opened under a space key that was held', async () => {
+    mic.allowed = true
+    vi.stubGlobal('navigator', {
+      ...navigatorFacts(),
+      userActivation: { hasBeenActive: false },
+    })
+    await open(false)
+    const hold = button('Hold to sing')
+    fireEvent.keyDown(hold, { key: ' ' })
+    await settle(900)
+    expect(button('Your microphone is on')).toBeTruthy()
+    // A button's click comes as the key goes up.
+    fireEvent.click(hold)
+    await settle()
+    expect(mic.isOpen).toBe(true)
+    fireEvent.keyDown(hold, { key: ' ' })
+    fireEvent.click(hold)
+    expect(mic.isOpen).toBe(false)
+  })
+
+  it('knows that a muted song still fades, and then is gone', async () => {
+    await open(true)
+    fireEvent.click(screen.getByRole('heading'))
+    await settle(200)
+    expect(mic.beds.at(-1)).not.toBeNull()
+    fireEvent.click(button('Turn the sound off'))
+    await settle(500)
+    expect(mic.beds.at(-1)).not.toBeNull()
+    await settle(1000)
+    expect(mic.beds.at(-1)).toBeNull()
+  })
+
+  it('listens to nobody on a hidden page, and comes back with it', async () => {
+    await open(true)
+    const state = vi.spyOn(document, 'visibilityState', 'get')
+    state.mockReturnValue('hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(mic.isOpen).toBe(false)
+    state.mockReturnValue('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+    expect(mic.isOpen).toBe(true)
+    expect(button('Your microphone is on')).toBeTruthy()
+  })
+
+  it('says it when the microphone is on and gives no sound', async () => {
+    Object.assign(mic, { opens: false, says: 'silent' })
+    await open(false)
+    fireEvent.click(button('Use my own voice'))
+    await settle()
+    expect(screen.getByText(/gives no sound/).dataset.on).toBe('')
+  })
+
+  it('keeps the focus when the words that held it make way for the microphone', async () => {
+    mic.asks = true
+    await open(false)
+    const own = button('Use my own voice')
+    own.focus()
+    fireEvent.click(own)
+    mic.answer()
+    await settle()
+    expect(document.activeElement).toBe(button('Your microphone is on'))
+  })
 
   it('ends the example held while the browser asks, once the microphone is theirs', async () => {
     mic.asks = true

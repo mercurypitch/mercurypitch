@@ -5,56 +5,74 @@
 // The second look at what the microphone hears, after how loud it is
 // (bleed-gate.ts). Two signs give the song away, and neither is enough:
 //
-// - It is exact. The piano under the Sing step plays the melody, and what
-//   comes back from the speaker lies within ten cents of the written note.
-//   Karaoke Night tells the artist from the singer the same way
-//   (src/lib/whose-voice.ts). But a chord blurs the piano, and a singer holds
-//   a note that well for a second now and then.
+// - It is exact, and it is always the same. The piano under the Sing step
+//   plays the tune, and what comes back from the speaker lies within ten cents
+//   of the written note. Where a chord or the bass is heard in its stead, that
+//   is known as well (OTHER_PITCHES, song.ts). Karaoke Night tells the artist
+//   from the singer the same way (src/lib/whose-voice.ts).
+//   This sign speaks for the song alone. Whoever sings beside the notes, or
+//   the tune in their own key, is as much a singer as anybody: most people who
+//   come here do.
 // - Its loudness goes up and down with the song's own (singBed, song.ts),
 //   however loud it is played. A singer's has a mind of its own.
 //
 // So both have a vote, and both have to agree. Where they don't, nobody can tell,
 // and the page says nothing: a number for nobody's singing is worse than none.
 
-import { NOTES, until, wrap } from './song'
+import { NOTES, OTHER_PITCHES, until, wrap } from './song'
 
 const EXACT_CENTS = 10
-/** Further than this from every note is nobody's try at one. */
-const NEAR_CENTS = 90
-/** How much of the near moments lies exactly on a note, and how far the
+const OTHER_CENTS = 12
+/** The other pitches are written down by eighths of a second, and ring on. */
+const OTHER_RINGS_SEC = 0.3
+/** How much of what is heard lies exactly on a note, and how far the
  *  loudness goes with the song's: in the middle between a singer and the song,
  *  and how far it is from there to either. */
-const EXACT = { middle: 0.58, reach: 0.2 }
-const GOES_WITH = { middle: 0.4, reach: 0.4 }
-/** The two signs together have to be this clear. */
+const EXACT = { middle: 0.66, reach: 0.2 }
+const GOES_WITH = { middle: 0.5, reach: 0.4 }
+/** The two signs together have to be this clear, after a second of pitch. Half a second is enough for a person where they could hardly be
+ *  clearer: most are heard about a second after they came in. */
 const CLEAR = 0.75
-/** More than this of a whole phrase exactly on its notes: an instrument. */
-const AN_INSTRUMENT = 0.65
-/** More than a second near a note before anything is said: with three
- *  quarters of one the song was taken for a singer now and then. */
-const ENOUGH = 75
+const ENOUGH = 60
+const UNMISTAKABLE = 1.4
+const EARLY = 30
 /** What is looked at while it still sounds: the last second and a half. */
 const LATELY = 90
 /** After a longer pause it may be somebody else, or nobody. */
 const SAME_SINGER_SEC = 2
+/** With no song in the air: half of the last half second has a pitch, or it is
+ *  a fan, a street, a hand on the microphone. */
+const A_HUM = { of: 30, atLeast: 15 }
 /** Silence has no logarithm. */
 const LEAST = 1e-4
 /** A note is still heard this long after it ended: the way through the air
  *  and the phone, and the piano's own last ring. */
 const HEARD_LATE_SEC = 0.35
 
-/** How far a pitch is from the nearest written note that may be heard now,
- *  whatever the octave, in cents. */
-export function centsOff(midi: number, clock: number): number {
+const centsBetween = (one: number, other: number): number => {
+  const off = one - other
+  return Math.abs(off - 12 * Math.round(off / 12)) * 100
+}
+
+/** Whether this pitch, in whatever octave, is one the song has here. */
+export function isOfTheSong(midi: number, clock: number): boolean {
   const now = wrap(clock)
-  let least = Number.POSITIVE_INFINITY
-  for (const note of NOTES) {
-    const ahead = until(note.at, now)
-    if (ahead > 0 || ahead + note.length + HEARD_LATE_SEC < 0) continue
-    const off = midi - note.midi
-    least = Math.min(least, Math.abs(off - 12 * Math.round(off / 12)))
+  const isHeard = (at: number, rings: number): boolean => {
+    const ahead = until(at, now)
+    return ahead <= 0 && ahead + rings >= 0
   }
-  return least * 100
+  return (
+    NOTES.some(
+      (note) =>
+        centsBetween(midi, note.midi) <= EXACT_CENTS &&
+        isHeard(note.at, note.length + HEARD_LATE_SEC),
+    ) ||
+    OTHER_PITCHES.some(
+      (other) =>
+        centsBetween(midi, other.tone) <= OTHER_CENTS &&
+        isHeard(other.at, other.length + OTHER_RINGS_SEC),
+    )
+  )
 }
 
 /** How far two courses go together: 1 the same way, 0 each its own. */
@@ -89,14 +107,10 @@ export type Verdict = 'person' | 'song' | 'unsure'
 export interface SongOrSinger {
   /** One moment: how loud the microphone is, and how loud the song is then. */
   addLoudness: (level: number, bed: number) => void
-  /** One moment that got through the gate, and its pitch. */
-  add: (midi: number, clock: number) => void
-  /** Who it is lately. With no song in the air there is only one answer. */
+  /** One moment that got through the gate: its pitch, or null for none. */
+  add: (midi: number | null, clock: number) => void
+  /** Who it is lately, the song in the air or not. */
   lately: (songSounds: boolean) => Verdict
-  /** The whole phrase so far was sung by a person, for all one can tell. */
-  wasSung: () => boolean
-  /** A phrase is over, and the next one is judged by itself. */
-  startPhrase: () => void
   /**
    * Something is loud again after a pause. A singer a moment ago is the same
    * singer now; the song a moment ago says nothing about who this is, and
@@ -107,20 +121,20 @@ export interface SongOrSinger {
   startOver: () => void
 }
 
+const keep = <T>(all: T[], one: T, most: number): void => {
+  all.push(one)
+  if (all.length > most) all.shift()
+}
+
 export function createSongOrSinger(): SongOrSinger {
+  /** Of the pitches heard lately: this one is the song's. */
   let recent: boolean[] = []
+  let hums: boolean[] = []
   let levels: number[] = []
   let beds: number[] = []
   let lastAt = Number.NEGATIVE_INFINITY
-  let heard = 0
-  let exact = 0
 
-  const startPhrase = (): void => {
-    heard = 0
-    exact = 0
-  }
-
-  /** How much of what was heard lately lay exactly on a note, 0 to 1. */
+  /** How much of what was heard lately the song has itself, 0 to 1. */
   const exactLately = (): number =>
     recent.filter((one) => one).length / Math.max(1, recent.length)
 
@@ -134,40 +148,36 @@ export function createSongOrSinger(): SongOrSinger {
 
   return {
     addLoudness(level, bed) {
-      levels.push(Math.log(level + LEAST))
-      beds.push(Math.log(bed + LEAST))
-      if (levels.length <= LATELY) return
-      levels.shift()
-      beds.shift()
-    },
-    comeIn(clock) {
-      const wasSong = exactLately() > AN_INSTRUMENT
-      if (wasSong || clock - lastAt > SAME_SINGER_SEC) recent = []
+      keep(levels, Math.log(level + LEAST), LATELY)
+      keep(beds, Math.log(bed + LEAST), LATELY)
     },
     add(midi, clock) {
-      const off = centsOff(midi, clock)
-      if (off > NEAR_CENTS) return
-      const isExact = off <= EXACT_CENTS
+      keep(hums, midi !== null, A_HUM.of)
+      if (midi === null) return
       lastAt = clock
-      recent.push(isExact)
-      if (recent.length > LATELY) recent.shift()
-      heard += 1
-      if (isExact) exact += 1
+      keep(recent, isOfTheSong(midi, clock), LATELY)
     },
     lately(songSounds) {
-      if (!songSounds) return 'person'
-      if (recent.length < ENOUGH) return 'unsure'
+      if (!songSounds) {
+        const pitched = hums.filter((one) => one).length
+        return pitched >= A_HUM.atLeast ? 'person' : 'unsure'
+      }
+      if (recent.length < EARLY) return 'unsure'
       const clearly = sign()
-      if (clearly > CLEAR) return 'song'
-      return clearly < -CLEAR ? 'person' : 'unsure'
+      const isEarly = recent.length < ENOUGH
+      if (clearly < -(isEarly ? UNMISTAKABLE : CLEAR)) return 'person'
+      return clearly > CLEAR && !isEarly ? 'song' : 'unsure'
     },
-    wasSung: () => heard >= ENOUGH && exact / heard < AN_INSTRUMENT,
-    startPhrase,
+    comeIn(clock) {
+      const wasSong = exactLately() > EXACT.middle
+      if (wasSong || clock - lastAt > SAME_SINGER_SEC) recent = []
+      hums = []
+    },
     startOver() {
       recent = []
+      hums = []
       levels = []
       beds = []
-      startPhrase()
     },
   }
 }

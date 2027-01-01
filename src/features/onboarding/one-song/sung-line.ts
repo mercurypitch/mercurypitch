@@ -123,16 +123,18 @@ export interface ExampleLine extends SungLine {
 /** The example voice's line: there while the button was held. */
 export function createExampleLine(): ExampleLine {
   const holds: Array<{ from: number; to: number }> = []
+  const letGo = (clock: number): void => {
+    const last = holds.at(-1)
+    if (last !== undefined) last.to = Math.min(last.to, clock)
+  }
   const heldAt = (clock: number): boolean =>
     holds.some((hold) => clock >= hold.from && clock < hold.to)
   return {
     hold: (clock) => {
+      letGo(clock)
       holds.push({ from: clock, to: Number.POSITIVE_INFINITY })
     },
-    letGo: (clock) => {
-      const last = holds.at(-1)
-      if (last !== undefined) last.to = Math.min(last.to, clock)
-    },
+    letGo,
     at: (clock) => (heldAt(clock) ? examplePitch(wrap(clock)) : null),
     notesIn: (from, to) => countNotes(from, to, EXAMPLE_SHARE, heldAt),
   }

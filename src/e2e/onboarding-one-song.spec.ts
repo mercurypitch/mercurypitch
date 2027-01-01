@@ -195,7 +195,7 @@ test.describe('One song and the microphone', () => {
     isMobile: true,
   })
 
-  test('is opened by its own button alone, once, however often it is tapped', async ({
+  test('is opened by its own button alone, once, however often it is tapped @smoke', async ({
     page,
   }) => {
     test.slow()

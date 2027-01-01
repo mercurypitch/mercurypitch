@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createBleedGate } from './bleed-gate'
-import { examplePitch, LOOP_SEC, NOTES, singBed, wrap } from './song'
-import { centsOff, createSongOrSinger } from './song-or-singer'
+import { examplePitch, LOOP_SEC, NOTES, OTHER_PITCHES, singBed, wrap, } from './song'
+import { createSongOrSinger, isOfTheSong } from './song-or-singer'
 import { createExampleLine, createVoiceLine, foldToNote } from './sung-line'
 
 const FRAME = 1 / 60
@@ -154,9 +154,10 @@ describe('a singer, or the song’s own piano', () => {
   it('knows the piano by how exact it is, late and an octave off too', () => {
     const piano = judge((midi) => midi + 0.02)
     expect(piano.lately(true)).toBe('song')
-    expect(piano.wasSung()).toBe(false)
     const note = NOTES[4]
-    expect(centsOff(note.midi - 12, note.at + note.length + 0.2)).toBeCloseTo(0)
+    const late = note.at + note.length + 0.2
+    expect(isOfTheSong(note.midi - 12, late)).toBe(true)
+    expect(isOfTheSong(note.midi - 11.8, late)).toBe(false)
   })
 
   it('knows a person, who is near the note and never quite on it', () => {
@@ -165,13 +166,11 @@ describe('a singer, or the song’s own piano', () => {
       () => 0.2,
     )
     expect(person.lately(true)).toBe('person')
-    expect(person.wasSung()).toBe(true)
   })
 
   it('is not sure after a moment alone', () => {
     const one = createSongOrSinger()
     for (let n = 0; n < 5; n++) one.add(NOTES[0].midi + 0.3, NOTES[0].at)
-    expect(one.wasSung()).toBe(false)
     expect(one.lately(true)).toBe('unsure')
   })
 
@@ -187,22 +186,71 @@ describe('a singer, or the song’s own piano', () => {
     expect(judge((midi) => midi).lately(true)).toBe('song')
   })
 
-  it('asks only the moments that are near a note', () => {
-    // Chords blur the piano: every other moment is somewhere else.
-    let odd = false
-    const blurred = judge((midi) => {
-      odd = !odd
-      return odd ? midi : midi + 4.4
-    })
-    expect(blurred.lately(true)).toBe('song')
-    expect(blurred.wasSung()).toBe(false)
+  it('knows the chord and the slide that a microphone hears instead of the tune', () => {
+    // At eighteen seconds nothing of what is heard is a written note.
+    const place = OTHER_PITCHES.find((one) => one.at === 17.875)
+    const tone = place?.tone ?? 0
+    expect(isOfTheSong(tone + 48, 18)).toBe(true)
+    expect(isOfTheSong(tone + 48, 12)).toBe(false)
+    const song = createSongOrSinger()
+    for (let at = 16.5; at < 19; at += FRAME) {
+      song.addLoudness(singBed(at) * 0.5, singBed(at))
+      if (at > 17.9 && at < 18.6) song.add(tone + 48, at)
+    }
+    for (let at = 17.9; at < 18.6; at += FRAME) song.add(tone + 48, at)
+    expect(song.lately(true)).toBe('song')
   })
 
-  it('judges each phrase by itself', () => {
-    const one = judge((midi) => midi)
-    one.startPhrase()
-    expect(one.wasSung()).toBe(false)
-    for (let n = 0; n < 90; n++) one.add(NOTES[0].midi + 0.3, NOTES[0].at)
-    expect(one.wasSung()).toBe(true)
+  it('still knows a piano that chords blur now and then', () => {
+    let moment = 0
+    const blurred = judge((midi) => {
+      moment += 1
+      return moment % 5 === 0 ? midi + 4.4 : midi
+    })
+    expect(blurred.lately(true)).toBe('song')
+  })
+
+  it.each([1.5, -3, -5, 4.4])(
+    'knows a person who sings %s semitones beside the tune',
+    (beside) => {
+      const somebody = judge(
+        (midi, at) => midi + beside + 0.2 * Math.sin(at * 5),
+        () => 0.2,
+      )
+      expect(somebody.lately(true)).toBe('person')
+    },
+  )
+
+  it('knows a person who holds one note that is not in the tune', () => {
+    const somebody = judge(
+      () => 56.4,
+      () => 0.2,
+    )
+    expect(somebody.lately(true)).toBe('person')
+  })
+
+  it('asks for a pitch where no song is in the air', () => {
+    const fan = createSongOrSinger()
+    const hum = createSongOrSinger()
+    for (let n = 0; n < 60; n++) {
+      fan.add(n % 7 === 0 ? 61 : null, n * FRAME)
+      hum.add(n % 7 === 0 ? null : 61, n * FRAME)
+    }
+    expect(fan.lately(false)).toBe('unsure')
+    expect(hum.lately(false)).toBe('person')
+  })
+
+  it('forgets the song when something new comes in, and keeps a singer', () => {
+    const song = judge((midi) => midi)
+    song.comeIn(10.1)
+    expect(song.lately(true)).toBe('unsure')
+    const singer = judge(
+      (midi) => midi + 0.4,
+      () => 0.2,
+    )
+    singer.comeIn(10.1)
+    expect(singer.lately(true)).toBe('person')
+    singer.comeIn(14)
+    expect(singer.lately(true)).toBe('unsure')
   })
 })

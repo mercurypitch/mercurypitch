@@ -192,3 +192,21 @@ export const SHOTS = file.shots as unknown as Readonly<
 /** Every sound file starts with a click at `mark`, and the loop at `lead`. */
 export const SOUND_MARK_SEC = file.mark
 export const SOUND_LEAD_SEC = file.lead
+
+/** A pitch that the song has beside its tune: where, how long, and which of
+ *  the twelve semitones, with its cents. */
+export interface OtherPitch {
+  at: number
+  length: number
+  tone: number
+}
+
+/**
+ * What a microphone hears in the music under the Sing step where it does not
+ * hear the tune: a chord, the bass, a slide between the two. Written down from
+ * recordings of it through a small speaker (1 Jan 2027). With these, 98% of
+ * what is heard of the song is known to be the song, and 54% without.
+ */
+export const OTHER_PITCHES: readonly OtherPitch[] = (
+  file.singOthers as Array<[number, number, number]>
+).map(([at, length, tone]) => ({ at, length, tone }))

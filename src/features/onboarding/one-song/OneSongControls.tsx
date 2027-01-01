@@ -32,13 +32,14 @@ export interface SingControlProps {
 
 export function SingControl(props: SingControlProps) {
   let downAt: number | null = null
-  let byPointer = false
-  let round: HTMLButtonElement | undefined
+  /** What the press began on, by finger or by key: its click belongs to that,
+   *  and not to a microphone that opened in between. */
+  let press: { on: 'microphone' | 'example'; byKey: boolean } | null = null
   const sing = () => props.song.sing()
 
   const handleDown = (event: PointerEvent): void => {
-    byPointer = true
     // The microphone is a switch: its click turns it on and off.
+    press = { on: sing().own ? 'microphone' : 'example', byKey: false }
     if (sing().own) return
     props.song.handleTap()
     if (sing().on) {
@@ -54,19 +55,20 @@ export function SingControl(props: SingControlProps) {
     if (downAt === null) return
     const held = performance.now() - downAt
     downAt = null
-    if (held >= TAP_MS) props.song.setSinging(false)
+    // The microphone may have opened under the finger: it stays on.
+    if (held >= TAP_MS && !sing().own) props.song.setSinging(false)
   }
   const handleClick = (): void => {
-    const touched = byPointer
-    byPointer = false
-    if (touched && !sing().own) return
+    const began = press
+    press = null
+    // A finger has done it already, as it came down and went up.
+    if (began?.on === 'example' && !began.byKey) return
+    if (began?.on === 'example' && sing().own) return
     props.song.setSinging(!sing().on)
   }
-
-  const handleOwnVoice = async (): Promise<void> => {
-    await props.song.useOwnVoice()
-    // The words that were pressed are gone with the example voice.
-    if (sing().own) round?.focus({ preventScroll: true })
+  const handleKey = (event: KeyboardEvent): void => {
+    if (event.repeat) return
+    press = { on: sing().own ? 'microphone' : 'example', byKey: true }
   }
 
   const label = (): string => {
@@ -79,7 +81,8 @@ export function SingControl(props: SingControlProps) {
   const note = (): string | null => {
     const now = sing()
     if (!now.own && (now.on || now.notes !== null)) return ONE_SONG.exampleNote
-    if (now.refused) return ONE_SONG.micRefused
+    if (now.trouble === 'refused') return ONE_SONG.micRefused
+    if (now.trouble === 'silent') return ONE_SONG.micSilent
     return props.ringSwitch && !now.on ? ONE_SONG.ringSwitch : null
   }
 
@@ -89,11 +92,11 @@ export function SingControl(props: SingControlProps) {
         {note()}
       </p>
       <button
-        ref={round}
         type="button"
         class={styles.mic}
         aria-pressed={sing().on}
         data-on={sing().singing ? '' : undefined}
+        on:keydown={handleKey}
         onPointerDown={handleDown}
         onPointerUp={handleUp}
         onPointerCancel={handleUp}
@@ -116,7 +119,7 @@ export function SingControl(props: SingControlProps) {
         <button
           type="button"
           class={styles.ownVoice}
-          onClick={() => void handleOwnVoice()}
+          onClick={() => void props.song.useOwnVoice()}
         >
           {ONE_SONG.ownVoice}
         </button>

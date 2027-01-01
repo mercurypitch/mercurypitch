@@ -33,7 +33,8 @@ export function begin(): void {
     asked: 0,
     allowed: false,
     hears: { singing: false, level: 0 },
-    sure: true,
+    says: 'refused',
+    beds: [],
     midi: null,
     asks: false,
   })

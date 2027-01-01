@@ -72,6 +72,9 @@ const EN = {
   // browser does, `micRefused` says so above the button.
   ownVoice: 'Use my own voice',
   micRefused: 'The microphone stayed off. You can allow it in your browser.',
+  // The microphone is on and gives no sound at all: it is muted, or another
+  // app or a pair of earphones has it. In the same place as `micRefused`.
+  micSilent: 'Your microphone gives no sound. Is it muted?',
   // The same button with the microphone on: pressing it turns it off.
   micOn: 'Your microphone is on',
   micOff: 'Your microphone is off',
