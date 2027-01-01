@@ -13,6 +13,8 @@
 //                                 stage's bar, while they span the foot; and
 //                                 the console of Merc's Ear Lab room, as what
 //                                 lies under its stage)
+//   the first visit's controls  --first-visit-space    (BeatMuseum). It opens
+//                                 over a page, whose own dock keeps its name
 //   confirm-email bar           --verify-banner-space  (VerifyEmailBanner)
 //   cookie consent banner       --consent-banner-space (ConsentBanner)
 //   tab bar                     --tabbar-space         (BottomTabBar)
@@ -30,6 +32,10 @@ import { createEffect, on, onCleanup } from 'solid-js'
 
 /** What a page's own transport, docked at the window's foot, takes. */
 export const PAGE_DOCK_SPACE = '--page-dock-space'
+
+/** What the first visit's card, rooms and doors take. A name of its own: a
+ *  stage can be mounted under the first visit, and each takes back its own. */
+export const FIRST_VISIT_SPACE = '--first-visit-space'
 
 /** What a stage's left column takes of the foot's width, on a phone on its
  *  side: the notices stand beside it. */

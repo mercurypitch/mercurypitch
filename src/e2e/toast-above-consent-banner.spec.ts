@@ -29,6 +29,9 @@ test.use({ viewport: { width: 390, height: 844 } })
 async function raiseCanceledSignInToast(page: Page): Promise<void> {
   await page.addInitScript(() => {
     ;(window as unknown as Record<string, unknown>).E2E_TEST_MODE = true
+    // The first visit has controls of its own at the foot, and a toast stands
+    // on those (toast-clear-of-first-visit.spec.ts). Here it is the tab bar.
+    localStorage.setItem('pitchperfect_welcome_version', '0.0.1')
     // The return counts only for the browser that started it
     // (google-return-nonce.ts), so this one has.
     localStorage.setItem(
