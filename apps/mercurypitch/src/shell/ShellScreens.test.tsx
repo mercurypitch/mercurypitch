@@ -20,6 +20,7 @@ import type { RenderedShell } from './render-for-test'
 import { renderShell } from './render-for-test'
 import { setOneVolumeInRooms } from './room-volume-switch'
 import { clearScreens, pushScreen, resetRunShell } from './run-shell-store'
+import { registerPushedBack } from './shell-navigation'
 import { ShellScreens } from './ShellScreens'
 
 let view: RenderedShell | null = null
@@ -82,6 +83,39 @@ describe('a premium room, full-bleed (D1)', () => {
         ?.querySelector('.mp-pushed__bar')
         ?.classList.contains('mp-dark-stage'),
     ).toBe(false)
+  })
+})
+
+describe('Back in the bar', () => {
+  // A Legend's take goes back to the door it was started at. An iPhone has no
+  // Back but this one, and it took the whole room off.
+  it('asks the screen first, as the phone’s own Back does, and then leaves', () => {
+    let take = true
+    view?.unmount()
+    view = renderShell(() => (
+      <ShellScreens
+        legend={() => {
+          onCleanup(
+            registerPushedBack(() => {
+              const had = take
+              take = false
+              return had
+            }),
+          )
+          return <div data-testid="legend-stub" />
+        }}
+      />
+    ))
+    pushScreen('legend')
+
+    back()
+    expect(take).toBe(false)
+    expect(
+      screens()[0]?.querySelector('[data-testid="legend-stub"]'),
+    ).not.toBeNull()
+
+    back()
+    expect(screens()).toHaveLength(0)
   })
 })
 

@@ -186,6 +186,15 @@ export function registerPushedBack(back: () => boolean): () => void {
 }
 
 /**
+ * The Back in a pushed screen's own bar, and the swipe that stands for it.
+ * The screen is asked first, as the phone's Back asks it: an iPhone has no
+ * other, and there it took a Legend's take off with the whole room.
+ */
+export function backFromPushed(): void {
+  if (pushedBack?.() !== true) popScreen()
+}
+
+/**
  * Go to a tab, parking a run on the way out if this is the room it belongs
  * to. Sound stops and the microphone is released on the same frame, with
  * nothing asked (REQ-NHR-017).
@@ -340,6 +349,9 @@ export function performBack(host: BackHost): BackOutcome {
   if (!shellOverlayOpen() && pushed() === null && doorClear?.() === true) {
     return 'door-cleared'
   }
+  // A question over the screen in view ("Delete this song?"), before the
+  // list it was asked over, which the room closes itself.
+  if (!shellOverlayOpen() && closeBackDialog('question')) return 'room-overlay'
   // The room's overlay, between the More sheet and a pushed screen. Asked
   // only once nothing the shell owns wants the press, and asking is closing.
   if (

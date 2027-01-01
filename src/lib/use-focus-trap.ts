@@ -178,7 +178,12 @@ export function useFocusTrap(
     // A dialog that has to be answered (no `onClose`) leaves Back to the shell.
     const releaseBack =
       IS_NATIVE_BUILD && opts.onClose !== undefined
-        ? untrack(() => registerBackDialog(() => opts.onClose?.()))
+        ? untrack(() =>
+            registerBackDialog(
+              () => opts.onClose?.(),
+              root.getAttribute('role') === 'alertdialog',
+            ),
+          )
         : undefined
     root.addEventListener('keydown', onKeyDown)
     document.addEventListener('focusin', onFocusIn)

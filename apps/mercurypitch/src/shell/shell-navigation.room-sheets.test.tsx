@@ -13,6 +13,9 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Sheet } from '@/components/mobile/Sheet'
 import { LevelControl } from '@/components/room-kit/LevelControl'
 import { TAB_SINGING } from '@/features/tabs/constants'
+import { useFocusTrap } from '@/lib/use-focus-trap'
+import type { NativeRunControls } from '@/stores/native-shell-store'
+import { registerRunControls } from '@/stores/native-shell-store'
 import { setActiveTab } from '@/stores/ui-store'
 import type { RenderedShell } from './render-for-test'
 import { renderShell } from './render-for-test'
@@ -28,6 +31,18 @@ vi.mock('@/lib/native-build', async (importOriginal) => ({
 const LINES = { learning: 'Wide', singer: 'Close', professional: 'Exact' }
 
 const host = () => ({ canGoBack: true, back: vi.fn(), minimize: vi.fn() })
+
+const roomControls = (own: Partial<NativeRunControls>): NativeRunControls => ({
+  tab: TAB_SINGING,
+  roomLabel: 'Studio',
+  isPlaying: () => false,
+  isPaused: () => false,
+  pause: vi.fn(),
+  resume: vi.fn(),
+  stop: vi.fn(),
+  park: vi.fn(),
+  ...own,
+})
 
 const dialogs = (): string[] =>
   [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].map(
@@ -91,14 +106,148 @@ describe('Back with a room’s own sheet up', () => {
       </>
     ))
     setQuestion(true)
+    const open = (): boolean[] => [question(), sheet()]
 
     performBack(host())
-    const afterFirst = [question(), sheet()]
+    const afterFirst = open()
     performBack(host())
 
     expect(afterFirst).toEqual([false, true])
-    expect(sheet()).toBe(false)
+    expect(open()).toEqual([false, false])
     expect(pushed()).toBe('karaoke-studio')
+  })
+
+  it('closes the question over a room’s own list before the list', () => {
+    // Karaoke's songs, with "Delete this song?" over them: the room answers
+    // for its list itself, and was asked before the dialog on top.
+    const [list, setList] = createSignal(true)
+    const [question, setQuestion] = createSignal(false)
+    const release = registerRunControls(
+      roomControls({
+        closeRoomOverlay: () => {
+          const had = list()
+          setList(false)
+          return had
+        },
+      }),
+    )
+    view = renderShell(() => (
+      <ConfirmDialog
+        open={question()}
+        title="Delete this song?"
+        message="It goes."
+        confirmLabel="Delete"
+        onConfirm={() => undefined}
+        onCancel={() => setQuestion(false)}
+      />
+    ))
+    setQuestion(true)
+    const open = (): boolean[] => [question(), list()]
+
+    performBack(host())
+    const afterFirst = open()
+    performBack(host())
+    release()
+
+    expect(afterFirst).toEqual([false, true])
+    expect(open()).toEqual([false, false])
+  })
+
+  it('asks the room before a card that came up under its sheet', () => {
+    // Karaoke's result card, at the end of a song with the song list open.
+    // It opened last, and stands under the list: only the room knows that.
+    const [card, setCard] = createSignal(false)
+    const closeRoomOverlay = vi.fn(() => true)
+    const release = registerRunControls(roomControls({ closeRoomOverlay }))
+    view = renderShell(() => (
+      <Sheet isOpen={card()} close={() => setCard(false)} ariaLabel="Result">
+        <button type="button">Done</button>
+      </Sheet>
+    ))
+    setCard(true)
+
+    performBack(host())
+    release()
+
+    expect(closeRoomOverlay).toHaveBeenCalledTimes(1)
+    expect(dialogs()).toEqual(['Result'])
+  })
+
+  it('closes a question before a card that came up while it stood', () => {
+    // The song ends while "Delete this song?" stands over the list: the
+    // result card opened last, and is under both.
+    const order: string[] = []
+    const [question, setQuestion] = createSignal(false)
+    const [card, setCard] = createSignal(false)
+    const closeRoomOverlay = vi.fn(() => {
+      order.push('list')
+      return true
+    })
+    const release = registerRunControls(roomControls({ closeRoomOverlay }))
+    view = renderShell(() => (
+      <>
+        <ConfirmDialog
+          open={question()}
+          title="Delete this song?"
+          message="It goes."
+          confirmLabel="Delete"
+          onConfirm={() => undefined}
+          onCancel={() => {
+            order.push('question')
+            setQuestion(false)
+          }}
+        />
+        <Sheet isOpen={card()} close={() => setCard(false)} ariaLabel="Result">
+          <button type="button">Done</button>
+        </Sheet>
+      </>
+    ))
+    setQuestion(true)
+    setCard(true)
+
+    performBack(host())
+    performBack(host())
+    release()
+
+    expect(order).toEqual(['question', 'list'])
+    expect(card()).toBe(true)
+  })
+
+  it('leaves a question alone while a sheet of the shell’s is over it', () => {
+    const [question, setQuestion] = createSignal(true)
+    view = renderShell(() => (
+      <ConfirmDialog
+        open={question()}
+        title="Delete this song?"
+        message="It goes."
+        confirmLabel="Delete"
+        onConfirm={() => undefined}
+        onCancel={() => setQuestion(false)}
+      />
+    ))
+    openMore()
+
+    expect(performBack(host())).toBe('sheet')
+    expect(moreOpen()).toBe(false)
+    expect(question()).toBe(true)
+  })
+
+  it('leaves the screen where a dialog has to be answered', () => {
+    // No `onClose`: the trap has nothing to close, so the press is not for it.
+    const Ask = () => {
+      let dialog: HTMLDivElement | undefined
+      useFocusTrap(() => dialog, { isOpen: () => true })
+      return (
+        <div ref={dialog} role="dialog" aria-modal="true" aria-label="Answer">
+          <button type="button">Yes</button>
+        </div>
+      )
+    }
+    pushScreen('echo')
+    view = renderShell(() => <Ask />)
+
+    expect(performBack(host())).toBe('pushed')
+    expect(pushed()).toBeNull()
   })
 
   it('leaves the room once its sheet was closed another way', () => {
