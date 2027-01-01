@@ -296,6 +296,8 @@ export async function captureOutput(page: Page): Promise<StudioCapture> {
 const RECORD_SECONDS = 8
 /** How often it copies the analyser: well inside the 680 ms the analyser holds. */
 const RECORD_EVERY_MS = 100
+/** The frames the audio thread renders at a time, and the clock moves by. */
+const RENDER_QUANTUM = 128
 
 /**
  * Keep the output from here on, the analyser's last 680 ms included: copied
@@ -305,10 +307,18 @@ const RECORD_EVERY_MS = 100
  * exactly. A copy that disagrees, or that came too late to join the last,
  * is kept as a fault, and a span across one throws. Once per capture: later
  * calls do nothing.
+ *
+ * The audio thread fills the analyser first and moves the clock on after. A
+ * copy taken between the two, on a machine busy enough to stop that thread
+ * there, is one quantum newer than the clock says, while the clock holds
+ * still. So where a copy disagrees, the sound they share says which of the
+ * two it is, this one or the kept one, and it is moved by that quantum.
+ * Measured with a sound that counts its own frames: 239 of 143,898 copies
+ * with work left on the audio thread, each off by 128 frames and no other.
  */
 export async function recordOutput(page: Page): Promise<void> {
   await page.evaluate(
-    ({ seconds, every }) => {
+    ({ seconds, every, quantum }) => {
       const capture = window.__studioCapture
       if (!capture) throw new Error('No audio context is being captured.')
       if (capture.recorder) return
@@ -324,6 +334,34 @@ export async function recordOutput(page: Page): Promise<void> {
         faults: [],
         timer: 0,
       }
+      /** The first frame the copy and the ring differ in, were the copy's first `start`. */
+      const differsAt = (start: number): number | undefined => {
+        const end = Math.min(recorder.filled, start + part.length)
+        for (let frame = Math.max(start, recorder.oldest); frame < end; frame++)
+          if (ring[slot(frame)] !== part[frame - start]) return frame
+        return undefined
+      }
+      /** The copy's first frame, when the clock says `start`. */
+      const placed = (start: number): number => {
+        const differs = differsAt(start)
+        if (differs === undefined) return start
+        // Taken before the clock moved on: it is the newer one.
+        if (differsAt(start + quantum) === undefined) return start + quantum
+        if (differsAt(start - quantum) === undefined) {
+          // The kept end was, and shared only silence with what came before
+          // it, or was the first. This copy holds all of it, in its place.
+          if (recorder.filled - recorder.oldest === part.length)
+            recorder.oldest = start
+          recorder.filled = start
+          return start
+        }
+        recorder.faults.push({
+          kind: 'disagree',
+          at: differs,
+          frames: recorder.filled - differs,
+        })
+        return start
+      }
       const copy = () => {
         // The clock moves a quantum at a time: copy until it holds still
         // around the copy, or leave it to the next tick.
@@ -331,10 +369,11 @@ export async function recordOutput(page: Page): Promise<void> {
           const before = context.currentTime
           analyser.getFloatTimeDomainData(part)
           if (context.currentTime !== before) continue
-          const end = Math.round(before * context.sampleRate)
-          const start = end - part.length
+          const byClock = Math.round(before * context.sampleRate) - part.length
           if (Number.isNaN(recorder.filled))
-            recorder.oldest = recorder.filled = start
+            recorder.oldest = recorder.filled = byClock
+          const start = placed(byClock)
+          const end = start + part.length
           if (start > recorder.filled) {
             recorder.faults.push({
               kind: 'gap',
@@ -343,19 +382,6 @@ export async function recordOutput(page: Page): Promise<void> {
             })
             recorder.filled = start
           }
-          for (
-            let frame = Math.max(start, recorder.oldest);
-            frame < recorder.filled;
-            frame++
-          )
-            if (ring[slot(frame)] !== part[frame - start]) {
-              recorder.faults.push({
-                kind: 'disagree',
-                at: frame,
-                frames: recorder.filled - frame,
-              })
-              break
-            }
           for (let frame = recorder.filled; frame < end; frame++)
             ring[slot(frame)] = part[frame - start]
           recorder.filled = Math.max(recorder.filled, end)
@@ -370,7 +396,11 @@ export async function recordOutput(page: Page): Promise<void> {
       recorder.timer = window.setInterval(copy, every)
       capture.recorder = recorder
     },
-    { seconds: RECORD_SECONDS, every: RECORD_EVERY_MS },
+    {
+      seconds: RECORD_SECONDS,
+      every: RECORD_EVERY_MS,
+      quantum: RENDER_QUANTUM,
+    },
   )
 }
 

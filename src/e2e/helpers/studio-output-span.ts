@@ -9,7 +9,8 @@
 // it copies the analyser every 100 ms and lays the copies end to end, and a
 // span is read from that once it holds the span's end. Frames two copies
 // share must agree exactly, or the span throws: a copy placed a quantum off
-// would otherwise read as a gap, a click or a late start.
+// would otherwise read as a gap, a click or a late start. The recorder moves
+// such a copy to its place first, where the sound says so.
 //
 // Every window, step and position below is a whole frame, as in readSeek:
 // a millisecond is 44.1 frames on the CI runner, and fractional positions
