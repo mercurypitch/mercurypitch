@@ -14,7 +14,8 @@ import { drawChordShape, drawEffectBadge, drawSlideProgress, drawSlideShape, dra
 import { eventBus } from '@/lib/event-bus'
 import { wroteNote } from '@/lib/note-b'
 import { beatToHistoryX } from '@/lib/pitch-history-window'
-import { labelledRows, plotBand } from '@/lib/pitch-plot-band'
+import type { LiveMarker } from '@/lib/pitch-plot-band'
+import { labelledRows, plotBand, rowKeepsName } from '@/lib/pitch-plot-band'
 import { freqToNote, gridRowsForBounds, melodyIndexAtBeat, } from '@/lib/scale-data'
 import type { MidiWindow } from '@/lib/voice-window'
 import { easeMidiWindow } from '@/lib/voice-window'
@@ -133,6 +134,11 @@ interface PitchCanvasProps {
 
 /** How long a pinned view takes to ease from one window to the next. */
 const VIEW_EASE_MS = 320
+
+/** The note the live marker names, as its plate writes it: "E4". */
+function liveLabel(live: PitchResult): string {
+  return `${live.noteName}${live.octave ?? ''}`
+}
 
 /** Map a per-note rating to (fill, stroke, text) triple for the
  *  played-note state. Palette intentionally matches the existing
@@ -1343,6 +1349,11 @@ export const PitchCanvas: Component<PitchCanvasProps> = (props) => {
     // than labels fit; thin the labels, never the lines.
     const rowYs = gridRows.map((note) => freqToY(note.freq, h))
     const labelled = labelledRows(rowYs, plotBand(h, overRoom))
+    const voice = props.livePitch?.()
+    const marker: LiveMarker | null =
+      overRoom && voice && voice.frequency > 0
+        ? { y: freqToY(voice.frequency, h), label: liveLabel(voice) }
+        : null
     for (let i = 0; i < gridRows.length; i++) {
       const note = gridRows[i]
       const y = rowYs[i]
@@ -1365,10 +1376,12 @@ export const PitchCanvas: Component<PitchCanvasProps> = (props) => {
           // Left, as every trace in the mock has them: the newest pixels of
           // the line are on the right, and that is where the shell's corner
           // chip already is.
+          const name = `${note.name}${note.octave}`
+          if (!rowKeepsName(y, name, marker)) continue
           ctx.fillStyle = 'rgba(230,237,243,0.55)'
           ctx.font = '500 10px ui-monospace, SFMono-Regular, Menlo, monospace'
           ctx.textAlign = 'left'
-          ctx.fillText(note.name + note.octave, 4, y - 3)
+          ctx.fillText(name, 4, y - 3)
         } else {
           ctx.fillStyle = 'rgba(172,188,208,0.58)'
           ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace'
@@ -2081,7 +2094,7 @@ export const PitchCanvas: Component<PitchCanvasProps> = (props) => {
       ctx.beginPath()
       ctx.arc(14, ly, 2, 0, Math.PI * 2)
       ctx.fill()
-      const label = `${live.noteName}${live.octave ?? ''}`
+      const label = liveLabel(live)
       if (label.trim().length > 0) {
         ctx.font = 'bold 12px sans-serif'
         ctx.textAlign = 'left'

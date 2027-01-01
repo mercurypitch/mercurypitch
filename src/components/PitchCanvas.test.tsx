@@ -14,7 +14,7 @@ import { PitchCanvas } from '@/components/PitchCanvas'
 import { hasWrittenNote } from '@/lib/note-b'
 import { buildMultiOctaveScale, gridRowsForBounds } from '@/lib/scale-data'
 import type { MidiWindow } from '@/lib/voice-window'
-import type { PitchSample } from '@/types'
+import type { PitchResult, PitchSample } from '@/types'
 
 vi.mock('@/lib/audio-engine', () => ({
   AudioEngine: class {
@@ -45,17 +45,35 @@ const held = (midi: number): PitchSample[] => [
   { time: 0.5, freq: hz(midi), cents: 0 },
 ]
 
+const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+/** What the detector says of a voice at `midi`, a part of a semitone and all. */
+const heard = (midi: number): PitchResult => {
+  const nearest = Math.round(midi)
+  return {
+    frequency: hz(midi),
+    noteName: NAMES[nearest % 12],
+    octave: Math.floor(nearest / 12) - 1,
+  } as PitchResult
+}
+
 /** A 2D context that keeps where the heads and the row labels went. */
 function recordingContext() {
   const heads: number[] = []
   const labels: number[] = []
+  /** Every note name written, where: the rows' and the live marker's. */
+  const names: { text: string; x: number; y: number }[] = []
+  /** The live marker's dot, at the left edge: radius 5.5. */
+  const dots: { x: number; y: number }[] = []
   const known: Record<string | symbol, unknown> = {
-    arc: (_x: number, y: number, r: number) => {
+    arc: (x: number, y: number, r: number) => {
       // The head's core: radius 5 (its halo is 12, its pip 2).
       if (r === 5) heads.push(y)
+      if (r === 5.5) dots.push({ x, y })
     },
-    fillText: (text: string, _x: number, y: number) => {
-      if (/^[A-G][#b]?\d$/u.test(text)) labels.push(y)
+    fillText: (text: string, x: number, y: number) => {
+      if (!/^[A-G][#b]?\d$/u.test(text)) return
+      labels.push(y)
+      names.push({ text, x, y })
     },
     measureText: () => ({ width: 10 }),
     createLinearGradient: () => ({ addColorStop: () => {} }),
@@ -70,7 +88,7 @@ function recordingContext() {
       return true
     },
   })
-  return { ctx, heads, labels }
+  return { ctx, heads, labels, names, dots }
 }
 
 let height = 0
@@ -109,6 +127,7 @@ function mount(h: number, room = true, pinned?: MidiWindow | null) {
   height = h
   const [history, setHistory] = createSignal<PitchSample[]>(held(A3))
   const [view, setView] = createSignal<MidiWindow | null>(pinned ?? null)
+  const [live, setLive] = createSignal<PitchResult | null>(null)
   const rendered = render(() => (
     <PitchCanvas
       melody={() => []}
@@ -124,6 +143,7 @@ function mount(h: number, room = true, pinned?: MidiWindow | null) {
       traceStyle={() => 'spectrum'}
       targetStyle={() => 'line'}
       viewWindow={pinned === undefined ? undefined : view}
+      livePitch={live}
     />
   ))
   /** Where the head of the line is drawn when the voice holds `midi`. */
@@ -140,7 +160,15 @@ function mount(h: number, room = true, pinned?: MidiWindow | null) {
     setHistory(held(A5))
     return [...drawn.labels].sort((a, b) => a - b)
   }
-  return { headY, labelYs, setView, unmount: rendered.unmount }
+  /** The names and the live dot of a frame with the voice at `midi`, or silent. */
+  const sung = (midi: number | null) => {
+    setLive(midi === null ? null : heard(midi))
+    drawn.names.length = 0
+    drawn.dots.length = 0
+    setHistory(held(midi ?? A3))
+    return { names: [...drawn.names], dot: drawn.dots.at(-1) }
+  }
+  return { headY, labelYs, setView, sung, unmount: rendered.unmount }
 }
 
 describe('a pitch on a short room canvas (a phone on its side)', () => {
@@ -198,6 +226,74 @@ describe('everywhere else, exactly as before', () => {
     const canvas = mount(117, false)
     expect(canvas.headY(A3)).toBeCloseTo(stageY(A3, 117), 6)
     expect(canvas.headY(A5)).toBeCloseTo(stageY(A5, 117), 6)
+    canvas.unmount()
+  })
+})
+
+describe('the live marker over the scale of a room', () => {
+  // The rows' names and the marker share the left edge: a voice on E4 used to
+  // put its dot on the scale's "E4" and its own "E4" beside what was left.
+  const TENOR = { minMidi: 48, maxMidi: 72 }
+  const E4 = 64
+  /** The rows that carry a name: C major's, C3 to C5. */
+  const NATURALS = [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72]
+  /** A 10 px row label reaches from 8 px over its baseline down to it. */
+  const reaches = (label: { y: number }, dot: { y: number }): boolean =>
+    label.y > dot.y - 9 && label.y - 8 < dot.y + 9
+  const rowsOnly = (names: { text: string; x: number; y: number }[]) =>
+    names.filter((name) => name.x < 20)
+
+  for (const [name, h] of [
+    ['upright', 511],
+    ['on its side', 117],
+  ] as const) {
+    it(`${name}: the note sung is named once, beside the dot`, () => {
+      const canvas = mount(h, true, TENOR)
+      for (const midi of NATURALS) {
+        for (const cents of [-45, -20, 0, 20, 45]) {
+          const { names, dot } = canvas.sung(midi + cents / 100)
+          const said = `${midi} and ${cents} cents`
+          expect(dot, said).toBeDefined()
+          const note = `${NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`
+          const written = names.filter((name) => name.text === note)
+          expect(written, said).toHaveLength(1)
+          expect(written[0].x, said).toBeGreaterThan(20)
+        }
+      }
+      canvas.unmount()
+    })
+
+    it(`${name}: no row's name lies under the dot, wherever the voice is`, () => {
+      const canvas = mount(h, true, TENOR)
+      for (let midi = 48; midi <= 72; midi += 0.25) {
+        const { names, dot } = canvas.sung(midi)
+        const under = rowsOnly(names).filter((row) => reaches(row, dot!))
+        expect(under, `voice at ${midi}`).toEqual([])
+      }
+      canvas.unmount()
+    })
+  }
+
+  it('the rows clear of it keep their names, and all come back in a silence', () => {
+    const canvas = mount(511, true, TENOR)
+    const silent = rowsOnly(canvas.sung(null).names).map((row) => row.text)
+    expect(silent).toContain('E4')
+    const singing = rowsOnly(canvas.sung(E4).names).map((row) => row.text)
+    expect(singing).toContain('C4')
+    expect(singing).toContain('G4')
+    expect(singing.length).toBeGreaterThanOrEqual(silent.length - 2)
+    expect(rowsOnly(canvas.sung(null).names).map((row) => row.text)).toEqual(
+      silent,
+    )
+    canvas.unmount()
+  })
+
+  it('the practice stage writes its names at the right edge, and keeps them all', () => {
+    const canvas = mount(511, false, TENOR)
+    const silent = canvas.sung(null).names.filter((name) => name.x > 700)
+    const singing = canvas.sung(E4).names.filter((name) => name.x > 700)
+    expect(silent.length).toBeGreaterThan(0)
+    expect(singing).toEqual(silent)
     canvas.unmount()
   })
 })
