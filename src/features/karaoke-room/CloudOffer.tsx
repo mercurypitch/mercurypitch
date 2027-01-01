@@ -90,8 +90,9 @@ import styles from './cloud-offer.module.css'
 import type { CloudOfferTap } from './cloud-offer-store'
 import { askCloudPlan, closeCloudOffer, cloudOffer, cloudOfferGuest, cloudPlan, cloudPriceAskable, recheckCloudOffer, setCloudOfferAside, showCloudSubscribed, takeCloudOfferTap, } from './cloud-offer-store'
 import { CloudOfferLinks } from './CloudOfferLinks'
-import { awaitSubscription, CLOUD_NAME, confirmEmailForFreeSong, freeSongUsed, freeSongWithheld, KARAOKE_PLAN, karaokeSongs, nextFreeSongLine, refreshKaraokeSongs, restoreNote, songsOnTheWay, } from './karaoke-songs'
+import { awaitSubscription, CLOUD_NAME, confirmEmailForFreeSong, freeSongUsed, freeSongWithheld, KARAOKE_PLAN, karaokeSongs, nextFreeSongLine, noSongsLeftLine, refreshKaraokeSongs, restoreNote, songsOnTheWay, } from './karaoke-songs'
 import { KARAOKE_SONGS } from './karaoke-songs.cloud.messages'
+import { askPlanDate, planDate } from './plan-runs-out'
 
 /**
  * The line under the title when a room opened the offer: the taste just
@@ -568,11 +569,22 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
     ),
   )
 
+  // None left: whether more come on the day is the store's to say.
+  createEffect(() => {
+    const songs = karaokeSongs()
+    if (view() === 'subscribed' && songs.subscribed && songs.left === 0) {
+      void askPlanDate()
+    }
+  })
+
   /** What the subscribed sheet says of the songs: here, or coming. */
   const songsArrival = (): string => {
-    if (karaokeSongs().subscribed) {
-      return CLOUD_OFFER.songsHere(karaokeSongs().perPeriod)
+    const songs = karaokeSongs()
+    // A plan moved here brings no second month, only what was left of it.
+    if (songs.subscribed && songs.left === 0) {
+      return noSongsLeftLine(songs, planDate())
     }
+    if (songs.subscribed) return CLOUD_OFFER.songsHere(songs.perPeriod)
     return songsOnTheWay() ? CLOUD_OFFER.songsComing : CLOUD_OFFER.songsLate
   }
 

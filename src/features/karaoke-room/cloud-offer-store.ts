@@ -289,14 +289,13 @@ export function openRoomOffer(room: PremiumExerciseId): void {
 }
 
 /**
- * The store said yes while the offer was up: say what follows, and ask the
- * server until it has heard. A caller that has already asked (a restore)
- * passes `wait: false`.
+ * The store said yes: ask the server until it has heard, and say what
+ * follows where the offer is still up. Closed meanwhile, nothing opens. A
+ * caller that has already asked (a restore) passes `wait: false`.
  */
 export function showCloudSubscribed(wait = true): void {
   const open = current()
-  if (open === null) return
-  setCurrent({ ...offerOf(open), view: 'subscribed' })
+  if (open !== null) setCurrent({ ...offerOf(open), view: 'subscribed' })
   if (wait) void waitForSongs()
 }
 

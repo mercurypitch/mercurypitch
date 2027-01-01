@@ -491,9 +491,10 @@ describe('the status line, after the store', () => {
       'Your songs are on their way. They arrive in a moment. With an account you keep your subscription on a new phone, and the songs you have left.',
     )
     wait.answer(undefined)
-    await saidOnce(
+    const late = await saidOnce(
       'Your songs arrive within a few minutes. With an account you keep your subscription on a new phone, and the songs you have left.',
     )
+    expect(late.join(' ')).not.toContain('on their way')
   })
 
   it('says a phone is offline: before it asks, and once the store failed for it', async () => {

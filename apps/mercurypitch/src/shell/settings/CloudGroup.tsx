@@ -29,7 +29,7 @@
 
 import type { JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show, } from 'solid-js'
-import { needsSignIn } from '@/db/services/auth-service'
+import { accountHeld, needsSignIn } from '@/db/services/auth-service'
 import { authVersion } from '@/db/services/user-service'
 import { CLOUD_OFFER } from '@/features/karaoke-room/cloud-offer.cloud.messages'
 import { askBeforeOffering, openCloudOffer, } from '@/features/karaoke-room/cloud-offer-store'
@@ -71,8 +71,15 @@ export function CloudGroup(): JSX.Element {
       document.removeEventListener('visibilitychange', back)
     })
   })
-  // As it opens, and for whoever signs in while it is up.
-  createEffect(on(songsOwner, () => void refreshKaraokeSongs()))
+  // As it opens, and for whoever the session is of while it is up: signed
+  // in, or given the identity a restore needs. An account made of that
+  // identity keeps its id. A session the server turned down leaves nobody,
+  // and is not asked about again.
+  const whose = createMemo(() => {
+    const held = accountHeld()
+    return `${songsOwner()} ${held}`
+  })
+  createEffect(on(whose, () => void refreshKaraokeSongs()))
   // The store's word on the date, for each month there is one to name:
   // bought or restored while this is up, too.
   const month = createMemo(() => {

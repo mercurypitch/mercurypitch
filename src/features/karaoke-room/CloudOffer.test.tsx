@@ -1056,6 +1056,30 @@ describe('Not now', () => {
   })
 })
 
+describe('a purchase that lands after Not now', () => {
+  it('asks the server until it has heard, and opens nothing', async () => {
+    let buy = (_: 'purchased'): void => undefined
+    withStore(
+      store({
+        subscribe: async () =>
+          new Promise((resolve) => {
+            buy = resolve
+          }),
+      }),
+    )
+    const offer = await open()
+    await waitFor(() => expect(subscribeButton(offer).disabled).toBe(false))
+    fireEvent.click(subscribeButton(offer))
+    closeCloudOffer('not-now')
+    server.next = subscriber
+
+    buy('purchased')
+
+    await waitFor(() => expect(karaokeSongs().subscribed).toBe(true))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
 describe('Restore purchase', () => {
   // It closed onto the app without a word, the moment the songs were there.
   it('says that you are subscribed, with the songs', async () => {
@@ -1074,6 +1098,32 @@ describe('Restore purchase', () => {
       expect(done.textContent).toContain('20 songs a month are yours.'),
     )
     expect(karaokeSongs().left).toBe(20)
+  })
+
+  // A plan moved here brings no second month: what its month had is used.
+  it('says when the next songs come where the plan came without any left', async () => {
+    withStore(
+      store({
+        restore: async () => Promise.resolve('restored'),
+        runsOut: async () => Promise.resolve(true),
+      }),
+    )
+    const offer = await open()
+    server.next = { ...subscriber, left: 0 }
+
+    fireEvent.click(
+      within(offer).getByRole('button', { name: 'Restore purchase' }),
+    )
+
+    const done = await waitFor(() =>
+      screen.getByRole('dialog', { name: "You're subscribed" }),
+    )
+    await waitFor(() =>
+      expect(done.textContent).toContain(
+        "You've used all your songs this month. Your subscription runs until 16 November.",
+      ),
+    )
+    expect(done.textContent).not.toContain('songs a month are yours')
   })
 
   it('says a restore at once, and leaves an offer the singer closed closed', async () => {
