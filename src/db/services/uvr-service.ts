@@ -4,11 +4,11 @@
 
 import { getDb } from '@/db'
 import type { DurableWriteResult } from '@/db/durable-write'
-import { durableWrite } from '@/db/durable-write'
+import { durableWrite, isQuotaError } from '@/db/durable-write'
 import type { OfflinePitchAnalysisRecord, SessionGroupRecord, UvrSessionLyrics, UvrSessionRecord, UvrStemBlob, UvrStemFingerprint, UvrStemType, WhisperTranscriptionRecord, } from '@/db/entities'
 import { getUserId } from '@/db/seed'
 import { queueStemRowBlobMigration } from '@/db/services/uvr-stem-migration'
-import { stemDataBlob, stemDataFile, stemHeaderBytes, } from '@/db/stem-blob-data'
+import { stemDataBlob, stemDataBytes, stemDataFile, stemHeaderBytes, } from '@/db/stem-blob-data'
 import type { DatabaseAdapter } from '@/db/types'
 import { IS_DEV } from '@/lib/defaults'
 import { wavDurationSeconds } from '@/lib/wav-meta'
@@ -55,19 +55,27 @@ async function writeStemBlob(
 ): Promise<string> {
   const db = await getDb()
   const repo = db.getRepository<UvrStemBlob>('uvrStemBlobs')
-  // Store the Blob itself: IndexedDB keeps the bytes in blob storage and
-  // later reads hand back a lazy handle instead of a payload-sized copy.
-  const created = await repo.create({
+  const row = {
     sessionId,
     stemType,
     mimeType:
       blob.type || (fileName.endsWith('.mp3') ? 'audio/mpeg' : 'audio/wav'),
-    data: blob,
     size: blob.size,
     fileName,
     ...meta,
-  })
-  return created.id
+  }
+  // Store the Blob itself: IndexedDB keeps the bytes in blob storage and
+  // later reads hand back a lazy handle instead of a payload-sized copy.
+  try {
+    return (await repo.create({ ...row, data: blob })).id
+  } catch (err) {
+    if (isQuotaError(err)) throw err
+    // A private window in Safari stores no Blob. It does store plain bytes,
+    // the shape every row had before, which all readers still know
+    // (stem-blob-data.ts). A song somebody paid for must not end here.
+    const data = await stemDataBytes(blob)
+    return (await repo.create({ ...row, data })).id
+  }
 }
 
 /** Provenance for derived stems (the drums/bass/guitar/other parts). */
