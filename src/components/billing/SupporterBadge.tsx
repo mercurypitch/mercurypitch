@@ -8,7 +8,8 @@
 
 import type { Component, JSX } from 'solid-js'
 import { Show } from 'solid-js'
-import { formatSupporterExpiry } from '@/db/services/billing-service'
+import { dayThatEnds, formatSupporterExpiry } from './billing-days'
+import { SUPPORTER_BADGE } from './supporter-badge.messages'
 import styles from './SupporterBadge.module.css'
 
 /** Seeded donation tiers, ascending. Drives colour + icon only. */
@@ -105,12 +106,20 @@ export const SupporterBadge: Component<SupporterBadgeProps> = (props) => {
         : HeartIcon
     return make()
   }
+  const tier = (): string => String(props.label ?? '').trim()
   // "Voice supporter"; a tier we can't name is still a supporter.
-  const name = (): string => {
-    const label = String(props.label ?? '').trim()
-    return label !== '' ? `${label} supporter` : 'Supporter'
-  }
+  const name = (): string =>
+    tier() !== ''
+      ? SUPPORTER_BADGE.tier({ tier: tier() })
+      : SUPPORTER_BADGE.supporter
   const until = (): string => formatSupporterExpiry(props.expiresAt)
+  const tip = (): string => {
+    const day = until()
+    if (day === '') return name()
+    return tier() !== ''
+      ? SUPPORTER_BADGE.tierUntil({ tier: tier(), day })
+      : SUPPORTER_BADGE.supporterUntil({ day })
+  }
 
   return (
     <Show
@@ -120,7 +129,7 @@ export const SupporterBadge: Component<SupporterBadgeProps> = (props) => {
           class={`${styles.pill} ${tierClass()}`}
           data-testid="supporter-badge"
           data-tier={props.planId ?? 'unknown'}
-          title={until() !== '' ? `${name()} until ${until()}` : name()}
+          title={tip()}
         >
           {tierIcon()}
           {name()}
@@ -137,8 +146,8 @@ export const SupporterBadge: Component<SupporterBadgeProps> = (props) => {
           {name()}
         </span>
         <span>
-          <Show when={until() !== ''} fallback="Thank you.">
-            until {until()}. Thank you.
+          <Show when={until() !== ''} fallback={SUPPORTER_BADGE.thanks}>
+            {SUPPORTER_BADGE.untilThanks({ day: dayThatEnds(until()) })}
           </Show>
         </span>
       </p>

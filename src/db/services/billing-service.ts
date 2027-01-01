@@ -12,7 +12,6 @@ import { getAuthHeaders } from '@/db/services/user-service'
 import { trackEvent } from '@/lib/analytics'
 import { API_BASE_URL } from '@/lib/defaults'
 import type { DatedPrice, PriceLists } from '@/lib/price-format'
-import { formatPrice } from '@/lib/price-format'
 // Pure, dependency-free worker module — the single source of truth for the
 // per-model credit multipliers (also used by the db-worker's debit/pricing).
 import { UVR_MODEL_CREDIT_MULTIPLIERS } from '../../../workers/db-worker/src/billing-core'
@@ -325,29 +324,6 @@ export function supporterPlanId(
   return id === '' ? null : id
 }
 
-/** Expiry date for a supporter grant.
- *
- *  The year is included whenever it differs from the current one — a bare
- *  "23 Jul" on a grant that runs into next year reads as if it already
- *  expired. Same-year dates stay short.
- */
-export function formatSupporterExpiry(
-  iso: string | null,
-  now: Date = new Date(),
-): string {
-  if (iso == null || iso === '') return ''
-  const ms = Date.parse(iso)
-  if (!Number.isFinite(ms)) return ''
-  const date = new Date(ms)
-  return date.toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    ...(date.getFullYear() !== now.getFullYear()
-      ? { year: 'numeric' }
-      : undefined),
-  })
-}
-
 /** Signed-in user's credit balance + entitlements. Null when no API / unreachable. */
 export async function fetchBillingMe(
   base?: string,
@@ -477,32 +453,6 @@ export async function openBillingPortal(base?: string): Promise<string> {
 /** Where a published price list is fetched from. */
 export function priceListUrl(path: string, base?: string): string {
   return `${apiBase(base)}${path}`
-}
-
-/** How long a donation's perks last, in the roundest words that fit.
- *  Months once it divides evenly, so "90 days" reads as "3 months". */
-export function formatSupportDuration(days: number | null): string {
-  if (days == null || days <= 0) return ''
-  if (days % 30 === 0) {
-    const months = days / 30
-    return `${months} month${months === 1 ? '' : 's'} of perks`
-  }
-  return `${days} day${days === 1 ? '' : 's'} of perks`
-}
-
-/** Cost label for a separation tier. Tiers are priced in CREDITS per song,
- *  not money — so a live tier has `amount` NULL but `credits` set, which
- *  formatPrice alone would wrongly render as "Soon". Show the per-song credit
- *  cost instead; fall back to formatPrice for the free tier (amount 0), any
- *  money-priced tier, and a genuinely-unlaunched tier (no amount, no credits →
- *  "Soon"). The unit suffix is rendered separately by the panel. */
-export function formatTierPrice(
-  plan: Pick<PricingPlan, 'amount' | 'credits' | 'currency'>,
-): string {
-  if (plan.amount == null && plan.credits != null) {
-    return `${plan.credits} credit${plan.credits === 1 ? '' : 's'}`
-  }
-  return formatPrice(plan.amount, plan.currency)
 }
 
 /** A tier is "Soon" only when it has neither a money price nor a credit

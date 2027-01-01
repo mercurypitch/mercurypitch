@@ -63,8 +63,3 @@ export function creditCosts(
     },
   }
 }
-
-/** "1 credit", "3 credits", never split across two lines. */
-export function creditCount(n: number): string {
-  return `${n}\u00a0credit${n === 1 ? '' : 's'}`
-}

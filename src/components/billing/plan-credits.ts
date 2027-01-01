@@ -20,12 +20,12 @@
 //   price, and hands the findings in; nothing here fetches or reads a store.
 //   A balance of null is "not known yet", never "empty": an unknown balance
 //   says nothing rather than offering a pack to someone who may hold credits.
-// - The words are never new ones. The gift's are launch-gift-copy's, and its
-//   count is always the server's. A count of credits is credit-cost-model's
-//   (its number and word are joined by a non-breaking space, as everywhere
-//   else in the app). What a credit buys quotes the length the credit guide
-//   in Settings states (credit-cost-model.ts reads the same constant), so a
-//   change to that length changes this line with it.
+// - The gift's words are launch-gift-copy's, and its count is always the
+//   server's. The other lines are messages (plan-credits.messages.ts), where
+//   a count of credits is joined to its word by a non-breaking space, as
+//   everywhere else in the app. What a credit buys quotes the length the
+//   credit guide in Settings states (credit-cost-model.ts reads the same
+//   constant), so a change to that length changes this line with it.
 //
 // A build that cannot take payment (the store build) gets no line at all.
 
@@ -34,7 +34,7 @@ import { LAUNCH_GIFT } from '@/lib/launch-gift.messages'
 import { giftTitle } from '@/lib/launch-gift-copy'
 import { formatPrice, referencePriceLine } from '@/lib/price-format'
 import { UVR_BASE_MINUTES } from '../../../workers/db-worker/src/billing-core'
-import { creditCount } from './credit-cost-model'
+import { PLAN_CREDITS } from './plan-credits.messages'
 
 /**
  * The title and the line under it, as the card shows them, and what they are
@@ -63,7 +63,7 @@ export interface CreditsInput {
 }
 
 /** What one credit buys, said under both of a signed-in singer's lines. */
-const WHAT_A_CREDIT_BUYS = `One credit splits a song of up to ${UVR_BASE_MINUTES} minutes into voice and band.`
+const whatACreditBuys = (): string => PLAN_CREDITS.buys(UVR_BASE_MINUTES)
 
 /** The gift, when a new visitor has one on offer. */
 function giftLine(gift: CreditsInput['gift']): CreditsLine | null {
@@ -81,16 +81,16 @@ function accountLine(i: CreditsInput): CreditsLine | null {
   if (balance !== null && balance > 0) {
     return {
       kind: 'balance',
-      title: `You have ${creditCount(balance)}`,
-      sub: WHAT_A_CREDIT_BUYS,
+      title: PLAN_CREDITS.balance(balance),
+      sub: whatACreditBuys(),
     }
   }
   if (balance === 0 && cheapestPack !== null && cheapestPack.amount > 0) {
     const price = formatPrice(cheapestPack.amount, cheapestPack.currency)
     return {
       kind: 'price',
-      title: `Credits from ${price}`,
-      sub: WHAT_A_CREDIT_BUYS,
+      title: PLAN_CREDITS.from({ price }),
+      sub: whatACreditBuys(),
       reference: referencePriceLine(cheapestPack) ?? undefined,
     }
   }

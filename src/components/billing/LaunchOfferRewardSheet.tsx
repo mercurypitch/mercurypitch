@@ -19,6 +19,7 @@ import { currentAccountId } from '@/db/services/auth-service'
 import type { LaunchOffer } from '@/db/services/billing-service'
 import { trackEvent } from '@/lib/analytics'
 import { askForPacks, markRewardSheetSeen, offerRewardLine, rewardSheetSeen, } from '@/lib/launch-offer'
+import { LAUNCH_OFFER } from '@/lib/launch-offer.messages'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import styles from './LaunchOfferRewardSheet.module.css'
 
@@ -95,7 +96,7 @@ export const LaunchOfferRewardSheet: Component<LaunchOfferRewardSheetProps> = (
               onClick={(e) => e.stopPropagation()}
             >
               <button type="button" class={styles.notNow} onClick={close}>
-                Not now
+                {LAUNCH_OFFER.notNow}
               </button>
               <img
                 class={styles.art}
@@ -111,11 +112,11 @@ export const LaunchOfferRewardSheet: Component<LaunchOfferRewardSheetProps> = (
                 class={styles.title}
                 tabIndex={-1}
               >
-                All {offer().goal} used
+                {LAUNCH_OFFER.allUsed(offer().goal)}
               </h2>
               <p class={styles.line}>{offerRewardLine(offer())}</p>
               <button type="button" class={styles.primary} onClick={seePacks}>
-                See the packs
+                {LAUNCH_OFFER.seePacks}
               </button>
             </section>
           </div>

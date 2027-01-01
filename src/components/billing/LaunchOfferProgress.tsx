@@ -19,6 +19,7 @@ import { createEffect, For, Show } from 'solid-js'
 import type { LaunchOffer } from '@/db/services/billing-service'
 import { trackEvent } from '@/lib/analytics'
 import { askForPacks, countProgressView, offerProgressLine, offerRewardLine, offerToShow, } from '@/lib/launch-offer'
+import { LAUNCH_OFFER } from '@/lib/launch-offer.messages'
 import { CreditCoin } from './CreditCoin'
 import styles from './LaunchOfferProgress.module.css'
 
@@ -76,7 +77,7 @@ export const LaunchOfferProgress: Component<LaunchOfferProgressProps> = (
   const packsButton = (offer: LaunchOffer, className: string) => (
     <Show when={offer.state === 'unlocked' && props.onSeePacks}>
       <button type="button" class={className} onClick={seePacks}>
-        See the packs
+        {LAUNCH_OFFER.seePacks}
       </button>
     </Show>
   )
@@ -94,11 +95,11 @@ export const LaunchOfferProgress: Component<LaunchOfferProgressProps> = (
               data-state={offer().state}
             >
               <div class={styles.head}>
-                <span class={styles.label}>Launch credits</span>
+                <span class={styles.label}>{LAUNCH_OFFER.label}</span>
                 <span class={styles.count}>
                   {offer().state === 'unlocked'
-                    ? `All ${offer().goal} used`
-                    : `${offer().used} of ${offer().goal} used`}
+                    ? LAUNCH_OFFER.allUsed(offer().goal)
+                    : LAUNCH_OFFER.used(offer().used, { goal: offer().goal })}
                 </span>
               </div>
               {coins(offer(), props.compact === true ? 14 : 22)}
@@ -122,21 +123,22 @@ export const LaunchOfferProgress: Component<LaunchOfferProgressProps> = (
               when={offer().state === 'unlocked'}
               fallback={
                 <>
-                  <span class={styles.label}>Launch credits</span>
+                  <span class={styles.label}>{LAUNCH_OFFER.label}</span>
                   {coins(offer(), 10)}
                   <span class={styles.count} aria-hidden="true">
-                    {offer().used} of {offer().goal} used
+                    {LAUNCH_OFFER.used(offer().used, { goal: offer().goal })}
                   </span>
                   <span class={styles.srOnly}>
-                    {offer().used} of {offer().goal} used. {line(offer())}
+                    {LAUNCH_OFFER.usedSpoken(offer().used, {
+                      goal: offer().goal,
+                    })}{' '}
+                    {line(offer())}
                   </span>
                 </>
               }
             >
               <CreditCoin size={14} />
-              <span>
-                {offer().bonusCredits} extra credits on your next pack
-              </span>
+              <span>{LAUNCH_OFFER.nextPack(offer().bonusCredits)}</span>
               {packsButton(offer(), styles.inlinePacks)}
             </Show>
           </div>
