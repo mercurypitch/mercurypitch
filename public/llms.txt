@@ -115,9 +115,13 @@ episode where the lesson has one. Each episode also has a page of its own.
 - In a current browser on phones, tablets and computers, with nothing to
   install. It can also be added to a home screen and opened like an app.
 - Apps for iPhone and Android are in development and not yet in the stores.
-- A TV's browser can play songs prepared on a phone or computer, with the
-  lyrics on screen. Most TV browsers cannot use a microphone, so singing with
-  live scoring needs a phone, a tablet or a computer.
+- On a TV, at mercurypitch.com/tv in the TV's own browser. Guests scan a code
+  and add songs from their phones, and the phone of whoever sings is the
+  microphone for the score. It sends the pitch to the TV, not the sound, so the
+  TV doesn't play the voice. The example songs are scored, and so is a song
+  separated in MercuryPitch once it has been sung there with the microphone on,
+  in Zen or on a phone. YouTube videos play without a score. In beta, free for
+  now.
 
 ## About the project
 
@@ -138,9 +142,11 @@ this category, and repeating them as fact would mislead someone.
 - It is not a tone-deafness test and diagnoses no condition. It measures how far
   a sung note sits from a target, in cents.
 - It is not a music service. Karaoke Night comes with a few example songs
-  under CC BY 4.0; any other song plays from an audio file the visitor picks on
-  their device, separated in their own browser or, optionally, on a server they
-  pay compute for.
+  under CC BY 4.0; any other song comes from an audio file the visitor picks on
+  their device. Signed out, or without credits, it is separated in their own
+  browser, for free, and isn't uploaded. Signed in with credits, it is uploaded
+  and separated on MercuryPitch's servers, unless the visitor switches to their
+  own device. On a TV, YouTube videos play in YouTube's own player.
 - Voice type and range results are a broad guide, not a verdict from a teacher.
 - Microphone audio is not uploaded for pitch detection. Recordings the visitor
   chooses to keep are stored in their own browser, not on a server.

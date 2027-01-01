@@ -286,11 +286,11 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
     boot: '/src/features/karaoke-night/main.tsx',
     title: 'Karaoke Night: Turn Your Songs Into Karaoke | MercuryPitch',
     description:
-      'Upload any song, the vocals lift away, and you sing with synced lyrics and live pitch scoring — right in your browser. Try the example song free.',
+      'Add a song, the vocals lift away, and you sing with synced lyrics and live pitch scoring, right in your browser. Three example songs are free.',
     og: {
       title: 'Karaoke Night: Turn any song into karaoke',
       description:
-        'The vocals lift away and you sing with synced lyrics and live pitch scoring. In your browser — try the example song free.',
+        'The vocals lift away and you sing with synced lyrics and live pitch scoring. In your browser, with three example songs free.',
       image: ogImage('karaoke-og.png'),
       imageAlt:
         'MercuryPitch Karaoke Night — turn any song into karaoke on a theater stage, with the demo song Goodbye to Spring ready to sing.',
@@ -298,10 +298,10 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
     twitter: {
       title: 'Karaoke Night: Turn any song into karaoke',
       description:
-        'Vocal removal + synced lyrics + live pitch scoring, in your browser. Try the example song free.',
+        'Vocal removal, synced lyrics and live pitch scoring, in your browser. Three example songs are free.',
     },
     h1: 'Karaoke Night — turn any song into karaoke',
-    lede: 'Bring any song. The vocals lift away, the lyrics arrive in time, and every note you sing is drawn against the one you were aiming for. Loop the bar you keep missing, slow it down, and hear your own take back. The example song is free.',
+    lede: 'Bring any song. The vocals lift away, the lyrics arrive in time, and every note you sing is drawn against the one you were aiming for. Loop the bar you keep missing, slow it down, and hear your own take back. The three example songs are free.',
     lessonsPractised: [14],
     app: {
       name: 'Karaoke Night',
@@ -312,11 +312,11 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
     faq: [
       {
         q: 'How do I make a karaoke version of a song?',
-        a: 'Upload any song and MercuryPitch separates the vocals from the instruments. You get a karaoke-ready mix with adjustable vocal level, synced lyrics and live pitch scoring, all in your browser.',
+        a: 'Add a song and MercuryPitch separates the vocals from the instruments. You get a karaoke-ready mix with adjustable vocal level, synced lyrics and live pitch scoring, and you sing it in your browser.',
       },
       {
         q: 'Does it work with any song?',
-        a: 'It works with audio files from your own library. A free on-device mode runs entirely in your browser; a studio-quality server mode is available for the cleanest separation.',
+        a: 'It works with audio files from your own library. Signed out, or without credits, a song is separated in your browser, for free, and isn’t uploaded. Signed in with credits, it is uploaded and separated on our servers in studio quality, which uses credits. Once you are signed in, the button above Add a song switches between the two.',
       },
       {
         q: 'Can it score my singing?',
@@ -751,11 +751,11 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
     boot: '/src/features/karaoke-night/main.tsx',
     title: 'Free Vocal Remover: Vocals and Instrumental | MercuryPitch',
     description:
-      'Take out the vocal and keep the backing track, or keep the vocal alone. Separate a song you already own in your own browser, then sing over the result.',
+      'Take out the vocal and keep the backing track, or keep the vocal alone. Split a song you already own, free on your own device, then sing over the result.',
     og: {
       title: 'Free Vocal Remover — Vocals and Instrumental, Split Apart',
       description:
-        'Separate a song you already own into vocal and instrumental, in your own browser, then sing over it with live pitch scoring.',
+        'Separate a song you already own into vocal and instrumental, free on your own device, then sing over it with live pitch scoring.',
       image: ogImage('karaoke-og.png'),
       imageAlt:
         'MercuryPitch Karaoke Night showing a separated instrumental track with timed lyrics.',
@@ -771,16 +771,16 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
       name: 'MercuryPitch Vocal Remover',
       category: 'MultimediaApplication',
       description:
-        'Browser vocal removal and stem separation: splits a song the visitor already owns into vocal and instrumental tracks, in the browser or optionally on a server, and feeds the result into karaoke practice with live pitch scoring.',
+        'Browser vocal removal and stem separation: splits a song the visitor already owns into vocal and instrumental tracks, free in the browser or with credits on a server, and feeds the result into karaoke practice with live pitch scoring.',
     },
     faq: [
       {
         q: 'How do I remove the vocals from a song?',
-        a: 'Open a file you already own and choose separation. MercuryPitch splits it into a vocal track and an instrumental one and keeps both, so you can mute either side. The separated stems are stored in your own browser, not on a server.',
+        a: 'Open a file you already own and choose separation. MercuryPitch splits it into a vocal track and an instrumental one and keeps both, so you can mute either side. The finished tracks are kept in your own browser.',
       },
       {
         q: 'Does the separation happen on my device?',
-        a: 'By default yes — it runs in your browser and the file never leaves your machine. There is also an optional server-side pass using a higher-quality model for the times a laptop cannot manage it, and that one is a deliberate choice you make per song, not the default.',
+        a: 'It depends on your account. Signed out, or without credits, the song is separated in your browser, for free, and isn’t uploaded. Signed in with credits, the ones you got for signing up included, it is uploaded and separated on our servers, which gives the cleanest result and uses credits. You can switch: once you are signed in, the button above Add a song goes between On this device and Studio quality. Separation in Settings, under Karaoke, has the same choice. Your choice is kept for the next songs.',
       },
       {
         q: 'What can I use it on?',
@@ -788,7 +788,7 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
       },
     ],
     noscript:
-      'The vocal remover needs JavaScript — separation and playback both run right here in your browser.',
+      'The vocal remover needs JavaScript to separate your song and play the result.',
   },
   {
     slug: 'which-singer-has-my-vocal-range',
@@ -870,7 +870,7 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
     faq: [
       {
         q: 'Is there a free karaoke app that scores your singing?',
-        a: 'Yes. MercuryPitch is free and runs in your browser. Turn on your microphone and it follows your pitch against the original vocal melody as you sing, draws every note against the one you were aiming for, and scores the song. The example songs and the on-device vocal separation cost nothing; an optional server pass for the cleanest separation uses credits.',
+        a: 'Yes. MercuryPitch is free and runs in your browser. Turn on your microphone and it follows your pitch against the original vocal melody as you sing, draws every note against the one you were aiming for, and scores the song. The example songs cost nothing, and neither does separating a song on your own device. Separating it on our servers uses credits, and that is where a song goes when you are signed in with credits, unless you choose your device.',
       },
       {
         q: 'Can I sing my own songs?',
@@ -878,11 +878,11 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
       },
       {
         q: 'Can friends sing with me?',
-        a: 'Yes, in two ways. In a playlist each song can have its own singer, and the night steps from one song to the next with a score after each. Jam Rooms put up to twelve singers, each on their own device, in one room with a live pitch lane apiece.',
+        a: 'Yes, in three ways. Around one TV: open mercurypitch.com/tv on it, scan the code, and everybody adds songs from their own phone. In a playlist each song can have its own singer, and the night steps from one song to the next with a score after each. Jam Rooms put up to twelve singers, each on their own device, in one room with a live pitch lane apiece.',
       },
       {
         q: 'Does it work on a TV?',
-        a: "A TV's browser can play songs you prepared on a phone or computer while signed in, with the lyrics on the big screen, and the example songs play there too. Most TV browsers cannot use a microphone, so singing with live scoring needs a phone, a tablet or a computer for now.",
+        a: "Yes. Open mercurypitch.com/tv in the TV's browser and scan the code with your phone. The lyrics are on the TV, and the phone of whoever sings is the microphone for the score: the TV draws their pitch as they sing and shows the score after the song. It doesn’t play the voice itself, so you hear each other in the room. Scoring works for the example songs, and for a song you separated in MercuryPitch once you have sung it there with the microphone on, in Zen or on a phone. YouTube videos play there too, without a score. The TV party is in beta and free for now.",
       },
       {
         q: 'Is there a MercuryPitch app for iPhone or Android?',
