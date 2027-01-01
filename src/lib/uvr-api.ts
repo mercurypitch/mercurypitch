@@ -768,7 +768,9 @@ export async function getProcessStatus(
         'This cloud separation has expired. Start a new separation to process this song again.',
       )
     }
-    throw new Error(`Failed to get status: ${response.statusText}`)
+    throw new Error(
+      `Our server can't say how the song is doing (${response.status}). Try again in a moment.`,
+    )
   }
   return ProcessStatusResponseSchema.parse(await response.json())
 }

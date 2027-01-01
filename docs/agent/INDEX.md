@@ -204,8 +204,8 @@ These are the rules that break things when ignored.
 | [preview-player.ts](../../src/lib/preview-player.ts) | 800 | Preview player — pop-free HTMLAudioElement playback HOW TO NOT POP, the house rules (see .claude/memory/ audio-pop-free-playback.md): A b... |
 | [runpod-bridge.ts](../../src/lib/runpod-bridge.ts) | 800 | RunPod bridge — HTTP request/response handling Turns the app's /api/uvr/* requests into RunPod job calls and back into the responses the... |
 | [sw-runtime.ts](../../src/lib/sw-runtime.ts) | 800 | sw-runtime — every caching rule src/sw.ts follows src/sw.ts is the worker: it owns the globals (`self`, `clients`, `skipWaiting`, `__WB_M... |
+| [uvr-processing-pipeline.ts](../../src/lib/uvr-processing-pipeline.ts) | 800 | UVR Processing Pipeline — Unified abstraction over: • Server mode → upload → poll /status → download stems • Local mode → VocalSeparator... |
 | [practice-engine.ts](../../src/lib/practice-engine.ts) | 750 | Practice Engine — Mic, pitch detection, accuracy scoring |
-| [uvr-processing-pipeline.ts](../../src/lib/uvr-processing-pipeline.ts) | 750 | UVR Processing Pipeline — Unified abstraction over: • Server mode → upload → poll /status → download stems • Local mode → VocalSeparator... |
 | [playback-runtime.ts](../../src/lib/playback-runtime.ts) | 700 | PlaybackRuntime - Unified playback orchestrator Manages audio timing and syncs with PianoRollEditor |
 | [useWhisperTranscription.ts](../../src/lib/useWhisperTranscription.ts) | 700 | Shared Whisper transcription controller hook. |
 | [funnel-event-catalog.ts](../../src/lib/funnel-event-catalog.ts) | 650 | funnel-event-catalog — the ONE list of funnel event names Both halves of the funnel read this file: each client surface derives its event... |

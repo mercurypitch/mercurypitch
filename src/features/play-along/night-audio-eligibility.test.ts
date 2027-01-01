@@ -94,6 +94,16 @@ describe('night audio eligibility', () => {
       ),
     ).toMatchObject({ available: true, cost: 2 })
   })
+  it('asks nothing for a song our servers have ready, and only the band stage for a band', () => {
+    const paid = { ...newSongFacts(), paid: true, balance: 0 }
+    expect(nightAudioEligibility(paid, 'server', 'vocals')).toMatchObject({
+      available: true,
+      cost: 0,
+    })
+    expect(
+      nightAudioEligibility({ ...paid, balance: 10 }, 'server', 'guitar'),
+    ).toMatchObject({ available: true, cost: 4 })
+  })
   it('only charges the remaining band stage when the instrumental already exists', () => {
     expect(
       nightAudioEligibility(

@@ -18,6 +18,8 @@ export interface NightAudioFacts {
   /** Set where a saved song loads whole (browserKeepsFiles): the most bytes
    *  this device can hold at once. */
   memoryLimit?: number
+  /** Separated by our servers and paid for, and not on this device yet. */
+  paid?: boolean
   issue?: string
 }
 
@@ -80,6 +82,12 @@ export function nightAudioEligibility(
     // Nothing to add: what it makes stands under its button (action.detail).
     return { available: true, cost: 0, message: '' }
   }
+  if (facts.paid === true && !band)
+    return {
+      available: true,
+      cost: 0,
+      message: 'Our servers have this song ready. It uses no second credit.',
+    }
   const tooLarge = !facts.existing && facts.bytes > SERVER_MAX_UPLOAD_BYTES
   // Nobody signs in for a file our servers don't take.
   if (!facts.signedIn && (splitsHere() || !tooLarge))
@@ -107,7 +115,9 @@ export function nightAudioEligibility(
       'retry',
     )
   const models = [
-    ...(!facts.existing && (!facts.vocals || !facts.instrumental)
+    ...(!facts.existing &&
+    facts.paid !== true &&
+    (!facts.vocals || !facts.instrumental)
       ? [DEFAULT_PROCESS_REQUEST.model!]
       : []),
     ...(band ? [UVR_DEFAULT_MULTI_STEM_MODEL] : []),

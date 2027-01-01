@@ -7,7 +7,7 @@ import { findSessionByFileHash } from '@/db/services/uvr-service'
 import { audioDurationSecs } from '@/lib/audio-duration'
 import { encodedAudioBudgetBytes } from '@/lib/audio-memory-budget'
 import { computeFileHash } from '@/lib/file-hash'
-import { getUvrSession, refreshUvrSessionFromDb } from '@/stores/uvr-store'
+import { collectableJob, getUvrSession, refreshUvrSessionFromDb, } from '@/stores/uvr-store'
 import type { NightAudioFacts } from './night-audio-eligibility'
 import { nightAudioEligibility, nightAudioPartsBytes, } from './night-audio-eligibility'
 import type { NightAudioRequest, NightMusicTask } from './night-music-import'
@@ -93,6 +93,7 @@ export async function loadNightAudioFacts(
         ? DRUM_PLAY_ALONG_POLICY
         : GUITAR_PLAY_ALONG_POLICY,
     ),
+    paid: collectableJob(match ?? undefined) !== null,
     ...(match &&
     (match.status === 'processing' || match.status === 'finalizing') &&
     // A job stopped in this tab is known here first; its record follows.

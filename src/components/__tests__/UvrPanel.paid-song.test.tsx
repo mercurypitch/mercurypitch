@@ -13,7 +13,7 @@ import type * as UvrService from '@/db/services/uvr-service'
 import { NO_ANSWER_TEXT } from '@/lib/no-answer-copy'
 import type { OutputFile } from '@/lib/uvr-api'
 import { isServerPollActive } from '@/lib/uvr-processing-pipeline'
-import { prepareUvrSong } from '@/lib/uvr-song-preparation'
+import { prepareUvrSong, songIsHere } from '@/lib/uvr-song-preparation'
 import * as store from '@/stores/uvr-store'
 import { InMemoryAdapter } from '@/tests/utils/in-memory-db'
 
@@ -29,6 +29,10 @@ const server = vi.hoisted(() => ({
   busy: false,
   /** It answers that the song still waits there. */
   atWork: false,
+  /** A download that brings nothing until it is given up. */
+  stuck: false,
+  /** A call-off gets lost on the way. */
+  deaf: false,
   /** The jobs it was told to call off. */
   calledOff: [] as string[],
   whileAsked: (): void => undefined,
@@ -57,6 +61,11 @@ vi.mock('@/db/services/uvr-service', async (importOriginal) => {
       : real.saveStemBlobDurable(sessionId, stem, ...rest)
   return { ...real, saveStemBlobDurable }
 })
+const splitTheMusic = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/uvr-auto-resume', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  startManagedStemSplit: splitTheMusic,
+}))
 vi.mock('@/lib/uvr-api', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   processAudio: async () => {
@@ -66,7 +75,12 @@ vi.mock('@/lib/uvr-api', async (importOriginal) => ({
       session_id: `rp_gpu_job${server.jobs}`,
     })
   },
+  getProcessStatus: async (job: string) =>
+    Promise.resolve({
+      status: server.calledOff.includes(job) ? 'error' : 'completed',
+    }),
   deleteSession: async (job: string) => {
+    if (server.deaf) throw new TypeError('Load failed')
     server.calledOff.push(job)
     return Promise.resolve({ status: 'success' })
   },
@@ -99,9 +113,13 @@ vi.mock('@/lib/uvr-api', async (importOriginal) => ({
       })),
     )
   },
-  getOutputFile: async (_id: string, path: string) => {
+  getOutputFile: async (_id: string, path: string, signal?: AbortSignal) => {
     server.downloads += 1
     server.whileFetched()
+    while (server.stuck) {
+      signal?.throwIfAborted()
+      await new Promise((resolve) => setTimeout(resolve, 5))
+    }
     return Promise.resolve(new Response(new Blob([`audio of ${path}`])))
   },
 }))
@@ -113,8 +131,8 @@ function song(): File {
     Promise.resolve(new TextEncoder().encode('made up').buffer as ArrayBuffer)
   return file
 }
-const send = async (signal?: AbortSignal) =>
-  prepareUvrSong(song(), { mode: 'server', focus: true, signal })
+const send = async (signal?: AbortSignal, bandSplit = false) =>
+  prepareUvrSong(song(), { mode: 'server', focus: true, signal, bandSplit })
 const only = () => store.getAllUvrSessions()[0]
 
 function openStudio(view: 'upload' | 'processing'): void {
@@ -141,6 +159,8 @@ beforeEach(async () => {
     away: false,
     busy: false,
     atWork: false,
+    stuck: false,
+    deaf: false,
     calledOff: [],
   })
   Object.assign(server, { whileAsked: nothing, whileFetched: nothing })
@@ -150,7 +170,7 @@ beforeEach(async () => {
 afterEach(async () => {
   cleanup()
   // No try of this test is asked about in the next one.
-  Object.assign(server, { busy: false, atWork: false })
+  Object.assign(server, { busy: false, atWork: false, stuck: false })
   await vi.waitFor(() => expect(isServerPollActive('rp_gpu_job1')).toBe(false))
   vi.unstubAllGlobals()
 })
@@ -191,6 +211,24 @@ describe('a song that found no room', () => {
   })
 })
 
+it('counts as here for a page that would ask for credits first', async () => {
+  await expect(songIsHere(song())).resolves.toBe(false)
+  server.diskFull = true
+  await send()
+  await expect(songIsHere(song())).resolves.toBe(true)
+})
+
+it('starts no split of the music behind the button that says free', async () => {
+  server.diskFull = true
+  await send(undefined, true)
+  server.diskFull = false
+  openStudio('processing')
+  fireEvent.click(await screen.findByText('Fetch my stems (free)'))
+  await vi.waitFor(() => expect(only()?.status).toBe('completed'))
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(splitTheMusic).not.toHaveBeenCalled()
+})
+
 describe('a try to collect it that is cancelled', () => {
   const FULL = 'Storage is full. Free up space and try again.'
 
@@ -225,6 +263,59 @@ describe('a try to collect it that is cancelled', () => {
     server.busy = false
     await expect(send()).resolves.toMatchObject({ status: 'completed' })
     expect(server.jobs).toBe(1)
+  })
+})
+
+it('stays there when a cancel stops the page that went for it by itself', async () => {
+  server.diskFull = true
+  await send()
+  store.setInterruptedUvrSession(only().sessionId)
+  Object.assign(server, { diskFull: false, busy: true })
+  openStudio('processing')
+  fireEvent.click(await screen.findByText('Cancel'))
+  expect(only()?.status).toBe('error')
+  // Nothing goes for it again before somebody asks.
+  expect(await store.resumableServerSessions()).toEqual([])
+
+  server.busy = false
+  await expect(send()).resolves.toMatchObject({ status: 'completed' })
+  expect(server).toMatchObject({ jobs: 1, calledOff: [] })
+})
+
+it('can be tried again right after a cancel in the middle of its download', async () => {
+  server.stuck = true
+  const cancel = new AbortController()
+  const first = send(cancel.signal)
+  await vi.waitFor(() => expect(server.downloads).toBe(2))
+  cancel.abort()
+  await expect(first).resolves.toMatchObject({ status: 'cancelled' })
+
+  server.stuck = false
+  await expect(send()).resolves.toMatchObject({ status: 'completed' })
+  expect(server.jobs).toBe(1)
+})
+
+describe('a song cancelled on an old answer', () => {
+  const cancelled = async (): Promise<void> => {
+    server.atWork = true
+    const cancel = new AbortController()
+    server.whileAsked = () => cancel.abort()
+    await send(cancel.signal)
+    expect(only()?.status).toBe('cancelled')
+    Object.assign(server, { atWork: false, whileAsked: () => undefined })
+  }
+
+  it('is collected by the same file when the call-off never arrived', async () => {
+    server.deaf = true
+    await cancelled()
+    await expect(send()).resolves.toMatchObject({ status: 'completed' })
+    expect(server.jobs).toBe(1)
+  })
+
+  it('is separated anew when it was called off', async () => {
+    await cancelled()
+    await expect(send()).resolves.toMatchObject({ status: 'completed' })
+    expect(server.jobs).toBe(2)
   })
 })
 

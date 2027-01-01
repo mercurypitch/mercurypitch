@@ -95,6 +95,7 @@ vi.mock('@/stores/uvr-store', async () => {
     uvrProcessingModeKnown: known,
     setUvrProcessingMode: setMode,
     refreshUvrSessionFromDb: async () => true,
+    collectableJob: () => null,
     getUvrSession: () => ({
       status: port.known,
       stemMeta: { instrumental: { duration: 180 } },

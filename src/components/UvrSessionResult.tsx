@@ -911,7 +911,9 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
           </span>
           <div class="session-recovery-copy">
             <strong>{getRecoveryCopy(recoveryAvailability()).title}</strong>
-            <span>{getRecoveryCopy(recoveryAvailability()).description}</span>
+            <Show when={!canCollect()}>
+              <span>{getRecoveryCopy(recoveryAvailability()).description}</span>
+            </Show>
           </div>
         </div>
       </Show>
