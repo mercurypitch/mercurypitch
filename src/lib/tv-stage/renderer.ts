@@ -438,7 +438,8 @@ function fitSingleLine(
   const natural = ctx.measureText(text).width
   const fitting =
     natural > bounds.room
-      ? Math.floor((bounds.largest * bounds.room) / natural)
+      ? // A font has whole sizes: the one measured, not the one asked for.
+        Math.floor((Math.round(bounds.largest) * bounds.room) / natural)
       : bounds.largest
   const least = layout.noLane === true ? NO_LANE_PREVIEW_FLOOR_PX : undefined
   const px = Math.max(lyricFloorPx(layout, least), fitting)

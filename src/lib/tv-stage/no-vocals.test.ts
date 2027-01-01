@@ -200,7 +200,7 @@ describe('the stage of a song without vocals', () => {
     expect(painted(false)).toBe(3)
   })
 
-  // Beside the queue at 720 lines: 753 px for a line, 24 px the sung line's
+  // Beside the queue at 720 lines: 753 px for a line, 22 px the sung line's
   // least size, and a letter half as wide as it is high.
   describe('with the queue beside it', () => {
     const before =
@@ -216,7 +216,7 @@ describe('the stage of a song without vocals', () => {
             mode: 'big-lyrics',
             inset: 0.025,
             hideHeader: true,
-            unit: 0.75,
+            unit: 720 / 1080,
             noLane,
           }),
       }
@@ -237,13 +237,14 @@ describe('the stage of a song without vocals', () => {
     }
 
     it('makes the lines around the sung one a little smaller, and keeps their words', () => {
-      // Two letters more than 753 px hold at 24 px.
-      const [wide, wider] = [`${before} ab`, `${after} abc`]
+      // 753 px hold 68 letters at 22 px. Measured at 25 px and reckoned with
+      // the 25.33 that were asked for, 69 got 22 px and lost their last.
+      const [wide, wider] = [before.padEnd(69, ' la'), after.padEnd(70, ' la')]
+      expect([wide.length, wider.length]).toEqual([69, 70])
       const texts = drawn([wide, 'Hold the light', wider], true)
       for (const line of [wide, wider]) {
         const px = texts.find(({ text }) => text === line)?.px ?? 0
-        expect(px).toBeGreaterThanOrEqual(20)
-        expect(px).toBeLessThan(24)
+        expect(px).toBe(21)
       }
     })
 
@@ -254,7 +255,7 @@ describe('the stage of a song without vocals', () => {
       )
       const cut = texts.find(({ text }) => text.startsWith('Long after'))
       expect(cut?.text.endsWith('…')).toBe(true)
-      expect(cut?.px).toBe(20)
+      expect(cut?.px).toBe(18)
     })
 
     it('never makes the sung line that small', () => {
@@ -264,14 +265,17 @@ describe('the stage of a song without vocals', () => {
         texts.find(({ text }) => text === line)?.y ?? 0
       const words = texts.filter(({ y }) => y > yOf(before) && y < yOf(after))
       expect(words.length).toBeGreaterThan(10)
-      for (const { px } of words) expect(px).toBe(24)
+      for (const { px } of words) expect(px).toBe(22)
     })
 
     it('leaves a song with notes as it was', () => {
-      const texts = drawn([`${before} ab`, 'Hold the light', after], false)
+      const texts = drawn(
+        [before.padEnd(70, ' la'), 'Hold the light', after],
+        false,
+      )
       const cut = texts.find(({ text }) => text.startsWith('Long after'))
       expect(cut?.text.endsWith('…')).toBe(true)
-      expect(cut?.px).toBe(24)
+      expect(cut?.px).toBe(22)
     })
   })
 
