@@ -27,6 +27,7 @@ import { IS_DEV } from '@/lib/defaults'
 const QUOTA_HEADROOM_FACTOR = 2
 
 const attempted = new Set<string>()
+let rewritten = 0
 let chain: Promise<void> = Promise.resolve()
 
 /**
@@ -57,6 +58,7 @@ export function queueStemRowBlobMigration(
       await db
         .getRepository<UvrStemBlob>('uvrStemBlobs')
         .update(id, { data: new Blob([bytes], { type: mimeType }) })
+      rewritten += 1
     })
     .catch((error: unknown) => {
       // The row stays a working ArrayBuffer; nothing was lost.
@@ -66,7 +68,12 @@ export function queueStemRowBlobMigration(
     })
 }
 
-/** Settles when every migration queued so far has finished. For tests. */
+/** How many rows this page has rewritten as files. */
+export function rewrittenStemRows(): number {
+  return rewritten
+}
+
+/** Settles when every migration queued so far has finished. */
 export function stemRowMigrationsSettled(): Promise<void> {
   return chain
 }

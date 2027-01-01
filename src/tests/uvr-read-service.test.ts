@@ -22,6 +22,7 @@ function stemRow(
   stemType: UvrStemBlob['stemType'],
   createdAt: string,
   size: number,
+  data: UvrStemBlob['data'] = new ArrayBuffer(size),
 ): UvrStemBlob {
   return {
     id: `${stemType}-${createdAt}`,
@@ -30,7 +31,7 @@ function stemRow(
     sessionId: 'session-1',
     stemType,
     mimeType: 'audio/wav',
-    data: new ArrayBuffer(size),
+    data,
     size,
     fileName: `${stemType}.wav`,
   }
@@ -152,6 +153,68 @@ describe('UVR strict read service', () => {
       '[sessionId+stemType+createdAt]',
       ['session-1', 'bass'],
     )
+  })
+
+  it('opens stored files of any length: they stay on disk until somebody plays them', async () => {
+    // Twelve minutes of uncompressed stereo in each of six parts, 726 MB.
+    const partBytes = 12 * 60 * 44_100 * 4
+    localReads.readLatestByCompoundPrefixStrict.mockImplementation(
+      (_entity: string, _index: string, value: string[]) =>
+        Promise.resolve(
+          stemRow(
+            value[1] as UvrStemBlob['stemType'],
+            '2026-08-06T11:00:00.000Z',
+            partBytes,
+            new Blob(['RIFF'], { type: 'audio/wav' }),
+          ),
+        ),
+    )
+    const kinds = [
+      'vocal',
+      'drums',
+      'bass',
+      'guitar',
+      'piano',
+      'other',
+    ] as const
+
+    const selection = await readUvrStemSelectionWithinBudget(
+      'session-1',
+      kinds,
+      {
+        signal: new AbortController().signal,
+        budgetBytes: 256 * 1024 * 1024,
+      },
+    )
+
+    expect(selection).toMatchObject({
+      ok: true,
+      snapshot: kinds.map((kind) => ({ kind, sizeBytes: partBytes })),
+    })
+  })
+
+  it('still counts a row that holds its bytes itself', async () => {
+    // Safari's private window keeps no Blob, and rows from before the Blob
+    // migration hold plain bytes: reading one puts all of it in memory.
+    localReads.readLatestByCompoundPrefixStrict.mockImplementation(
+      (_entity: string, _index: string, value: string[]) =>
+        Promise.resolve(
+          stemRow(
+            value[1] as UvrStemBlob['stemType'],
+            '2026-08-06T11:00:00.000Z',
+            40,
+            value[1] === 'drums' ? new Blob(['RIFF']) : undefined,
+          ),
+        ),
+    )
+
+    await expect(
+      readUvrStemSelectionWithinBudget(
+        'session-1',
+        ['drums', 'guitar', 'bass'],
+        { signal: new AbortController().signal, budgetBytes: 64 },
+      ),
+    ).resolves.toEqual({ ok: false, requiredBytes: 80, budgetBytes: 64 })
   })
 
   it('reads one newest duplicate per kind instead of materializing duplicate blobs', async () => {
