@@ -1355,7 +1355,8 @@
 }
 
 /* A party on a TV, beside the song: the header's glass at the size of a
-   label, in the height a finger needs. */
+   label, in the height a finger needs. Mixed here from the stage's own
+   colors: `--glass-bg` is the app theme's, light in a light theme. */
 .partyButton {
   display: inline-flex;
   align-items: center;
@@ -1364,7 +1365,6 @@
   padding: 0 0 0 4px;
   border: none;
   background: transparent;
-  color: inherit;
   cursor: pointer;
 }
 
@@ -1374,9 +1374,10 @@
   gap: 6px;
   height: 32px;
   padding: 0 12px 0 10px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent);
   border-radius: 999px;
-  background: var(--glass-bg);
+  background: color-mix(in srgb, var(--bg-secondary) 72%, transparent);
+  color: var(--text-primary);
   font: 500 13px/1 var(--font-body, sans-serif);
   white-space: nowrap;
 }

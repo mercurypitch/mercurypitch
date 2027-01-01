@@ -268,7 +268,7 @@
 }
 
 /* The party's own screen lies over the strip and starts where screens do. */
-:root[data-party-on='under'] :is(.mp-pushed, .notice-pill) {
+:root[data-party-on='under'] :is(.mp-pushed, .mp-notice-safe) {
   --safe-top: env(safe-area-inset-top, 0px);
 }
 
@@ -338,6 +338,15 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
+
+  /* What the TV waits for is said in full. */
+  .mp-party-sign[data-asks] {
+    font-size: 13px;
+  }
+
+  .mp-party-sign[data-asks] .mp-party-sign__go {
+    display: none;
+  }
 }
 
 .mp-party-sign__tv {
@@ -345,6 +354,10 @@
   width: 24px;
   height: 24px;
   color: #ff8fa8;
+}
+
+:root[data-theme='light'] .mp-party-sign__tv {
+  color: #d02c68;
 }
 
 .mp-party-sign__go {
