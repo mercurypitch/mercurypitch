@@ -353,6 +353,7 @@ export function HarmonyRoom(props: HarmonyRoomProps): JSX.Element {
           layout={layout()}
           merc={lines().merc}
           harmony={lines().harmony}
+          tonic={lines().tonic}
           mercLit={room.mercLit()}
           lamps={room.harmonyLamps()}
           showsHarmony={room.rules().showsHarmony}

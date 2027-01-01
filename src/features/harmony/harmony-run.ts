@@ -13,7 +13,7 @@
 // and the level's best takes it when it beats the last.
 
 import { EXERCISE_HARMONY_LAKE } from '@/lib/domain/exercise-contracts'
-import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { nameInMajor } from '@/lib/spelled-notes'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { isLastLevel } from '@/stores/exercise-level'
@@ -57,9 +57,9 @@ export function detailLine(summary: HarmonySummary): string {
   return line(summary.notes, { landed: summary.notesLanded })
 }
 
-/** A line's notes by name: "B3 C4 D4 C4". */
-export function noteNames(notes: readonly number[]): string {
-  return notes.map((midi) => midiToNoteNameOctave(midi)).join(' ')
+/** A line's notes by name, as its key writes them: "B3 C4 D4 C4". */
+export function noteNames(notes: readonly number[], tonic: number): string {
+  return notes.map((midi) => nameInMajor(midi, tonic)).join(' ')
 }
 
 /** One of the result's rows: a line of the run and how its notes went. */
@@ -79,7 +79,7 @@ export function harmonyRows(outcomes: readonly LineOutcome[]): HarmonyRow[] {
   return outcomes.map((outcome) => ({
     line: outcome.line,
     label: HARMONY.lineName({ index: outcome.line.index + 1 }),
-    names: noteNames(outcome.line.harmony),
+    names: noteNames(outcome.line.harmony, outcome.line.tonic),
     notes: outcome.notes,
     landed: outcome.notes.filter(Boolean).length,
   }))
@@ -119,8 +119,8 @@ export function missedFields(
   const at = outcome.firstMiss
   if (at === null) return null
   return {
-    from: midiToNoteNameOctave(outcome.line.merc[at]),
-    note: midiToNoteNameOctave(outcome.line.harmony[at]),
+    from: nameInMajor(outcome.line.merc[at], outcome.line.tonic),
+    note: nameInMajor(outcome.line.harmony[at], outcome.line.tonic),
     way: outcome.line.below ? 'below' : 'above',
   }
 }

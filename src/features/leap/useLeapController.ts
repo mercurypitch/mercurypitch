@@ -52,11 +52,11 @@ import { loadLocalVoiceprints } from '@/db/services/voiceprint-service'
 import { EXERCISE_LEAP_CLIFFS } from '@/lib/domain/exercise-contracts'
 import { haptics } from '@/lib/haptics'
 import type { MercVoice } from '@/lib/merc/sim'
-import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import type { SequenceEvent, SequenceState, } from '@/lib/sequence/sequence-engine'
 import { createSequenceState, RESPONSE_GATE_SECONDS, tickSequence, } from '@/lib/sequence/sequence-engine'
 import { singerWindow } from '@/lib/sequence/sung-window'
+import { nameInterval } from '@/lib/spelled-notes'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { exerciseLevel, exerciseLevelName } from '@/stores/exercise-level'
 import { vocalRangePreset } from '@/stores/settings-store'
@@ -426,12 +426,12 @@ export function useLeapController(
     if (take === null) capture.takeFrames()
     dispatch({ type: 'outcome', outcome })
     const { round } = outcome
-    const note = midiToNoteNameOctave(round.to)
+    const { from, to: note } = nameInterval(round.from, round.to)
     const fields: LeapLineFields = {
       leap: leapName(round.kind, precise()),
       size: sizeName(round.kind.size, precise()),
       song: leapSong(round.kind)?.short,
-      from: midiToNoteNameOctave(round.from),
+      from,
       note,
       way: round.kind.up ? 'up' : 'down',
     }

@@ -31,7 +31,7 @@ import type { JSX } from 'solid-js'
 import { createMemo, createSignal, For, Index, onMount, Show } from 'solid-js'
 import type { RoomPlates } from '@/components/room-kit/RoomPainting'
 import { RoomPainting } from '@/components/room-kit/RoomPainting'
-import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { nameInMajor } from '@/lib/spelled-notes'
 import lakeJetty from './art/lake-jetty.webp'
 import lakeLandscape from './art/lake-landscape.webp'
 import lakePortrait from './art/lake-portrait.webp'
@@ -68,6 +68,8 @@ export interface LakeSceneProps {
   /** Merc's line and the harmony, MIDI: the run's line, or the lake's at rest. */
   merc: readonly number[]
   harmony: readonly number[]
+  /** The tonic of their major key, MIDI: it names them. */
+  tonic: number
   /** Merc's lamps lit: as he sings each one. */
   mercLit: number
   /** The harmony's lamps, one each; empty at rest. */
@@ -369,7 +371,7 @@ export function LakeScene(props: LakeSceneProps): JSX.Element {
             class={styles.mercName}
             data-testid="harmony-merc-name"
           >
-            {midiToNoteNameOctave(props.merc[0])}
+            {nameInMajor(props.merc[0], props.tonic)}
           </text>
           <Show when={props.showsHarmony}>
             <text
@@ -378,7 +380,7 @@ export function LakeScene(props: LakeSceneProps): JSX.Element {
               class={styles.harmonyName}
               data-testid="harmony-name"
             >
-              {midiToNoteNameOctave(props.harmony[0])}
+              {nameInMajor(props.harmony[0], props.tonic)}
             </text>
           </Show>
         </Show>
