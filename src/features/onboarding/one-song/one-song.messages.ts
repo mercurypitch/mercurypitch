@@ -67,16 +67,17 @@ const EN = {
 
   // ── Sing ──
   // The round button. Once the microphone is on it is no button any more but
-  // a sign, which says `listening` until it hears somebody; `turnOff` is the
-  // small button beside it then.
+  // a sign, which says `listening` until it hears somebody. The small button
+  // beside it then says `off`, and `turnOff` to a screen reader.
   turnOn: 'Turn on the microphone',
   listening: 'Sing. Merc is listening.',
   turnOff: 'Turn off the microphone',
+  off: 'Turn off',
   // Beside the round button, small: an example voice sings the song until it is
   // stopped. `exampleNote` says above it whose voice that is.
   example: 'Hear an example',
   endExample: 'Stop the example',
-  exampleNote: "An example voice. With your microphone on, it's you.",
+  exampleNote: 'An example voice.',
   // Above the button, where somebody said no to the microphone, or their
   // browser did: what there is instead.
   micRefused: 'The microphone stayed off. Hear the example instead.',
@@ -114,7 +115,7 @@ const EN = {
   // The song's name on the TV, and the line under the code there: it is for
   // the phones of the others.
   song: 'One Word',
-  scan: 'Friends scan to join',
+  scan: 'Friends join like this',
   // Over the four guests, who are nobody in particular.
   guests: 'Example guests',
   // A guest's button: their phone sends something up to the TV.
@@ -134,6 +135,7 @@ const BUDGETS = {
   turnOn: 30,
   listening: 32,
   turnOff: 26,
+  off: 12,
   example: 22,
   endExample: 22,
   heard: 30,

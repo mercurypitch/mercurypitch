@@ -8,7 +8,6 @@
 // questions and no takeover does on the next visit.
 
 import { createEffect, onCleanup, untrack } from 'solid-js'
-import { markPlanShown } from '@/features/plan/plan-store'
 import { currentBeat, setOneSongDue } from '@/stores/onboarding-store'
 import { keepOneSong, oneSongRecord } from '@/stores/one-song-store'
 import { trackOnboarding } from '../funnel'
@@ -25,6 +24,8 @@ export interface OneSongPart {
 
 export function createOneSongPart(host: {
   replay: () => boolean
+  /** The plan counts as shown: Home's card asks, and no takeover. */
+  settlePlan: () => void
   /** Close First Light. */
   leave: () => void
 }): OneSongPart {
@@ -52,7 +53,7 @@ export function createOneSongPart(host: {
     handleLeave(end, room) {
       keepOneSong(end, room)
       if (end === 'over') trackOnboarding('onboarding_one_song_done')
-      if (!host.replay()) markPlanShown('first-light')
+      if (!host.replay()) host.settlePlan()
       host.leave()
     },
   }

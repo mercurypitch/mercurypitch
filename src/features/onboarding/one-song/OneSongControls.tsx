@@ -13,7 +13,7 @@ import { formatPercent } from '@/lib/i18n/format'
 import { ownTouch } from '@/lib/own-touch'
 import { ONE_SONG } from './one-song.messages'
 import styles from './one-song.module.css'
-import { BoltGlyph, HeartGlyph, MicOffGlyph, SongGlyph, StarGlyph, } from './OneSongGlyphs'
+import { MicOffGlyph, SignGlyph } from './OneSongGlyphs'
 import { GUESTS } from './play-state'
 import type { Instrument } from './rooms'
 import { INSTRUMENTS } from './rooms'
@@ -57,7 +57,10 @@ export function SingControl(props: SingControlProps) {
   }
 
   return (
-    <div class={styles.sing}>
+    <div
+      class={styles.sing}
+      data-refused={sing().trouble !== null && !sing().on ? '' : undefined}
+    >
       <p class={styles.note} data-on={note() === null ? undefined : ''}>
         {note()}
       </p>
@@ -108,10 +111,11 @@ export function SingControl(props: SingControlProps) {
           type="button"
           class={styles.example}
           data-mic-switch
+          aria-label={ONE_SONG.turnOff}
           on:keydown={pressOnce}
           onClick={() => void props.song.setMicrophone(false)}
         >
-          {ONE_SONG.turnOff}
+          {ONE_SONG.off}
         </button>
       </Show>
     </div>
@@ -139,17 +143,17 @@ export function SingerFader(props: { song: OneSongControls }) {
   )
 }
 
-const SENDS: ReadonlyArray<() => JSX.Element> = [
-  HeartGlyph,
-  StarGlyph,
-  BoltGlyph,
-  SongGlyph,
-]
 /** Held, a guest goes on cheering this often. */
 const CHEER_EVERY_MS = 300
+/** All four have come. If nobody touched them by now, one cheers by itself:
+ *  that they can is nowhere else to be seen. */
+const SHOWS_AFTER_MS = 2400
+const LIFTED_MS = 320
 
 export interface GuestsProps {
   song: OneSongControls
+  /** The visitor asked for less motion: nothing moves by itself. */
+  still: boolean
   /** Where a button stands on the canvas: the middle of its upper edge. */
   placeOf: (element: HTMLElement) => { x: number; y: number }
 }
@@ -157,10 +161,26 @@ export interface GuestsProps {
 export function Guests(props: GuestsProps) {
   let again: ReturnType<typeof setInterval> | undefined
   let byPointer = false
+  let row: HTMLDivElement | undefined
+  const [lifted, setLifted] = createSignal(false)
   const stop = (): void => clearInterval(again)
   onCleanup(stop)
 
+  const showOne = (): void => {
+    const first = row?.querySelector('button')
+    if (!first) return
+    const { x, y } = props.placeOf(first)
+    props.song.cheer(0, x, y + 10, true)
+    setLifted(true)
+    timers.push(setTimeout(() => setLifted(false), LIFTED_MS))
+  }
+  const timers = [setTimeout(() => !props.still && showOne(), SHOWS_AFTER_MS)]
+  const showNone = (): void => timers.forEach(clearTimeout)
+  onCleanup(showNone)
+
   const cheer = (guest: number, button: HTMLElement): void => {
+    showNone()
+    setLifted(false)
     const { x, y } = props.placeOf(button)
     props.song.cheer(guest, x, y + 10)
   }
@@ -182,7 +202,10 @@ export function Guests(props: GuestsProps) {
       class={styles.guests}
       role="group"
       aria-label={ONE_SONG.guests}
-      ref={(row) => ownTouch(row)}
+      ref={(element) => {
+        row = element
+        ownTouch(element)
+      }}
     >
       <p class={styles.guestsNote} aria-hidden="true">
         {ONE_SONG.guests}
@@ -193,6 +216,7 @@ export function Guests(props: GuestsProps) {
             type="button"
             style={{ color: guest.color, '--each': String(index()) }}
             aria-label={ONE_SONG.cheer({ name: guest.name })}
+            data-lifted={lifted() && index() === 0 ? '' : undefined}
             onPointerDown={(event) => handleDown(index(), event.currentTarget)}
             onPointerUp={stop}
             onPointerCancel={stop}
@@ -200,7 +224,7 @@ export function Guests(props: GuestsProps) {
             onContextMenu={(event) => event.preventDefault()}
             onClick={(event) => handleClick(index(), event.currentTarget)}
           >
-            {SENDS[index()]()}
+            <SignGlyph sign={guest.sign} />
             {guest.name}
           </button>
         )}

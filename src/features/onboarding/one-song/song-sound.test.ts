@@ -158,6 +158,20 @@ describe('the sound of One song', () => {
     expect(sound.now()).toBeCloseTo(3, 1)
   })
 
+  it('holds the picture where it is, and goes on from there', async () => {
+    const sound = createSongSound()
+    await vi.advanceTimersByTimeAsync(1000)
+    sound.hold(true)
+    sound.hold(true)
+    const held = sound.now()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(sound.now()).toBe(held)
+    sound.hold(false)
+    expect(sound.now()).toBeCloseTo(held, 2)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(sound.now()).toBeCloseTo(held + 2, 1)
+  })
+
   it('opens from silence and lets a room only change the levels', async () => {
     const { sound, clock } = await playing()
     const [out, ...parts] = clock.gains

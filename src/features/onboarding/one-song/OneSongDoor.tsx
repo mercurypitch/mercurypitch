@@ -15,7 +15,6 @@
 
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
-import { holdProgressNotice } from '@/features/account/progress-notice-state'
 import { holdNotices } from '@/stores/notifications-store'
 import type { BeatOneSong, BeatOneSongProps } from '../beats/BeatOneSong'
 import { WAYS_OUT } from '../ways-out.messages'
@@ -51,7 +50,6 @@ export function OneSongDoor(props: OneSongDoorProps) {
   createEffect(() => {
     if (!props.held) onCleanup(holdNotices())
   })
-  onCleanup(holdProgressNotice(() => !props.held))
 
   return (
     <Show

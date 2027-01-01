@@ -367,6 +367,7 @@ export const WHAT_KEYS_HOLD = {
     'mp.launchGift.announced.v1',
     'mp.launchGift.expected.v1',
     'mp.launchOffer.rewardSeen.v1',
+    'mp.one_song.v1',
     'mp.storage_persist_prompted.*',
     'mp_echo_demo_seen',
     'mp_first_note_demo_seen',

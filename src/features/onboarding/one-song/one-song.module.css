@@ -409,6 +409,7 @@
   position: absolute;
   top: 43px;
   left: calc(50% + 62px);
+  min-width: 44px;
   max-width: calc(50% - 62px);
   min-height: 44px;
   padding: 4px 0;
@@ -419,6 +420,27 @@
   text-decoration-color: rgba(255, 255, 255, 0.5);
   text-underline-offset: 4px;
   transform: translateY(-50%);
+}
+
+/* The microphone stayed off, and a second press would likely find it off
+   again: the example is the button now. */
+.sing[data-refused] .micDisc {
+  background: rgba(8, 9, 16, 0.55);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5);
+  color: #fff;
+}
+
+.root:not([data-squeezed]) .sing[data-refused] .example {
+  padding: 4px 12px;
+  border-radius: 22px;
+  background: #fff;
+  color: #0a0c14;
+  text-decoration: none;
+}
+
+.root:not([data-squeezed], [data-shape='low']) .sing[data-refused] .example {
+  left: calc(50% + 54px);
+  max-width: calc(50% - 42px);
 }
 
 /* No wider than what stands beside it allows: a long word goes past it. */
@@ -559,6 +581,13 @@
   left: 0;
   margin: 0;
   font: 500 15px/1.2 var(--display);
+  animation: note-comes 0.5s 0.5s backwards;
+}
+
+@keyframes note-comes {
+  from {
+    opacity: 0;
+  }
 }
 
 [data-short] .guestsNote,
@@ -585,7 +614,8 @@
   animation-delay: calc(0.35s + var(--each) * 0.14s);
 }
 
-.root .guests button:active {
+.root .guests button:active,
+.root .guests button[data-lifted] {
   transform: translateY(-8px);
 }
 
@@ -938,6 +968,11 @@
   white-space: normal;
 }
 
+/* One word, and as wide as it is. */
+[data-squeezed] .example[data-mic-switch] {
+  max-width: none;
+}
+
 [data-squeezed] .note {
   bottom: calc(100% + 3px);
   left: 0;
@@ -957,7 +992,7 @@
    for it is set smaller, and on a phone on its side it has the place of the
    instruments to pick from: there is nothing to play yet. */
 [data-tight] .waits,
-[data-flat] .waits {
+[data-squeezed][data-shape='low'] .waits {
   font-size: 15px;
   line-height: 1.25;
 }
@@ -1047,6 +1082,7 @@
   .micDisc,
   .rooms button,
   .next,
+  .guestsNote,
   .guests button {
     transition: none;
     animation: none;
