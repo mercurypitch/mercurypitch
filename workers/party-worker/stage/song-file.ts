@@ -12,6 +12,7 @@ import type { LyricsData } from '@/db/services/lyrics-db-service'
 import type { SessionPitchData } from '@/db/services/session-pitch-analysis-service'
 import { stripAudioExtension } from '@/lib/audio-file-name'
 import { lyricChoicesOf, openingLines, songGuideOf, } from '@/lib/jam/jam-song-record'
+import type { EncodeAbort } from '@/lib/portable/portable-audio'
 import { decodePrep } from '@/lib/portable/portable-bundle'
 import type { ParsedContainerHeader } from '@/lib/portable/portable-container'
 import { CONTAINER_HEAD_FETCH_BYTES, containerPartRanges, parseContainerHead, } from '@/lib/portable/portable-container'
@@ -25,6 +26,9 @@ export interface PartSound {
   readonly mime: string
 }
 
+/** Gets a song's original singer, unless nobody waits for it any more. */
+export type ReadVoice = (signal?: EncodeAbort) => Promise<PartSound>
+
 export interface SongFile {
   /** The song's fingerprint. */
   readonly id: string
@@ -34,7 +38,7 @@ export interface SongFile {
   readonly mime: string
   /** Gets the original singer, or null where the song has none. It is read
    * only when the TV asks for it. */
-  readonly voice: (() => Promise<PartSound>) | null
+  readonly voice: ReadVoice | null
 }
 
 /** Where a song file is read from, piece by piece. */

@@ -15,10 +15,12 @@ import { stripAudioExtension } from '@/lib/audio-file-name'
 import { isExampleSession } from '@/lib/example-session'
 import type { LyricsVersion, LyricsVersionKind } from '@/lib/lyrics-versions'
 import type { MergedNote } from '@/lib/midi-generator'
+import type { EncodeAbort } from '@/lib/portable/portable-audio'
 import { encodeStemToAac } from '@/lib/portable/portable-audio'
 import type { MPPlayTrack } from '@/lib/portable/portable-playlist'
 import { distinctSingers, MPPLAY_MAX_TRACKS, unassignedTrackCount, } from '@/lib/portable/portable-playlist'
 import type { LibraryPlaylist, LibraryProblem, LibrarySong, } from '../client/phone-songs-api'
+import { oneByOne } from './one-by-one'
 import type { PartSound, SongFile } from './song-file'
 import { prepared } from './song-file'
 import { stageSong } from './stage-song'
@@ -30,6 +32,11 @@ const AAC = 'audio/mp4'
 /** For the original singer: as good for one channel as the app's smaller
  * portable copy is for two. */
 const VOICE_BITRATE = 64_000
+/** Packing has no end of its own on a phone that lost its way in it. */
+const PACK_MS = 60_000
+
+/** Songs and original singers: one of them is read and packed at a time. */
+const inTurn = oneByOne(PACK_MS)
 
 function openDb(): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
@@ -341,30 +348,39 @@ function pitchOf(row: OfflinePitchAnalysisRecord) {
 async function readVoice(
   sessionId: string,
   encode: typeof encodeStemToAac,
+  signal: EncodeAbort | undefined,
 ): Promise<PartSound> {
+  // The TV may have hung up while this waited for its turn.
+  if (signal?.aborted === true) throw new Error('no longer wanted')
   const stored = await storedVoice(sessionId)
   if (stored === null) throw new Error('no longer here')
   if (stored.isAac) return { audio: stored.audio, mime: AAC }
   const packed = await encode(stored.audio, {
     mono: true,
     bitrate: VOICE_BITRATE,
+    signal,
   })
   return { audio: packed.slice().buffer, mime: AAC }
 }
 
+interface ReadOptions {
+  readonly measure: (audio: Blob) => Promise<number>
+  readonly onProgress: (ratio: number) => void
+  readonly encode?: typeof encodeStemToAac
+}
+
 /** One of those songs, as the TV takes it. The app keeps a song's sound as it
  * came from the separation, 40 MB and more; the TV gets it as AAC. */
-export async function readLibrarySong(
+export function readLibrarySong(
   id: string,
-  {
-    measure,
-    onProgress,
-    encode = encodeStemToAac,
-  }: {
-    readonly measure: (audio: Blob) => Promise<number>
-    readonly onProgress: (ratio: number) => void
-    readonly encode?: typeof encodeStemToAac
-  },
+  options: ReadOptions,
+): Promise<SongFile | LibraryProblem> {
+  return inTurn(() => readStoredSong(id, options))
+}
+
+async function readStoredSong(
+  id: string,
+  { measure, onProgress, encode = encodeStemToAac }: ReadOptions,
 ): Promise<SongFile | LibraryProblem> {
   const stored = await storedSong(id)
   if (stored === null) return 'not_here'
@@ -397,6 +413,9 @@ export async function readLibrarySong(
     }),
     audio,
     mime: AAC,
-    voice: hasVoice ? () => readVoice(session.appSessionId, encode) : null,
+    voice: hasVoice
+      ? (signal) =>
+          inTurn(() => readVoice(session.appSessionId, encode, signal))
+      : null,
   }
 }

@@ -217,11 +217,51 @@ describe('the songs on this phone', () => {
     expect((await (await voiceOf('a song'))?.())?.audio.byteLength).toBe(400)
     const packed = await voiceOf('its WAV')
     expect(encode).not.toHaveBeenCalled()
-    expect((await packed?.())?.audio.byteLength).toBe(40)
+    const signal = { aborted: false }
+    expect((await packed?.(signal))?.audio.byteLength).toBe(40)
     expect(encode).toHaveBeenCalledWith(expect.anything(), {
       mono: true,
       bitrate: 64_000,
+      signal,
     })
+  })
+
+  it('packs one sound at a time, and none that nobody waits for any more', async () => {
+    await appKeeps({
+      uvrSessions: [session('first'), session('second')],
+      uvrStemBlobs: [
+        stem('first', 'instrumental'),
+        stem('first', 'vocal', 'audio/wav'),
+        stem('second', 'instrumental', 'audio/wav'),
+      ],
+    })
+    const ends: (() => void)[] = []
+    const encode = vi.fn(
+      () =>
+        new Promise<Uint8Array>((resolve) => {
+          ends.push(() => resolve(bytes(40, 1)))
+        }),
+    )
+    const read = (id: string) =>
+      readLibrarySong(`fingerprint-of-${id}`, { measure, onProgress, encode })
+    const first = await read('first')
+    if (typeof first === 'string') throw new Error(first)
+
+    const packed = first.voice?.()
+    await vi.waitFor(() => expect(encode).toHaveBeenCalledTimes(1))
+    const signal = { aborted: false }
+    const skipped = expect(first.voice?.(signal)).rejects.toThrow()
+    const second = read('second')
+    signal.aborted = true
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(encode).toHaveBeenCalledTimes(1)
+
+    ends[0]()
+    await packed
+    await skipped
+    await vi.waitFor(() => expect(encode).toHaveBeenCalledTimes(2))
+    ends[1]()
+    expect(await second).toMatchObject({ id: 'fingerprint-of-second' })
   })
 
   it('lets the app upgrade its database afterwards', async () => {
