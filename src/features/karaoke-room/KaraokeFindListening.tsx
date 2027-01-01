@@ -160,6 +160,9 @@ export function KaraokeFindListening(props: ListeningProps): JSX.Element {
 
   const listening = (): boolean => engine.status() === 'listening'
   const quiet = (): boolean => engine.status() === 'quiet'
+  /** The sung line, or its place while the microphone opens: coming later,
+      it would push the rows down under a finger. */
+  const line = (): boolean => listening() || engine.status() === 'starting'
   const hasMatches = (): boolean =>
     (listening() || quiet()) && engine.candidates().length > 0
   const paths = createMemo(() => trailPaths(engine.trail()))
@@ -184,8 +187,8 @@ export function KaraokeFindListening(props: ListeningProps): JSX.Element {
         {FIND_STATUS[engine.status()]}
       </p>
 
-      <Show when={listening()}>
-        <div class={styles.findTrailBox}>
+      <Show when={line()}>
+        <div class={styles.findTrailBox} data-testid="karaoke-find-line">
           <svg
             class={styles.findTrail}
             viewBox={`0 0 ${String(TRAIL_W)} ${String(TRAIL_H)}`}
@@ -194,9 +197,11 @@ export function KaraokeFindListening(props: ListeningProps): JSX.Element {
           >
             <For each={paths()}>{(d) => <path d={d} />}</For>
           </svg>
-          <span class={styles.findClock} data-testid="karaoke-find-clock">
-            {clock(engine.elapsedSec())}
-          </span>
+          <Show when={listening()}>
+            <span class={styles.findClock} data-testid="karaoke-find-clock">
+              {clock(engine.elapsedSec())}
+            </span>
+          </Show>
         </div>
       </Show>
 
