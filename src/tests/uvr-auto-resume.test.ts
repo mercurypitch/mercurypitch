@@ -22,6 +22,7 @@ vi.mock('@/stores/uvr-store', () => ({
   recordUvrSplitJobStarted: vi.fn(() => Promise.resolve(true)),
   recordUvrSplitTime: vi.fn(() => Promise.resolve(true)),
   clearUvrSplitJob: vi.fn(() => Promise.resolve(true)),
+  removeUvrSessionFromCache: vi.fn(),
 }))
 // The songs here are in no database, and all of them exist.
 vi.mock('@/db/services/split-parts-service', () => ({
@@ -183,7 +184,9 @@ describe('autoResumeStemSplits', () => {
     await autoResumeStemSplits()
     await flush()
     expect(attachToStemSplitJob).toHaveBeenCalledTimes(1)
-    expect(attachToStemSplitJob).toHaveBeenCalledWith('s1', 'rp_gpu_split-1')
+    expect(attachToStemSplitJob).toHaveBeenCalledWith('s1', 'rp_gpu_split-1', {
+      songWasStored: true,
+    })
   })
 
   it('never double-attaches an already-running split', async () => {
