@@ -40,5 +40,9 @@ export const MESSAGES = registerCatalog('i18n:account-errors.fr', {
   deviceNotSignedOut: 'L’appareil choisi n’a pas pu être déconnecté',
   newsNotOn: 'Les nouveautés par e-\u2060mail n’ont pas pu être\u00a0activées',
   newsNotOff: 'Les nouveautés par e-\u2060mail n’ont pas pu être désactivées',
+  practiceMailsNotOn:
+    'Les e-\u2060mails sur ta pratique n’ont pas pu être\u00a0activés',
+  practiceMailsNotOff:
+    'Les e-\u2060mails sur ta pratique n’ont pas pu être désactivés',
   deleteFailed: 'Le compte n’a pas pu être supprimé ({status})',
 } satisfies Translation<AccountErrorsMessages>)

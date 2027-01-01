@@ -425,8 +425,10 @@ describe('a notice nobody asked for', () => {
 })
 
 describe('the walk as a whole', () => {
-  it('has met every line but those of the nudge and the reset page', () => {
-    // src/components/account/account-failures-pseudo.test.tsx walks these.
+  it('has met every line but those of the nudge, the reset page and the practice mails', () => {
+    // src/components/account/account-failures-pseudo.test.tsx walks these,
+    // and practice-mails-words.test.tsx beside it the practice mails' two: the
+    // app's Settings has no switch for them.
     expect(neverAsked('i18n:server-answers')).toEqual([
       'account_missing',
       'email_missing',
@@ -436,6 +438,8 @@ describe('the walk as a whole', () => {
       'resendFailed',
       'resetNotSent',
       'resetFailed',
+      'practiceMailsNotOn',
+      'practiceMailsNotOff',
     ])
   })
 })

@@ -42,5 +42,7 @@ export const MESSAGES = registerCatalog('i18n:account-errors.es', {
   deviceNotSignedOut: 'No se ha podido cerrar la sesión en ese dispositivo',
   newsNotOn: 'No se han podido activar las novedades por correo',
   newsNotOff: 'No se han podido desactivar las novedades por correo',
+  practiceMailsNotOn: 'No se han podido activar los correos de práctica',
+  practiceMailsNotOff: 'No se han podido desactivar los correos de práctica',
   deleteFailed: 'No se ha podido eliminar la cuenta ({status})',
 } satisfies Translation<AccountErrorsMessages>)

@@ -36,6 +36,7 @@ const mocks = vi.hoisted(() => ({
   hasValidToken: vi.fn(() => false),
   fetchBillingMe: vi.fn(async () => null),
   fetchPerksMe: vi.fn(async () => null),
+  setPracticeMailOptIn: vi.fn(async () => undefined),
 }))
 
 const dbMocks = vi.hoisted(() => {
@@ -84,6 +85,9 @@ vi.mock('@/db/services/moderation-service', () => ({
   listBlockedSingers: async () => ({ status: 'ok', blocks: [] }),
   blockSinger: async () => ({ status: 'blocked' }),
   unblockSinger: async () => ({ status: 'unblocked' }),
+}))
+vi.mock('@/db/services/practice-mail-service', () => ({
+  setPracticeMailOptIn: mocks.setPracticeMailOptIn,
 }))
 vi.mock('@/db/services/billing-service', async (importOriginal) => ({
   ...(await importOriginal<typeof BillingService>()),
@@ -661,5 +665,71 @@ describe('the display name editor', () => {
       (screen.getByTestId('display-name-input') as HTMLInputElement).value,
     ).toBe('Half-typed na')
     unmount()
+  })
+})
+
+describe('the practice mails switch', () => {
+  it('shows off by default for registered accounts and stays hidden for anonymous ones', async () => {
+    mocks.fetchMe.mockResolvedValue(anonymousMe)
+    const { unmount } = render(() => <AccountSection />)
+    await screen.findByTestId('show-login')
+    expect(screen.queryByTestId('practice-mail-optin')).toBeNull()
+    unmount()
+
+    mocks.fetchMe.mockResolvedValue(passwordMe)
+    render(() => <AccountSection />)
+    const box = (await screen.findByTestId(
+      'practice-mail-optin',
+    )) as HTMLInputElement
+    expect(box.checked).toBe(false)
+    const words = document.body.textContent ?? ''
+    expect(words).toContain('Practice mails')
+    expect(words).toContain(
+      "Two in your first week, then one a week at most: what you practiced, or that week's challenge. Every mail has a link that stops them.",
+    )
+    expect(words).toContain('Off by default, and never your practice data.')
+  })
+
+  it('toggles practice mails on and snaps back when the save fails', async () => {
+    mocks.fetchMe
+      .mockResolvedValueOnce(passwordMe)
+      .mockResolvedValueOnce({
+        ...passwordMe,
+        user: { ...passwordMe.user, practiceMailOptIn: true },
+      })
+      .mockResolvedValueOnce({
+        ...passwordMe,
+        user: { ...passwordMe.user, practiceMailOptIn: true },
+      })
+    render(() => <AccountSection />)
+
+    const box = (await screen.findByTestId(
+      'practice-mail-optin',
+    )) as HTMLInputElement
+    fireEvent.click(box)
+
+    await vi.waitFor(() =>
+      expect(mocks.setPracticeMailOptIn).toHaveBeenCalledWith({
+        source: 'settings',
+        words:
+          "Practice mails. Two in your first week, then one a week at most: what you practiced, or that week's challenge. Every mail has a link that stops them.",
+      }),
+    )
+    await vi.waitFor(() => expect(box.checked).toBe(true))
+
+    // Nothing gets through any more, the question what the server holds
+    // included: the box goes back to what it held.
+    mocks.setPracticeMailOptIn.mockRejectedValueOnce(new Error('offline'))
+    mocks.fetchMe.mockRejectedValue(new Error('offline'))
+    fireEvent.click(box)
+
+    await vi.waitFor(() =>
+      expect(
+        screen.getByTestId('practice-mail-error').textContent,
+      ).toBeTruthy(),
+    )
+    expect(mocks.setPracticeMailOptIn).toHaveBeenLastCalledWith(null)
+    expect(box.checked).toBe(true)
+    expect(box.disabled).toBe(false)
   })
 })

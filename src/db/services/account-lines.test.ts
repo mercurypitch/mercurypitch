@@ -21,6 +21,7 @@ import { verifyTwofa } from './auth-mfa-service'
 import { deleteAccount, handleAuthErrorResponse, handleCloudSessionRejected, loginWithPassword, requestPasswordReset, resendVerificationEmail, resetPassword, } from './auth-service'
 import { revokeSession } from './auth-sessions-service'
 import { setNewsletterOptIn } from './newsletter-service'
+import { setPracticeMailOptIn } from './practice-mail-service'
 import { setAuthToken } from './user-service'
 
 vi.mock('@/lib/defaults', async (importOriginal) => ({
@@ -69,6 +70,14 @@ const CALLS = {
   newsNotOff: {
     call: () => setNewsletterOptIn(false),
     line: () => ACCOUNT_ERRORS.newsNotOff,
+  },
+  practiceMailsNotOn: {
+    call: () => setPracticeMailOptIn({ source: 'settings', words: 'Yes?' }),
+    line: () => ACCOUNT_ERRORS.practiceMailsNotOn,
+  },
+  practiceMailsNotOff: {
+    call: () => setPracticeMailOptIn(null),
+    line: () => ACCOUNT_ERRORS.practiceMailsNotOff,
   },
   deleteFailed: {
     call: () => deleteAccount(),
@@ -128,6 +137,7 @@ describe('a call the account makes', () => {
     ['the deletion', () => deleteAccount()],
     ['another device', () => revokeSession('s-2')],
     ['product updates', () => setNewsletterOptIn(true)],
+    ['practice mails', () => setPracticeMailOptIn(null)],
   ])('says nobody is signed in, before it is sent: %s', async (_, call) => {
     setAuthToken(null)
 

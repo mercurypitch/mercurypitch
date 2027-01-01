@@ -267,10 +267,14 @@ the dates below. Add a row before any wording change ships.
 | -------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | From v0.9.10 (tagged 2026-09-19, commit `acca007a3`, #824) until the release that ships #979 | Sign-up form      | "Send me product updates. Big new features and milestones only, never more than once a month, and you can stop any time."                                                                                                                            |
 | From v0.9.10 (tagged 2026-09-19, commit `acca007a3`, #824) until the release that ships #979 | Settings, Account | Box: "Send me product updates". Under it: "Off by default. Big new features and milestones only, never more than once a month, and never your practice data. Every email has an unsubscribe link, and turning this off here stops them immediately." |
-| From the release that ships PR #979                                                          | Sign-up form      | "Email me product updates. Unsubscribe anytime."                                                                                                                                                                                                     |
+| From the release that ships PR #979 until the one that ships #1822                           | Sign-up form      | "Email me product updates. Unsubscribe anytime."                                                                                                                                                                                                     |
 | From the release that ships PR #979                                                          | Settings, Account | Box: "Email me product updates". Under it: "Off by default, and never your practice data. Unsubscribe anytime: every email has a link, and turning this off here stops them immediately."                                                            |
+| From the release that ships PR #1822                                                         | Sign-up form      | "Mail me: product updates" (the box beside it, for practice mails: "Mail me: my practice week")                                                                                                                                                      |
 
 The 2026-10-11 change drops the once-a-month cap (the owner's decision) and
 the "big new features and milestones only" scope with it, so the box is one
 sentence on a phone. Opt-ins recorded before that release agreed to the first
 wording.
+
+A yes to practice mails is a separate one, and its words are kept with it
+(`practiceMailOptInWords`, migration 0080).

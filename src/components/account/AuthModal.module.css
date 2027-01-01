@@ -588,16 +588,32 @@
   outline-offset: -2px;
 }
 
-/* The product-updates box on the register form: one sentence, in the same
-   size as the lines around it. The control brings its own layout and its
-   own brand colours (MercuryCheckbox.module.css); this sets only its words. */
+/* Mail choices on the register form: one row holding both unticked boxes
+   ("Mail me: my practice week / product updates") so the sheet stays compact
+   and wraps cleanly when text size increases. */
 .consentRow {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 0.78125rem;
+  line-height: 1.4;
+  color: var(--text-secondary, #a8b3bf);
+}
+
+.consentRow label {
+  gap: 6px;
 }
 
 .consentRow label > span:last-child {
-  font-size: 12.5px;
+  font-size: inherit;
   line-height: 1.4;
+  white-space: nowrap;
+}
+
+.mailPrefix {
+  color: var(--text-secondary, #a8b3bf);
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -760,5 +776,12 @@
   /* Its 44px target reaches only as far as the narrower padding. */
   .close {
     margin-right: -9px;
+  }
+  .consentRow {
+    gap: 4px 6px;
+    font-size: 0.71875rem;
+  }
+  .consentRow label {
+    gap: 4px;
   }
 }

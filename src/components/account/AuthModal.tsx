@@ -122,6 +122,8 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
   // Unticked, always. A pre-ticked box is not consent under the GDPR, so a
   // list built from one is a list that cannot be mailed.
   const [wantsUpdates, setWantsUpdates] = createSignal(false)
+  // The other box of that row, with a yes of its own.
+  const [wantsPracticeMail, setWantsPracticeMail] = createSignal(false)
   // What stopped the last try. Its line is written where it is drawn.
   const [failure, setFailure] = createSignal<{ line: () => string } | null>(
     null,
@@ -188,6 +190,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
     setPane(isTvDevice() && mode === 'login' ? 'phone' : mode)
     setPassword('')
     setWantsUpdates(false)
+    setWantsPracticeMail(false)
     setShowPassword(false)
     setFailure(null)
     setBusy(false)
@@ -579,6 +582,8 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
             token,
             {
               newsletterOptIn: wantsUpdates(),
+              practiceMailOptIn: wantsPracticeMail(),
+              practiceMailWords: `${AUTH_MODAL.mailMe} ${AUTH_MODAL.practiceWeek}`,
               // Adopted just below, so the confirm mail may name the twin.
               voiceprintHint: buildVoiceprintHint(),
               ...signupSource(),
@@ -1074,16 +1079,31 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                     showInvalid={password() !== ''}
                   />
                   {/* Asked here rather than after the account exists, so the
-                      answer arrives with the account and there is no second
-                      request to fail on its own. Its own box, unticked, and
-                      apart from the Terms line: mail is never a condition of
+                      answers arrive with the account and there is no second
+                      request to fail on its own. Two boxes on one row, both
+                      unticked, and apart from the Terms line: a yes to one is
+                      no yes to the other, and mail is never a condition of
                       the account. "Product updates" is the scope Settings and
                       every newsletter footer state, so the three agree. */}
-                  <div class={styles.consentRow}>
+                  <div
+                    class={styles.consentRow}
+                    role="group"
+                    aria-labelledby="register-mail-me"
+                    data-testid="register-mail-row"
+                  >
+                    <span class={styles.mailPrefix} id="register-mail-me">
+                      {AUTH_MODAL.mailMe}
+                    </span>
+                    <MercuryCheckbox
+                      checked={wantsPracticeMail()}
+                      onChange={setWantsPracticeMail}
+                      testId="register-practice-mail-optin"
+                    >
+                      {AUTH_MODAL.practiceWeek}
+                    </MercuryCheckbox>
                     <MercuryCheckbox
                       checked={wantsUpdates()}
                       onChange={setWantsUpdates}
-                      align="start"
                       testId="register-newsletter-optin"
                     >
                       {AUTH_MODAL.updates}
