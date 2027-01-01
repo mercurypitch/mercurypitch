@@ -10,6 +10,7 @@ import type { JSX } from 'solid-js'
 import { createRoot, createSignal } from 'solid-js'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
 import { fakeWorld, pretendCanvas, resetReveals, reveals, } from '@/lib/twin-reveal/fake-reveal.test-fixtures'
+import { stageLayout } from '@/lib/twin-reveal/reveal-frame'
 import type { ReadyReveal } from './reveal-loader'
 import { createRevealAhead } from './reveal-loader'
 import { NOTE_MS } from './RevealButtons'
@@ -429,6 +430,18 @@ describe('the phone under it', () => {
     const words = screen.getByRole('heading', { hidden: true }).parentElement
     watched.get(words as Element)?.()
     expect(reveals[0].relayout).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps its camera’s strip on its side, and has tighter words where little room is left', async () => {
+    show()
+    const night = await stage()
+    night.style.padding = '0 32px 0 47px'
+    expect(reveals[0].stage?.needs()).toMatchObject({ left: 47, right: 32 })
+    const low = { top: 72, bottom: 16, foot: 245 }
+    reveals[0].stage?.onLayout(stageLayout(640, 360, low))
+    expect(night).toHaveAttribute('data-low', '1')
+    reveals[0].stage?.onLayout(stageLayout(1440, 900))
+    expect(night).not.toHaveAttribute('data-low')
   })
 })
 

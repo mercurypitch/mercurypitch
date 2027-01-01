@@ -21,7 +21,8 @@ and the door each surface puts it behind);
 `src/lib/optional-load.test.ts`,
 `apps/mercurypitch/src/onboarding/TwinReveal.dom.test.tsx`,
 `apps/mercurypitch/src/onboarding/NativeOnboarding.reveal.dom.test.tsx`,
-`src/e2e/twin-reveal.spec.ts` (the built page, on a phone and a computer)
+`src/e2e/twin-reveal.spec.ts` (the built page, on a phone, upright and on its
+side, and on a computer)
 
 EARS keywords: **WHEN** (event), **WHILE** (state), **IF/THEN** (unwanted
 behaviour), **WHERE** (optional feature), otherwise ubiquitous ("shall").
@@ -79,8 +80,23 @@ the same shall have it open on its end. Verified by `reveal-clock.test.ts`,
 **Ubiquitous:** The resting card shall cover neither a button nor the page's
 own bar, from 320 by 568 to 1920 by 1080, upright and on its side. Card and
 buttons shall keep off a phone's home bar and off the cookie banner, also when
-it comes or goes. Verified by `reveal-frame.test.ts`, `TwinRevealDoor.test.tsx`
-and `foot-stack-css.test.ts`.
+it comes or goes.
+
+**WHERE** the stage is wide and lower than 500 px (a phone on its side), card
+and words shall stand as one group in its middle, off a camera at the side, and
+the words shall have all the width that the card leaves. The less height the
+page's bar, the home bar or the cookie banner leave them, the smaller the
+heading; the range gives way first, as the card says it, and a screen reader
+still hears it. Down to 640 by 280 the heading and every button shall be on the
+screen and off the page's own bar, for every twin in every language.
+
+**IF** a stage is hardly wider than high, so that it has no room for the whole
+card with the words beside it (a browser on half of a phone's screen, an
+unfolded phone on its side), **THEN** it shall be laid out like a phone held
+upright.
+
+Verified by `reveal-frame.test.ts`, `TwinRevealDoor.test.tsx`,
+`foot-stack-css.test.ts` and `twin-reveal.spec.ts`.
 
 ## On every device
 

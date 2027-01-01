@@ -5,7 +5,8 @@
 // Two stages share one sequence. Tall (a phone held upright): the card comes
 // to rest over the buttons. Wide (a computer, a TV, a phone on its side): it
 // rests left of them. While it plays it fills nearly the whole stage either
-// way; at rest it makes room for what comes next.
+// way; at rest it makes room for what comes next. On a phone on its side the
+// card goes further left, and the words get all that it leaves.
 //
 // A page can keep part of the stage for itself (a phone's status bar, the
 // first visit's bar with "Not now"). The card only gives way where it would
@@ -26,6 +27,8 @@ export interface StageLayout {
   readonly width: number
   readonly height: number
   readonly wide: boolean
+  /** How tight the words beside the card have to stand, if at all. */
+  readonly low?: 1 | 2
   /** Where it plays. */
   readonly middle: CardSpot
   /** Where it rests. */
@@ -48,21 +51,62 @@ export const NO_INSETS: StageInsets = { top: 0, bottom: 0 }
 export interface StageNeeds extends StageInsets {
   /** How tall the words and buttons are, as laid out. */
   readonly foot: number
+  /** What a phone on its side keeps for its camera. */
+  readonly left?: number
+  readonly right?: number
 }
 
 /** The buttons' share of a tall stage: a button, a row of small ones. */
 const FOOT = 124
 /** Between the card and what must stay free of it. */
 const CLEAR = 8
+/** Around everything on a wide stage. */
+const EDGE = 16
+/** A wide stage lower than this is a phone on its side. */
+const ON_ITS_SIDE = 500
+/** The least between its card and its words, and the least those words need. */
+const GAP = 28
+const WORDS = 320
+/** With less room than this its words get tighter, and tighter again. */
+const LOW = 330
+const LOWEST = 255
 
 /**
- * Where a wide stage's words begin, from its middle. Two lines of heading; a
- * longer one grows both ways. Up, not under what the page keeps at the foot.
+ * Where a wide stage's words begin, from its middle: two lines of heading over
+ * it, a longer one growing both ways. On a phone on its side they stand in the
+ * middle of the room that is left. Always clear of the page's own bar as far as
+ * the buttons have room, and up, not under what the page keeps at the foot.
  */
 function wordsTop(height: number, ceiling: number, needs: StageNeeds): number {
-  const top = height / 2 - Math.max(150, needs.foot / 2)
   const lowest = height - needs.bottom - CLEAR - needs.foot
-  return Math.min(top, Math.max(ceiling, lowest)) - height / 2
+  const highest = Math.min(Math.max(ceiling, CLEAR), lowest)
+  const wanted =
+    height < ON_ITS_SIDE
+      ? (highest + lowest) / 2
+      : Math.min(height / 2 - 150, (height - needs.foot) / 2)
+  return clamp(wanted, highest, lowest) - height / 2
+}
+
+/** By what the page leaves of the stage, never by how tall the words are. */
+function lowness(height: number, needs: StageNeeds): 1 | 2 | undefined {
+  const room = height - needs.top - needs.bottom
+  return room < LOWEST ? 2 : room < LOW ? 1 : undefined
+}
+
+/** A wide stage's card, where the page leaves it that much. */
+const cardBeside = (height: number): number => Math.min(height * 0.8, 720)
+
+/**
+ * Whether the words go beside the card. A stage hardly wider than high has no
+ * room for both (a browser on half of a phone's screen, an unfolded phone on
+ * its side), and is laid out like a phone held upright.
+ */
+function isWide(width: number, height: number, needs: StageNeeds): boolean {
+  if (width <= height * 1.05) return false
+  const across = cardBeside(height) * CARD_WIDTH
+  if (height >= ON_ITS_SIDE) return width * 0.46 >= across
+  const sides = (needs.left ?? 0) + (needs.right ?? 0) + 2 * EDGE
+  return width - sides - across - GAP >= WORDS
 }
 
 export function stageLayout(
@@ -70,7 +114,7 @@ export function stageLayout(
   height: number,
   needs: StageNeeds = { ...NO_INSETS, foot: 0 },
 ): StageLayout {
-  const wide = width > height * 1.05
+  const wide = isWide(width, height, needs)
   const middle = {
     x: width / 2,
     y: height / 2,
@@ -78,28 +122,41 @@ export function stageLayout(
   }
   const ceiling = needs.top > 0 ? needs.top + CLEAR : 0
   if (wide) {
-    const full = Math.min(height * 0.8, 720)
-    const roof = Math.max(16, ceiling)
-    const floor = height - Math.max(16, needs.bottom + CLEAR)
+    const full = cardBeside(height)
+    const roof = Math.max(EDGE, ceiling)
+    const floor = height - Math.max(EDGE, needs.bottom + CLEAR)
     const crowded =
       height / 2 - full / 2 < ceiling || height / 2 + full / 2 > floor
     const tall = crowded ? Math.min(full, floor - roof) : full
+    const across = tall * CARD_WIDTH
+    const after = Math.min(50, width * 0.03)
+    let gap = Math.min(70, width * 0.04) + after
+    let words = Math.min(460, width * 0.44)
+    let from = width * 0.5 + after
+    if (height < ON_ITS_SIDE) {
+      const left = (needs.left ?? 0) + EDGE
+      const free = width - left - (needs.right ?? 0) - EDGE - across
+      gap = clamp(free - 460, GAP, gap)
+      words = Math.min(460, free - gap)
+      from = left + (free - gap - words) / 2 + across + gap
+    }
     return {
       width,
       height,
       wide,
+      low: lowness(height, needs),
       middle,
       rest: {
-        x: width * 0.5 - tall * CARD_WIDTH * 0.5 - Math.min(70, width * 0.04),
+        x: from - gap - across * 0.5,
         y: clamp(height / 2, roof + tall / 2, floor - tall / 2),
         height: tall,
       },
       end: {
-        left: `${Math.round(width * 0.5 + Math.min(50, width * 0.03))}px`,
+        left: `${Math.round(from)}px`,
         right: 'auto',
         top: '50%',
         bottom: 'auto',
-        width: `${Math.min(460, width * 0.44)}px`,
+        width: `${words}px`,
         'margin-top': `${Math.round(wordsTop(height, ceiling, needs))}px`,
       },
     }
