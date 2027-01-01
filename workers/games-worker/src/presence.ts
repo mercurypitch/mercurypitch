@@ -34,8 +34,12 @@ export function noteWhoIsAway(
 }
 
 /** Until when a phone that is gone is waited for. */
-export function awayGraceEndsAt(player: PresentPlayer, now: number): number {
-  return (player.awaySince ?? now) + AWAY_GRACE_MS
+export function awayGraceEndsAt(
+  player: PresentPlayer,
+  now: number,
+  graceMs = AWAY_GRACE_MS,
+): number {
+  return (player.awaySince ?? now) + graceMs
 }
 
 /** Everyone who is connected or only just gone, or all of them when that leaves
@@ -44,9 +48,10 @@ export function whoIsHere<P extends PresentPlayer>(
   players: readonly P[],
   onlineIds: ReadonlySet<string>,
   now: number,
+  graceMs = AWAY_GRACE_MS,
 ): P[] {
   const here = players.filter(
-    (p) => onlineIds.has(p.id) || now < awayGraceEndsAt(p, now),
+    (p) => onlineIds.has(p.id) || now < awayGraceEndsAt(p, now, graceMs),
   )
   return here.length > 0 ? here : [...players]
 }

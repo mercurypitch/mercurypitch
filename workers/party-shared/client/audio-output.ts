@@ -44,6 +44,8 @@ export interface AudioOutput<Graph> {
   isLocked(): boolean
   /** Sound was tried and won't come without a press. */
   needsPress(): boolean
+  /** It had such a press since the page is in front, and still doesn't come. */
+  hasPressFailed(): boolean
 }
 
 function audioContextCtor(): AudioCtor | null {
@@ -100,6 +102,8 @@ export function createAudioOutput<Graph>(
    * and on. A context can look well and still play into nothing, so the press
    * gets a new one. */
   let isDoubtful = false
+  /** Somebody pressed because the sound asked for it, and it hasn't run since. */
+  let wasPressed = false
   let hasRun = false
   let replacements = 0
   /** When the context was asked to start. 0 once it has. */
@@ -183,6 +187,7 @@ export function createAudioOutput<Graph>(
     if (audio === null || isMuted || isPageHidden()) return
     if (isMoving(audio)) {
       hasRun = true
+      wasPressed = false
       askedAt = 0
       replacements = 0
       setNeedsPress(false)
@@ -203,6 +208,7 @@ export function createAudioOutput<Graph>(
 
   watchReturns(() => {
     isDoubtful = true
+    wasPressed = false
     replacements = 0
     if (audio === null || isMuted) return
     if (audio.state === 'closed') replace()
@@ -219,6 +225,7 @@ export function createAudioOutput<Graph>(
       needsPress
     ) {
       isDoubtful = false
+      wasPressed = wasPressed || needsPress
       replacements = 0
       setNeedsPress(false)
       replace()
@@ -272,5 +279,6 @@ export function createAudioOutput<Graph>(
     isMuted: () => isMuted,
     isLocked: () => needsPress || (audio !== null && audio.state !== 'running'),
     needsPress: () => needsPress,
+    hasPressFailed: () => needsPress && wasPressed,
   }
 }

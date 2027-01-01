@@ -164,6 +164,40 @@ describe('the sound button of the TV', () => {
     expect(press(KEY.ok, true)).toBe(false)
   })
 
+  it('goes on with the game when an OK didn’t bring the sound back', async () => {
+    await askForPress()
+    tv.takeSpeakers()
+    expect(press(KEY.ok)).toBe(true)
+    await vi.advanceTimersByTimeAsync(LATER_MS)
+    // The next OK is the game's, so the button doesn't ask for it any more.
+    expect(label().textContent).toBe(COPY.noSound)
+    expect(button().getAttribute('aria-label')).toBe(COPY.noSound)
+    expect(elements['controls']?.className).toBe('controls')
+    expect(press(KEY.ok)).toBe(false)
+    await vi.advanceTimersByTimeAsync(LATER_MS)
+    expect(click('ok')).toBe(false)
+
+    // The speakers are free again, and that same press had them.
+    await vi.advanceTimersByTimeAsync(LATER_MS)
+    tv.isDeviceFree = true
+    expect(press(KEY.ok)).toBe(false)
+    await vi.advanceTimersByTimeAsync(LATER_MS)
+    expect(label().hidden).toBe(true)
+  })
+
+  it('asks for an OK of its own again after the next return', async () => {
+    await askForPress()
+    tv.takeSpeakers()
+    press(KEY.ok)
+    await vi.advanceTimersByTimeAsync(LATER_MS)
+    expect(press(KEY.ok)).toBe(false)
+    await vi.advanceTimersByTimeAsync(LATER_MS)
+    show('hidden')
+    show('visible')
+    await vi.advanceTimersByTimeAsync(LATER_MS)
+    expect(press(KEY.ok)).toBe(true)
+  })
+
   it('takes a click on the main button too, once', async () => {
     await askForPress()
     expect(click('ok')).toBe(true)

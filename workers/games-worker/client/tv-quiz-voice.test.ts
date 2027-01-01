@@ -606,13 +606,36 @@ describe('a voice that another app cut off', () => {
     expect(onEnded).toHaveBeenCalledTimes(1)
   })
 
-  it('lets a clip be that plays on, or that has not started yet', () => {
+  it('reads a question that never began, and leaves one alone that was only slow', () => {
+    for (const begins of [false, true]) {
+      const { audio, clock, player } = setUp()
+      player.sync(makeQuizRoom({ quizPhase: 'reading' }))
+      player.recover()
+      if (begins) {
+        audio.emit('playing')
+        audio.currentTime = 1.4
+      }
+      clock.flushAll()
+      expect(audio.playCalls).toEqual(begins ? [READ] : [READ, READ])
+      expect(player.isSpeaking()).toBe(true)
+    }
+  })
+
+  it('notices a cut-off also right after a press that came while it was loading', () => {
     const { audio, clock, player } = setUp()
     player.sync(makeQuizRoom({ quizPhase: 'reading' }))
-    // Still loading.
     player.recover()
-    expect(clock.pendingCount()).toBe(0)
+    audio.emit('playing')
+    audio.currentTime = 1.4
+    player.recover()
+    expect(clock.pendingCount()).toBe(1)
+    clock.flushAll()
+    expect(audio.playCalls).toEqual([READ, READ])
+  })
 
+  it('lets a clip be that plays on', () => {
+    const { audio, clock, player } = setUp()
+    player.sync(makeQuizRoom({ quizPhase: 'reading' }))
     audio.emit('playing')
     audio.currentTime = 1.4
     player.recover()

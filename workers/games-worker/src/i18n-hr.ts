@@ -32,6 +32,8 @@ export interface GamesCopy {
   muteAudio: string
   unmuteAudio: string
   pressForSound: string
+  /** That press was given, and there is still no sound. */
+  noSound: string
   hostCode: string
   partyOver: string
   movedTab: string
@@ -245,6 +247,7 @@ export const COPY_HR: GamesCopy = {
   muteAudio: 'Zvuk isklj.',
   unmuteAudio: 'Zvuk uklj.',
   pressForSound: 'Pritisni OK za zvuk',
+  noSound: 'Nema zvuka',
   hostCode: 'Kod domaćina',
   partyOver: 'Igra je završena',
   movedTab: 'Soba se prebacila u drugu karticu',
