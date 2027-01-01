@@ -520,6 +520,23 @@ jobs:
           path: playwright-report
           retention-days: 7
 
+      # A test that passed at its second try leaves the run green, and its first
+      # failure used to go with the machine. Playwright puts its trace viewer
+      # into the report only when a test was tried again, so the folder is the
+      # sign. Without the pictures and sounds the passing tests attach, the
+      # report is a few megabytes.
+      - name: Keep the report of a second try
+        if: hashFiles('playwright-report/trace/index.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-second-try-shard-${{ matrix.shard }}
+          path: |
+            playwright-report/index.html
+            playwright-report/data/*.md
+            playwright-report/data/*.zip
+            playwright-report/trace
+          retention-days: 3
+
   # A pull request's browser tier: the @smoke set, 513 of the suite's 1,957
   # tests in 139 of its 224 files (counted 30 Oct 2026), on two shards. Its
   # steps are e2e's, so build:e2e and the bundle audits in it still run on
@@ -573,6 +590,19 @@ jobs:
           name: playwright-smoke-report-shard-${{ matrix.shard }}
           path: playwright-report
           retention-days: 7
+
+      # As in e2e: see the comment there.
+      - name: Keep the report of a second try
+        if: hashFiles('playwright-report/trace/index.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-smoke-second-try-shard-${{ matrix.shard }}
+          path: |
+            playwright-report/index.html
+            playwright-report/data/*.md
+            playwright-report/data/*.zip
+            playwright-report/trace
+          retention-days: 3
 
   workers:
     name: Workers
@@ -720,6 +750,19 @@ jobs:
             apps/beside-cue/test-results
           retention-days: 7
 
+      # As in e2e: see the comment there.
+      - name: Keep the report of a second try
+        if: hashFiles('apps/beside-cue/playwright-report/trace/index.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: beside-cue-second-try-shard-${{ matrix.shard }}
+          path: |
+            apps/beside-cue/playwright-report/index.html
+            apps/beside-cue/playwright-report/data/*.md
+            apps/beside-cue/playwright-report/data/*.zip
+            apps/beside-cue/playwright-report/trace
+          retention-days: 3
+
   # Main and dispatch only, like e2e. In four weeks of pull requests its only
   # real catches were two runs of one Glassworks branch, and it was the first
   # failing job in 6 of 7 sampled flakes.
@@ -827,6 +870,19 @@ jobs:
             apps/beside-cue/playwright-report
             apps/beside-cue/test-results
           retention-days: 7
+
+      # As in e2e: see the comment there.
+      - name: Keep the report of a second try
+        if: hashFiles('apps/beside-cue/playwright-report/trace/index.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: glass-adventure-second-try-${{ matrix.spec }}
+          path: |
+            apps/beside-cue/playwright-report/index.html
+            apps/beside-cue/playwright-report/data/*.md
+            apps/beside-cue/playwright-report/data/*.zip
+            apps/beside-cue/playwright-report/trace
+          retention-days: 3
 
   mercurypitch:
     name: Mercury Pitch
@@ -1026,12 +1082,16 @@ jobs:
           MERCURYPITCH_WALK_RESULTS: ${{ runner.temp }}/mercury-pitch-walk
         run: pnpm --filter @irchiinnuss/mercury-pitch-app walk
 
+      # A walk that passed at its second try leaves the run green and its first
+      # try's picture and trace here. Walks that passed at once leave nothing,
+      # and then nothing is uploaded.
       - name: Upload the failed walks
-        if: failure()
+        if: success() || failure()
         uses: actions/upload-artifact@v4
         with:
           name: mercury-pitch-walk
           path: ${{ runner.temp }}/mercury-pitch-walk
+          if-no-files-found: ignore
           retention-days: 7
 
   gate:

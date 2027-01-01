@@ -194,6 +194,46 @@ test('the heavy PR Gate jobs never run on a pull request, and still run on main'
   }
 })
 
+test('a browser test that needed a second try leaves its report', () => {
+  const { jobs } = readYaml(GATE)
+  const playwright = Object.entries(jobs).filter(([, job]) =>
+    (job.steps ?? []).some(
+      (step) => isBrowserRun(step) || /playwright test/.test(step.run ?? ''),
+    ),
+  )
+  assert.deepEqual(
+    playwright.map(([id]) => id).sort(),
+    [...HEAVY, 'e2e-smoke'].sort(),
+  )
+  for (const [id, { steps }] of playwright) {
+    const ran = steps.findIndex(
+      (step) => isBrowserRun(step) || /playwright test/.test(step.run ?? ''),
+    )
+    const kept = steps
+      .slice(ran)
+      .find((step) => /second-try/.test(step.with?.name))
+    assert.ok(kept, `${id} keeps no report of a second try`)
+    // No failure() in it: GitHub then runs the step only in a green job, and
+    // the step before it has the whole report of a red one.
+    const [, folder] = /^hashFiles\('(.+)\/trace\/index\.html'\) != ''$/.exec(
+      kept.if,
+    ) ?? [null, null]
+    assert.ok(folder, `${id} keeps it on another sign: ${kept.if}`)
+    assert.ok(kept.with.path.includes(`${folder}/index.html`))
+    assert.ok(kept.with.path.includes(`${folder}/data/*.zip`))
+    assert.ok(kept.with['retention-days'] <= 7)
+  }
+  // Both configs record the second try, which is what makes the folder.
+  for (const config of [
+    'playwright.config.ts',
+    'apps/beside-cue/playwright.config.ts',
+  ])
+    assert.match(
+      readFileSync(join(ROOT, config), 'utf8'),
+      /trace: 'on-first-retry'/,
+    )
+})
+
 test('on main the browser tests run the whole suite', () => {
   const { jobs } = readYaml(GATE)
   const runs = jobs.e2e.steps.filter(isBrowserRun)
@@ -284,11 +324,13 @@ test("a pull request walks the phone's first screens in the build a TestFlight t
   )
   assert.doesNotMatch(JSON.stringify(walk), /production/)
 
-  // A failed walk is judged from its pictures and trace.
+  // A failed walk is judged from its pictures and trace, and so is one that
+  // passed at its second try. Walks that passed at once leave nothing.
   const kept = walk.steps.find((step) =>
     /upload-artifact/.test(step.uses ?? ''),
   )
-  assert.equal(kept.if, 'failure()')
+  assert.equal(kept.if, 'success() || failure()')
+  assert.equal(kept.with['if-no-files-found'], 'ignore')
   assert.equal(kept.with.path, walk.steps[opened].env.MERCURYPITCH_WALK_RESULTS)
 })
 
