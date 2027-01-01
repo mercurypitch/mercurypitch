@@ -117,6 +117,30 @@ async function asARealRoom(page: Page): Promise<void> {
   })
 }
 
+/**
+ * Wait for the preview's two guests, who come in on timers (signaling-mock.ts)
+ * 0.9 and 2 s after the room opens. A quick machine has measured the header by
+ * then and a busy one has not, and they are 99px of it.
+ */
+async function waitForTheGuests(page: Page): Promise<void> {
+  for (const name of ['Ada', 'Bo']) {
+    await expect(header(page).getByText(name, { exact: true })).toBeVisible()
+  }
+}
+
+/** Take the guests, and the offer to send them the song, out of the header. */
+async function withTheHostAlone(page: Page): Promise<void> {
+  await page.addStyleTag({
+    content: `
+      [data-testid="jam-room-header"] [class*="peerBadges"] > :not(:first-child),
+      [data-testid="jam-song-share"],
+      [data-testid="jam-song-solo"] { display: none !important; }`,
+  })
+  for (const name of ['Ada', 'Bo']) {
+    await expect(header(page).getByText(name, { exact: true })).toBeHidden()
+  }
+}
+
 /** The timeline shares a line with the buttons, to their right. */
 async function expectTimelineBesideTheButtons(page: Page): Promise<void> {
   const buttons = await boxOf(bar(page))
@@ -249,10 +273,17 @@ test.describe('a song room on a tablet', () => {
       await openSongRoom(page)
       await asARealRoom(page)
       await expect(chip(page)).toBeVisible()
+      await waitForTheGuests(page)
 
-      // Row 1 is one line. The name gave way to fit -- it did not push the
-      // people onto a second line, which is what it did at first (38px of
-      // header became 60).
+      // With three in it the strip takes a second line at this width, whatever
+      // the room is called. No more than that, and no third row under it.
+      expect((await boxOf(header(page))).height).toBeLessThan(64)
+      await expectNoThirdRow(page)
+
+      // For a host alone, row 1 is one line. The name gave way to fit -- it did
+      // not push the people onto a second line, which is what it did at first
+      // (38px of header became 60).
+      await withTheHostAlone(page)
       const head = await boxOf(header(page))
       expect(head.height).toBeLessThan(44)
       expect((await boxOf(chip(page))).width).toBeGreaterThan(90)
