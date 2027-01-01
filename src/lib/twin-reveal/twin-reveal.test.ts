@@ -328,6 +328,26 @@ describe('the live card', () => {
     expect(done).toEqual([true])
   })
 
+  it('swings on to the next side at most, however hard it was flicked', async () => {
+    const made = make()
+    await settled(made)
+    const { stage, host } = stageOf()
+    made.mount(stage)
+    play(16.7)
+    // Almost six sides round under the finger, and let go of at full speed.
+    drag(host, [0, 1000, 1740])
+    expect(turned()).toBe(1079)
+    const seen: number[] = []
+    while (play(16.7, 1) > 0) seen.push(turned())
+    expect(seen[seen.length - 1]).toBe(1080)
+    // Nor does it swing out past the edge beyond that side and back.
+    expect(Math.max(...seen)).toBeLessThan(1170)
+    drag(host, [1740, 740, 0])
+    expect(turned()).toBe(1)
+    play(16.7)
+    expect(turned()).toBe(0)
+  })
+
   it('has the lights in its side come together as the finger turns it to its edge', async () => {
     const made = make()
     await settled(made)
