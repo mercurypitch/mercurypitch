@@ -52,8 +52,11 @@ const END_GAP = 0.202
 /** The bottom stop's centre above the floor's line, W (slot 1, screen 1). */
 const FIRST_ABOVE_FLOOR = 0.132
 
-/** From a stop's centre to its name's near edge, W (0.141 to 0.173). */
-export const NAME_GAP_W = 0.157
+/**
+ * From a stop's centre to its name's near edge, W (0.141 to 0.173 there): near
+ * enough that a long name on the right stays off a 360 px screen's edge.
+ */
+export const NAME_GAP_W = 0.145
 
 /**
  * Merc's canvas, a square, W. His body is about 0.35 W tall in it (the
@@ -336,20 +339,37 @@ export function pathFrame(
   }
 }
 
-/** The screen's height under which the chip goes (WarmUpPath.module.css), px. */
-export const CHIP_MIN_HEIGHT_PX = 560
+/** A screen on its side this short has its words beside the path, px. */
+export const SIDE_WORDS_MAX_HEIGHT_PX = 560
+
+/**
+ * A phone on its side: what stands over the path at rest stands beside it, at
+ * the left (WarmUpPath.module.css, the same query), and the path has the
+ * screen's whole height.
+ */
+export function wordsBeside(
+  box: Pick<ScreenBox, 'width' | 'height'>,
+  mode: PathMode,
+): boolean {
+  return (
+    mode === 'rest' &&
+    box.height <= SIDE_WORDS_MAX_HEIGHT_PX &&
+    box.width >= box.height
+  )
+}
 
 /**
  * What a path that scrolls fades out under, px from the screen's top: the
- * end's titles, or the chip where there is one. The bar's controls are at
- * its two ends, clear of the path.
+ * words over it, whatever they are. Nothing where they stand beside it: the
+ * bar's controls are at its two ends, clear of the path.
  */
 export function clearTop(
   frame: PathFrame,
   mode: PathMode,
-  height: number,
+  box: Pick<ScreenBox, 'width' | 'height'>,
 ): number {
-  return mode === 'end' || height > CHIP_MIN_HEIGHT_PX ? frame.top - 12 : 0
+  if (wordsBeside(box, mode)) return 0
+  return frame.top - (mode === 'end' ? 12 : 4)
 }
 
 /**

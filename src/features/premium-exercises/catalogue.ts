@@ -27,6 +27,7 @@
 // app's language. Spread an entry only where it is shown.
 
 import type { Component } from 'solid-js'
+import { EchoGlyph, GlideGlyph, HarmonyGlyph, LanternGlyph, LeapGlyph, LighthouseGlyph, SpotlightGlyph, WarmUpGlyph, WaveGlyph, } from '@/components/room-kit/exercise-glyphs'
 import { longNoteEntry } from '@/features/long-note/long-note-entry'
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
 import { EXERCISE_ECHO_STARS, EXERCISE_FIRST_NOTE_STAGE, EXERCISE_HARMONY_LAKE, EXERCISE_HOME_NOTE_LIGHTHOUSE, EXERCISE_LEAP_CLIFFS, EXERCISE_LIP_ROLL_BAY, EXERCISE_LONG_NOTE_LANTERN, EXERCISE_NG_SLIDES_BRIDGE, EXERCISE_WARM_UP_PATH, } from '@/lib/domain/exercise-contracts'
@@ -35,7 +36,6 @@ import { exerciseName } from '@/stores/exercise-names'
 import { echoEntry } from './echo-entry'
 import { EXERCISES } from './exercises.messages'
 import { firstEntry } from './first-entry'
-import { EchoGlyph, GlideGlyph, HarmonyGlyph, LanternGlyph, LeapGlyph, LighthouseGlyph, SpotlightGlyph, WarmUpGlyph, WaveGlyph, } from './glyphs'
 import { harmonyEntry } from './harmony-entry'
 import { homeEntry } from './home-entry'
 import { leapEntry } from './leap-entry'

@@ -320,6 +320,36 @@ describe("the onboarding's landing (S7b beat 10)", () => {
   })
 })
 
+describe('the path and the icons', () => {
+  it.each(['start', 'end'])(
+    "has every stop's own ground over the path, as wide as its rim, and its icon over that: %s",
+    (state) => {
+      if (state === 'end') for (let i = 0; i < COUNT - 1; i += 1) sing(i)
+      mount()
+      const trail = screen.getByTestId('warm-up-trail')
+      const discs = screen.getAllByTestId('warm-up-disc')
+      expect(discs).toHaveLength(
+        screen.getAllByTestId(/^warm-up-stop-\d+$/u).length,
+      )
+      for (const disc of discs) {
+        // Later in the document is drawn over what comes before it.
+        expect(
+          trail.compareDocumentPosition(disc) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).not.toBe(0)
+        const icon = disc.parentElement?.querySelector('svg')
+        expect(
+          disc.compareDocumentPosition(icon!) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).not.toBe(0)
+        expect(Number.parseFloat(disc.style.width)).toBeGreaterThanOrEqual(
+          Number.parseFloat(icon!.parentElement!.style.width),
+        )
+      }
+    },
+  )
+})
+
 describe('back from a stop', () => {
   beforeEach(() => {
     sing(0)

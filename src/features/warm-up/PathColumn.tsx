@@ -39,7 +39,7 @@ import { PathGlyph } from './PathGlyph'
 import styles from './WarmUpPath.module.css'
 
 /** A name's size: 0.049 W, never under 15 px (§1.2). */
-const NAME_W = 0.049
+const NAME_W = 0.047
 const NAME_MIN_PX = 15
 
 export interface PathColumnProps {
@@ -219,6 +219,7 @@ function Stop(props: {
           margin: `${-disc()}px 0 0 ${-disc()}px`,
         }}
         aria-hidden="true"
+        data-testid="warm-up-disc"
       />
       <OrbSprites orb={orb()} box={box()} />
       <span
@@ -435,7 +436,6 @@ function Links(props: {
       class={styles.links}
       width={props.column.frame.column}
       height={props.column.frame.height}
-      data-lit={props.column.endLit}
       aria-hidden="true"
       data-testid="warm-up-links"
     >
@@ -688,7 +688,9 @@ export function PathColumn(props: PathColumnProps): JSX.Element {
           )}
         </Index>
       </ol>
-      <Show when={props.mode === 'end' && props.pack === 'settled'}>
+      <Show
+        when={props.mode === 'end' && props.pack === 'settled' && props.endLit}
+      >
         <Links column={props} placed={placed()} />
       </Show>
       <Merc column={props} places={places()} />
