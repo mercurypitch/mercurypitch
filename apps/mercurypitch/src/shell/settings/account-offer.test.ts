@@ -21,7 +21,7 @@ import type { SingTake } from '@/stores/sing-takes-store'
 import { clearSingTakes, keepSingTake, removeSingTake, SING_TAKES_KEPT, } from '@/stores/sing-takes-store'
 import { setActiveTab } from '@/stores/ui-store'
 import { openMore, resetRunShell, runState } from '../run-shell-store'
-import { declineOffer, forgetAccountOffer, installAccountOffer, keepArrival, noAccountYet, OFFER_BEAT_MS, offerOpen, openKeep, openKeepFromReveal, rangeFinder, registerRangeFinder, resetAccountOffer, } from './account-offer'
+import { declineOffer, forgetAccountOffer, installAccountOffer, keepArrival, noAccountYet, nobodySignedIn, OFFER_BEAT_MS, offerOpen, openKeep, openKeepFromReveal, rangeFinder, registerRangeFinder, resetAccountOffer, } from './account-offer'
 import { resetSignIn, signInOpen } from './sign-in-state'
 
 const stand = vi.hoisted(() => ({
@@ -326,6 +326,17 @@ describe('Not now, and the other ways in', () => {
     expect(ownIdentity).toBe(true)
     expect(signedIn).toBe(false)
     expect(noAccountYet()).toBe(false)
+  })
+
+  // The onboarding's question: a phone signed out of its account has nobody
+  // on it, and the account page is where they come back.
+  it('is nobody signed in on a phone signed out of an account, unlike one signed in', () => {
+    stand.signedOutHere = true
+    expect(nobodySignedIn()).toBe(true)
+
+    stand.signedOutHere = false
+    setAuthToken(token('google'))
+    expect(nobodySignedIn()).toBe(false)
   })
 
   it('offers a range finder only while one is registered', () => {

@@ -7,15 +7,25 @@
 // The lines marked LEGAL are read by the owner before the language ships.
 
 import type { Translation } from '@/lib/i18n/copy'
-import { registerCatalog } from '@/lib/i18n/copy'
+import { registerCatalog, select } from '@/lib/i18n/copy'
 import type { CloudGroupMessages } from './cloud-group.cloud.messages'
 
 export const MESSAGES = registerCatalog('i18n:cloud-group.es', {
   // ── Rows in Settings ──
   seePlan: 'Ver el plan',
   manage: 'Gestionar suscripción',
-  manageFailed:
-    'No se ha podido abrir la página de la suscripción. Vuelve a intentarlo dentro de un momento.',
+  managePath: select({
+    appStore:
+      'Si no se ha abierto el App Store: Ajustes, tu nombre, Suscripciones.',
+    googlePlay:
+      'Si no se ha abierto Google Play: tu foto en la app, Pagos y suscripciones.',
+  }),
+
+  // ── The first row while the device is signed out of an account ──
+  onAccount: 'Suscripción en tu cuenta',
+  onAccountLine: 'Inicia sesión para usar tus canciones',
+  signedOut: 'Sesión cerrada',
+  signedOutLine: 'Inicia sesión para ver tu suscripción',
 
   // ── On the Delete account screen ──
   // LEGAL.

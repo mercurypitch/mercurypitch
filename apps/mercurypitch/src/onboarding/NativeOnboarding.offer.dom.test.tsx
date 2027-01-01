@@ -181,6 +181,7 @@ vi.mock('@/features/karaoke-room/karaoke-songs', async (importOriginal) => {
 
 import { BEFORE_OFFER_MS, closeCloudOffer, cloudOffer, cloudOfferGuest, cloudOfferOpen, resetCloudOfferForTests, returnToCloudOffer, setCloudOfferAside, } from '@/features/karaoke-room/cloud-offer-store'
 import { resetKaraokeSongsForTests } from '@/features/karaoke-room/karaoke-songs'
+import { notePlan } from '@/features/karaoke-room/plan-note'
 
 const free: KaraokeSongs = {
   left: 0,
@@ -1507,6 +1508,34 @@ describe('Keep after the line, once a range was skipped (beat 7)', () => {
 
     expect(offerOpen()).toBe(false)
     expect(beat()).toBe('offer')
+  })
+
+  // maff's iPhone, 1 Jan 2027: signed out and subscribed, a replay offered
+  // neither the account nor the plan.
+  it('comes on a phone signed out of its account, and no offer after it where the account has the plan', async () => {
+    localStorage.setItem('mp:requiresLogin', '1')
+    notePlan({ subscribed: true, renewsAt: '2099-01-01T00:00:00.000Z' })
+    const s = mount()
+    await keepAfterLine(s)
+    expect(offerOpen()).toBe(true)
+
+    k('keep-not-now')?.click()
+    await settleAll()
+
+    expect(cloudOffer()).toBeNull()
+    expect(beat()).toBe('next')
+  })
+
+  it('comes on a phone signed out of an account without the plan, then the offer', async () => {
+    localStorage.setItem('mp:requiresLogin', '1')
+    const s = mount()
+    await keepAfterLine(s)
+    expect(offerOpen()).toBe(true)
+
+    k('keep-not-now')?.click()
+    await settleAll()
+
+    expect(cloudOffer()?.source).toBe('onboarding')
   })
 })
 

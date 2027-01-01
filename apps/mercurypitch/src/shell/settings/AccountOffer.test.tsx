@@ -17,6 +17,7 @@ import type * as VoiceprintService from '@/db/services/voiceprint-service'
 import type * as NativeSignIn from '@/features/account/native-sign-in'
 import { NativeSignInError } from '@/features/account/native-sign-in'
 import { resetKaraokeSongsForTests } from '@/features/karaoke-room/karaoke-songs'
+import { notePlan } from '@/features/karaoke-room/plan-note'
 import { setAppLocale } from '@/lib/i18n/locale'
 import type * as NativeBuild from '@/lib/native-build'
 import type * as Notifications from '@/stores/notifications-store'
@@ -164,6 +165,7 @@ async function open(): Promise<void> {
 }
 
 beforeEach(() => {
+  localStorage.removeItem('mp:cloud-plan-note')
   stand.apple.mockReset()
   stand.google.mockReset()
   stand.adopt.mockClear()
@@ -331,6 +333,23 @@ describe('what Keep says', () => {
     await open()
 
     expect(q('keep-free-song')).toBeNull()
+  })
+
+  it('says where the subscription is on a phone signed out of its account, and offers no song', async () => {
+    stand.importing = true
+    stand.signedOutHere = true
+    notePlan({ subscribed: true, renewsAt: '2099-01-01T00:00:00.000Z' })
+
+    await open()
+
+    expect(q('keep-plan')?.textContent?.trim()).toBe(
+      'Your subscription is on your account. Sign in to use your songs.',
+    )
+    expect(q('keep-free-song')).toBeNull()
+    expect(q('keep-fine')?.textContent).not.toContain(KEEP.freeSongEmail)
+    // There is an account, and "only this phone can open it" would be read
+    // of the subscription.
+    expect(q('account-offer')?.textContent).not.toContain(keepFact())
   })
 
   it('has no gift row while the server says no gift runs', async () => {

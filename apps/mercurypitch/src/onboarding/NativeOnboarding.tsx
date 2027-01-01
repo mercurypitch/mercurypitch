@@ -107,7 +107,7 @@ import { canDrawReveal, createRevealAhead, twinMatch, } from '@/components/twin-
 import { legendSingerArt } from '@/features/mirror/LegendCaricature'
 import type { RangeResult } from '@/lib/mirror/metrics'
 import { onboardingShown } from '../shell/run-shell-store'
-import { noAccountYet, offerOpen, openKeep, openKeepFromReveal, } from '../shell/settings/account-offer'
+import { nobodySignedIn, offerOpen, openKeep, openKeepFromReveal, } from '../shell/settings/account-offer'
 import { keepableVoiceprint } from '../shell/settings/keep-voiceprint'
 import { signInOpen } from '../shell/settings/sign-in-state'
 import { voiceprintAskAsking } from '../shell/settings/voiceprint-ask'
@@ -366,13 +366,13 @@ export function NativeOnboarding(): JSX.Element {
   }
 
   /**
-   * Beat 7: Keep over the layer, for a phone with no account yet. After the
+   * Beat 7: Keep over the layer, for a phone with nobody signed in. After the
    * reveal its card flies in; after a skipped range there is none. A phone
    * with an account goes straight on to the line.
    */
   const toKeep = (after: 'reveal' | 'skip'): void => {
     if (untrack(leaving)) return
-    if (!noAccountYet()) {
+    if (!nobodySignedIn()) {
       toLine()
       return
     }
@@ -440,7 +440,7 @@ export function NativeOnboarding(): JSX.Element {
       : undefined
 
   /** The reveal's way on is to Keep: with an account, there is none to come. */
-  const keeps = (): boolean => entry === 'range' || noAccountYet()
+  const keeps = (): boolean => entry === 'range' || nobodySignedIn()
   /** The reveal's way on: Keep in the onboarding, back to Keep from it. */
   const continueOn = (): void => {
     count('native_onboarding_reveal_complete')
@@ -484,7 +484,7 @@ export function NativeOnboarding(): JSX.Element {
     toOffer: () => go('offer'),
     toNext: () => go('next'),
     keepLeft: () => {
-      if (keepShown || !noAccountYet()) return false
+      if (keepShown || !nobodySignedIn()) return false
       toKeep('skip')
       return true
     },

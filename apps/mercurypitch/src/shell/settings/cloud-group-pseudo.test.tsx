@@ -10,6 +10,7 @@
 // the rows it shares with the offer and the month's songs have walks of
 // their own beside those (src/features/karaoke-room).
 
+import { Capacitor } from '@capacitor/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as Songs from '@/features/karaoke-room/karaoke-songs'
 import type { KaraokeSongs } from '@/features/karaoke-room/karaoke-songs'
@@ -28,6 +29,7 @@ vi.mock('@/features/karaoke-room/karaoke-songs', async (importOriginal) => {
 })
 
 import { resetKaraokeSongsForTests } from '@/features/karaoke-room/karaoke-songs'
+import { notePlan } from '@/features/karaoke-room/plan-note'
 import { setAppLocale } from '@/lib/i18n/locale'
 import type { KaraokeManageOutcome } from '@/stores/native-shell-store'
 import { registerShellApi } from '@/stores/native-shell-store'
@@ -94,6 +96,8 @@ afterEach(() => {
   unregister()
   unregister = () => undefined
   resetKaraokeSongsForTests()
+  localStorage.clear()
+  vi.restoreAllMocks()
 })
 
 describe('the subscription in Settings, turned while it is open', () => {
@@ -101,11 +105,17 @@ describe('the subscription in Settings, turned while it is open', () => {
     ['to a subscriber', CloudGroup, true, undefined, 7],
     ['to a singer without it', CloudGroup, false, undefined, 7],
     ['after a restore', CloudGroup, false, 'cloud-restore', 8],
-    ['after a page that did not open', CloudGroup, true, 'cloud-manage', 8],
+    [
+      'after the store’s own page was asked for',
+      CloudGroup,
+      true,
+      'cloud-manage',
+      8,
+    ],
     ['on Delete account', DeleteAccountCloud, false, undefined, 3],
     ['there, to a subscriber', DeleteAccountCloud, true, undefined, 4],
     [
-      'there, after a page that did not open',
+      'there, after the store’s own page was asked for',
       DeleteAccountCloud,
       true,
       'delete-cloud-manage',
@@ -114,7 +124,7 @@ describe('the subscription in Settings, turned while it is open', () => {
   ] as const)(
     'leaves no plain letter %s',
     async (_, Group, subscribed, row, lines) => {
-      const root = await open(Group, subscribed, 'failed', row)
+      const root = await open(Group, subscribed, 'store-page', row)
       const english = saidIn(root)
       expect(english).toHaveLength(lines)
 
@@ -124,6 +134,37 @@ describe('the subscription in Settings, turned while it is open', () => {
       expect(plainIn(root, NAMES)).toEqual([])
     },
   )
+
+  it.each([
+    ['with the plan', true, 7],
+    ['with no plan known', false, 7],
+  ])(
+    'leaves no plain letter on a phone signed out of an account %s',
+    async (_, plan, lines) => {
+      localStorage.setItem('mp:requiresLogin', '1')
+      notePlan({ subscribed: plan, renewsAt: null })
+      const root = await open(CloudGroup, false, 'store-page')
+      const english = saidIn(root)
+
+      setAppLocale('en-XA')
+
+      expect(english).toHaveLength(lines)
+      expect(plainIn(root, NAMES)).toEqual([])
+    },
+  )
+
+  it('names the App Store’s way on an iPhone', async () => {
+    vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios')
+    const root = await open(CloudGroup, true, 'store-page', 'cloud-manage')
+    const english = saidIn(root).at(-1)
+
+    setAppLocale('en-XA')
+
+    expect(english).toBe(
+      "If the App Store didn't open: Settings, your name, Subscriptions.",
+    )
+    expect(plainIn(root, NAMES)).toEqual([])
+  })
 
   it('comes to every message of the module', () => {
     expect(neverAsked('i18n:cloud-group')).toEqual([])

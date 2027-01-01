@@ -80,6 +80,8 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.es', {
   offline: 'No hay conexión. Conéctate a internet y vuelve a intentarlo.',
   heldElsewhere:
     'Ya tienes la suscripción, en otra cuenta. Toca «Restaurar compras» para traer la suscripción aquí.',
+  heldElsewhereSignIn:
+    'Ya tienes la suscripción, en otra cuenta. Inicia sesión en ella para usar tus canciones, o toca «Restaurar compras» para traer la suscripción aquí.',
   pending:
     'La compra espera autorización. Las canciones llegan en cuanto se autorice.',
   purchaseFailed:

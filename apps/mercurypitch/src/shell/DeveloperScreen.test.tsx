@@ -46,6 +46,16 @@ const session = vi.hoisted(() => ({
   signedOut: false,
   held: false,
   subscribed: false,
+  plan: false,
+}))
+vi.mock('@/features/karaoke-room/plan-note', () => ({
+  planSignedOut: () => session.plan,
+}))
+const started = vi.hoisted(() => ({ times: 0 }))
+vi.mock('./new-person', () => ({
+  startAsNewPerson: () => {
+    started.times += 1
+  },
 }))
 vi.mock('@/features/karaoke-room/karaoke-songs', () => ({
   karaokeSongs: () => ({ subscribed: session.subscribed }),
@@ -66,6 +76,8 @@ beforeEach(() => {
   session.signedOut = false
   session.held = false
   session.subscribed = false
+  session.plan = false
+  started.times = 0
 })
 
 afterEach(cleanup)
@@ -115,6 +127,13 @@ describe('Replay the onboarding', () => {
 // signed out of an account, where Subscribe cannot go as it does for a new
 // person.
 describe('where a replay parts from a new install', () => {
+  it('promises no offer where the account signed out of has the plan', () => {
+    session.signedOut = true
+    session.plan = true
+
+    expect(replay().said).toContain('the offer stays away')
+  })
+
   it('says so on a phone signed out of an account', () => {
     session.signedOut = true
 
@@ -160,5 +179,15 @@ describe('the Language preview', () => {
 
     expect(sections.slice(0, 2)).toEqual(['welcome', 'language'])
     expect(preview.textContent).toContain('Match this phone (English)')
+  })
+})
+
+describe('Start as a new person', () => {
+  it('is on the screen of a build with the onboarding, and starts at a tap', () => {
+    render(() => <DeveloperScreen />)
+
+    fireEvent.click(screen.getByTestId('dev-new-person'))
+
+    expect(started.times).toBe(1)
   })
 })

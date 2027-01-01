@@ -150,7 +150,14 @@ export interface KaraokeSubscriptionOptions {
   readonly phone?: PhoneIdentity
   readonly note?: SignedOutPurchaseNote
   readonly timer?: SubscriptionTimer
+  /** Opens the store's own page of the phone's subscriptions, outside the
+   *  app (store-page.ts). Without it Manage has nothing to fall back on. */
+  readonly openStorePage?: () => void
 }
+
+/** How long Manage subscription waits for RevenueCat's page before it opens
+ *  the store's own. */
+export const MANAGE_WAIT_MS = 3_000
 
 /** Where the note is kept: this phone's own, never synced (no
  *  `pitchperfect_` prefix). */
@@ -491,17 +498,74 @@ export function createKaraokeSubscription(
     })
   }
 
-  /** The store's own subscription page, where a subscriber cancels, as the
-   *  server's user: never the store's anonymous id, whose restore there
-   *  could move the subscription to an id the webhook does not know. */
+  /** The store's page on its own, which asks nobody who they are. */
+  function toStorePage(): KaraokeManageOutcome {
+    if (options.openStorePage === undefined) return 'failed'
+    options.openStorePage()
+    return 'store-page'
+  }
+
+  /**
+   * Where a subscriber changes or cancels the subscription: RevenueCat's
+   * page for it, opened as the server's user, never as the store's anonymous
+   * id, whose restore there could move the subscription to an id the webhook
+   * does not know.
+   *
+   * It has to open for everybody who pays, so where that page cannot be had
+   * the store's own opens: signed out of the account, with nobody to name;
+   * and where RevenueCat does not answer within MANAGE_WAIT_MS. The account
+   * is named by the session this phone holds, so our server may be away.
+   */
   async function manage(): Promise<KaraokeManageOutcome> {
+    if (phone?.signedOut?.() === true) return toStorePage()
+    let presenting = false
+    let late = false
+    const page = oneAtATime(async (): Promise<boolean> => {
+      try {
+        if (late) return false
+        await purchases.initialize()
+        const id = phone?.accountId() ?? (await identify())
+        if (id === null) return false
+        await purchases.logIn(id)
+        // Given up on meanwhile: the store's own page is up.
+        if (late) return false
+        presenting = true
+        await paywall.presentCustomerCenter()
+        return true
+      } catch {
+        return false
+      }
+    })
+    let givingUp: ReturnType<typeof setTimeout> | undefined
+    const waited = new Promise<boolean>((resolve) => {
+      givingUp = setTimeout(() => {
+        if (presenting) return
+        late = true
+        resolve(false)
+      }, MANAGE_WAIT_MS)
+    })
+    try {
+      return (await Promise.race([page, waited])) ? 'opened' : toStorePage()
+    } finally {
+      clearTimeout(givingUp)
+    }
+  }
+
+  /** Whether the month paid is the last one: canceled in the store, where it
+   *  runs on to its end. Null where the store holds none for the server's
+   *  user, or does not say. */
+  async function runsOut(): Promise<boolean | null> {
+    if (!purchases.available) return null
     return oneAtATime(async () => {
       try {
-        if ((await signInToStore(UNTIMED)) === null) return 'failed'
-        await paywall.presentCustomerCenter()
-        return 'opened'
+        if ((await signInToStore(UNTIMED)) === null) return null
+        const customer = await purchases.getCustomer({ refresh: true })
+        if (!holds(customer)) return null
+        const plan = customer.entitlements[KARAOKE_ENTITLEMENT]
+        // A month that could not be charged yet is tried again: not the end.
+        return !plan.willRenew && plan.billingIssueDetectedAt === null
       } catch {
-        return 'failed'
+        return null
       }
     })
   }
@@ -524,6 +588,7 @@ export function createKaraokeSubscription(
     restore,
     offer,
     storeSubscribed,
+    runsOut,
     carryToAccount,
     // Absent with no store, so Settings draws no row that leads nowhere.
     ...(paywall.available && purchases.available ? { manage } : {}),

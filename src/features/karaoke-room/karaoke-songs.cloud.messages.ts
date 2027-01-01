@@ -103,6 +103,10 @@ const EN = {
   usedUpUntil: plural({
     other: "You've used all your songs this month. {n} more on {day}.",
   }),
+  // MONEY. The same to a subscriber who has canceled: no more songs come.
+  // `{day}` is the last day of the month already paid.
+  usedUpEnds:
+    "You've used all your songs this month. Your subscription runs until {day}.",
   // MONEY. On the offer, over the plan, to a singer with an account whose
   // free song of the month is used. `{day}` is the 1st of the next month.
   nextFree: 'Your next free song comes on {day}.',
@@ -112,13 +116,17 @@ const EN = {
   confirmEmail: 'Confirm your email for 1 free song a month.',
 
   // ── How the subscription stands, in Settings ──
-  // A row's name, one of three. `{day}` is the day the store charges the
-  // next month and the next songs come. The singer may be of any gender: in
+  // A row's name, one of five. `{day}` is the day the store charges the
+  // next month and the next songs come, or, in the last, the day a canceled
+  // subscription ends. The singer may be of any gender: in
   // a language that would have to choose, say whether there is a
   // subscription.
   notSubscribed: 'Not subscribed',
+  // The server has not said yet, or could not be reached.
+  notChecked: 'Not checked yet',
   subscribed: 'Subscribed',
   renews: 'Subscribed, renews on {day}',
+  runsUntil: 'Runs until {day}',
 
   // ── What the store answered to "Restore purchase" ──
   // One line, on the offer and in Settings. It found the subscription and
@@ -175,8 +183,10 @@ const BUDGETS = {
   rowLeft: 19,
   rowNone: 19,
   notSubscribed: 38,
+  notChecked: 38,
   subscribed: 38,
   renews: 27,
+  runsUntil: 27,
 } as const
 
 export const KARAOKE_SONGS = /* @__PURE__ */ defineCopy(

@@ -76,6 +76,8 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.de', {
     'Du bist offline. Verbinde dich mit dem Internet und versuch es noch mal.',
   heldElsewhere:
     'Du hast schon ein Abo, aber es gehört zu einem anderen Konto. Tippe auf „Käufe wiederherstellen“, um das Abo hierherzuholen.',
+  heldElsewhereSignIn:
+    'Du hast schon ein Abo, aber es gehört zu einem anderen Konto. Melde dich dort an, um deine Songs zu nutzen, oder tippe auf „Käufe wiederherstellen“, um das Abo hierherzuholen.',
   // `genehmigen` is the word the App Store has for a parent's answer.
   pending:
     'Der Kauf wartet auf Genehmigung. Die Songs kommen, sobald er genehmigt ist.',

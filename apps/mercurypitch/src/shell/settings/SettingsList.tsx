@@ -11,6 +11,7 @@
 import type { JSX } from 'solid-js'
 import { Show } from 'solid-js'
 import './settings.css'
+import { Spinner } from '@/components/shared/Spinner'
 import { AccountIcon, CheckIcon, ChevronIcon, ExternalIcon } from '../icons'
 import { accountCard, accountSignedIn } from './account-state'
 
@@ -65,6 +66,9 @@ export interface SettingsRowProps {
    *  the chevron. The row is then NOT a button. */
   accessory?: JSX.Element
   tone?: 'danger'
+  /** Tapped, and waiting on an answer from outside the app: a turning ring
+   *  in the chevron's place. */
+  busy?: boolean
 }
 
 export function SettingsRow(props: SettingsRowProps): JSX.Element {
@@ -93,7 +97,12 @@ export function SettingsRow(props: SettingsRowProps): JSX.Element {
       </Show>
       {props.accessory}
       <Show when={chevron}>
-        <ChevronIcon class="mp-set-row__chev" size={18} />
+        <Show
+          when={props.busy === true}
+          fallback={<ChevronIcon class="mp-set-row__chev" size={18} />}
+        >
+          <Spinner class="mp-set-row__busy" size={18} />
+        </Show>
       </Show>
     </>
   )
@@ -111,6 +120,7 @@ export function SettingsRow(props: SettingsRowProps): JSX.Element {
         type="button"
         class={classes(true)}
         data-settings-row={props.id}
+        aria-busy={props.busy === true ? 'true' : undefined}
         onClick={() => props.onPress?.()}
       >
         {body(true)}

@@ -21,6 +21,9 @@ import { defineCopy, plural } from '@/lib/i18n/copy'
 const EN = {
   // A row of the sheet.
   freeSong: '1 free karaoke song every month',
+  // There instead on a device signed out of an account that has the
+  // subscription: both are the account's. One row, two sentences.
+  onAccount: 'Your subscription is on your account. Sign in to use your songs.',
   // In the small print, before the line on the Terms.
   freeSongEmail: 'The free song is yours once your email is confirmed.',
   // A row while the launch gift runs. Only a new account gets it.

@@ -46,14 +46,18 @@ vi.mock('@/db/services/singer-identity', () => ({
   ensureSingerIdentity: async () => Promise.resolve(true),
 }))
 
+import { setAuthToken } from '@/db/services/user-service'
 import { cloudOffer, resetCloudOfferForTests, } from '@/features/karaoke-room/cloud-offer-store'
 import { CloudOffer } from '@/features/karaoke-room/CloudOffer'
 import { resetKaraokeSongsForTests } from '@/features/karaoke-room/karaoke-songs'
+import { notePlan } from '@/features/karaoke-room/plan-note'
+import { resetPlanRunsOutForTests } from '@/features/karaoke-room/plan-runs-out'
 import type { KaraokeSubscriptionApi } from '@/stores/native-shell-store'
 import { registerShellApi } from '@/stores/native-shell-store'
 import type { RenderedShell } from '../render-for-test'
 import { renderShell } from '../render-for-test'
 import { CloudGroup } from './CloudGroup'
+import { resetSignIn, signInOpen } from './sign-in-state'
 
 const subscriber: KaraokeSongs = {
   left: 18,
@@ -78,7 +82,9 @@ beforeEach(() => {
   server.asked = []
   server.heardAfter = 0
   resetKaraokeSongsForTests(subscriber)
+  resetPlanRunsOutForTests()
   resetCloudOfferForTests()
+  resetSignIn()
 })
 
 afterEach(() => {
@@ -287,15 +293,17 @@ describe('Manage subscription', () => {
     expect(said(root)).toBeNull()
   })
 
-  it('says so when the store’s page could not be opened', async () => {
-    withStore({ manage: async () => Promise.resolve('failed' as const) })
+  // The app cannot see whether the store's own page opened, so the way to it
+  // by hand stands under the row.
+  it('says the way by hand once the store’s own page was asked for', async () => {
+    withStore({ manage: async () => Promise.resolve('store-page' as const) })
     const root = await mount()
 
     row(root, 'cloud-manage')?.click()
     await settle()
 
     expect(said(root)).toBe(
-      'The subscription page could not be opened. Try again in a moment.',
+      "If Google Play didn't open: your picture there, Payments & subscriptions.",
     )
   })
 
@@ -312,4 +320,216 @@ describe('Manage subscription', () => {
     const noPage = await mount()
     expect(row(noPage, 'cloud-manage')).toBeNull()
   })
+})
+
+// maff's iPhone, 1 Jan 2027: signed out, the row still said "Subscribed,
+// renews on", and Manage subscription could not be opened.
+describe('on a phone signed out of its account', () => {
+  const month = 30 * 24 * 60 * 60 * 1000
+  const signOut = (): void => {
+    localStorage.setItem('mp:requiresLogin', '1')
+    resetKaraokeSongsForTests()
+  }
+
+  it('says whose the subscription is, opens the sign-in from it, and offers no plan', async () => {
+    notePlan({
+      subscribed: true,
+      renewsAt: new Date(Date.now() + month).toISOString(),
+    })
+    signOut()
+    withStore({ manage: async () => Promise.resolve('store-page' as const) })
+    const root = await mount()
+
+    expect(row(root, 'cloud-status')?.textContent).toBe(
+      'Subscribed on your accountSign in to use your songs',
+    )
+    expect(row(root, 'cloud-plan')).toBeNull()
+    expect(row(root, 'cloud-songs-left')).toBeNull()
+    expect(row(root, 'cloud-manage')).not.toBeNull()
+    expect(row(root, 'cloud-restore')).not.toBeNull()
+
+    row(root, 'cloud-status')?.click()
+    expect(signInOpen()).toBe(true)
+  })
+
+  it('claims nothing where it is not known, and still offers the plan', async () => {
+    signOut()
+    withStore({ manage: async () => Promise.resolve('store-page' as const) })
+    const root = await mount()
+
+    expect(row(root, 'cloud-status')?.textContent).toBe(
+      'Signed outSign in to see your subscription',
+    )
+    expect(row(root, 'cloud-plan')).not.toBeNull()
+    expect(row(root, 'cloud-manage')).toBeNull()
+  })
+})
+
+describe('a subscription canceled in the store', () => {
+  it('says the day it runs until, never that it renews', async () => {
+    withStore({ runsOut: async () => Promise.resolve(true) })
+    const root = await mount()
+
+    expect(row(root, 'cloud-status')?.textContent).toBe(
+      'Runs until 27 October20 songs a month',
+    )
+  })
+
+  it('says that it renews once the store has said so', async () => {
+    withStore({ runsOut: async () => Promise.resolve(false) })
+    const root = await mount()
+
+    expect(row(root, 'cloud-status')?.textContent).toContain(
+      'Subscribed, renews on 27 October',
+    )
+  })
+
+  it('names no day while the store does not say which', async () => {
+    withStore({ runsOut: async () => Promise.resolve(null) })
+    const root = await mount()
+
+    expect(row(root, 'cloud-status')?.textContent).toBe(
+      'Subscribed20 songs a month',
+    )
+  })
+
+  it('asks again after Manage, where it may have been canceled just now', async () => {
+    let canceled = false
+    withStore({
+      runsOut: async () => Promise.resolve(canceled),
+      manage: async () => {
+        canceled = true
+        return Promise.resolve('opened' as const)
+      },
+    })
+    const root = await mount()
+
+    row(root, 'cloud-manage')?.click()
+    await settle()
+
+    expect(row(root, 'cloud-status')?.textContent).toContain(
+      'Runs until 27 October',
+    )
+  })
+
+  it('asks again on the way back from the store’s own page', async () => {
+    let canceled = false
+    withStore({ runsOut: async () => Promise.resolve(canceled) })
+    const root = await mount()
+
+    canceled = true
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+
+    expect(row(root, 'cloud-status')?.textContent).toContain(
+      'Runs until 27 October',
+    )
+  })
+})
+
+// A store can take seconds to answer, and the row stood as if it had not
+// been tapped.
+describe('while the store is asked', () => {
+  const busy = (root: HTMLElement): (string | undefined)[] =>
+    [...root.querySelectorAll<HTMLElement>('[aria-busy="true"]')].map(
+      (at) => at.dataset.settingsRow,
+    )
+
+  it.each([
+    ['cloud-plan', noSongs],
+    ['cloud-manage', subscriber],
+    ['cloud-restore', noSongs],
+  ] as const)(
+    '%s says it is on it, and takes no second tap',
+    async (id, songs) => {
+      const asked = vi.fn()
+      let answer: () => void = () => undefined
+      const held = async <T,>(value: T): Promise<T> => {
+        asked()
+        return new Promise((resolve) => {
+          answer = () => {
+            resolve(value)
+          }
+        })
+      }
+      withStore({
+        storeSubscribed: async () => held(false),
+        manage: async () => held('opened' as const),
+        restore: async () => held('nothing' as const),
+      })
+      resetKaraokeSongsForTests(songs)
+      const root = await mount()
+
+      row(root, id)?.click()
+      const atOnce = busy(root)
+      await settle()
+      row(root, id)?.click()
+      await settle()
+      answer()
+      await settle()
+
+      expect(atOnce).toEqual([id])
+      expect(asked).toHaveBeenCalledTimes(1)
+      expect(busy(root)).toEqual([])
+    },
+  )
+})
+
+it('says the plan is not checked yet, to an account the server has said nothing of', async () => {
+  resetKaraokeSongsForTests()
+  const part = (value: unknown): string => btoa(JSON.stringify(value))
+  setAuthToken(
+    `${part({ alg: 'none' })}.${part({ sub: 'singer-b', exp: 4_102_444_800 })}.x`,
+  )
+  try {
+    withStore()
+    const root = await mount()
+
+    expect(row(root, 'cloud-status')?.textContent).toBe('Not checked yet')
+    expect(row(root, 'cloud-plan')).not.toBeNull()
+  } finally {
+    setAuthToken(null)
+  }
+})
+
+it('names the day of a subscription restored while Settings is up', async () => {
+  resetKaraokeSongsForTests(noSongs)
+  server.next = subscriber
+  server.heardAfter = 1
+  const runsOut = vi.fn(async () => Promise.resolve(false))
+  withStore({ restore: async () => Promise.resolve('restored'), runsOut })
+  const root = await mount()
+  expect(row(root, 'cloud-status')?.textContent).toBe('Not subscribed')
+  expect(runsOut).not.toHaveBeenCalled()
+
+  row(root, 'cloud-restore')?.click()
+  await settle()
+
+  expect(row(root, 'cloud-status')?.textContent).toContain(
+    'Subscribed, renews on',
+  )
+  expect(runsOut).toHaveBeenCalledTimes(1)
+})
+
+// Held sideways, the line came up behind the tab bar, out of sight.
+it('brings the line under the rows into view', async () => {
+  const seen: (string | null)[] = []
+  const before = Element.prototype.scrollIntoView
+  Element.prototype.scrollIntoView = function () {
+    seen.push(this.textContent)
+  }
+  try {
+    resetKaraokeSongsForTests(noSongs)
+    withStore()
+    const root = await mount()
+
+    row(root, 'cloud-restore')?.click()
+    await settle()
+
+    expect(seen).toEqual([
+      'No Mercury Pitch Cloud subscription was found to restore.',
+    ])
+  } finally {
+    Element.prototype.scrollIntoView = before
+  }
 })

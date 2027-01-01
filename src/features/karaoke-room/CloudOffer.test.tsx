@@ -48,6 +48,7 @@ vi.mock('@/db/services/auth-service', () => ({
   accountHeld: () => auth.account,
   hasUpgradedAccount: () => auth.account,
   hasValidToken: () => true,
+  needsSignIn: () => false,
   requireAuth: async () => Promise.resolve(true),
 }))
 
@@ -657,6 +658,24 @@ describe('Subscribe', () => {
       within(offer).getByRole('button', { name: 'Restore purchase' }),
     ).toBeTruthy()
   })
+
+  // Without an account the other one is the singer's own, as after a new
+  // install: signing in brings its songs, which a restore leaves behind.
+  it('says to sign in to it first, to a phone with nobody signed in', async () => {
+    withStore(
+      store({ subscribe: async () => Promise.resolve('held-elsewhere') }),
+    )
+    const offer = await open()
+    await waitFor(() => expect(subscribeButton(offer).disabled).toBe(false))
+
+    fireEvent.click(subscribeButton(offer))
+
+    await waitFor(() =>
+      expect(statusLine(offer)).toBe(
+        "You're already subscribed, on another account. Sign in to it to use your songs, or tap Restore purchase to move the subscription here.",
+      ),
+    )
+  })
 })
 
 describe('counted (S7b §7)', () => {
@@ -1038,7 +1057,8 @@ describe('Not now', () => {
 })
 
 describe('Restore purchase', () => {
-  it('closes once the server has the subscription', async () => {
+  // It closed onto the app without a word, the moment the songs were there.
+  it('says that you are subscribed, with the songs', async () => {
     withStore(store({ restore: async () => Promise.resolve('restored') }))
     const offer = await open()
     server.next = subscriber
@@ -1047,7 +1067,12 @@ describe('Restore purchase', () => {
       within(offer).getByRole('button', { name: 'Restore purchase' }),
     )
 
-    await waitFor(() => expect(cloudOffer()).toBeNull())
+    const done = await waitFor(() =>
+      screen.getByRole('dialog', { name: "You're subscribed" }),
+    )
+    await waitFor(() =>
+      expect(done.textContent).toContain('20 songs a month are yours.'),
+    )
     expect(karaokeSongs().left).toBe(20)
   })
 
@@ -1063,12 +1088,11 @@ describe('Restore purchase', () => {
       fireEvent.click(
         within(offer).getByRole('button', { name: 'Restore purchase' }),
       )
-      await waitFor(() =>
-        expect(statusLine(offer)).toBe(
-          'Your Mercury Pitch Cloud subscription is restored.',
-        ),
+      const done = await waitFor(() =>
+        screen.getByRole('dialog', { name: "You're subscribed" }),
       )
-      fireEvent.click(within(offer).getByRole('button', { name: 'Not now' }))
+      expect(done.textContent).toContain('Your songs are on their way.')
+      fireEvent.click(within(done).getByRole('button', { name: 'Later' }))
 
       // The server never hears within the wait; nothing opens by itself.
       release()

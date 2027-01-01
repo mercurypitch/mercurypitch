@@ -301,6 +301,17 @@ describe('the words', () => {
       "You've used all your songs this month. 20 more next month.",
     )
   })
+
+  // Canceled in the store it runs on, and no songs come on the day.
+  it('says the last day of a canceled subscription, and no day while that is not known', () => {
+    expect(noSongsLeftLine(subscriber, 'ends')).toMatch(
+      /^You've used all your songs this month\. Your subscription runs until \d+ \w+\.$/u,
+    )
+    expect(subscriptionStatusLine(subscriber, 'ends')).toMatch(
+      /^Runs until \d+ \w+$/u,
+    )
+    expect(subscriptionStatusLine(subscriber, 'unknown')).toBe('Subscribed')
+  })
 })
 
 describe('the next free song', () => {

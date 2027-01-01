@@ -83,6 +83,8 @@ export const MESSAGES = registerCatalog(
     offline: 'Sei offline. Connettiti a internet, poi\u00a0riprova.',
     heldElsewhere:
       'Hai già un abbonamento, su un altro account. Tocca “Ripristina acquisti” per trasferire l’abbonamento\u00a0qui.',
+    heldElsewhereSignIn:
+      'Hai già un abbonamento, su un altro account. Accedi a quell’account per usare le tue canzoni, oppure tocca “Ripristina acquisti” per trasferire l’abbonamento\u00a0qui.',
     pending:
       'L’acquisto è in attesa di approvazione. Le canzoni arrivano appena viene\u00a0approvato.',
     purchaseFailed:

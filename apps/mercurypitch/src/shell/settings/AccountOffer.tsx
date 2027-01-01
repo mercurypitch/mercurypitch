@@ -47,9 +47,10 @@ import { authVersion } from '@/db/services/user-service'
 import { buildVoiceprintHint } from '@/db/services/voiceprint-service'
 import { appleSignInOffered, nativeGoogleSignInOffered, } from '@/features/account/sign-in-methods'
 import { karaokeSongs } from '@/features/karaoke-room/karaoke-songs'
+import { planSignedOut } from '@/features/karaoke-room/plan-note'
 import { formatDay } from '@/lib/i18n/format'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
-import { ChevronIcon, GiftIcon, MailIcon, MicIcon, NoteGlyphIcon, PrintIcon, ProgressIcon, } from '../icons'
+import { CardIcon, ChevronIcon, GiftIcon, MailIcon, MicIcon, NoteGlyphIcon, PrintIcon, ProgressIcon, } from '../icons'
 import { onboardingShown } from '../run-shell-store'
 import { watchScrollEdges } from '../scroll-edge'
 import { KEEP, keepFact, keepGiftLine } from './account-copy'
@@ -67,7 +68,7 @@ import { AcceptTerms, FailureLine } from './SignInSheet'
 /** The free song and the gift are songs: a build that splits them, for a
  *  singer without the subscription, which has its 20 (S7b §2). */
 function songsOffered(): boolean {
-  return KARAOKE_IMPORT && !karaokeSongs().subscribed
+  return KARAOKE_IMPORT && !karaokeSongs().subscribed && !planSignedOut()
 }
 
 /** The gift's last day, "23 October": in UTC, as the server counts it. */
@@ -149,6 +150,12 @@ function Rows(props: { print: KeepableVoiceprint | null }): JSX.Element {
         <ProgressIcon size={22} />
         <span>{KEEP.everywhere}</span>
       </li>
+      <Show when={KARAOKE_IMPORT && planSignedOut()}>
+        <li data-testid="keep-plan">
+          <CardIcon size={22} />
+          <span>{KEEP.onAccount}</span>
+        </li>
+      </Show>
       <Show when={songsOffered()}>
         <li data-testid="keep-free-song">
           <NoteGlyphIcon size={22} />
@@ -300,7 +307,9 @@ export function AccountOfferSheet(): JSX.Element {
             {(current) => <VoiceprintCard print={current()} />}
           </Show>
           <Rows print={print()} />
-          <p class="mp-keep__fact">{keepFact()}</p>
+          <Show when={!(KARAOKE_IMPORT && planSignedOut())}>
+            <p class="mp-keep__fact">{keepFact()}</p>
+          </Show>
         </KeepBody>
         <div class="mp-keep__foot">
           <Ways />

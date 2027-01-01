@@ -236,6 +236,12 @@
   color: var(--text-muted);
 }
 
+/* Waiting on the store, in the chevron's place and of its size: nothing
+   moves. */
+.mp-set-row .mp-set-row__busy {
+  color: var(--text-muted);
+}
+
 .mp-set-row__check {
   flex: 0 0 auto;
   color: var(--accent);

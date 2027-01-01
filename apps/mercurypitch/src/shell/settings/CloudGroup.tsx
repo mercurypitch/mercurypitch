@@ -7,7 +7,11 @@
 // 9 Oct). How it stands, the songs left, "See the plan" for a singer without
 // it, Manage where the store has a page for it, and Restore purchase.
 //
-// The status and the songs left are what /me last said. "See the plan"
+// The status and the songs left are what /me last said, and what the date of
+// it means is the store's to say (plan-runs-out.ts). Signed out of an
+// account the server names nobody: the first row says whose subscription it
+// is, as it stood at the sign-out (plan-note.ts), and opens the
+// sign-in. "See the plan"
 // opens the same offer the Karaoke room's Import does (CloudOffer.tsx), and
 // asks first, as every offer does (cloud-offer-store askBeforeOffering): a
 // purchase the server has not heard of yet opens what follows a yes, never
@@ -24,30 +28,67 @@
 // imports.
 
 import type { JSX } from 'solid-js'
-import { createSignal, onCleanup, onMount, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show, } from 'solid-js'
+import { needsSignIn } from '@/db/services/auth-service'
+import { authVersion } from '@/db/services/user-service'
 import { CLOUD_OFFER } from '@/features/karaoke-room/cloud-offer.cloud.messages'
 import { askBeforeOffering, openCloudOffer, } from '@/features/karaoke-room/cloud-offer-store'
-import { awaitSubscription, CLOUD_NAME, karaokeSongs, refreshKaraokeSongs, restoreNote, songsOnTheWay, songsOptionRow, subscriptionStatusLine, } from '@/features/karaoke-room/karaoke-songs'
+import { awaitSubscription, CLOUD_NAME, karaokeSongs, refreshKaraokeSongs, restoreNote, songsHeard, songsOnTheWay, songsOptionRow, songsOwner, subscriptionStatusLine, } from '@/features/karaoke-room/karaoke-songs'
 import { KARAOKE_SONGS } from '@/features/karaoke-room/karaoke-songs.cloud.messages'
+import { planSignedOut } from '@/features/karaoke-room/plan-note'
+import { askPlanDate, planDate } from '@/features/karaoke-room/plan-runs-out'
 import { nativeShellApi } from '@/stores/native-shell-store'
 import { CardIcon, CloudIcon, ExternalIcon, NoteGlyphIcon, RefreshIcon, } from '../icons'
 import { CLOUD_GROUP } from './cloud-group.cloud.messages'
 import type { GroupNote, ManagePage } from './cloud-manage'
 import { managePage, openManagePage } from './cloud-manage'
+import { GroupStatus } from './GroupStatus'
 import { SettingsGroup, SettingsRow } from './SettingsList'
-import { openSignInFor } from './sign-in-state'
+import { openSignIn, openSignInFor } from './sign-in-state'
 
 export function CloudGroup(): JSX.Element {
   const [note, setNote] = createSignal<GroupNote | null>(null)
-  const [asking, setAsking] = createSignal(false)
+  /** The row waiting on the store, which can take seconds to answer. */
+  const [waiting, setWaiting] = createSignal<'plan' | 'manage' | 'restore'>()
   let live = true
   onCleanup(() => {
     live = false
   })
 
+  /** Back from the store's page, where it may have been canceled: the
+   *  server's word again, then the store's on its date. */
+  const askAgain = async (): Promise<void> => {
+    const songs = await refreshKaraokeSongs()
+    if (live && songs.subscribed) await askPlanDate()
+  }
+  const back = (): void => {
+    if (document.visibilityState === 'visible') void askAgain()
+  }
+
   onMount(() => {
-    void refreshKaraokeSongs()
+    document.addEventListener('visibilitychange', back)
+    onCleanup(() => {
+      document.removeEventListener('visibilitychange', back)
+    })
   })
+  // As it opens, and for whoever signs in while it is up.
+  createEffect(on(songsOwner, () => void refreshKaraokeSongs()))
+  // The store's word on the date, for each month there is one to name:
+  // bought or restored while this is up, too.
+  const month = createMemo(() => {
+    const songs = karaokeSongs()
+    return songs.subscribed ? `${songsOwner()} ${songs.renewsAt}` : null
+  })
+  createEffect(
+    on(month, (named) => {
+      if (named !== null) void askPlanDate()
+    }),
+  )
+
+  const signedOut = (): boolean => {
+    authVersion()
+    return needsSignIn()
+  }
 
   const subscription = () => nativeShellApi()?.karaokeSubscription
 
@@ -58,9 +99,9 @@ export function CloudGroup(): JSX.Element {
       openCloudOffer('settings', 'subscribed')
       return
     }
-    setAsking(true)
+    setWaiting('plan')
     const { songs, storeHolds } = await askBeforeOffering()
-    setAsking(false)
+    setWaiting(undefined)
     if (!live) return
     if (storeHolds) openCloudOffer('settings', 'subscribed')
     else if (!songs.subscribed) openCloudOffer('settings')
@@ -69,10 +110,12 @@ export function CloudGroup(): JSX.Element {
   const restore = async (): Promise<void> => {
     setNote(null)
     const api = subscription()
+    setWaiting('restore')
     const outcome =
       api === undefined
         ? 'unavailable'
         : await api.restore().catch(() => 'failed' as const)
+    setWaiting(undefined)
     if (outcome === 'sign-in') {
       // Settings left meanwhile: no sheet opens over wherever that was.
       if (!live) return
@@ -94,23 +137,51 @@ export function CloudGroup(): JSX.Element {
 
   const openManage = async (open: ManagePage): Promise<void> => {
     setNote(null)
-    const failed = await openManagePage(open)
-    if (live && failed !== null) setNote(failed)
+    setWaiting('manage')
+    const said = await openManagePage(open)
+    setWaiting(undefined)
+    if (!live) return
+    if (said !== null) setNote(said)
+    // Canceled there, over the app: it has left no visibility to hear of.
+    else void askAgain()
   }
 
   return (
     <>
       <SettingsGroup title={CLOUD_NAME}>
-        <SettingsRow
-          id="cloud-status"
-          icon={<CardIcon />}
-          label={subscriptionStatusLine(karaokeSongs())}
-          sub={
-            karaokeSongs().subscribed
-              ? KARAOKE_SONGS.perMonth(karaokeSongs().perPeriod)
-              : undefined
+        <Show
+          when={signedOut()}
+          fallback={
+            <SettingsRow
+              id="cloud-status"
+              icon={<CardIcon />}
+              label={subscriptionStatusLine(
+                karaokeSongs(),
+                planDate(),
+                songsHeard(),
+              )}
+              sub={
+                karaokeSongs().subscribed
+                  ? KARAOKE_SONGS.perMonth(karaokeSongs().perPeriod)
+                  : undefined
+              }
+            />
           }
-        />
+        >
+          <SettingsRow
+            id="cloud-status"
+            icon={<CardIcon />}
+            label={
+              planSignedOut() ? CLOUD_GROUP.onAccount : CLOUD_GROUP.signedOut
+            }
+            sub={
+              planSignedOut()
+                ? CLOUD_GROUP.onAccountLine
+                : CLOUD_GROUP.signedOutLine
+            }
+            onPress={openSignIn}
+          />
+        </Show>
         <Show when={songsOptionRow(karaokeSongs())}>
           {(songs) => (
             <SettingsRow
@@ -121,14 +192,15 @@ export function CloudGroup(): JSX.Element {
             />
           )}
         </Show>
-        <Show when={!karaokeSongs().subscribed}>
+        <Show when={!karaokeSongs().subscribed && !planSignedOut()}>
           <SettingsRow
             id="cloud-plan"
             icon={<CloudIcon />}
             label={CLOUD_GROUP.seePlan}
             sub={CLOUD_OFFER.title}
+            busy={waiting() === 'plan'}
             onPress={() => {
-              if (!asking()) void seePlan()
+              if (waiting() === undefined) void seePlan()
             }}
           />
         </Show>
@@ -138,7 +210,10 @@ export function CloudGroup(): JSX.Element {
               id="cloud-manage"
               icon={<ExternalIcon />}
               label={CLOUD_GROUP.manage}
-              onPress={() => void openManage(open())}
+              busy={waiting() === 'manage'}
+              onPress={() => {
+                if (waiting() === undefined) void openManage(open())
+              }}
             />
           )}
         </Show>
@@ -146,15 +221,14 @@ export function CloudGroup(): JSX.Element {
           id="cloud-restore"
           icon={<RefreshIcon />}
           label={CLOUD_OFFER.restorePurchase}
-          onPress={() => void restore()}
+          busy={waiting() === 'restore'}
+          onPress={() => {
+            if (waiting() === undefined) void restore()
+          }}
         />
       </SettingsGroup>
       <Show when={note()}>
-        {(said) => (
-          <p class="mp-set__caption" role="status">
-            {said().read()}
-          </p>
-        )}
+        {(said) => <GroupStatus>{said().read()}</GroupStatus>}
       </Show>
     </>
   )

@@ -32,8 +32,8 @@
 // not drawn: no build offers what it lacks.
 //
 // The onboarding's beat 7 is Keep too (S7b §3.1), opened over its layer
-// after the reveal, or after a skipped range, on a phone with no account
-// yet (`noAccountYet`). After the reveal the card flies in, small
+// after the reveal, or after a skipped range, on a phone with nobody signed
+// in (`nobodySignedIn`). After the reveal the card flies in, small
 // (`openKeepFromReveal`, S7b §3.5).
 //
 // The anonymous identity (S7b E11): the first offer to open mints it, and
@@ -79,8 +79,18 @@ export const offerOpen = sheetOpen
 export const keepArrival = arrival
 
 /**
+ * Nobody is signed in on this phone: it has had no account, or is signed
+ * out of one. The onboarding asks for the account then, since it is the one
+ * page of it that says how to come back.
+ */
+export function nobodySignedIn(): boolean {
+  authVersion()
+  return !accountSignedIn()
+}
+
+/**
  * No account on this phone yet: none signed in, and none signed out of.
- * Only then is Keep raised unprompted, here and in the onboarding.
+ * Only then does Keep rise by itself in the Sing room.
  */
 export function noAccountYet(): boolean {
   // The signed-out flag lives in storage; the version makes it as current

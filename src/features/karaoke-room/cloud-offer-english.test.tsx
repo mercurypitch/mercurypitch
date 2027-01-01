@@ -40,6 +40,7 @@ vi.mock('@/db/services/auth-service', () => ({
   accountHeld: () => auth.account,
   hasUpgradedAccount: () => auth.account,
   hasValidToken: () => true,
+  needsSignIn: () => false,
   requireAuth: async () => Promise.resolve(true),
 }))
 vi.mock('@/db/services/auth-me-service', () => ({
@@ -449,7 +450,7 @@ describe('the status line, after the store', () => {
     ],
     [
       'held-elsewhere',
-      "You're already subscribed, on another account. Tap Restore purchase to move it here.",
+      "You're already subscribed, on another account. Sign in to it to use your songs, or tap Restore purchase to move the subscription here.",
     ],
     ['unavailable', 'Subscriptions are not available yet.'],
     [
@@ -479,19 +480,17 @@ describe('the status line, after the store', () => {
     expect(statusLine()).toBe(line)
   })
 
-  it('says a restore worked, while the server has not heard', async () => {
+  it('says a restore worked at once, and that the songs are late when the server never hears', async () => {
     const wait = held<undefined>()
     server.hold = wait.promise
     await openPriced({ restore: async () => Promise.resolve('restored') })
 
     press('Restore purchase')
 
-    await saidOnce('Your Mercury Pitch Cloud subscription is restored.')
-    expect(statusLine()).toBe(
-      'Your Mercury Pitch Cloud subscription is restored.',
+    await saidOnce(
+      'Your songs are on their way. They arrive in a moment. With an account you keep your subscription on a new phone, and the songs you have left.',
     )
     wait.answer(undefined)
-    // The server never heard: what follows the restore opens in its place.
     await saidOnce(
       'Your songs arrive within a few minutes. With an account you keep your subscription on a new phone, and the songs you have left.',
     )
