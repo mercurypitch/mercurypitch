@@ -51,6 +51,7 @@ vi.mock('@/db/services/auth-service', () => ({
 import { setAuthToken } from '@/db/services/user-service'
 import { installKaraokeImport } from './karaoke-import-wiring'
 import { SIGNED_OUT_PURCHASE_KEY } from './karaoke-subscription'
+import { actAsNewPerson } from './phone-subscription'
 
 /** This phone's device id: its anonymous identity's id too. */
 const PHONE = '0a0a0a0a-0000-4000-8000-00000000000a'
@@ -133,6 +134,30 @@ describe('the note of a purchase made signed out', () => {
     await Promise.resolve()
 
     expect(localStorage.getItem(SIGNED_OUT_PURCHASE_KEY)).toBe(PHONE)
+    wiring.stop()
+  })
+})
+
+describe('a tester who acts as a new person', () => {
+  const acting = (): string | null =>
+    localStorage.getItem('mp:acting-as-new-person')
+
+  it('is one until somebody signs in to an account', async () => {
+    build.importing = true
+    actAsNewPerson()
+    const wiring = installKaraokeImport()
+
+    // The phone's own identity is nobody's account.
+    setAuthToken('of-the-phone')
+    await Promise.resolve()
+    expect(acting()).toBe('1')
+
+    auth.provider = 'apple'
+    auth.account = ACCOUNT
+    setAuthToken('existing')
+    await Promise.resolve()
+
+    expect(acting()).toBeNull()
     wiring.stop()
   })
 })

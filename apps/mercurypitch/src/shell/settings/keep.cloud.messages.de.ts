@@ -12,6 +12,7 @@ export const MESSAGES = registerCatalog('i18n:keep-cloud.de', {
   freeSong: 'Jeden Monat 1\u00a0kostenloser Karaoke-Song',
   onAccount:
     'Dein Abo gehört zu deinem Konto. Melde dich an, um deine Songs zu nutzen.',
+  onPhone: 'Dein Abo ist aktiv. Melde dich an, um deine Songs zu nutzen.',
   freeSongEmail:
     'Den kostenlosen Song bekommst du, sobald deine E-\u2060Mail-Adresse bestätigt ist.',
   gift: 'Geschenk zum Start für neue Konten: {songs}',

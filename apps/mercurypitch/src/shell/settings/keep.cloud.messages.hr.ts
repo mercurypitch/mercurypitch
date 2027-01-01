@@ -12,6 +12,7 @@ import type { KeepCloudMessages } from './keep.cloud.messages'
 export const MESSAGES = registerCatalog('i18n:keep-cloud.hr', {
   freeSong: '1\u00a0besplatna karaoke pjesma svaki\u00a0mjesec',
   onAccount: 'Pretplata je na tvom računu. Prijavi se i koristi svoje pjesme.',
+  onPhone: 'Pretplata je aktivna. Prijavi se i koristi svoje pjesme.',
   freeSongEmail: 'Besplatnu pjesmu dobivaš kad potvrdiš adresu e-\u2060pošte.',
   gift: 'Poklon dobrodošlice za nove račune: {songs}',
   giftUntil: 'Poklon dobrodošlice za nove račune: {songs}, do\u00a0{day}',

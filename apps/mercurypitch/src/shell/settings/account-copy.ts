@@ -88,6 +88,10 @@ export const KEEP = {
   get onAccount(): string {
     return IS_NATIVE_BUILD && !KARAOKE_IMPORT ? '' : KEEP_CLOUD.onAccount
   },
+  /** Or on a phone whose own store account pays for it. */
+  get onPhone(): string {
+    return IS_NATIVE_BUILD && !KARAOKE_IMPORT ? '' : KEEP_CLOUD.onPhone
+  },
   /** Only in a build that splits songs (D5 and 15.1). A plain conditional
    *  on the constants, which a native build without Cloud folds to nothing,
    *  leaving Cloud's words (keep.cloud.messages.ts) out of it. */

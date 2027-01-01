@@ -197,6 +197,8 @@ describe("Keep's lines in the pseudo-language", () => {
         KEEP.titleProgress,
         KEEP.voiceprintLabel,
         KEEP.everywhere,
+        KEEP.onAccount,
+        KEEP.onPhone,
         KEEP.freeSong,
         KEEP.freeSongEmail,
         KEEP.findRange,

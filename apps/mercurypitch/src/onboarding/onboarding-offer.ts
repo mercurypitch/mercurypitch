@@ -32,7 +32,11 @@
 //     and the store, which knows of a purchase first, after making the
 //     singer's identity (E11). Begun as the line's score shows, so it has
 //     its answer by the time Continue is tapped; at Not now, begun in the
-//     tap, the layer up and waiting on them.
+//     tap, the layer up and waiting on them;
+//   - never on a phone whose own store account pays for it, which is what a
+//     new install of a subscriber's looks like (phone-plan.ts). Asked as the
+//     onboarding opens, and again here beside the price, never waited for:
+//     an answer that comes later still changes the sheet itself.
 //
 // The price and these asks share one wait of three seconds
 // (BEFORE_OFFER_MS): asked one after the other with a wait each, a slow
@@ -47,6 +51,7 @@
 
 import type { CloudOfferSource, UnaskedRefusal, } from '@/features/karaoke-room/cloud-offer-store'
 import { askBeforeOffering, askCloudPlan, BEFORE_OFFER_MS, cloudPriceAskable, openCloudOffer, unaskedRefusal, } from '@/features/karaoke-room/cloud-offer-store'
+import { askPhonePlan, planOnPhone } from '@/features/karaoke-room/phone-plan'
 import { trackNativeOnboarding } from '@/features/onboarding/funnel'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
 
@@ -149,6 +154,7 @@ export function offerSkipNow(): OfferSkip | null {
  * no already, so the holdout asks nothing. A store that cannot say: no.
  */
 export function askOfferPrice(): Promise<boolean> | null {
+  if (KARAOKE_IMPORT) void askPhonePlan()
   if (offerSkipNow() !== null) return null
   return askCloudPlan().then(
     (plan) => plan !== null,
@@ -167,6 +173,7 @@ export function askOfferPrice(): Promise<boolean> | null {
 export async function prepareOnboardingOffer(
   price: Promise<boolean> | null = null,
 ): Promise<OfferSkip | null> {
+  if (KARAOKE_IMPORT) void askPhonePlan()
   const now = offerSkipNow()
   if (now !== null) return now
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -178,10 +185,13 @@ export async function prepareOnboardingOffer(
       price ?? askOfferPrice() ?? Promise.resolve(false),
       deadline.then(() => false),
     ])
+    if (planOnPhone()) return 'entitled'
     if (!priced) return 'unavailable'
     return await askBeforeOffering(deadline).then(
       (facts) =>
-        facts.storeHolds || facts.songs.subscribed ? 'entitled' : null,
+        facts.storeHolds || facts.songs.subscribed || planOnPhone()
+          ? 'entitled'
+          : null,
       // Unasked: the offer goes on what is known, as the sheet does.
       () => null,
     )

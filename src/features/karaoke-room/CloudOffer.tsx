@@ -90,9 +90,12 @@ import styles from './cloud-offer.module.css'
 import { createPlanDateAsk, doneLine } from './cloud-offer-done'
 import type { CloudOfferTap } from './cloud-offer-store'
 import { askCloudPlan, closeCloudOffer, cloudOffer, cloudOfferGuest, cloudPlan, cloudPriceAskable, recheckCloudOffer, setCloudOfferAside, showCloudSubscribed, takeCloudOfferTap, } from './cloud-offer-store'
+import { CloudOfferDone } from './CloudOfferDone'
 import { CloudOfferLinks } from './CloudOfferLinks'
-import { awaitSubscription, CLOUD_NAME, confirmEmailForFreeSong, freeSongUsed, freeSongWithheld, KARAOKE_PLAN, karaokeSongs, nextFreeSongLine, refreshKaraokeSongs, restoreNote, } from './karaoke-songs'
+import { CloudOfferOnPhone } from './CloudOfferOnPhone'
+import { awaitSubscription, CLOUD_NAME, confirmEmailForFreeSong, freeSongUsed, freeSongWithheld, KARAOKE_PLAN, karaokeSongs, nextFreeSongLine, refreshKaraokeSongs, restoreNote, songsOnTheWay, } from './karaoke-songs'
 import { KARAOKE_SONGS } from './karaoke-songs.cloud.messages'
+import { askPhonePlan, createUntilFirstTap, phonePays } from './phone-plan'
 
 /**
  * The line under the title when a room opened the offer: the taste just
@@ -218,19 +221,6 @@ function reducedMotion(): Accessor<boolean> {
   return reduced
 }
 
-const CloseGlyph = (): JSX.Element => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.8"
-    stroke-linecap="round"
-    aria-hidden="true"
-  >
-    <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
-  </svg>
-)
-
 /**
  * The song from step 1 to step 2: the voice and the music braided (the
  * colours are the stem mixer's, Vocal amber and Instrumental blue).
@@ -322,6 +312,9 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
   // A memo: back from a sign-in the offer's state changes while it is up,
   // and only an offer that opens starts over.
   const offering = createMemo((): boolean => view() === 'offer')
+  /** The phone's store account pays already: that, in the offer's place. */
+  const onPhone = createUntilFirstTap(phonePays, () => offering())
+  const selling = (): boolean => offering() && !onPhone()
   /** Which opening of the offer this is, for an answer that comes late. */
   let opening = 0
 
@@ -405,6 +398,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
       if (!now) return
       opening += 1
       setNote(null)
+      void askPhonePlan()
       // The store gave a price before the sheet opened: that one, at once.
       const known = untrack(cloudPlan)
       if (known !== null) setPrice({ kind: 'priced', offer: known })
@@ -569,10 +563,21 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
     ),
   )
 
+  // The same on a phone that pays, whatever it was waiting for: the songs
+  // have come, and nobody who has them is left with a price or a Restore.
+  createEffect(
+    on(
+      () => offering() && phonePays() && karaokeSongs().subscribed,
+      (landed) => {
+        if (landed) showCloudSubscribed(false)
+      },
+    ),
+  )
+
   createPlanDateAsk(() => view() === 'subscribed')
 
   const panelClass = (): string =>
-    offering()
+    selling()
       ? `${styles.night} ${styles.panel} ${reduced() ? styles.still : styles.moving}`
       : styles.night
 
@@ -580,14 +585,28 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
     <Sheet
       isOpen={view() !== null}
       close={() => {
-        closeCloudOffer(offering() ? 'not-now' : 'done')
+        closeCloudOffer(selling() ? 'not-now' : 'done')
       }}
-      ariaLabel={offering() ? title() : CLOUD_OFFER.subscribed}
-      snap={offering() ? 'tall' : 'content'}
+      ariaLabel={selling() ? title() : CLOUD_OFFER.subscribed}
+      snap={selling() ? 'tall' : 'content'}
       class={panelClass()}
       backdropClass={styles.scrim}
     >
       <Switch>
+        <Match when={offering() && onPhone()}>
+          <CloudOfferOnPhone
+            checking={checking() || songsOnTheWay()}
+            restoring={restoring()}
+            said={note()?.read() ?? ''}
+            onSignIn={signIn}
+            onAnotherAccount={openAccount}
+            onRestore={() => void restore()}
+            onRetry={() => void recheckCloudOffer()}
+            onDone={() => {
+              closeCloudOffer('done')
+            }}
+          />
+        </Match>
         <Match when={offering()}>
           <div class={styles.offer} data-testid="cloud-offer">
             <button
@@ -737,42 +756,26 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
           </div>
         </Match>
         <Match when={view() === 'subscribed'}>
-          <div class={styles.done} data-testid="cloud-subscribed">
-            <div class={styles.doneHead}>
-              <h2 class={styles.doneTitle}>{CLOUD_OFFER.subscribed}</h2>
+          <CloudOfferDone testid="cloud-subscribed" text={doneLine()}>
+            <Show when={!accountHeld()}>
               <button
                 type="button"
-                class={styles.doneClose}
-                aria-label={CLOUD_OFFER.close}
-                onClick={() => {
-                  closeCloudOffer('done')
-                }}
+                class={styles.subscribe}
+                onClick={signInAfterPurchase}
               >
-                <CloseGlyph />
+                {CLOUD_OFFER.signIn}
               </button>
-            </div>
-            <p class={styles.doneText}>{doneLine()}</p>
-            <div class={styles.doneActions}>
-              <Show when={!accountHeld()}>
-                <button
-                  type="button"
-                  class={styles.subscribe}
-                  onClick={signInAfterPurchase}
-                >
-                  {CLOUD_OFFER.signIn}
-                </button>
-              </Show>
-              <button
-                type="button"
-                class={styles.doneSecondary}
-                onClick={() => {
-                  closeCloudOffer('done')
-                }}
-              >
-                {accountHeld() ? CLOUD_OFFER.done : CLOUD_OFFER.later}
-              </button>
-            </div>
-          </div>
+            </Show>
+            <button
+              type="button"
+              class={styles.doneSecondary}
+              onClick={() => {
+                closeCloudOffer('done')
+              }}
+            >
+              {accountHeld() ? CLOUD_OFFER.done : CLOUD_OFFER.later}
+            </button>
+          </CloudOfferDone>
         </Match>
       </Switch>
     </Sheet>

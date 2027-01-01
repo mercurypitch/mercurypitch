@@ -32,6 +32,7 @@ import type { NativeShellApi } from '@/stores/native-shell-store'
 import { createNativeRuntime } from '../infrastructure/mobile-runtime'
 import type { PhoneIdentity } from './karaoke-subscription'
 import { createKaraokeSubscription, settleNote, storedPurchaseNote, } from './karaoke-subscription'
+import { actAsOneself, phonePage } from './phone-subscription'
 import { storePageOpener } from './store-page'
 import { appSubscriptionTiming } from './subscription-timing'
 
@@ -68,10 +69,12 @@ const PHONE: PhoneIdentity = {
 function install(): KaraokeImportWiring {
   const note = storedPurchaseNote()
   const openStorePage = storePageOpener()
+  const page = phonePage()
   const settling = createRoot((dispose) => {
     createEffect(
       on(authVersion, () => {
         settleNote(note, PHONE)
+        if (PHONE.accountHeld()) actAsOneself()
       }),
     )
     return dispose
@@ -86,6 +89,7 @@ function install(): KaraokeImportWiring {
           phone: PHONE,
           note,
           ...(openStorePage === undefined ? {} : { openStorePage }),
+          ...(page === undefined ? {} : { phonePage: page }),
           ...(import.meta.env.VITE_PORTABLE_CONSOLE === 'true'
             ? { timer: appSubscriptionTiming().timer }
             : {}),

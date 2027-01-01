@@ -41,6 +41,7 @@ vi.mock('@/features/karaoke-room/karaoke-songs', async (importOriginal) => {
 
 import { BEFORE_OFFER_MS, closeCloudOffer, cloudOffer, cloudPlan, openCloudOffer, resetCloudOfferForTests, } from '@/features/karaoke-room/cloud-offer-store'
 import { resetKaraokeSongsForTests } from '@/features/karaoke-room/karaoke-songs'
+import { resetPhonePlanForTests } from '@/features/karaoke-room/phone-plan'
 import { setMicActive } from '@/stores/mic-store'
 import type { KaraokeSubscriptionApi } from '@/stores/native-shell-store'
 import { registerShellApi } from '@/stores/native-shell-store'
@@ -92,6 +93,7 @@ function withStore(api: KaraokeSubscriptionApi = store()): void {
 beforeEach(() => {
   localStorage.clear()
   resetOnboardingOfferForTests()
+  resetPhonePlanForTests()
   resetCloudOfferForTests()
   resetKaraokeSongsForTests(free)
   identity.made = 0
@@ -171,6 +173,22 @@ describe('beat 9 for the offer group', () => {
     withStore(store({ storeSubscribed: async () => Promise.resolve(true) }))
     await expect(prepareOnboardingOffer()).resolves.toBe('entitled')
     expect(await beatNine()).toBe(false)
+  })
+
+  // A new install on a phone whose Apple account pays (the walk of 1 Jan
+  // 2027, R1 and R2): the offer came up, for a second subscription.
+  it('opens none when the phone itself pays, and makes no identity for it', async () => {
+    withStore(store({ phoneSubscribed: async () => Promise.resolve(true) }))
+    await expect(prepareOnboardingOffer()).resolves.toBe('entitled')
+    expect(await beatNine()).toBe(false)
+    expect(identity.made).toBe(0)
+  })
+
+  it('does not wait for a phone that says nothing', async () => {
+    withStore(
+      store({ phoneSubscribed: async () => new Promise(() => undefined) }),
+    )
+    expect(await beatNine()).toBe(true)
   })
 
   it('hands the sheet the price it saw, so the offer opens on it', async () => {

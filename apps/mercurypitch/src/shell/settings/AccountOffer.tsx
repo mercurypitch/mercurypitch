@@ -47,6 +47,7 @@ import { authVersion } from '@/db/services/user-service'
 import { buildVoiceprintHint } from '@/db/services/voiceprint-service'
 import { appleSignInOffered, nativeGoogleSignInOffered, } from '@/features/account/sign-in-methods'
 import { karaokeSongs } from '@/features/karaoke-room/karaoke-songs'
+import { createUntilFirstTap, planOnPhone, } from '@/features/karaoke-room/phone-plan'
 import { planSignedOut } from '@/features/karaoke-room/plan-note'
 import { formatDay } from '@/lib/i18n/format'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
@@ -65,10 +66,14 @@ import { afterSignIn } from './sign-in-landing'
 import { continueSignIn, endSignInErrand, openSignInByEmail, } from './sign-in-state'
 import { AcceptTerms, FailureLine } from './SignInSheet'
 
+/** Where a subscription already is, for somebody to sign in to: on the
+ *  account this phone signed out of, or with the phone's store account. */
+type PlanHeld = 'account' | 'phone' | null
+
 /** The free song and the gift are songs: a build that splits them, for a
  *  singer without the subscription, which has its 20 (S7b §2). */
-function songsOffered(): boolean {
-  return KARAOKE_IMPORT && !karaokeSongs().subscribed && !planSignedOut()
+function songsOffered(plan: PlanHeld): boolean {
+  return KARAOKE_IMPORT && !karaokeSongs().subscribed && plan === null
 }
 
 /** The gift's last day, "23 October": in UTC, as the server counts it. */
@@ -85,8 +90,8 @@ function giftDay(endsAt: string): string {
  * of an account: signing back in to it is no new account, and only a new
  * one gets the gift (db-worker launch-offer.ts).
  */
-function giftLine(): string | null {
-  if (!songsOffered()) return null
+function giftLine(plan: PlanHeld): string | null {
+  if (!songsOffered(plan)) return null
   authVersion()
   if (needsSignIn()) return null
   const gift = liveAppGift()
@@ -120,7 +125,10 @@ export function VoiceprintCard(props: {
 }
 
 /** The rows, each an icon and one line, only where each is true. */
-function Rows(props: { print: KeepableVoiceprint | null }): JSX.Element {
+function Rows(props: {
+  print: KeepableVoiceprint | null
+  plan: PlanHeld
+}): JSX.Element {
   const finder = (): (() => void) | null =>
     props.print === null ? rangeFinder() : null
   return (
@@ -150,19 +158,21 @@ function Rows(props: { print: KeepableVoiceprint | null }): JSX.Element {
         <ProgressIcon size={22} />
         <span>{KEEP.everywhere}</span>
       </li>
-      <Show when={KARAOKE_IMPORT && planSignedOut()}>
-        <li data-testid="keep-plan">
-          <CardIcon size={22} />
-          <span>{KEEP.onAccount}</span>
-        </li>
+      <Show when={props.plan}>
+        {(plan) => (
+          <li data-testid="keep-plan">
+            <CardIcon size={22} />
+            <span>{plan() === 'phone' ? KEEP.onPhone : KEEP.onAccount}</span>
+          </li>
+        )}
       </Show>
-      <Show when={songsOffered()}>
+      <Show when={songsOffered(props.plan)}>
         <li data-testid="keep-free-song">
           <NoteGlyphIcon size={22} />
           <span>{KEEP.freeSong}</span>
         </li>
       </Show>
-      <Show when={giftLine()}>
+      <Show when={giftLine(props.plan)}>
         {(line) => (
           <li>
             <GiftIcon size={22} />
@@ -270,6 +280,15 @@ function KeepBody(props: { children: JSX.Element }): JSX.Element {
 export function AccountOfferSheet(): JSX.Element {
   // Read as it opens, so the card is the take on this phone right now.
   const print = createMemo(() => (offerOpen() ? keepableVoiceprint() : null))
+  // The phone's word can come late: never under the finger.
+  const onPhone = KARAOKE_IMPORT
+    ? createUntilFirstTap(planOnPhone, offerOpen)
+    : () => false
+  const plan = (): PlanHeld => {
+    if (!KARAOKE_IMPORT) return null
+    if (planSignedOut()) return 'account'
+    return onPhone() ? 'phone' : null
+  }
   const title = (): string =>
     print() === null ? KEEP.titleProgress : KEEP.titleVoiceprint
   // Over the onboarding's dark stage, the stage's palette in every theme.
@@ -306,15 +325,15 @@ export function AccountOfferSheet(): JSX.Element {
           <Show when={print()}>
             {(current) => <VoiceprintCard print={current()} />}
           </Show>
-          <Rows print={print()} />
-          <Show when={!(KARAOKE_IMPORT && planSignedOut())}>
+          <Rows print={print()} plan={plan()} />
+          <Show when={plan() === null}>
             <p class="mp-keep__fact">{keepFact()}</p>
           </Show>
         </KeepBody>
         <div class="mp-keep__foot">
           <Ways />
           <p class="mp-signin__fine" data-testid="keep-fine">
-            <Show when={songsOffered()}>{`${KEEP.freeSongEmail} `}</Show>
+            <Show when={songsOffered(plan())}>{`${KEEP.freeSongEmail} `}</Show>
             <AcceptTerms />
           </p>
         </div>

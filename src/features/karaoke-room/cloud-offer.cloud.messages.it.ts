@@ -133,6 +133,14 @@ export const MESSAGES = registerCatalog(
     signIn: 'Accedi',
     later: 'Più tardi',
     done: 'Fine',
+    onPhoneSignIn: 'Accedi per usare le tue canzoni.',
+    anotherAccount: 'Usa un altro account',
+    onPhoneChecking: 'Cerco le tue canzoni…',
+    // MONEY.
+    onPhoneWithout:
+      'Questo account non ha ancora l’abbonamento. “Ripristina acquisti” lo trasferisce qui da qualsiasi\u00a0altro.',
+    onPhoneUnheard:
+      'I nostri server non rispondono. Riprova tra un\u00a0momento.',
   } satisfies Translation<CloudOfferMessages>,
   { sameAsEnglish: ['privacyLink'] },
 )

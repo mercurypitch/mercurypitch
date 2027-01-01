@@ -45,6 +45,14 @@ const EN = {
   // The account has the subscription, as it stood at the sign-out.
   onAccount: 'Subscribed on your account',
   onAccountLine: 'Sign in to use your songs',
+  // The iPhone's own Apple account pays for it, whoever is signed in here.
+  // Name that account as Apple does in the language. The line under it with
+  // nobody signed in is `onAccountLine`.
+  onPhone: 'Subscribed with your Apple Account',
+  // Under that, signed in to an account that does not have it as far as our
+  // server knows: another one may, or a renewal is still on its way. The row
+  // `restorePurchase`, further down, brings it here.
+  onPhoneWithout: 'Not on this Mercury Pitch account yet',
   // Or it is not known.
   signedOut: 'Signed out',
   signedOutLine: 'Sign in to see your subscription',

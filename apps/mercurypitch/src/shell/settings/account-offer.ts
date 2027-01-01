@@ -46,6 +46,7 @@ import { createEffect, createRoot, createSignal, onCleanup, untrack, } from 'sol
 import { needsSignIn } from '@/db/services/auth-service'
 import { ensureSingerIdentity } from '@/db/services/singer-identity'
 import { authVersion } from '@/db/services/user-service'
+import { askPhonePlan } from '@/features/karaoke-room/phone-plan'
 import { TAB_SINGING } from '@/features/tabs/constants'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
 import type { SingTake } from '@/stores/sing-takes-store'
@@ -122,7 +123,10 @@ function open(how: KeepArrival): void {
   void loadAppGift()
   // Never awaited: Keep is up at once, and the identity is made behind it
   // (one request however many ask, singer-identity.ts).
-  if (KARAOKE_IMPORT) void ensureSingerIdentity()
+  if (KARAOKE_IMPORT) {
+    void ensureSingerIdentity()
+    void askPhonePlan()
+  }
   setArrival(how)
   setSheetOpen(true)
 }

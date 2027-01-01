@@ -219,6 +219,26 @@ const EN = {
   later: 'Later',
   // The only button where there is an account: it closes the sheet.
   done: 'Done',
+
+  // ── In the offer's place, on an iPhone that already pays ──
+  // The same small sheet under the same title, when the phone's Apple
+  // account has the subscription but nobody signed in here does: after a new
+  // install, above all. Under the title, with the button `signIn`.
+  onPhoneSignIn: 'Sign in to use your songs.',
+  // The text button under that: to sign in to, or make, an account other
+  // than the one that has the subscription.
+  anotherAccount: 'Use another account',
+  // On the large button after the sign-in, for a few seconds at most, beside
+  // a spinner: our server is asked whether this account has it.
+  onPhoneChecking: 'Looking for your songs…',
+  // MONEY. As far as our server knows, the account now signed in does not
+  // have it: another one may, or a renewal is still on its way, so name no
+  // other account as its place. "It" is the subscription. The link at the
+  // foot is `restorePurchase`: write it as that link says it.
+  onPhoneWithout:
+    "This account doesn't have it yet. Restore purchase moves it here from any other account.",
+  // Or our server did not answer. The button under it is `retry`.
+  onPhoneUnheard: 'Our servers could not be reached. Try again in a moment.',
 } as const
 
 export type CloudOfferMessages = typeof EN
@@ -246,8 +266,10 @@ export type CloudOfferMessages = typeof EN
  *                 (7.53). Either one longer takes from the plan beside it
  *   subscribe     the button less 16 px at each side: 326 px of Inter 600 at
  *                 17 px (8.54). subscribing has 28 px less, for its spinner.
- *                 signIn has the same button, and less at the foot
- *   later, done   the same 326 px of Inter 600 at 15 px (7.53)
+ *                 signIn has the same button, and less at the foot.
+ *                 onPhoneChecking has subscribing's, with the spinner
+ *   later, done,  the same 326 px of Inter 600 at 15 px (7.53)
+ *   anotherAccount
  *   the foot      two pairs, each on one line: signIn with restorePurchase, or
  *                 restoring in its place, and termsLink with privacyLink.
  *                 358 px less 40 for a pair's padding and its dot leave 318
@@ -288,6 +310,8 @@ const BUDGETS = {
   signIn: 27,
   later: 43,
   done: 43,
+  anotherAccount: 43,
+  onPhoneChecking: 34,
 } as const
 
 export const CLOUD_OFFER = /* @__PURE__ */ defineCopy(

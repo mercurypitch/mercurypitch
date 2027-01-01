@@ -22,12 +22,13 @@ vi.mock('./cloud-offer.cloud.messages', async (importOriginal) => {
 })
 
 /** Whether the server has heard of a purchase, and the ask that waits. */
-const server = vi.hoisted(() => ({ wait: Promise.resolve() }))
+const server = vi.hoisted(() => ({ wait: Promise.resolve(), heard: true }))
 vi.mock('./karaoke-songs', async (importOriginal) => {
   const actual = await importOriginal<typeof Songs>()
   return {
     ...actual,
     refreshKaraokeSongs: async () => Promise.resolve(actual.karaokeSongs()),
+    songsHeard: () => server.heard,
     awaitSubscription: async (refresh: () => Promise<KaraokeSongs>) =>
       actual.awaitSubscription(refresh, { wait: async () => server.wait }),
   }
@@ -57,9 +58,10 @@ import { neverAsked } from '@/tests/helpers/messages-asked'
 import { holdsPlain } from '@/tests/helpers/plain-letters'
 import { saidIn } from '@/tests/helpers/said-in'
 import { actAsAndroidTablet } from '@/tests/helpers/tablet-navigator'
-import { openCloudOffer, openRoomOffer, resetCloudOfferForTests, } from './cloud-offer-store'
+import { openCloudOffer, openRoomOffer, resetCloudOfferForTests, returnToCloudOffer, setCloudOfferAside, } from './cloud-offer-store'
 import { CloudOffer, SLOW_PURCHASE_MS } from './CloudOffer'
 import { resetKaraokeSongsForTests } from './karaoke-songs'
+import { askPhonePlan, resetPhonePlanForTests } from './phone-plan'
 
 /** What reads the same in every language: the subscription's name, over the
  *  title, a room as its bar names it, and a day in the pseudo-language. */
@@ -152,6 +154,22 @@ async function bought(): Promise<void> {
   await subscribe('purchased')
 }
 
+/** The sheet on a phone whose store account pays already. */
+async function onPhone(over: Partial<KaraokeSubscriptionApi> = {}) {
+  unregister = registerShellApi({
+    pushSettings: vi.fn(),
+    karaokeSubscription: {
+      subscribe: async () => Promise.resolve('cancelled'),
+      restore: async () => Promise.resolve('nothing'),
+      phoneSubscribed: async () => Promise.resolve(true),
+      ...over,
+    },
+  })
+  await askPhonePlan()
+  render(() => <CloudOffer />)
+  openCloudOffer('settings')
+}
+
 const IPHONE = 'iPhone; CPU iPhone OS 18_5 like Mac OS X; Mobile'
 const actAsIphone = (): (() => void) => {
   const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE)
@@ -160,7 +178,9 @@ const actAsIphone = (): (() => void) => {
 
 beforeEach(() => {
   server.wait = Promise.resolve()
+  server.heard = true
   auth.account = false
+  resetPhonePlanForTests()
   resetKaraokeSongsForTests(songs)
   resetCloudOfferForTests()
 })
@@ -426,6 +446,44 @@ const STATES: readonly [string, string, number, () => Promise<void>][] = [
       putBack.push(actAsAndroidTablet())
       resetKaraokeSongsForTests({ ...songs, left: 20, subscribed: true })
       return subscribe('moved')
+    },
+  ],
+  [
+    'on a phone that pays, with nobody signed in',
+    'Use another account',
+    8,
+    async () => onPhone(),
+  ],
+  [
+    'on a phone that pays, signed in to an account without it',
+    "This account doesn't have it yet. Restore purchase moves it here from any other account.",
+    8,
+    async () => {
+      auth.account = true
+      return onPhone()
+    },
+  ],
+  [
+    'on a phone that pays, where our server is silent',
+    'Our servers could not be reached. Try again in a moment.',
+    5,
+    async () => {
+      auth.account = true
+      server.heard = false
+      return onPhone()
+    },
+  ],
+  [
+    'on a phone that pays, asking after the sign-in',
+    'Looking for your songs…',
+    4,
+    async () => {
+      await onPhone({
+        storeSubscribed: async () => new Promise(() => undefined),
+      })
+      setCloudOfferAside(null)
+      auth.account = true
+      void returnToCloudOffer(true)
     },
   ],
 ]
