@@ -247,8 +247,9 @@ describe('3. order', () => {
     const lea: Phone = { kind: 'guest', guestId: fourth.guest.id }
     const mak: Phone = { kind: 'guest', guestId: fifth.guest.id }
     sing(party, mak, null) // no percentage, sang first
+    sing(party, guest, null) // on the scoreboard before Tena
     sing(party, third, 80)
-    sing(party, guest, 80) // reached 80 later
+    sing(party, guest, 80) // but reached 80 after her
     sing(party, host, 95)
     sing(party, lea, null)
     sing(party, lea, null) // two songs, no cheers

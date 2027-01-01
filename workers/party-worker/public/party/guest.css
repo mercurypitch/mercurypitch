@@ -1758,6 +1758,25 @@ button.row:active {
 .end:active {
   background: rgba(255, 154, 154, 0.14);
 }
+/* "Show scoreboard" beside "End party", one row down to 320 px. The first stays
+   in one line. The other may take two, when it asks for the second tap. */
+.end-row {
+  flex-wrap: nowrap;
+}
+.end-row button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 0.6rem;
+}
+.end-row #scoreboard {
+  min-width: auto;
+  white-space: nowrap;
+}
+@media (max-width: 379px) {
+  .end-row .act-icon {
+    display: none;
+  }
+}
 
 /* Folded parts: who is here, and the TV's log while it runs with ?debug=1. */
 .fold summary {
