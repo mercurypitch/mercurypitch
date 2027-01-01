@@ -188,7 +188,9 @@ describe('PricingPanel', () => {
       await screen.findByTestId('pricing-tier-tier-runpod-gpu')
       expect(screen.queryByTestId('pricing-tier-tier-ondevice')).toBeNull()
       expect(
-        screen.getByText(/more memory than an iPhone gives a web page, so our/u),
+        screen.getByText(
+          /more memory than an iPhone gives a web page, so our/u,
+        ),
       ).toBeInTheDocument()
     } finally {
       leave()

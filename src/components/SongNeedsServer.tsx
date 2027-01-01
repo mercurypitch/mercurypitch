@@ -12,8 +12,9 @@
 
 import { createSignal, onMount, Show } from 'solid-js'
 import { deviceNoun } from '@/lib/device-noun'
-import { markPickedSong, songIsPicked } from '@/lib/song-to-pick-again'
-import { SONG_NEEDS_SERVER } from './song-needs-server.messages'
+import type { SongPrice } from '@/lib/song-credits'
+import { SONG_NEEDS_SERVER } from '@/lib/song-needs-server.messages'
+import { nothingToPickAgain, signInWithPickedSong, } from '@/lib/song-to-pick-again'
 import styles from './SongNeedsServer.module.css'
 
 /** Settings, on the list of what a song costs. */
@@ -24,7 +25,7 @@ interface SongNeedsServerProps {
   /** What the account holds; null while that isn't known. */
   balance: number | null
   /** What the picked song or songs cost; null while that isn't known. */
-  cost: number | null
+  cost: SongPrice | null
   onSignIn: () => void
   onGetCredits: () => void
   onSeparate: () => void
@@ -58,11 +59,19 @@ async function sendLink(): Promise<boolean> {
   }
 }
 
+/** That our servers do it, with the price as far as it is known. */
+export function oursFor(price: SongPrice | null): string {
+  if (price === null) return SONG_NEEDS_SERVER.oursNoPrice
+  return price.from
+    ? SONG_NEEDS_SERVER.oursFrom(price.credits)
+    : SONG_NEEDS_SERVER.ours(price.credits)
+}
+
 export function SongNeedsServer(props: SongNeedsServerProps) {
   const [copied, setCopied] = createSignal(false)
-  onMount(songIsPicked)
+  onMount(nothingToPickAgain)
   const short = () =>
-    props.balance !== null && props.balance < (props.cost ?? 1)
+    props.balance !== null && props.balance < (props.cost?.credits ?? 1)
 
   return (
     <div class={styles.ways} data-testid="song-needs-server" role="status">
@@ -70,9 +79,7 @@ export function SongNeedsServer(props: SongNeedsServerProps) {
 
       <div class={styles.way}>
         <p>
-          {props.cost === null
-            ? SONG_NEEDS_SERVER.oursNoPrice
-            : SONG_NEEDS_SERVER.ours(props.cost)}{' '}
+          {oursFor(props.cost)}{' '}
           {/* A tab of its own, so that the picked song stays here. */}
           <a href={COSTS_HREF} target="_blank" rel="noopener noreferrer">
             {SONG_NEEDS_SERVER.costs}
@@ -85,7 +92,7 @@ export function SongNeedsServer(props: SongNeedsServerProps) {
           disabled={props.signedIn && !short() && props.cost === null}
           onClick={() => {
             if (!props.signedIn) {
-              markPickedSong()
+              signInWithPickedSong()
               props.onSignIn()
             } else if (short()) props.onGetCredits()
             else props.onSeparate()
@@ -106,9 +113,7 @@ export function SongNeedsServer(props: SongNeedsServerProps) {
           class={props.buttonClass}
           onClick={() => void sendLink().then(setCopied)}
         >
-          {copied()
-            ? SONG_NEEDS_SERVER.linkCopied
-            : SONG_NEEDS_SERVER.sendLink}
+          {copied() ? SONG_NEEDS_SERVER.linkCopied : SONG_NEEDS_SERVER.sendLink}
         </button>
       </div>
 

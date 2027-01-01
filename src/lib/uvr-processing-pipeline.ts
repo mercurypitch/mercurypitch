@@ -5,9 +5,9 @@
 // ============================================================
 
 import { createEffect, createRoot } from 'solid-js'
-import { SONG_NEEDS_SERVER } from '@/components/song-needs-server.messages'
 import { ensurePersistentStorage } from '@/db/persistent-storage'
 import { deleteStemBlobById, saveStemBlobDurable, } from '@/db/services/uvr-service'
+import { SONG_NEEDS_SERVER } from '@/lib/song-needs-server.messages'
 import { experimentalFeatureOn } from '@/stores/experimental-features-store'
 import type { UvrProcessingMode, UvrSession } from '@/stores/uvr-store'
 import { clearUvrSessionApiId, getUvrSession, setFinalizingUvrSession, setUvrModelError, setUvrModelStatus, setUvrSessionApiIdDurable, setUvrSessionChunkCount, setUvrSessionProvider, showUvrModelNotice, updateUvrSessionProgress, uvrForceWebGpu, } from '@/stores/uvr-store'
@@ -50,7 +50,12 @@ let separator: VocalSeparator | null = null
 
 async function getSeparator(): Promise<VocalSeparator> {
   // The one way to a separator, so no page loads one where it can't work.
-  if (!splitsHere()) throw new Error(SONG_NEEDS_SERVER.why(deviceNoun()))
+  if (!splitsHere())
+    throw new Error(
+      IS_NATIVE_BUILD
+        ? 'This build separates no songs.'
+        : SONG_NEEDS_SERVER.why(deviceNoun()),
+    )
   // Capture a local reference. setUvrModelStatus() below is a store write that
   // can synchronously run reactive effects (e.g. UvrPanel's server-mode
   // cleanup effect), and one of those may call destroyPipeline() → null the

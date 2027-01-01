@@ -5,6 +5,8 @@ import { MercuryCheckbox } from '@/components/MercuryCheckbox'
 import { SongNeedsServer } from '@/components/SongNeedsServer'
 import { accountHeld, currentAccountId } from '@/db/services/auth-service'
 import { authVersion } from '@/db/services/user-service'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import type { SongPrice } from '@/lib/song-credits'
 import { creditsForSong } from '@/lib/song-credits'
 import { splitsHere } from '@/lib/splits-here'
 import { balanceVersion } from '@/stores/billing-store'
@@ -39,10 +41,12 @@ export function NightAudioChoices(props: {
     untrack(() => readNightAudioPreferences(props.controller.room)),
   )
   const [preferenceNotice, setPreferenceNotice] = createSignal('')
+  /** Ticked. Where only our servers separate a song, a tick made while it was
+   *  free on the device is no word to spend credits. */
+  const automatic = () =>
+    preferences().auto && (splitsHere() || preferences().cloud === true)
   // Snapshot once on entry. Changing the checkbox or signing in is never an instruction to run.
-  let auto = untrack(
-    () => props.controller.claimAutoImport() && preferences().auto,
-  )
+  let auto = untrack(() => props.controller.claimAutoImport() && automatic())
   const automaticOutput = untrack(() => preferences().output)
   // The mode at entry. When the account's default was still being read then,
   // the singer had not chosen either way, so the default once read stands in.
@@ -173,7 +177,7 @@ export function NightAudioChoices(props: {
    *  be separated there, an account or credits. Null while a choice can run,
    *  and for a band split, which is our servers' on every device. */
   const needs = createMemo(() => {
-    if (splitsHere()) return null
+    if (IS_NATIVE_BUILD || splitsHere()) return null
     if (!actions().some((action) => action.audio?.target === 'vocals'))
       return null
     const choices = actions().map(access)
@@ -185,7 +189,7 @@ export function NightAudioChoices(props: {
       ) ?? null
     )
   })
-  const [cost, setCost] = createSignal<number | null>(null)
+  const [cost, setCost] = createSignal<SongPrice | null>(null)
   createEffect(() => {
     const file = props.controller.file()
     setCost(null)
@@ -212,12 +216,16 @@ export function NightAudioChoices(props: {
 
   return (
     <section class={styles.audioChoices} aria-label="Audio preparation options">
-      <Show when={needs()}>
+      <Show when={!IS_NATIVE_BUILD && needs()}>
         {(way) => (
           <SongNeedsServer
             signedIn={way().recovery !== 'account'}
             balance={facts()?.balance ?? null}
-            cost={way().cost ?? cost()}
+            cost={
+              way().cost === undefined
+                ? cost()
+                : { credits: way().cost!, from: false }
+            }
             onSignIn={() => recover('account')}
             onGetCredits={() => recover('credits')}
             onSeparate={checkAgain}
@@ -228,42 +236,42 @@ export function NightAudioChoices(props: {
         )}
       </Show>
       <Show when={splitsHere()}>
-      <div
-        class={styles.method}
-        data-mode={uvrProcessingMode()}
-        role="group"
-        aria-label="Processing method"
-      >
-        <button
-          type="button"
-          aria-pressed={uvrProcessingMode() === 'local'}
-          onClick={() => chooseMode('local')}
+        <div
+          class={styles.method}
+          data-mode={uvrProcessingMode()}
+          role="group"
+          aria-label="Processing method"
         >
-          <Cpu />
-          <span>
-            <strong>Local</strong>
-            <small>Free · on this device</small>
-          </span>
-        </button>
-        <button
-          type="button"
-          aria-pressed={uvrProcessingMode() === 'server'}
-          onClick={() => chooseMode('server')}
-        >
-          <Cloud />
-          <span>
-            <strong>Cloud</strong>
-            <small>
-              {accountHeld() ? 'GPU · uses credits' : 'Sign-in required'}
-            </small>
-          </span>
-        </button>
-      </div>
-      <p class={styles.methodNote}>
-        {uvrProcessingMode() === 'local'
-          ? 'First use downloads the separation model.'
-          : 'Audio uploads to our cloud GPU for processing.'}
-      </p>
+          <button
+            type="button"
+            aria-pressed={uvrProcessingMode() === 'local'}
+            onClick={() => chooseMode('local')}
+          >
+            <Cpu />
+            <span>
+              <strong>Local</strong>
+              <small>Free · on this device</small>
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={uvrProcessingMode() === 'server'}
+            onClick={() => chooseMode('server')}
+          >
+            <Cloud />
+            <span>
+              <strong>Cloud</strong>
+              <small>
+                {accountHeld() ? 'GPU · uses credits' : 'Sign-in required'}
+              </small>
+            </span>
+          </button>
+        </div>
+        <p class={styles.methodNote}>
+          {uvrProcessingMode() === 'local'
+            ? 'First use downloads the separation model.'
+            : 'Audio uploads to our cloud GPU for processing.'}
+        </p>
       </Show>
       <Show when={failure()}>
         <div class={styles.access} role="alert">
@@ -300,10 +308,14 @@ export function NightAudioChoices(props: {
       <Show when={needs() === null && props.controller.file()}>
         <div class={styles.autoChoice}>
           <MercuryCheckbox
-            checked={preferences().auto}
+            checked={automatic()}
             onChange={(checked) => {
               auto = false
-              remember({ ...preferences(), auto: checked })
+              remember({
+                ...preferences(),
+                auto: checked,
+                cloud: uvrProcessingMode() === 'server',
+              })
             }}
           >
             {/* Ticked, it uploads and spends credits with no further press. */}

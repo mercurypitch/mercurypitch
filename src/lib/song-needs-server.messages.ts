@@ -33,6 +33,11 @@ const EN = {
     one: 'Our servers do it for {n} credit.',
     other: 'Our servers do it for {n} credits.',
   }),
+  // The same where the length of the song can't be read: a long one costs more.
+  oursFrom: plural({
+    one: 'Our servers do it from {n} credit.',
+    other: 'Our servers do it from {n} credits.',
+  }),
   // The same while the price can't be read.
   oursNoPrice: 'Our servers can do it.',
   // A link to the list of prices.

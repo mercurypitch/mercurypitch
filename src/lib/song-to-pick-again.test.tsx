@@ -12,12 +12,21 @@ const account = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/standalone-account', () => ({
   accountReady: () => true,
+  ensureAccountKnown: async () => {},
   credits: () => account.credits,
   refreshAccount: async () => {},
   refreshCredits: async () => {},
   signedIn: () => account.signedIn,
 }))
-vi.mock('@/lib/song-credits', () => ({ creditsForSong: async () => 1 }))
+vi.mock('@/lib/song-credits', () => ({
+  creditsForSong: async () => Promise.resolve({ credits: 1, from: false }),
+}))
+vi.mock('@/lib/uvr-song-preparation', () => ({
+  songIsHere: async () => Promise.resolve(false),
+}))
+vi.mock('@/db/services/auth-service', () => ({
+  hasValidToken: () => account.signedIn,
+}))
 vi.mock('@/features/karaoke-night/funnel', () => ({ trackKaraoke: vi.fn() }))
 
 const AGAIN = "You're signed in. Pick your song again."
@@ -27,7 +36,19 @@ const page = async () => {
   vi.resetModules()
   const module = await import('@/features/karaoke-night/KaraokePickedSong')
   render(() => <module.KaraokePickedSong onSeparate={vi.fn()} />)
-  return module
+  return {
+    pick: async () => module.keptForServer(song, new AbortController().signal),
+  }
+}
+/** Leaves the page, as Google's sign-in or a link does. */
+const leavePage = () => {
+  window.dispatchEvent(new Event('pagehide'))
+  cleanup()
+}
+const signInPressed = async () => {
+  const first = await page()
+  await first.pick()
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 }
 
 let leave: () => void
@@ -43,22 +64,37 @@ afterEach(() => {
 })
 
 it('says to pick the song again, until one is picked', async () => {
-  const before = await page()
-  await before.keptForServer(song)
-  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-  cleanup()
+  await signInPressed()
+  leavePage()
 
   account.signedIn = true
   account.credits = 1
   const after = await page()
   expect(screen.getByText(AGAIN)).toBeTruthy()
   account.credits = 0
-  await after.keptForServer(song)
+  await after.pick()
   expect(screen.queryByText(AGAIN)).toBeNull()
-  cleanup()
+  leavePage()
 
   await page()
-  expect(screen.queryByText(AGAIN)).toBeNull()
+  expect(screen.queryAllByText(/pick your song again/iu)).toHaveLength(0)
+})
+
+it('says nothing of a song that stayed here through signing in', async () => {
+  await signInPressed()
+  account.signedIn = true // with an e-mail address, on the same page
+  leavePage()
+  await page()
+  expect(screen.queryAllByRole('status')).toHaveLength(0)
+})
+
+it('says nothing of a song that was put away', async () => {
+  await signInPressed()
+  fireEvent.click(screen.getByRole('button', { name: /^Remove/u }))
+  leavePage()
+  account.signedIn = true
+  await page()
+  expect(screen.queryAllByRole('status')).toHaveLength(0)
 })
 
 it('sends an account without credits to get some first', async () => {
@@ -74,7 +110,7 @@ it('sends an account without credits to get some first', async () => {
   open.mockRestore()
 })
 
-it('says nothing of it while the credits aren\'t known', async () => {
+it("says nothing of it while the credits aren't known", async () => {
   sessionStorage.setItem('pitchperfect_song-picked', '1')
   account.signedIn = true
   account.credits = null
@@ -83,10 +119,8 @@ it('says nothing of it while the credits aren\'t known', async () => {
 })
 
 it('says nothing to somebody who came back without signing in', async () => {
-  const before = await page()
-  await before.keptForServer(song)
-  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-  cleanup()
+  await signInPressed()
+  leavePage()
   await page()
   expect(screen.queryByText(AGAIN)).toBeNull()
 })

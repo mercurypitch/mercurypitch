@@ -4,6 +4,8 @@ import type { NightMusicRoom } from './night-music-import'
 export interface NightAudioPreferences {
   auto: boolean
   output: 'vocals' | 'band'
+  /** `auto` was ticked for our servers, where each song uses credits. */
+  cloud?: boolean
 }
 const key = (room: NightMusicRoom) => `pitchperfect_night_audio_${room}`
 
@@ -17,6 +19,7 @@ export function readNightAudioPreferences(
     return {
       auto: saved?.auto === true,
       output: saved?.output === 'band' ? 'band' : 'vocals',
+      ...(saved?.cloud === true ? { cloud: true } : {}),
     }
   } catch {
     return { auto: false, output: 'vocals' }

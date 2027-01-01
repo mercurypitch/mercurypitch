@@ -9,37 +9,55 @@
 
 import { createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { MusicNote, X } from '@/components/icons'
-import { SONG_NEEDS_SERVER } from '@/components/song-needs-server.messages'
 import { PickSongAgain, SongNeedsServer } from '@/components/SongNeedsServer'
+import { audioUploadValidationError, SERVER_MAX_UPLOAD_BYTES, } from '@/lib/audio-upload-contract'
+import type { SongPrice } from '@/lib/song-credits'
 import { creditsForSong } from '@/lib/song-credits'
-import { pickSongAgain, songIsPicked } from '@/lib/song-to-pick-again'
+import { SONG_NEEDS_SERVER } from '@/lib/song-needs-server.messages'
+import { nothingToPickAgain, pickSongAgain } from '@/lib/song-to-pick-again'
 import { splitsHere } from '@/lib/splits-here'
-import { accountReady, credits, refreshAccount, refreshCredits, signedIn, } from '@/lib/standalone-account'
+import { accountReady, credits, ensureAccountKnown, refreshAccount, refreshCredits, signedIn, } from '@/lib/standalone-account'
 import { trackKaraoke } from './funnel'
 import { pickedSong, setPickedSong } from './picked-song'
 import { askForSignIn } from './sign-up-ask'
 
 /** What the picked song costs on our servers; null while that isn't known. */
-const [cost, setCost] = createSignal<number | null>(null)
+const [cost, setCost] = createSignal<SongPrice | null>(null)
 
 /**
  * Keeps `file` here and answers true, where our servers have to separate it and
- * this account can't pay for that yet. Any other song is the caller's to start.
+ * this account can't pay for that yet. Any other song is the caller's to start:
+ * one our servers don't take is refused there, before anybody signs in or pays
+ * for it. Throws when our servers don't say who is here: "Sign in" would be a
+ * guess.
  */
-export async function keptForServer(file: File): Promise<boolean> {
+export async function keptForServer(
+  file: File,
+  signal: AbortSignal,
+): Promise<boolean> {
   setPickedSong(null)
   if (splitsHere()) return false
-  songIsPicked()
-  // Who is here decides, so it has to be known. By the time a file is picked
-  // it usually is.
-  if (!accountReady()) await refreshAccount({ userAction: true })
+  nothingToPickAgain()
+  if (audioUploadValidationError(file, SERVER_MAX_UPLOAD_BYTES) !== null)
+    return false
+  try {
+    await ensureAccountKnown()
+  } catch (error) {
+    // A song that ends here was begun, and is counted so.
+    trackKaraoke('karaoke_upload_start')
+    throw error
+  }
   if (signedIn() && credits() === null) await refreshCredits()
   setCost(null)
   const price = creditsForSong(file)
   if (signedIn() && (credits() ?? 0) > 0) {
     // A long song costs more than one.
-    if ((credits() ?? 0) >= ((await price) ?? 1)) return false
+    if ((credits() ?? 0) >= ((await price)?.credits ?? 1)) return false
   }
+  const { songIsHere } = await import('@/lib/uvr-song-preparation')
+  if (await songIsHere(file)) return false
+  // Called off meanwhile: nothing to start, and nothing to ask.
+  if (signal.aborted) return true
   trackKaraoke('karaoke_song_needs_server')
   setPickedSong(file)
   void price.then((known) => {
@@ -66,7 +84,8 @@ export function KaraokePickedSong(props: KaraokePickedSongProps) {
       const file = pickedSong()
       if (document.visibilityState !== 'visible') return
       if (file === null && !pickSongAgain()) return
-      if (signedIn()) void refreshCredits()
+      if (!accountReady()) void refreshAccount()
+      else if (signedIn()) void refreshCredits()
       if (file === null || cost() !== null) return
       void creditsForSong(file).then((price) => {
         if (pickedSong() === file) setCost(price)
@@ -106,7 +125,10 @@ export function KaraokePickedSong(props: KaraokePickedSongProps) {
               type="button"
               class="kn-picked-remove"
               aria-label={SONG_NEEDS_SERVER.remove({ name: file.name })}
-              onClick={() => setPickedSong(null)}
+              onClick={() => {
+                nothingToPickAgain()
+                setPickedSong(null)
+              }}
             >
               <X />
             </button>

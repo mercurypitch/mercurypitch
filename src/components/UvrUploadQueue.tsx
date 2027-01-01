@@ -1,6 +1,7 @@
 import type { Accessor, Component, JSX } from 'solid-js'
 import { For, Match, Show, Switch } from 'solid-js'
 import { formatFileSize } from '@/lib/audio-accept'
+import type { SongPrice } from '@/lib/song-credits'
 import { uvrLengthFactor } from '@/lib/uvr-api'
 import type { StemSplitProgress } from '@/lib/uvr-stem-split'
 import { activeStemSplits } from '@/lib/uvr-stem-split'
@@ -8,7 +9,14 @@ import type { UvrUploadQueueItem, UvrUploadQueueStatus, } from '@/lib/uvr-upload
 import { isTerminalUploadQueueStatus } from '@/lib/uvr-upload-queue'
 import type { UvrProcessingMode } from '@/stores/app-store'
 import { CheckCircle, Clock, Cpu, Loader2, MusicNote, RotateCcw, SkipForward, Trash2, X, XCircle, Zap, } from './icons'
-import { SONG_NEEDS_SERVER } from './song-needs-server.messages'
+
+/** What stands in the card while nothing can start. */
+export interface UvrQueueWait {
+  /** In place of Process. Takes what the songs cost together. */
+  view: (price: Accessor<SongPrice | null>) => JSX.Element
+  /** What a song in the list is, in place of Ready. */
+  notYet: string
+}
 
 interface UvrUploadQueueProps {
   items: Accessor<UvrUploadQueueItem[]>
@@ -16,9 +24,8 @@ interface UvrUploadQueueProps {
   mode: Accessor<UvrProcessingMode>
   costPerSong?: Accessor<number | undefined>
   onStart: () => void
-  /** In place of Process, while this device can't separate the songs and our
-   *  servers can't yet. Takes what the songs cost together. */
-  insteadOfStart?: (cost: number | undefined) => JSX.Element
+  /** While this device can't separate the songs and our servers can't yet. */
+  insteadOfStart?: UvrQueueWait
   /** Requeue every failed row so Process can rerun them - on whatever
    *  processing mode is selected at that moment. */
   onRetryFailed: () => void
@@ -131,6 +138,19 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
         0,
       )
   }
+  const batchPrice = (): SongPrice | null => {
+    const credits = batchCost()
+    if (credits === undefined) return null
+    return {
+      credits,
+      from: props
+        .items()
+        .some(
+          (item) =>
+            item.status === 'queued' && item.durationSeconds === undefined,
+        ),
+    }
+  }
   const activeIndex = () =>
     props
       .items()
@@ -225,7 +245,7 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
                 <div class="uvr-queue-state-line">
                   <span>
                     {waits() && item.status === 'queued'
-                      ? SONG_NEEDS_SERVER.notYet
+                      ? props.insteadOfStart?.notYet
                       : statusLabel[item.status]}
                   </span>
                   <Show when={item.message !== undefined}>
@@ -291,7 +311,7 @@ export const UvrUploadQueue: Component<UvrUploadQueueProps> = (props) => {
 
       <Show when={waits() && props.insteadOfStart}>
         {(instead) => (
-          <div class="uvr-queue-instead">{instead()(batchCost())}</div>
+          <div class="uvr-queue-instead">{instead().view(batchPrice)}</div>
         )}
       </Show>
 

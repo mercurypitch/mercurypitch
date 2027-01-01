@@ -11,6 +11,7 @@ import { actAsIphone } from '@/tests/helpers/iphone-navigator'
 const [signedIn, setSignedIn] = createSignal(false)
 const [credits, setCredits] = createSignal<number | null>(null)
 const account = vi.hoisted(() => ({
+  ensureAccountKnown: vi.fn(async () => {}),
   refreshAccount: vi.fn(async () => {}),
   refreshCredits: vi.fn(async () => {}),
 }))
@@ -20,18 +21,31 @@ vi.mock('@/lib/standalone-account', () => ({
   credits: () => credits(),
   signedIn: () => signedIn(),
 }))
-const price = vi.hoisted(() => ({ credits: 1 as number | null }))
+const price = vi.hoisted(() => ({ credits: 1 as number | null, from: false }))
 vi.mock('@/lib/song-credits', () => ({
-  creditsForSong: () => Promise.resolve(price.credits),
+  creditsForSong: async () =>
+    Promise.resolve(
+      price.credits === null
+        ? null
+        : { credits: price.credits, from: price.from },
+    ),
+}))
+const library = vi.hoisted(() => ({ has: false }))
+vi.mock('@/lib/uvr-song-preparation', () => ({
+  songIsHere: async () => Promise.resolve(library.has),
 }))
 const trackKaraoke = vi.hoisted(() => vi.fn())
 vi.mock('./funnel', () => ({ trackKaraoke }))
 
-import { KaraokePickedSong, keptForServer } from './KaraokePickedSong'
+import { KaraokePickedSong, keptForServer as kept } from './KaraokePickedSong'
 import { pickedSong } from './picked-song'
 import { answerSignUpAsk, formAsked } from './sign-up-ask'
 
 const song = new File(['x'], 'Night Tram.mp3')
+const keptForServer = async (
+  file: File,
+  signal = new AbortController().signal,
+) => kept(file, signal)
 const button = (name: string) => screen.getByRole('button', { name })
 let leave: () => void = () => {}
 
@@ -39,6 +53,8 @@ beforeEach(() => {
   setSignedIn(false)
   setCredits(null)
   price.credits = 1
+  price.from = false
+  library.has = false
   leave = actAsIphone()
   vi.clearAllMocks()
 })
@@ -105,6 +121,38 @@ describe('on an iPhone', () => {
     expect(await keptForServer(song)).toBe(true)
     setCredits(2)
     expect(await keptForServer(song)).toBe(false)
+  })
+
+  it('says "from" where the length of the song can\'t be read', async () => {
+    price.from = true
+    render(() => <KaraokePickedSong onSeparate={vi.fn()} />)
+    await keptForServer(song)
+    await screen.findByText(/^Our servers do it from 1 credit\./u)
+    expect(button('Sign in')).toBeEnabled()
+  })
+
+  it('asks nobody to sign in for a file our servers refuse', async () => {
+    const large = new File(['x'], 'Night Tram.wav')
+    Object.defineProperty(large, 'size', { value: 60 * 1024 * 1024 })
+    expect(await keptForServer(large)).toBe(false)
+    expect(await keptForServer(new File(['x'], 'Night Tram.pdf'))).toBe(false)
+  })
+
+  it('asks nobody to sign in for a song that is here already', async () => {
+    library.has = true
+    expect(await keptForServer(song)).toBe(false)
+    expect(trackKaraoke).not.toHaveBeenCalled()
+  })
+
+  it('takes no answer for no answer, not for signed out', async () => {
+    account.ensureAccountKnown.mockRejectedValueOnce(new Error('No answer.'))
+    await expect(keptForServer(song)).rejects.toThrow('No answer.')
+    expect(pickedSong()).toBeNull()
+  })
+
+  it('asks nothing once the song was called off', async () => {
+    expect(await keptForServer(song, AbortSignal.abort())).toBe(true)
+    expect(pickedSong()).toBeNull()
   })
 
   it('leads to credits in a tab of its own, and looks again after that', async () => {
