@@ -539,7 +539,7 @@ function onEnded(): void {
 function onFailed(code: number): void {
   if (loadedId === null || outcome !== null) return
   if (!isSong() && videos.onFailed(code, loadedId)) {
-    // It starts afresh, should the room call the same one up again.
+    // It is loaded again, should the room call the same one up again.
     unload()
     return
   }

@@ -324,8 +324,9 @@ p {
   height: 100%;
 }
 
-/* Screens. YouTube's player is removed from the page between songs so
-   nothing of the last video remains behind the end card. */
+/* Screens. YouTube's player leaves the page when a video has ended, so nothing
+   of it remains behind the end card. After a skip it stays a moment, stopped
+   and hidden, for the next video. */
 #loading,
 #join,
 #intro,

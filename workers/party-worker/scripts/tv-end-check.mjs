@@ -280,6 +280,8 @@ try {
   await ana.click('#now [data-act="skip"]')
   await ana.click('#now [data-act="skip"]')
   await waitScreen(tv, 'idle')
+  // A skipped video's frame waits a moment for the next one before it goes.
+  await tv.waitForTimeout(2000)
   const idleIf = await tv.evaluate(
     () => document.querySelectorAll('iframe').length,
   )

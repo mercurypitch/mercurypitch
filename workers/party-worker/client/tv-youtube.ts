@@ -30,6 +30,15 @@ function stateName(state: number): string {
 /** So long the slowest TV may take to fetch YouTube's script and start it. */
 const GIVE_UP_MS = 20000
 
+/** How long a skipped video's frame stays in the page, stopped. Taking it out
+ * while the video starts or plays, and building the next one in the same
+ * moment, stops an old TV for seconds. The next video takes it over. */
+export const REST_MS = 1500
+
+/** A player that takes no orders after this long has most likely lost its page
+ * on the way. One that is only slow costs nothing: a skip builds the next one. */
+export const BUILD_MS = 5000
+
 export interface YouTubePlayer extends StagePlayer {
   /** Fetches YouTube's script; creates the player frame once a video needs it. */
   prepare(item?: PublicItem): void
@@ -37,7 +46,8 @@ export interface YouTubePlayer extends StagePlayer {
   isMissing(): boolean
   /** The IFrame API loaded, even while the player frame is removed between songs. */
   isApiReady(): boolean
-  /** True while a YouTube player frame is prepared, pending, or active. */
+  /** True while a YouTube player frame is prepared, pending, or active. One
+   * that was stopped and waits for the next video doesn't count. */
   hasPlayer(): boolean
   /** The same for every video: its player takes orders. */
   isReady(): boolean
@@ -48,13 +58,19 @@ export interface YouTubePlayer extends StagePlayer {
 export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
   /** Null until it takes orders. */
   let player: YT.Player | null = null
-  /** A player being built; cleared if stop() runs before onReady. */
+  /** A player being built, until it takes orders or leaves the page. */
   let pending: YT.Player | null = null
+  let builtAt = 0
   let apiReady = false
   let wantPlayer = false
   let isAsked = false
   let missing = false
   let giveUpTimer = 0
+  /** Runs while a stopped player's frame waits for the next video. */
+  let restTimer = 0
+  const isResting = (): boolean => restTimer !== 0
+  /** A video was loaded since the player was last stopped. */
+  let isLoaded = false
 
   /** Fetches YouTube's script. It does nothing a second time as long as it finds
    * what the first one left. */
@@ -123,10 +139,10 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
           events.onReady()
         },
         onStateChange: (event) => {
-          if (player === made) onState(event.data)
+          if (player === made && isLoaded) onState(event.data)
         },
         onError: (event) => {
-          if (player !== made) return
+          if (player !== made || !isLoaded) return
           events.onNote(`error ${event.data} | ${describe()}`)
           events.onFailed(event.data)
         },
@@ -136,6 +152,22 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
       },
     })
     pending = made
+    builtAt = Date.now()
+  }
+
+  /** Takes the player out of the page, started or not. */
+  function remove(): void {
+    window.clearTimeout(restTimer)
+    restTimer = 0
+    const made = player ?? pending
+    player = null
+    pending = null
+    try {
+      made?.destroy?.()
+    } catch {
+      // Already gone.
+    }
+    clearPlace()
   }
 
   function onState(state: number): void {
@@ -161,32 +193,42 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
 
   return {
     prepare(item) {
-      if (item !== undefined) wantPlayer = true
+      if (item !== undefined) {
+        wantPlayer = true
+        window.clearTimeout(restTimer)
+        restTimer = 0
+      }
       if (!isAsked || missing) fetchApi()
       else if (wantPlayer && apiReady && player === null && pending === null)
         create()
     },
     isApiReady: () => apiReady || player !== null,
-    hasPlayer: () => player !== null || pending !== null || wantPlayer,
+    hasPlayer: () =>
+      wantPlayer || (!isResting() && (player !== null || pending !== null)),
     isReady: () => player !== null,
     isMissing: () => missing,
-    load: (item) => player?.loadVideoById(item.media.id),
+    load: (item) => {
+      isLoaded = true
+      player?.loadVideoById(item.media.id)
+    },
     play: () => player?.playVideo(),
     pause: () => player?.pauseVideo(),
     stop() {
       wantPlayer = false
-      const target = player ?? pending
-      player = null
-      pending = null
-      if (target !== null) {
-        try {
-          target.stopVideo()
-          target.destroy?.()
-        } catch {
-          // Already gone.
-        }
+      isLoaded = false
+      if (isResting() || (player === null && pending === null)) return
+      // Over by itself: an end card comes next, and no frame stays behind it.
+      const isOver = player?.getPlayerState() === ENDED
+      // Nothing plays in a frame whose page doesn't come, and the next video
+      // would wait in it as well.
+      const isDead = player === null && Date.now() - builtAt > BUILD_MS
+      if (isOver || isDead) {
+        remove()
+        return
       }
-      clearPlace()
+      // One that hasn't started yet knows no stopVideo.
+      player?.stopVideo()
+      restTimer = window.setTimeout(remove, REST_MS)
     },
     score: () => null,
     finish: () => null,
@@ -198,7 +240,7 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
       return state === -1 || state === 5
     },
     playback: () => {
-      if (player === null) return null
+      if (player === null || !isLoaded) return null
       const data =
         typeof player.getVideoData === 'function' ? player.getVideoData() : null
       return {
