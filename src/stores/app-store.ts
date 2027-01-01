@@ -1894,25 +1894,30 @@ const HOME_TOUR_STEPS: WalkthroughStep[] = [
     title: 'Your daily home',
     description:
       'Home is your launchpad every day: your streak, one guided session picked for you, and this week’s challenge, all in one place.',
-    targetSelector: '.home-streak-card',
+    targetSelector: '.home-streak-card:not([hidden])',
     placement: 'bottom',
     requiredTab: TAB_HOME,
+    // Not before the first practice (features/home/new-here.ts).
+    whenPresent: true,
   },
   {
     title: 'Keep your streak',
     description:
       'Practice ~5 minutes to keep your streak. Earn freezes that cover a missed day automatically, and if life happens you can repair a broken streak once, free. This week’s drills, average score and best streak read out on the same card.',
-    targetSelector: '.home-streak-card',
+    targetSelector: '.home-streak-card:not([hidden])',
     placement: 'bottom',
     requiredTab: TAB_HOME,
+    // Not before the first practice (features/home/new-here.ts).
+    whenPresent: true,
   },
   {
     title: 'Today’s session',
     description:
       'A short, guided workout: warm up, sharpen a weak spot, grow a skill, then sing a real phrase. Start it here and it picks up where you left off.',
-    targetSelector: '.home-session-card',
+    targetSelector: '.home-streak-card:not([hidden]) .home-session-card',
     placement: 'top',
     requiredTab: TAB_HOME,
+    whenPresent: true,
   },
   {
     title: 'Legend Attempt',

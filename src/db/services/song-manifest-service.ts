@@ -228,6 +228,23 @@ export async function readLibraryManifests(): Promise<SongManifest[]> {
   }
 }
 
+/** Whether the account's list has a song, or null when it cannot be read. */
+export async function accountHasSongs(): Promise<boolean | null> {
+  const userId = getUserId()
+  if (!cloudActive() || userId === '') return null
+  try {
+    const repo = await manifestRepo()
+    const songs = await repo.findAll({
+      where: { userId },
+      limit: 1,
+      throwOnError: true,
+    })
+    return songs.length > 0
+  } catch {
+    return null
+  }
+}
+
 /**
  * Songs the account has that this device cannot play.
  *

@@ -7,16 +7,18 @@ import { Tonight } from '@/components/tonight/Tonight'
 import { askToEndList, dropLeaving, leaving, } from '@/components/tonight/tonight-stage'
 import { useKaraokePlaylistRunner } from '@/features/stem-mixer/karaoke-playlist-runner'
 import { refreshCredits } from '@/lib/standalone-account'
+import { useBeforeUnloadGuard } from '@/lib/use-before-unload-guard'
 import { installAutoResume } from '@/lib/uvr-auto-resume'
 import { currentIndex, currentSong, goesWithStage, initKaraokePlaylistStore, isPlaylistActive, jumpTo, queue, startPlaylist, stopPlaylist, } from '@/stores/karaoke-playlist-store'
 import { showNotification } from '@/stores/notifications-store'
 import type { UvrSession } from '@/stores/uvr-store'
-import { initGroupStore, initSessionStore } from '@/stores/uvr-store'
+import { getAllUvrSessionsReactive, initGroupStore, initSessionStore, sessionLostOnLeave, } from '@/stores/uvr-store'
 import type { DemoSongManifest } from './demo-song'
 import { demoSessionId } from './demo-song'
 import { exampleSessionFrom } from './examples-library'
 import { trackKaraoke } from './funnel'
 import type { KaraokeSong } from './KaraokeRailPanels'
+import { runOwnSongClock } from './own-song-clock'
 
 interface KaraokeNightRuntimeProps {
   onSong: (song: KaraokeSong) => void
@@ -32,7 +34,17 @@ export function KaraokeNightRuntime(props: KaraokeNightRuntimeProps) {
   // only place server separations were recovered. Without this, a job started
   // here (or in the studio) and orphaned by the full-page nav into /karaoke
   // would sit at "still separating" forever. Idempotent with the app-level one.
-  installAutoResume({ onCreditsMaybeChanged: () => void refreshCredits() })
+  installAutoResume({
+    onCreditsMaybeChanged: () => void refreshCredits(),
+    onSongArrived: () => trackKaraoke('karaoke_upload_done_later'),
+  })
+
+  runOwnSongClock()
+
+  // A song split on the device lives in this page and goes with it.
+  useBeforeUnloadGuard(() =>
+    getAllUvrSessionsReactive().some(sessionLostOnLeave),
+  )
 
   onMount(() => {
     void (async () => {

@@ -36,6 +36,8 @@ export interface AutoResumeHooks {
    *  refresh the credit balance — a server error may have refunded. Optional;
    *  completion itself never changes credits (the debit was at submit). */
   onCreditsMaybeChanged?: () => void
+  /** A song has arrived that an earlier page sent off. */
+  onSongArrived?: () => void
 }
 
 /** Background pipeline callbacks: persist the result / error into the store and
@@ -52,6 +54,7 @@ function backgroundCallbacks(
     onComplete: async (result) => {
       await completeUvrSession(sessionId, result.outputs, result.stemMeta)
       hooks?.onCreditsMaybeChanged?.()
+      hooks?.onSongArrived?.()
     },
     onError: (message) => {
       setErrorUvrSession(sessionId, message)

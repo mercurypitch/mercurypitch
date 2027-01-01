@@ -3,7 +3,7 @@
 // ============================================================
 
 import type { WorkerCancelMessage, WorkerDestroyMessage, WorkerInitMessage, WorkerOutMessage, WorkerSeparateMessage, } from '../workers/vocal-separator.worker'
-import { SPLITTER_NOT_STARTED_MESSAGE } from './splitter-engine'
+import { SPLITTER_NOT_STARTED_MESSAGE } from './splitter-messages'
 
 export interface SeparateOptions {
   /** If true, returns instrumental instead of vocals as primary output. */
@@ -86,6 +86,9 @@ export class VocalSeparator {
   /** Progress callback — receives 0-100 percentage. */
   onProgress: ((pct: number) => void) | null = null
 
+  /** Receives how much of the model has been downloaded, from 0 to 1. */
+  onLoad: ((part: number) => void) | null = null
+
   /** Receives one sentence for the user when the separator leaves the GPU. */
   onNotice: ((message: string) => void) | null = null
 
@@ -124,6 +127,11 @@ export class VocalSeparator {
           this.readyResolve = null
           this.readyReject = null
         }
+        break
+      }
+
+      case 'load': {
+        this.onLoad?.(msg.part)
         break
       }
 

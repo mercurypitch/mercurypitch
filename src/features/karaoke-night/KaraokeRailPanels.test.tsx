@@ -32,6 +32,10 @@ const store = vi.hoisted(() => ({
   signedIn: false,
   credits: null as number | null,
   offer: null as LaunchOffer | null,
+  giftCredits: 0,
+  choice: null as 'local' | 'server' | null,
+  // False leaves the page as it is for somebody who has songs.
+  ready: false,
 }))
 
 const listStemTypes = vi.hoisted(() => vi.fn())
@@ -70,6 +74,9 @@ vi.mock('@/stores/uvr-store', () => ({
   // The rail reads the SHARED preference reactively rather than copying it
   // once at mount, so the mock is the accessor, not the getter it replaced.
   uvrProcessingMode: () => store.mode,
+  uvrProcessingModeChoice: () => store.choice,
+  uvrModelStatus: () => 'unloaded',
+  isSessionStoreReady: () => store.ready,
 }))
 vi.mock('./demo-song', () => ({ isDemoSessionId: () => false }))
 // The shared file-to-session workflow: it hashes the file, so the song can
@@ -108,6 +115,7 @@ vi.mock('@/lib/standalone-account', async (importOriginal) => ({
   ensureAccountKnown: async () => {},
   credits: () => store.credits,
   offer: () => store.offer,
+  giftCredits: () => store.giftCredits,
   refreshCredits: vi.fn(),
   signedIn: () => store.signedIn,
 }))
@@ -253,21 +261,29 @@ describe('the studio-quality card', () => {
   })
 })
 
+/** The card a song of one's own goes in by, once the songs are read. */
+const ownSongCard = (container: HTMLElement): Promise<HTMLElement> =>
+  waitFor(() => {
+    const card = container.querySelector<HTMLElement>(
+      '[data-tour="karaoke.own-song"]',
+    )
+    expect(card).not.toBeNull()
+    return card!
+  })
+
 describe("Merc's tour", () => {
   // The tour's last stop rings the card a song of your own goes in by, on
   // either side of a sign-in (karaoke-tour.ts, R20).
   it.each([false, true])(
     'names the Add a song card for its last stop, signed in: %s',
-    (signedIn) => {
+    async (signedIn) => {
       store.signedIn = signedIn
       const { container } = render(() => <KaraokeRailPanels {...railProps} />)
 
-      const card = container.querySelector('[data-tour="karaoke.own-song"]')
-      expect(card?.tagName).toBe('SECTION')
+      const card = await ownSongCard(container)
+      expect(card.tagName).toBe('SECTION')
       expect(
-        within(card as HTMLElement).getByRole('heading', {
-          name: 'Add a song',
-        }),
+        within(card).getByRole('heading', { name: 'Add a song' }),
       ).toBeInTheDocument()
       expect(
         container.querySelectorAll('[data-tour="karaoke.own-song"]'),
@@ -590,10 +606,13 @@ describe('a song the singer brings in', () => {
       const { container } = render(() => <KaraokeRailPanels {...railProps} />)
       pick(container, file)
       await waitFor(() => expect(read).toHaveBeenCalled())
-      expect(screen.getByRole('button', { name: 'Separating…' })).toBeDisabled()
+      expect(
+        screen.getByRole('button', { name: 'Choose a song' }),
+      ).toBeDisabled()
       pick(container, file)
       pick(container, new File(['other'], 'Another.mp3'))
       known()
+      await waitFor(() => expect(preparation.prepareUvrSong).toHaveBeenCalled())
       await waitFor(() =>
         expect(
           screen.getByRole('button', { name: 'Choose a song' }),
@@ -609,13 +628,11 @@ describe('a song the singer brings in', () => {
   // The same line as under the app's own upload box.
   it.each([false, true])(
     'falls under the terms named below Choose a song, signed in: %s',
-    (signedIn) => {
+    async (signedIn) => {
       store.signedIn = signedIn
       const { container } = render(() => <KaraokeRailPanels {...railProps} />)
 
-      const card = container.querySelector<HTMLElement>(
-        '[data-tour="karaoke.own-song"]',
-      )!
+      const card = await ownSongCard(container)
       const terms = within(card).getByRole('link', { name: 'terms' })
       expect(terms.closest('p')).toHaveTextContent(
         /^By uploading, you accept our terms\.$/,
@@ -713,6 +730,8 @@ describe('a song the singer brings in', () => {
       return button!
     })
     expect(screen.getByText('Separating…')).toBeInTheDocument()
+    // A locked phone, or a closed page, would end the work.
+    expect(screen.getByText('Keep this page open.')).toBeInTheDocument()
     // Nothing to pick now: the progress has the card, without the terms.
     expect(screen.queryByRole('link', { name: 'terms' })).toBeNull()
     await waitFor(() => expect(signal).toBeDefined())

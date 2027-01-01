@@ -85,7 +85,16 @@ for (const vp of VIEWPORTS) {
     test(`the "i" takes a ${vp.least} px press with its glyph unchanged`, async ({
       page,
     }) => {
-      // Arrange: Home's streak card carries InfoPopover's default trigger.
+      // Arrange: Home's streak card carries InfoPopover's default trigger, for
+      // somebody who has practiced.
+      await page.addInitScript(() => {
+        localStorage.setItem(
+          'mercurypitch_exercise_history',
+          JSON.stringify([
+            { type: 'long-note', score: 80, metrics: {}, completedAt: 1 },
+          ]),
+        )
+      })
       await open(page, '/#/home')
       const trigger = page.getByRole('button', { name: 'How the streak works' })
       await expect(trigger).toBeVisible()

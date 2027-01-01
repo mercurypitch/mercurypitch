@@ -18,7 +18,9 @@ import { authVersion } from '@/db/services/user-service'
 import { WeeklyLegendHero } from '@/features/challenges/WeeklyLegendHero'
 import { createDailyGoalProgress, DAILY_GOAL_MIN, } from '@/features/home/daily-goal'
 import { DestinationGallery } from '@/features/home/DestinationGallery'
+import { createPracticed, newHere } from '@/features/home/new-here'
 import { PracticeMailAsk } from '@/features/home/PracticeMailAsk'
+import { FirstSongMount, SongsWaitingMount, } from '@/features/home/SongsWaitingMount'
 import { weekDrillStats } from '@/features/home/week-drill-stats'
 import { dismissNudge, satisfyNudge, shouldShowNudge, } from '@/features/onboarding/account-nudge'
 import { AscentCard } from '@/features/path/AscentCard'
@@ -133,6 +135,8 @@ const HomePage: Component = () => {
     weekDrillStats(Date.now(), exerciseHistory(), syncedWeek()),
   )
 
+  const practiced = createPracticed(streak, goal, syncedWeek, routine.template)
+
   async function onRepair(): Promise<void> {
     const result = await repairStreak()
     void refetchStreak()
@@ -183,6 +187,7 @@ const HomePage: Component = () => {
     // `data-screen`: while Home is the screen, the home document's own h1
     // counts as the page's heading (entry-prelude.css `data-keeps`).
     <div class={styles.page} data-screen="home">
+      <SongsWaitingMount practiced={practiced()} />
       <PracticeMailAsk />
 
       {/* The page's heading, and on the web the only one: the band below
@@ -272,6 +277,7 @@ const HomePage: Component = () => {
       <ReturningSignIn />
 
       <div class={styles.grid}>
+        <FirstSongMount practiced={practiced()} />
         {/* ── Your plan ──────────────────────────────────────────
             The first week's card, across both columns and first in the grid.
             It draws nothing when there is nothing to say, so Home is as it was.
@@ -291,8 +297,8 @@ const HomePage: Component = () => {
             native build, which has no Voice Mirror to open. */}
         <HomeCheckupCardMount />
 
-        {/* ── Streak ─────────────────────────────────────────── */}
-        <section class={`${styles.card} home-streak-card`}>
+        {/* ── Streak, from the first practice on (new-here.ts) ─── */}
+        <section class={`${styles.card} home-streak-card`} hidden={newHere()}>
           <div class={styles.streakTop}>
             <span
               class={`${styles.flame} ${goal().met ? styles.flameLit : ''}`}

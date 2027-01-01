@@ -79,6 +79,8 @@
 }
 
 .yes {
+  /* SongsWaiting's is a link. */
+  text-decoration: none;
   border: 1px solid var(--accent);
   background: var(--accent);
   color: var(--bg-primary);

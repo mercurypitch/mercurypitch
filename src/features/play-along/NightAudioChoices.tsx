@@ -10,6 +10,7 @@ import type { SongPrice } from '@/lib/song-credits'
 import { creditsForSong } from '@/lib/song-credits'
 import { splitsHere } from '@/lib/splits-here'
 import { balanceVersion } from '@/stores/billing-store'
+import { createFirstSong } from '@/stores/first-song-store'
 import { setUvrProcessingMode, uvrProcessingMode, uvrProcessingModeKnown, } from '@/stores/uvr-store'
 import { loadNightAudioFacts } from './night-audio-access'
 import type { NightAudioEligibility, NightAudioFacts, } from './night-audio-eligibility'
@@ -24,6 +25,13 @@ import type { NightMusicImportController } from './useNightMusicImport'
 export function NightAudioChoices(props: {
   controller: NightMusicImportController
 }) {
+  // Karaoke Night asks nobody how their first song should be split: with
+  // credits it goes to our servers, without it stays on the device.
+  // The other rooms ask as before, and need no look at the account's songs.
+  const unasked =
+    untrack(() => props.controller.room) === 'karaoke'
+      ? createFirstSong().unasked
+      : () => false
   const actions = createMemo(() =>
     props.controller.actions().filter((action) => action.audio),
   )
@@ -237,7 +245,7 @@ export function NightAudioChoices(props: {
           )}
         </Show>
       )}
-      <Show when={splitsHere()}>
+      <Show when={splitsHere() && !unasked()}>
         <div
           class={styles.method}
           data-mode={uvrProcessingMode()}
@@ -269,6 +277,8 @@ export function NightAudioChoices(props: {
             </span>
           </button>
         </div>
+      </Show>
+      <Show when={splitsHere()}>
         <p class={styles.methodNote}>
           {uvrProcessingMode() === 'local'
             ? 'First use downloads the separation model.'
@@ -307,7 +317,7 @@ export function NightAudioChoices(props: {
           </Show>
         </div>
       </Show>
-      <Show when={needs() === null && props.controller.file()}>
+      <Show when={needs() === null && !unasked() && props.controller.file()}>
         <div class={styles.autoChoice}>
           <MercuryCheckbox
             checked={automatic()}

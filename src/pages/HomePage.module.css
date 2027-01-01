@@ -121,6 +121,11 @@
   margin: 0 0 12px;
 }
 
+/* Alone in its row while the streak card stands back (new-here.ts). */
+.card[hidden] + :global(.home-legend-card) {
+  grid-column: 1 / -1;
+}
+
 /* ── Streak card ─────────────────────────────────────────── */
 /* `.sessionCard` used to lead this list, left over from when the session
    and progress cards spanned the grid; both classes went away with the

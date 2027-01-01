@@ -42,7 +42,7 @@ const page = async () => {
   const module = await import('@/features/karaoke-night/KaraokePickedSong')
   render(() => <module.KaraokePickedSong onSeparate={vi.fn()} />)
   return {
-    pick: async () => module.keptForServer(song, new AbortController().signal),
+    pick: async () => module.keptForServer(song),
   }
 }
 /** Leaves the page, as Google's sign-in or a link does. What it listened to

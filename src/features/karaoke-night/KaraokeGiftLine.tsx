@@ -17,12 +17,20 @@
 // Its own file so KaraokeRailPanels stays under the size ratchet.
 
 import { onMount, Show } from 'solid-js'
+import type { FeaturedPromo } from '@/db/services/billing-service'
 import { giftCount, giftOfferLine } from '@/lib/launch-gift-copy'
 import { splitsHere } from '@/lib/splits-here'
 import { rememberGiftOffered } from '@/stores/launch-gift-store'
 import { loadFeaturedPromo, offeredPromo } from '@/stores/promo-store'
 import { trackKaraoke } from './funnel'
 import { askForSignUp } from './sign-up-ask'
+
+/** The gift's button, here and on the first visit's card. */
+export function askForGift(promo: FeaturedPromo): void {
+  trackKaraoke('karaoke_gift_signup_tap')
+  rememberGiftOffered(promo)
+  askForSignUp()
+}
 
 export function KaraokeGiftLine() {
   onMount(() => {
@@ -62,11 +70,7 @@ export function KaraokeGiftLine() {
           <button
             type="button"
             class="kn-btn kn-btn--primary kn-gift-btn"
-            onClick={() => {
-              trackKaraoke('karaoke_gift_signup_tap')
-              rememberGiftOffered(promo())
-              askForSignUp()
-            }}
+            onClick={() => askForGift(promo())}
           >
             Create my free account
           </button>

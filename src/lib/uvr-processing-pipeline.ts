@@ -9,15 +9,18 @@ import { ensurePersistentStorage } from '@/db/persistent-storage'
 import { deleteStemBlobById, saveStemBlobDurable, } from '@/db/services/uvr-service'
 import { SONG_NEEDS_SERVER } from '@/lib/song-needs-server.messages'
 import { experimentalFeatureOn } from '@/stores/experimental-features-store'
+import { setUvrModelLoad } from '@/stores/uvr-model-load'
 import type { UvrProcessingMode, UvrSession } from '@/stores/uvr-store'
 import { clearUvrSessionApiId, getUvrSession, setFinalizingUvrSession, setUvrModelError, setUvrModelStatus, setUvrSessionApiIdDurable, setUvrSessionChunkCount, setUvrSessionProvider, showUvrModelNotice, updateUvrSessionProgress, uvrForceWebGpu, } from '@/stores/uvr-store'
 import { computeChunkRanges, UVR_CHUNK_CONFIG } from './audio-chunker'
 import { audioDurationSecs } from './audio-duration'
+import { holdSplitLock } from './broken-off-song'
 
 export { audioDurationSecs } from './audio-duration'
 import { UVR_MODEL_PATH } from './defaults'
 import { deviceNoun } from './device-noun'
 import { IS_NATIVE_BUILD } from './native-build'
+import { platform } from './platform'
 import { splitsHere } from './splits-here'
 import type { OutputFile, UploadProgress } from './uvr-api'
 import { DEFAULT_PROCESS_REQUEST, deleteSession, getOutputFile, pollForCompletion, processAudio, TerminalPollError, } from './uvr-api'
@@ -66,6 +69,7 @@ async function getSeparator(): Promise<VocalSeparator> {
   if (sep === null) {
     sep = new VocalSeparator()
     sep.onNotice = (message) => showUvrModelNotice(message)
+    sep.onLoad = setUvrModelLoad
     separator = sep
   }
 
@@ -89,6 +93,8 @@ async function getSeparator(): Promise<VocalSeparator> {
     const msg = err instanceof Error ? err.message : String(err)
     setUvrModelError(msg)
     throw err
+  } finally {
+    setUvrModelLoad(null)
   }
 }
 
@@ -631,6 +637,16 @@ export interface UvrPipelineOptions {
   onUploadProgress?: UploadProgress
 }
 
+/** A phone that locks itself ends the work, so its screen stays on for it. */
+async function withScreenOn(work: () => Promise<void>): Promise<void> {
+  void platform.keepAwake.enable()
+  try {
+    await work()
+  } finally {
+    void platform.keepAwake.disable()
+  }
+}
+
 export async function runUvrPipeline(
   file: File,
   sessionId: string,
@@ -639,7 +655,11 @@ export async function runUvrPipeline(
   options: UvrPipelineOptions = {},
 ): Promise<void> {
   if (mode === 'local') {
-    await processLocal(file, sessionId, callbacks, options.signal)
+    await holdSplitLock(sessionId, () =>
+      withScreenOn(() =>
+        processLocal(file, sessionId, callbacks, options.signal),
+      ),
+    )
   } else {
     await processServer(
       file,

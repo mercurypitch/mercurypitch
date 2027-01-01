@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SPLITTER_NOT_STARTED_MESSAGE } from '@/lib/splitter-engine'
+import { SPLITTER_NOT_STARTED_MESSAGE } from '@/lib/splitter-messages'
 import { VocalSeparator, WORKER_CRASH_MESSAGE } from '@/lib/vocal-separator'
 
 class MockWorker {

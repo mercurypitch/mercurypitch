@@ -294,12 +294,14 @@ describe('Home', () => {
     expect(boundariesAround(drawn, home.source)).toEqual([])
   })
 
-  it("draws the mount first in the grid, giving it what Home does for today's session", () => {
+  it("draws the mount at the grid's start, giving it what Home does for today's session", () => {
     const grid = elementWith(home, 'class', (v) => v === '{styles.grid}')
     expect(grid !== undefined && ts.isJsxElement(grid)).toBe(true)
     if (grid === undefined || !ts.isJsxElement(grid)) return
 
-    const [first] = meaningfulChildren(grid)
+    // Before it stands only the first song of whoever has not practiced yet.
+    const [song, first] = meaningfulChildren(grid)
+    expect(tagOf(song, home.source)).toBe('FirstSongMount')
     expect(tagOf(first, home.source)).toBe('HomePlanCardMount')
     // The handler is the one call, with Home's routine and Home's session card.
     expect(

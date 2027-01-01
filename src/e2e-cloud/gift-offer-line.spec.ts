@@ -5,8 +5,8 @@
 // While the server features the launch gift and states the launch offer
 // beside it (GET /api/billing/promo/featured, `offer`), every place that
 // offers the gift before sign-up says what using it earns, in one line
-// beneath it. This drives the built pages a visitor lands on (Karaoke Night,
-// the Voice Mirror's results, Settings > Credits) at a phone's width, with
+// beneath it, except Karaoke Night's first visit, which has two ways to weigh
+// already. This drives the built pages a visitor lands on at a phone's width, with
 // every API call answered here, and checks the line is on screen, inside its
 // card, and pushes nothing past the edge. The default e2e build has no API,
 // so this lives in the cloud suite (playwright.cloud.config.ts).
@@ -80,21 +80,14 @@ async function expectLineFits(page: Page, card: Locator): Promise<void> {
 test.use({ viewport: PHONE, isMobile: true, hasTouch: true })
 
 test.describe('the offer line under the launch gift, at 390 px', () => {
-  test('Karaoke Night says it under the gift, above the button', async ({
+  test('Karaoke Night leaves it out until there is a first song', async ({
     page,
   }) => {
     await mockCloud(page, TERMS)
     await page.goto('/karaoke')
 
-    const gift = page.getByTestId('kn-launch-gift')
-    await expectLineFits(page, gift)
-    const lineBox = await gift.getByTestId('gift-offer-line').boundingBox()
-    const buttonBox = await gift
-      .getByRole('button', { name: 'Create my free account' })
-      .boundingBox()
-    expect((lineBox?.y ?? 0) + (lineBox?.height ?? 0)).toBeLessThanOrEqual(
-      buttonBox?.y ?? 0,
-    )
+    await expect(page.getByTestId('kn-launch-gift')).toBeVisible()
+    await expect(page.getByTestId('gift-offer-line')).toHaveCount(0)
   })
 
   test('Settings > Credits says it to a signed-out visitor', async ({

@@ -55,7 +55,7 @@ vi.mock('@/stores/uvr-store', () => ({
   startUvrSession: workflow.startUvrSession,
 }))
 
-import { prepareUvrSong } from './uvr-song-preparation'
+import { prepareUvrSong, runUvrSessionPreparation, } from './uvr-song-preparation'
 
 function sourceFile(): File {
   return new File(['audio'], 'velvet.wav', { type: 'audio/wav' })
@@ -195,6 +195,34 @@ describe('prepareUvrSong', () => {
     ).resolves.toEqual({ status: 'in-flight', sessionId: 'session-server' })
     expect(workflow.startUvrSession).not.toHaveBeenCalled()
     expect(workflow.runUvrPipeline).not.toHaveBeenCalled()
+  })
+
+  it('records the way a second try takes, which may not be the first one', async () => {
+    workflow.sessions = [
+      session('session-broken', {
+        status: 'error',
+        fileHash: 'hash-velvet',
+        processingMode: 'local',
+      }),
+    ]
+    let recorded: UvrSession | undefined
+    workflow.runUvrPipeline.mockImplementation(
+      async (_file, sessionId, _mode, callbacks) => {
+        recorded = workflow.sessions.find(
+          (song) => song.sessionId === sessionId,
+        )
+        await callbacks.onComplete({ outputs: {}, stemMeta: {} })
+      },
+    )
+
+    await runUvrSessionPreparation('session-broken', {
+      file: sourceFile(),
+      mode: 'server',
+    })
+    expect(recorded).toMatchObject({
+      status: 'processing',
+      processingMode: 'server',
+    })
   })
 
   it('does not strand a song behind a stale local processing record', async () => {

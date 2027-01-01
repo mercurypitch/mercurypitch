@@ -9,8 +9,10 @@ import type { InferenceSession, Tensor } from 'onnxruntime-web'
 import { computeChunkRanges, overlapAdd, UVR_CHUNK_CONFIG, } from '../lib/audio-chunker'
 import { IS_DEV } from '../lib/defaults'
 import { getCachedModel, setCachedModel } from '../lib/model-cache'
+import { downloadModel } from '../lib/model-download'
 import { configurePitchEngineAssetsFromEnv } from '../lib/pitch-engine-assets'
-import { loadSplitterEngine, splitterSetupFailure, } from '../lib/splitter-engine'
+import { loadSplitterEngine } from '../lib/splitter-engine'
+import { splitterSetupFailure } from '../lib/splitter-messages'
 import { stftForward, stftInverse } from '../lib/stft-engine'
 
 // A worker is its own module graph: the configuration the main thread gave
@@ -77,6 +79,12 @@ export interface WorkerReadyMessage {
   provider: string
 }
 
+/** How much of the model has been downloaded, from 0 to 1. */
+export interface WorkerLoadMessage {
+  type: 'load'
+  part: number
+}
+
 /** The model is downloaded and the graphics card is being set up. */
 export interface WorkerGpuStartMessage {
   type: 'gpu-start'
@@ -99,6 +107,7 @@ export type WorkerOutMessage =
   | WorkerCompleteMessage
   | WorkerErrorMessage
   | WorkerReadyMessage
+  | WorkerLoadMessage
   | WorkerGpuStartMessage
   | WorkerGpuLostMessage
   | WorkerProviderMessage
@@ -198,13 +207,9 @@ async function loadModel(
 
   if (!buffer) {
     // Fetch from server
-    const resp = await fetch(modelPath)
-    if (!resp.ok) {
-      throw new Error(
-        `Failed to fetch model: ${resp.status} ${resp.statusText}`,
-      )
-    }
-    buffer = await resp.arrayBuffer()
+    buffer = await downloadModel(modelPath, (part) =>
+      postMessage({ type: 'load', part } satisfies WorkerOutMessage),
+    )
     // Cache for next time
     try {
       await setCachedModel(modelPath, buffer)

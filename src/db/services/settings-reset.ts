@@ -48,6 +48,7 @@ const COMES_BACK: ReadonlySet<string> = new Set([
   // Seen, asked or counted already: nobody is asked twice for a reset.
   'pitchperfect_completion_count',
   'pitchperfect_compose_mobile_hint_shown',
+  'pitchperfect_first_song_declined',
   'pitchperfect_last_sign_in',
   'pitchperfect_mic_off_hint_dismissed',
   'pitchperfect_mic_practice_offered',

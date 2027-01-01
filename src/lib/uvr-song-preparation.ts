@@ -85,11 +85,18 @@ function warn(
   options.onWarning?.(warning)
 }
 
-function markProcessing(sessionId: string, focus: boolean): UvrSession | null {
+function markProcessing(
+  sessionId: string,
+  mode: UvrProcessingMode,
+  focus: boolean,
+): UvrSession | null {
   const session = getUvrSession(sessionId)
   if (session === undefined) return null
   const updated: UvrSession = {
     ...session,
+    // A retry can go another way than the first try did, and what becomes of
+    // the song on a reload depends on it.
+    processingMode: mode,
     status: 'processing',
     progress: 0,
     indeterminate: true,
@@ -206,7 +213,7 @@ export async function runUvrSessionPreparation(
   }
   if (cancelled()) return cancelRun()
 
-  if (markProcessing(sessionId, focus) === null) {
+  if (markProcessing(sessionId, options.mode, focus) === null) {
     return {
       status: 'error',
       sessionId,

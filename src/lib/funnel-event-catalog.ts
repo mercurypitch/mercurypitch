@@ -219,6 +219,27 @@ export const KARAOKE_FUNNEL_EVENTS = [
   'karaoke_song_needs_server',
   'karaoke_upload_done',
   'karaoke_upload_error',
+  // Where a song of one's own goes missing, or arrives unseen by the three
+  // above, whose meaning stays as it was so that they compare over time.
+  // Which way it was split, sent with the start: on the device, or on our
+  // servers.
+  'karaoke_upload_on_device',
+  'karaoke_upload_on_server',
+  // Cancel; the page left while the song was being split; and a song that
+  // was broken off, started again from the file the browser kept.
+  'karaoke_upload_cancel',
+  'karaoke_upload_left',
+  'karaoke_upload_again',
+  // Arrived all the same: split on our servers and fetched after the page
+  // was loaded again, and a file that was in the library already.
+  'karaoke_upload_done_later',
+  'karaoke_upload_already_there',
+  // A song brought through the Add music dialog instead. There, done counts
+  // a song that was in the library already as well.
+  'karaoke_add_start',
+  'karaoke_add_done',
+  'karaoke_add_error',
+  'karaoke_add_cancel',
   // Two staging events, deliberately. `karaoke_song_staged` is the one
   // Campaign E bids on, and it must mean the visitor brought a song of
   // their OWN — that is the vocal-remover intent the campaign buys. The
