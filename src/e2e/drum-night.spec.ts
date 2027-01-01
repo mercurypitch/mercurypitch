@@ -4,6 +4,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { Buffer } from 'node:buffer'
+import { loadsModule } from './helpers/loaded-module'
 
 test.use({ launchOptions: { args: ['--mute-audio'] } })
 
@@ -185,13 +186,20 @@ async function instrumentFirstPaint(
       return nativeFetch(...args)
     }) as typeof fetch
 
+    // The dev server's own client keeps its connection alive and puts each
+    // style in place with timers of its own. They are not the page's: the
+    // built app has no such file. First the error's own line, then this
+    // function's, the wrapper's, and the caller's.
+    const byDevServer = (): boolean =>
+      new Error().stack?.split('\n')[3]?.includes('/@vite/client') === true
+
     const nativeSetTimeout = window.setTimeout.bind(window)
     window.setTimeout = ((
       handler: TimerHandler,
       timeout?: number,
       ...args: unknown[]
     ) => {
-      trackedWindow.__drumNightTimeouts += 1
+      if (!byDevServer()) trackedWindow.__drumNightTimeouts += 1
       return nativeSetTimeout(handler, timeout, ...args)
     }) as typeof window.setTimeout
 
@@ -201,7 +209,7 @@ async function instrumentFirstPaint(
       timeout?: number,
       ...args: unknown[]
     ) => {
-      trackedWindow.__drumNightIntervals += 1
+      if (!byDevServer()) trackedWindow.__drumNightIntervals += 1
       return nativeSetInterval(handler, timeout, ...args)
     }) as typeof window.setInterval
 
@@ -509,17 +517,24 @@ async function clickWithRealMouse(page: Page, target: Locator): Promise<void> {
   )
 }
 
-async function loadedDrumPersistenceAssets(page: Page): Promise<string[]> {
+/** The modules that keep Drum projects, and the database under them: the
+ *  build's `vendor-db`, which the dev server serves as `dexie`. */
+const PERSISTENCE_MODULES = [
+  'drum-project-controller',
+  'drum-library-service',
+  'drum-take-history-controller',
+]
+const DATABASE_MODULES = ['vendor-db', 'dexie']
+
+async function loadedDrumPersistenceAssets(
+  page: Page,
+  modules = [...PERSISTENCE_MODULES, ...DATABASE_MODULES],
+): Promise<string[]> {
   const resources = await page.evaluate(() =>
-    performance
-      .getEntriesByType('resource')
-      .map((entry) => entry.name)
-      .filter((name) => name.includes('/assets/')),
+    performance.getEntriesByType('resource').map((entry) => entry.name),
   )
-  return resources.filter((name) =>
-    /\/(?:drum-project-controller|drum-library-service|drum-take-history-controller|vendor-db)-/.test(
-      name,
-    ),
+  return resources.filter((url) =>
+    modules.some((name) => loadsModule(url, name)),
   )
 }
 
@@ -903,10 +918,10 @@ test('opens the standalone Pocket Console without activating runtime capabilitie
   const kitRequests: string[] = []
   page.on('pageerror', (error) => pageErrors.push(error))
   page.on('request', (request) => {
-    if (/\/DrummerSeatView-[^/]+\.js$/.test(request.url())) {
+    if (loadsModule(request.url(), 'DrummerSeatView')) {
       seatRequests.push(request.url())
     }
-    if (/\/DrumKitWorkspace-[^/]+\.js$/.test(request.url())) {
+    if (loadsModule(request.url(), 'DrumKitWorkspace')) {
       kitRequests.push(request.url())
     }
   })
@@ -1432,7 +1447,7 @@ test('lazy-opens a responsive Groove Rack without undersized or overflowing cont
   await instrumentFirstPaint(page)
   const editorResponses: string[] = []
   page.on('response', (response) => {
-    if (/DrumGrooveEditor-[^/]+\.js(?:$|\?)/.test(response.url())) {
+    if (loadsModule(response.url(), 'DrumGrooveEditor')) {
       editorResponses.push(response.url())
     }
   })
@@ -1981,7 +1996,7 @@ test('keeps a mixed authored MIDI on one Score, mixer, and timeline clock @smoke
 }, testInfo) => {
   const playerLoads: string[] = []
   page.on('request', (request) => {
-    if (/\/drum-arrangement-player-[^/]+\.js/.test(request.url()))
+    if (loadsModule(request.url(), 'drum-arrangement-player'))
       playerLoads.push(request.url())
   })
   await page.addInitScript(() => {
@@ -3435,11 +3450,9 @@ test('keeps imported MIDI outside the prepared-project boundary @smoke', async (
   // Songs intentionally initializes the shared, DB-backed source library.
   // The imported-part guard must not cross the separate Drum project/take
   // controllers merely because an authored source became active.
-  expect(
-    (await loadedDrumPersistenceAssets(page)).filter(
-      (asset) => !/\/vendor-db-/.test(asset),
-    ),
-  ).toEqual([])
+  expect(await loadedDrumPersistenceAssets(page, PERSISTENCE_MODULES)).toEqual(
+    [],
+  )
   expect(counts.audio).toBe(0)
   await page.screenshot({
     path: testInfo.outputPath('drum-project-import-guard-1440x900.png'),
