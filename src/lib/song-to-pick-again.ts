@@ -9,7 +9,7 @@
 // is left, somebody is signed in, and nothing is remembered.
 
 import { createSignal } from 'solid-js'
-import { hasValidToken } from '@/db/services/auth-service'
+import { hasUpgradedAccount } from '@/db/services/auth-service'
 
 const KEY = 'pitchperfect_song-picked'
 
@@ -31,11 +31,10 @@ const [pickSongAgain, setPickSongAgain] = createSignal(takeMark())
 export { pickSongAgain }
 
 function leaving(): void {
-  if (hasValidToken()) return
+  // A browser without an account can hold a token of its own all the same.
+  if (hasUpgradedAccount()) return
   try {
     sessionStorage.setItem(KEY, '1')
-    // The Back button can bring this very page again, its song still picked.
-    window.addEventListener('pageshow', takeMark, { once: true })
   } catch {
     // No storage for this tab: the next page just doesn't mention it.
   }
@@ -43,12 +42,15 @@ function leaving(): void {
 
 /** "Sign in" was pressed while a song is picked. */
 export function signInWithPickedSong(): void {
-  window.addEventListener('pagehide', leaving, { once: true })
+  window.addEventListener('pagehide', leaving)
+  // The Back button can bring this very page again, its song still picked.
+  window.addEventListener('pageshow', takeMark)
 }
 
 /** A song is picked, or the picked one put away: nothing to pick again. */
 export function nothingToPickAgain(): void {
   window.removeEventListener('pagehide', leaving)
+  window.removeEventListener('pageshow', takeMark)
   takeMark()
   setPickSongAgain(false)
 }

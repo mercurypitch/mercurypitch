@@ -24,10 +24,15 @@ vi.mock('@/lib/song-credits', () => ({
 vi.mock('@/lib/uvr-song-preparation', () => ({
   songIsHere: async () => Promise.resolve(false),
 }))
-vi.mock('@/db/services/auth-service', () => ({
-  hasValidToken: () => account.signedIn,
-}))
 vi.mock('@/features/karaoke-night/funnel', () => ({ trackKaraoke: vi.fn() }))
+
+/** A token as our servers give it, to an account or to a browser without one. */
+const holdToken = (provider: 'google' | 'anonymous' | null): void => {
+  const inAnHour = Math.floor(Date.now() / 1000) + 3600
+  const claims = btoa(JSON.stringify({ sub: 'one', provider, exp: inAnHour }))
+  if (provider === null) localStorage.removeItem('mp:authToken')
+  else localStorage.setItem('mp:authToken', `e30.${claims}.x`)
+}
 
 const AGAIN = "You're signed in. Pick your song again."
 const song = new File(['x'], 'Night Tram.mp3')
@@ -40,10 +45,15 @@ const page = async () => {
     pick: async () => module.keptForServer(song, new AbortController().signal),
   }
 }
-/** Leaves the page, as Google's sign-in or a link does. */
+/** Leaves the page, as Google's sign-in or a link does. What it listened to
+ *  goes with it, which jsdom's one window doesn't do. */
+const listened = vi.spyOn(window, 'addEventListener')
 const leavePage = () => {
   window.dispatchEvent(new Event('pagehide'))
   cleanup()
+  for (const [name, heard] of listened.mock.calls)
+    window.removeEventListener(name, heard as EventListener)
+  listened.mockClear()
 }
 const signInPressed = async () => {
   const first = await page()
@@ -57,13 +67,18 @@ beforeEach(() => {
   account.signedIn = false
   account.credits = 0
   sessionStorage.clear()
+  holdToken(null)
 })
 afterEach(() => {
-  cleanup()
+  leavePage()
   leave()
 })
 
-it('says to pick the song again, until one is picked', async () => {
+it.each([
+  ['a browser that is new here', null],
+  ['a browser with a token but no account', 'anonymous'],
+] as const)('says to pick the song again, in %s', async (_who, held) => {
+  holdToken(held)
   await signInPressed()
   leavePage()
 
@@ -82,10 +97,23 @@ it('says to pick the song again, until one is picked', async () => {
 
 it('says nothing of a song that stayed here through signing in', async () => {
   await signInPressed()
-  account.signedIn = true // with an e-mail address, on the same page
+  holdToken('google') // here with an e-mail address, on the same page
+  account.signedIn = true
   leavePage()
   await page()
   expect(screen.queryAllByRole('status')).toHaveLength(0)
+})
+
+it('remembers it at the second try too, after the Back button', async () => {
+  await signInPressed()
+  window.dispatchEvent(new Event('pagehide'))
+  window.dispatchEvent(new Event('pageshow')) // this page again, song and all
+  expect(sessionStorage).toHaveLength(0)
+  leavePage()
+  account.signedIn = true
+  account.credits = 1
+  await page()
+  expect(screen.getByRole('status')).toHaveTextContent(AGAIN)
 })
 
 it('says nothing of a song that was put away', async () => {

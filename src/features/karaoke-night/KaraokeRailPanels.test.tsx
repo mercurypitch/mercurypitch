@@ -599,6 +599,7 @@ describe('a song the singer brings in', () => {
           screen.getByRole('button', { name: 'Choose a song' }),
         ).toBeEnabled(),
       )
+      expect(read).toHaveBeenCalledTimes(1)
       expect(preparation.prepareUvrSong).toHaveBeenCalledTimes(1)
       expect(preparation.prepareUvrSong.mock.calls[0][0]).toBe(file)
       read.mockRestore()

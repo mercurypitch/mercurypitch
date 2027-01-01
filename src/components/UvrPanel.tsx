@@ -2764,18 +2764,18 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                 <Show
                   when={uploadQueue.items().length > 0}
                   fallback={
-                    <Show
-                      when={
-                        !IS_NATIVE_BUILD && pickSongAgain() && accountHeld()
-                      }
-                    >
-                      <PickSongAgain
-                        balance={billingMe.latest?.creditBalance ?? null}
-                        onGetCredits={seeThePacks}
-                        textClass="uvr-pick-again"
-                        mainClass="uvr-queue-button uvr-queue-button--primary"
-                      />
-                    </Show>
+                    // Not a condition of the Show: the app's build has to
+                    // leave its words out.
+                    IS_NATIVE_BUILD ? null : (
+                      <Show when={pickSongAgain() && accountHeld()}>
+                        <PickSongAgain
+                          balance={billingMe.latest?.creditBalance ?? null}
+                          onGetCredits={seeThePacks}
+                          textClass="uvr-pick-again"
+                          mainClass="uvr-queue-button uvr-queue-button--primary"
+                        />
+                      </Show>
+                    )
                   }
                 >
                   <div ref={uploadQueueAnchor} data-testid="uvr-upload-queue">
