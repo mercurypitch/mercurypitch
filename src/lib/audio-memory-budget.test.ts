@@ -2,13 +2,16 @@
 // Audio memory budget tests — device classing and the native override seam
 // ============================================================
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { audioMemoryBudget, decodedAudioBudgetBytes, encodedAudioBudgetBytes, nativeDeviceMemoryGb, setNativeDeviceMemoryGb, } from './audio-memory-budget'
 
 const MIB = 1024 * 1024
 const GIB = 1024 * MIB
 
-afterEach(() => setNativeDeviceMemoryGb(null))
+afterEach(() => {
+  setNativeDeviceMemoryGb(null)
+  vi.unstubAllGlobals()
+})
 
 describe('audioMemoryBudget', () => {
   it('gives a reported-mobile device the conservative ceiling', () => {
@@ -28,20 +31,50 @@ describe('audioMemoryBudget', () => {
 
   it('trusts an explicit desktop claim over a narrow viewport', () => {
     // A desktop browser in a small window is still a desktop.
-    const budget = audioMemoryBudget({ mobile: false, matchesNarrow: true })
+    const budget = audioMemoryBudget({ mobile: false, matchesPhone: true })
 
     expect(budget.deviceClass).toBe('desktop')
     expect(budget.encodedBytes).toBe(2 * GIB)
   })
 
-  it('falls back to viewport width when the platform will not say', () => {
-    expect(audioMemoryBudget({ matchesNarrow: true }).deviceClass).toBe(
-      'mobile',
-    )
-    expect(audioMemoryBudget({ matchesNarrow: false }).deviceClass).toBe(
+  it('falls back to the window when the platform will not say', () => {
+    expect(audioMemoryBudget({ matchesPhone: true }).deviceClass).toBe('mobile')
+    expect(audioMemoryBudget({ matchesPhone: false }).deviceClass).toBe(
       'desktop',
     )
   })
+
+  // Safari and Firefox say neither `mobile` nor how much memory there is, so
+  // the window answers. jsdom has no matchMedia, so a small one stands in.
+  it.each([
+    ['a phone upright', 390, 844, true, 'mobile'],
+    ['a phone on its side', 844, 390, true, 'mobile'],
+    ['a large phone on its side', 932, 430, true, 'mobile'],
+    ['a tablet', 1180, 820, true, 'desktop'],
+    ['a laptop with a touchscreen', 1366, 768, true, 'desktop'],
+    ['a low window on a PC', 1440, 480, false, 'desktop'],
+  ] as const)(
+    'takes %s (%ix%i) by its window',
+    (_, width, height, touch, is) => {
+      const feature = (text: string): boolean => {
+        const [name, value] = text.replace(/[()]/gu, '').split(':')
+        const px = Number.parseInt(value ?? '', 10)
+        if (name.trim() === 'max-width') return width <= px
+        if (name.trim() === 'max-height') return height <= px
+        if (name.trim() === 'pointer') return value.trim() === 'coarse' && touch
+        if (name.trim() === 'orientation')
+          return value.trim() === (width > height ? 'landscape' : 'portrait')
+        throw new Error(`not a feature this stand-in knows: ${text}`)
+      }
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query
+          .split(',')
+          .some((part) => part.trim().split(' and ').every(feature)),
+      }))
+
+      expect(audioMemoryBudget().deviceClass).toBe(is)
+    },
+  )
 
   it('gives a desktop the generous ceiling when memory is unreported', () => {
     const budget = audioMemoryBudget({

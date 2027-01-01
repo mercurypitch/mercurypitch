@@ -73,8 +73,9 @@ beforeEach(async () => {
     const rows = db.getRepository<UvrSessionRecord | UvrStemBlob>(name)
     for (const row of await rows.findAll({})) await rows.delete(row.id)
   }
+  // A phone, whichever way it is held: audio-memory-budget.test.ts has both.
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query === '(max-width: 768px)',
+    matches: query.startsWith('(max-width: 768px)'),
   }))
   vi.stubGlobal(
     'URL',
