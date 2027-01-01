@@ -44,8 +44,9 @@ that names the running week must include it next time".
 
 ## The build switches
 
-The owner's rule: on in a test build, TestFlight among them, off in the store
-build, folded like `KARAOKE_IMPORT` and `EAR_LAB_WITH_MERC`. That is exactly
+The owner's rule at first: on in a test build, TestFlight among them, off in
+the store build. Since 1 Jan 2027 a version tag's test build leaves Community
+out too, and a hand-made build with all contents has it. Folded like `KARAOKE_IMPORT` and `EAR_LAB_WITH_MERC`. That is exactly
 `KARAOKE_IMPORT`'s truth table, so no new `define` is needed (the
 `EAR_LAB_WITH_MERC` recipe, PR #1244):
 
@@ -733,7 +734,8 @@ production worker and 4b ships with it.
 with what moved from the paragraph above:
 
 - **The switch.** `NATIVE_COMMUNITY` in `src/lib/native-build.ts`, equal to
-  `KARAOKE_IMPORT`: on in a test build, off in the store build. Two pushed
+  `KARAOKE_IMPORT` at first. Off in the store build and in a version tag's
+  test build, on in a hand-made build with all contents. Two pushed
   screens, `'community'` and `'community-result'`
   (`apps/mercurypitch/src/shell/community/`), each a lazy chunk behind it
   in `NativeShell.tsx`; `pushScreen` refuses both without it.
