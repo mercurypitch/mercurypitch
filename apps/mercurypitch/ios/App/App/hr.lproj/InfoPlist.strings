@@ -1,0 +1,5 @@
+/* What iOS itself asks for the app, in Croatian (hr-HR). Each key is one of
+   Info.plist's, which has the English. */
+
+NSLocalNetworkUsageDescription = "Na karaoke zabavi Mercury Pitch šalje tvoje pjesme izravno na televizor preko tvoje Wi-Fi mreže.";
+NSMicrophoneUsageDescription = "Mercury Pitch sluša kako pjevaš da ti pokaže visinu tona dok ga držiš. Tvoj glas se analizira na ovom uređaju i ne šalje se ni na jedan poslužitelj.";
