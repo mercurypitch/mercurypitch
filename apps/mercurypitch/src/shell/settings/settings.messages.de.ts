@@ -25,6 +25,7 @@ export const MESSAGES = registerCatalog(
 
     // ── Rooms ──
     rooms: 'Räume',
+    hideControls: 'Bedienung beim Singen ausblenden',
     sing: 'Singen',
     singLine: 'Die Optionen stehen im Raum hinter dem Zahnrad',
     karaoke: 'Karaoke',

@@ -51,7 +51,7 @@ import { createVoiceWindowFollower, voiceWindowFor } from '@/lib/voice-window'
 import { keyName, scaleType, setActiveTab, setKeyName, setScaleType, } from '@/stores'
 import { melodyStore } from '@/stores/melody-store'
 import type { LegendCardWords } from '@/stores/native-shell-store'
-import { nativeShellApi, registerRunControls, roomArrivalHeld, singRoomListRequested, takeSingRoomListRequest, } from '@/stores/native-shell-store'
+import { nativeControlsHidden, nativeShellApi, registerRunControls, roomArrivalHeld, singRoomListRequested, takeSingRoomListRequest, } from '@/stores/native-shell-store'
 import { roomWordsHeld } from '@/stores/room-words-store'
 import { savedMidiSongs } from '@/stores/saved-midi-songs-store'
 import { VOCAL_RANGES, vocalRangePreset } from '@/stores/settings-store'
@@ -727,6 +727,17 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
         openRoomPicker: () => {
           setPickerOpen(true)
         },
+        isRoomOverlayOpen: () =>
+          optionsOpen() ||
+          takesOpen() ||
+          songOpen() ||
+          pickerOpen() ||
+          exercisesOpen() ||
+          props.picker.isModalOpen() ||
+          props.picker.trackModalSong() !== null ||
+          takeUndecided(ctx()) ||
+          state() === 'priming',
+        hasError: () => state() === 'denied',
         closeRoomOverlay,
         // The end card IS the decision, so the shell's Keep alert only has
         // something to ask about while that card is open and undecided.
@@ -911,6 +922,7 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
     <div
       class={styles.room}
       data-testid="sing-room"
+      data-controls-hidden={nativeControlsHidden() ? 'true' : undefined}
       style={{
         ...background.resolvedStyle(),
         [SING_GLASS_VAR]: String(glass()),

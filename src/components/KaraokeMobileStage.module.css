@@ -2493,6 +2493,92 @@
   outline-color: transparent;
 }
 
+/* ── The app's room ────────────────────────────────────────
+   Upright, the same stage under the shell's header, whose back button stays.
+   On its side its two columns keep the controls beside the words, and they
+   go from there. While the shell's rail is up (before the first play, and
+   after the song) what stands at the foot stands on the rail. */
+.stage.overlaid.hosted {
+  --under: 0px;
+  --strip: calc(var(--safe-top, 0px) + 102px);
+  --head-ground: calc(174px + var(--safe-top, 0px));
+}
+
+:global(:root[data-shell-rail='on']) .stage.overlaid.hosted {
+  --under: calc(var(--tabbar-total, 64px) - 8px);
+}
+
+.overlaid.hosted .songLine {
+  position: absolute;
+  top: calc(var(--safe-top, 0px) + 52px);
+  right: 0;
+  left: 0;
+  z-index: 4;
+}
+
+.overlaid.hosted .bottomBar {
+  bottom: var(--under);
+  padding: 0;
+  transition: bottom 0.24s ease;
+}
+
+.overlaid.hosted .footGround {
+  height: calc(var(--foot-ground) + var(--under));
+}
+
+.overlaid.hosted .keptGround {
+  height: calc(var(--kept-ground) + var(--under));
+}
+
+.stage.overlaid.hosted .singPill {
+  bottom: calc(var(--levels) + var(--under));
+}
+
+.stage.overlaid.hosted .singName {
+  bottom: calc(var(--levels) + var(--under) + (var(--btn) - 0.8125rem) / 2);
+}
+
+.hides.hosted .songLine {
+  transition:
+    opacity var(--hide-in) var(--hide-back),
+    transform var(--hide-in) var(--hide-back);
+}
+
+.hides.hosted.controlsHidden .songLine {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(calc(var(--hide-lift) * -1));
+  transition:
+    opacity var(--hide-out) var(--hide-leave),
+    transform var(--hide-out) var(--hide-leave);
+}
+
+.hides.hosted.controlsHidden .songLine button {
+  pointer-events: none;
+}
+
+/* The two that float over the stage, not in its bar, glide with the bar. */
+.overlaid.hosted:not(.controlsHidden) .singPill {
+  transition:
+    opacity var(--hide-in) var(--hide-back),
+    transform var(--hide-in) var(--hide-back),
+    height 0.2s ease,
+    bottom 0.24s ease;
+}
+
+/* A press answers at once, not in the time the fade takes. */
+.overlaid.hosted:not(.controlsHidden) .singPill:active {
+  transition:
+    height 0.2s ease,
+    bottom 0.24s ease;
+}
+
+.overlaid.hosted:not(.controlsHidden) .singName {
+  transition:
+    opacity var(--hide-in) var(--hide-back),
+    bottom 0.24s ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stage.hides {
     --hide-out: 120ms;

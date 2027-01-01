@@ -57,6 +57,8 @@ export interface RoomHeaderProps {
   onChip?: () => void
   /** On screen, or fading out behind a pushed screen. Absent means on. */
   visible?: () => boolean
+  /** True while the run shell's hider has faded non-essential chrome. */
+  controlsHidden?: () => boolean
   /**
    * The gear's accessible name: the room says what its sheet holds (the
    * Karaoke room's is "Karaoke options"). Absent means "Practice options".
@@ -97,7 +99,14 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => {
     <div
       ref={root}
       class="mp-room-header"
-      classList={{ 'is-in': on(), 'mp-room-header--pinned': hasPinned() }}
+      classList={{
+        'is-in': on(),
+        'mp-room-header--pinned': hasPinned(),
+        'is-controls-hidden': props.controlsHidden?.() === true,
+      }}
+      data-controls-hidden={
+        props.controlsHidden?.() === true ? 'true' : undefined
+      }
       data-testid="shell-room-header"
     >
       <button
@@ -105,6 +114,7 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => {
         class="mp-iconbtn"
         aria-label={SHELL.back}
         data-testid="shell-room-back"
+        data-controls-stay=""
         onClick={() => props.onBack()}
       >
         <BackIcon />

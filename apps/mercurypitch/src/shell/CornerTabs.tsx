@@ -22,6 +22,8 @@ export interface CornerTabsProps {
   visible: () => boolean
   open: () => boolean
   locked: () => boolean
+  /** True while the run shell's hider has hidden non-essential chrome. */
+  controlsHidden?: () => boolean
   /** A session parked elsewhere, while this run is the one on screen. */
   dot: () => boolean
   current: () => RailItemId
@@ -52,6 +54,7 @@ export const CornerTabs: Component<CornerTabsProps> = (props) => {
         'is-on': props.visible(),
         'is-open': props.visible() && props.open(),
         'is-locked': props.locked(),
+        'is-controls-hidden': props.controlsHidden?.() === true,
       }}
       data-testid="shell-corner"
     >

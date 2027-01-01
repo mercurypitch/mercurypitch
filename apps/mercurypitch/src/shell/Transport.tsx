@@ -36,6 +36,8 @@ export interface TransportProps {
   /** The bars before the first note, counted by the room. */
   countingIn?: () => boolean
   countInBeat?: () => number
+  /** True while the run shell's hider has put down the transport glass. */
+  controlsHidden?: () => boolean
   onStop: () => void
   onToggle: () => void
   onToggleLock: () => void
@@ -47,7 +49,13 @@ export const Transport: Component<TransportProps> = (props) => {
   return (
     <div
       class="mp-transport"
-      classList={{ 'is-locked': props.locked() }}
+      classList={{
+        'is-locked': props.locked(),
+        'is-controls-hidden': props.controlsHidden?.() === true,
+      }}
+      data-controls-hidden={
+        props.controlsHidden?.() === true ? 'true' : undefined
+      }
       data-testid="shell-transport"
     >
       <span class="mp-transport__time" data-testid="shell-transport-time">
@@ -58,6 +66,7 @@ export const Transport: Component<TransportProps> = (props) => {
         class="mp-transport__btn"
         aria-label={SHELL.stop}
         aria-disabled={props.locked()}
+        data-controls-stay=""
         onClick={() => {
           if (props.locked()) return
           void hapticTap()
@@ -77,6 +86,7 @@ export const Transport: Component<TransportProps> = (props) => {
               : SHELL.play
         }
         aria-disabled={props.locked()}
+        data-controls-stay=""
         onClick={() => {
           if (props.locked()) return
           void hapticTap()
@@ -103,6 +113,7 @@ export const Transport: Component<TransportProps> = (props) => {
         class="mp-transport__btn mp-transport__btn--lock"
         aria-label={SHELL.lockControls}
         aria-pressed={props.locked()}
+        data-controls-stay=""
         onClick={() => {
           void hapticTap()
           props.onToggleLock()

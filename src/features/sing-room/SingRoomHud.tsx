@@ -116,6 +116,7 @@ export const NoteChip: Component<NoteChipProps> = (props) => (
     onClick={() => props.onOpenTakes()}
     data-testid="sing-note-chip"
     data-variant={props.signal.variant}
+    data-controls-stay=""
   >
     <span class={styles.noteChipBox} data-testid="sing-note-chip-box">
       <span class={styles.noteChipNote}>

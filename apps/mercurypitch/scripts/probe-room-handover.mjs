@@ -366,6 +366,9 @@ function verbs(page, args, frame, kit) {
     },
     /** Out of a Sing run the way the shell offers: the chip, then Rooms. */
     leaveSing: async () => {
+      // A moved mouse brings the chip back, if the run has hidden it.
+      await page.mouse.move(120, 300)
+      await page.mouse.move(160, 340)
       await page.locator('[data-testid="shell-chip"]').click()
       await page.locator('[data-column-item="rooms"]').click()
       await visible('[data-testid="rooms-alley"]')

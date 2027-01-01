@@ -96,6 +96,7 @@ export function KaraokeAirPlayHint(props: KaraokeAirPlayHintProps) {
             type="button"
             class={styles.close}
             aria-label={ROOM_KIT.close}
+            data-controls-stay
             onClick={() => setClosedIn(airPlayConnection())}
           >
             <X />

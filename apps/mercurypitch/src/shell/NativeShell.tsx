@@ -37,6 +37,7 @@ import { RoomsAlley } from '../alley/RoomsAlley'
 import { registerShellBackHandler } from '../infrastructure/native-shell'
 import { abandonOnboarding, installNativeOnboarding, onboardingMounted, } from '../onboarding/onboarding-layer'
 import { installCommunity, pushCommunity } from './community/community-entry'
+import { bindControlsHider, controlsHidden } from './controls-hider'
 import { CornerTabs } from './CornerTabs'
 import { Dock } from './Dock'
 import { installHistoryDepth } from './history-depth'
@@ -472,6 +473,8 @@ export const NativeShell: Component = () => {
       showAction: showActionNotification,
     })
 
+    onCleanup(bindControlsHider())
+
     // Escape closes the column, which is the only thing on this surface that
     // traps a keyboard user.
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -583,6 +586,7 @@ export const NativeShell: Component = () => {
                 chipIcon={controls().chipIcon}
                 chipLabel={controls().chipLabel}
                 visible={roomHeaderVisible}
+                controlsHidden={controlsHidden}
                 onBack={() => {
                   performBack(shellBackHost())
                 }}
@@ -620,6 +624,7 @@ export const NativeShell: Component = () => {
                 locked={locked}
                 countingIn={countingIn}
                 countInBeat={countInBeat}
+                controlsHidden={controlsHidden}
                 onStop={requestEnd}
                 onToggle={togglePlayPause}
                 onToggleLock={toggleLock}
@@ -631,6 +636,7 @@ export const NativeShell: Component = () => {
             visible={chipVisible}
             open={columnOpen}
             locked={locked}
+            controlsHidden={controlsHidden}
             dot={() => false}
             current={selected}
             stage={stage}

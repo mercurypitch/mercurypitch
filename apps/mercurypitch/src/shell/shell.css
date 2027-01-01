@@ -113,6 +113,9 @@
   --mp-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --mp-out: 220ms;
   --mp-in: 280ms;
+  --mp-hide-out: 480ms;
+  --mp-hide-in: 240ms;
+  --mp-hide-ease-out: cubic-bezier(0.4, 0, 0.2, 1);
   --mp-chip-in: 240ms;
   --mp-gap: 60ms;
   --mp-lift: 16px;
@@ -138,6 +141,9 @@
   --mp-ease: linear;
   --mp-out: 120ms;
   --mp-in: 120ms;
+  --mp-hide-out: 120ms;
+  --mp-hide-in: 120ms;
+  --mp-hide-ease-out: linear;
   --mp-chip-in: 120ms;
   --mp-gap: 0ms;
   --mp-lift: 0px;
@@ -149,6 +155,9 @@
     --mp-ease: linear;
     --mp-out: 120ms;
     --mp-in: 120ms;
+    --mp-hide-out: 120ms;
+    --mp-hide-in: 120ms;
+    --mp-hide-ease-out: linear;
     --mp-chip-in: 120ms;
     --mp-gap: 0ms;
     --mp-lift: 0px;
@@ -1774,4 +1783,120 @@
 .mp-shell :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* ---------- auto-hiding controls while singing ---------- */
+
+/* Header: Back always stays visible and clickable without its glass disc;
+   the room chip and trailing controls fade up and out of reach. */
+.mp-room-header .mp-iconbtn,
+.mp-room-header .mp-room-chip,
+.mp-room-header .mp-room-header__end {
+  transition:
+    opacity var(--mp-hide-in) var(--mp-ease),
+    transform var(--mp-hide-in) var(--mp-ease),
+    background var(--mp-hide-in) var(--mp-ease),
+    color var(--mp-hide-in) var(--mp-ease),
+    border-color var(--mp-hide-in) var(--mp-ease),
+    box-shadow var(--mp-hide-in) var(--mp-ease);
+}
+
+/* A press answers at once, not in the time the fade takes. */
+.mp-room-header .mp-iconbtn:active,
+.mp-room-header .mp-room-chip:active {
+  transition: none;
+}
+
+.mp-room-header.is-in.is-controls-hidden {
+  pointer-events: none;
+}
+
+.mp-room-header.is-in.is-controls-hidden [data-controls-stay] {
+  pointer-events: auto;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition:
+    background var(--mp-hide-out) var(--mp-hide-ease-out),
+    color var(--mp-hide-out) var(--mp-hide-ease-out),
+    border-color var(--mp-hide-out) var(--mp-hide-ease-out),
+    box-shadow var(--mp-hide-out) var(--mp-hide-ease-out);
+}
+
+.mp-room-header.is-in.is-controls-hidden .mp-room-chip,
+.mp-room-header.is-in.is-controls-hidden .mp-room-header__end {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(calc(var(--mp-lift) * -1));
+  transition:
+    opacity var(--mp-hide-out) var(--mp-hide-ease-out),
+    transform var(--mp-hide-out) var(--mp-hide-ease-out);
+}
+
+/* Transport: outer glass capsule and button discs melt away while icons
+   and elapsed time remain in place and actionable on the first tap. */
+.mp-transport {
+  transition:
+    background var(--mp-hide-in) var(--mp-ease),
+    border-color var(--mp-hide-in) var(--mp-ease),
+    box-shadow var(--mp-hide-in) var(--mp-ease);
+}
+
+.mp-transport__btn {
+  transition:
+    background var(--mp-hide-in) var(--mp-ease),
+    color var(--mp-hide-in) var(--mp-ease);
+}
+
+/* In step with the glass it stands on. */
+.mp-transport__time {
+  transition: color var(--mp-hide-in) var(--mp-ease);
+}
+
+.mp-transport.is-controls-hidden .mp-transport__time {
+  transition: color var(--mp-hide-out) var(--mp-hide-ease-out);
+}
+
+.mp-transport.is-controls-hidden {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition:
+    background var(--mp-hide-out) var(--mp-hide-ease-out),
+    border-color var(--mp-hide-out) var(--mp-hide-ease-out),
+    box-shadow var(--mp-hide-out) var(--mp-hide-ease-out);
+}
+
+.mp-transport.is-controls-hidden .mp-transport__btn {
+  background: transparent;
+  transition:
+    background var(--mp-hide-out) var(--mp-hide-ease-out),
+    color var(--mp-hide-out) var(--mp-hide-ease-out);
+}
+
+.mp-transport.is-controls-hidden .mp-transport__btn--primary {
+  color: var(--accent);
+}
+
+/* Without their glass these stand on the room, and a room is dark in the light
+   theme too: its inks (.mp-dark-stage in src/styles/dark-stage.css). */
+.mp-room-header.is-in.is-controls-hidden [data-controls-stay],
+.mp-transport.is-controls-hidden {
+  --text-primary: #e6edf3;
+  --text-secondary: #a8b3bf;
+  --accent: #58a6ff;
+}
+
+/* Corner tab chip hides while singing. */
+.mp-corner.is-on.is-controls-hidden .mp-chip {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(var(--mp-lift));
+  transition:
+    opacity var(--mp-hide-out) var(--mp-hide-ease-out),
+    transform var(--mp-hide-out) var(--mp-hide-ease-out);
 }

@@ -107,6 +107,16 @@ export interface NativeRunControls {
   /** The instrument on the chip. Absent means the microphone. */
   readonly chipIcon?: 'piano' | 'guitar'
   /**
+   * Whether the room currently has a sheet, picker, modal or end card open
+   * over its stage. The shell's controls auto-hider holds controls shown
+   * while this is true.
+   */
+  isRoomOverlayOpen?: () => boolean
+  /** Whether the room's song or stage is loading (holds controls shown). */
+  isLoading?: () => boolean
+  /** Whether the room is showing an error or refused-device state (holds controls shown). */
+  hasError?: () => boolean
+  /**
    * Close the topmost thing the ROOM has over its own stage, if there is
    * one, and say whether anything closed.
    *
@@ -626,4 +636,35 @@ export function registerPushedBarEnd(element: HTMLElement): () => void {
   return () => {
     setBarEnd((current) => (current === element ? null : current))
   }
+}
+
+// ── Auto-hiding stage controls (run shell -> Sing and Karaoke) ──
+//
+// One hider lives in the shell's `controls-hider.ts` and drives both the shell's own
+// chrome (header, transport, corner chip) and the active room under it (Sing
+// HUD row 1 + exercise row, hosted Karaoke chrome). Rooms read this signal
+// and never run a second timer of their own; interactive controls like the
+// hosted scrubber can hold the shell's hider through `holdNativeControls`.
+
+const [controlsHiddenSignal, setControlsHiddenSignal] = createSignal(false)
+let nativeHoldHandler: ((key: string, active: boolean) => void) | null = null
+
+/** True while the native run shell has hidden stage controls. */
+export const nativeControlsHidden = controlsHiddenSignal
+
+export function setNativeControlsHidden(hidden: boolean): void {
+  setControlsHiddenSignal(hidden)
+}
+
+export function registerNativeControlsHold(
+  handler: (key: string, active: boolean) => void,
+): () => void {
+  nativeHoldHandler = handler
+  return () => {
+    if (nativeHoldHandler === handler) nativeHoldHandler = null
+  }
+}
+
+export function holdNativeControls(key: string, active: boolean): void {
+  nativeHoldHandler?.(key, active)
 }

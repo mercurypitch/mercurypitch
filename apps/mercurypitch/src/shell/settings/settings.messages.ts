@@ -44,6 +44,9 @@ const EN = {
 
   // ── Rooms ──
   rooms: 'Rooms',
+  // A switch above Sing and Karaoke, on from the start: hides stage controls
+  // while singing in both rooms.
+  hideControls: 'Hide controls while singing',
   sing: 'Sing',
   // Under Sing: its options are on the room's own screen, behind a gear.
   singLine: "Its options are behind the room's gear",
@@ -103,6 +106,7 @@ const BUDGETS = {
   appearance: 18,
   deleteAccount: 34,
   rooms: 45,
+  hideControls: 34,
   sing: 38,
   karaoke: 34,
   privacy: 45,
