@@ -69,7 +69,10 @@ export const FIRST_PAINT_BUDGETS_KB = {
   // Raised to 51 on 2027-01-01: the stage draws the singer's dot by rules it
   // shares with the Zen view (src/lib/singer-dot.ts), some 1.7 KB that a cast
   // song needs from its first picture on: 51,720 B against 51,200.
-  'cast-receiver.html': 51,
+  // Raised to 56 on 2027-01-02: the stage keeps pictures of what stands still
+  // and stamps them (src/lib/tv-stage/stills.ts, lyric-rows.ts), some 4.6 KB
+  // that every song is drawn with: about 56,400 B against 52,224.
+  'cast-receiver.html': 56,
 
   // The Voice Mirror and the three pages that open it. Measured 315 on
   // 2026-12-31, and 3149 before the broad manualChunks rules were deleted,
