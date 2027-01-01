@@ -8,7 +8,7 @@
 
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { Scrubber } from '@/components/mobile/Scrubber'
 
 afterEach(cleanup)
@@ -106,47 +106,5 @@ describe('the mark on the seek bar', () => {
       <Scrubber value={0} duration={0} onSeek={() => {}} mark={30} />
     ))
     expect(screen.queryByTestId('scrubber-mark')).toBeNull()
-  })
-})
-
-describe('the line on a stage whose controls hide', () => {
-  it('seeks to where the finger came down, though the line is shorter once the controls are back', () => {
-    const [length, setLength] = createSignal(520)
-    const onSeek = vi.fn()
-    render(() => (
-      <Scrubber value={0} duration={60} onSeek={onSeek} stay hidden />
-    ))
-    const line = screen.getByRole('slider')
-    line.getBoundingClientRect = () =>
-      ({ left: 800 - length(), width: length() }) as DOMRect
-    line.setPointerCapture = () => undefined
-    const touch = (type: string, clientX: number): void => {
-      const event = new MouseEvent(type, {
-        bubbles: true,
-        cancelable: true,
-        clientX,
-      })
-      Object.defineProperties(event, {
-        pointerId: { value: 1 },
-        pointerType: { value: 'touch' },
-        isPrimary: { value: true },
-      })
-      line.dispatchEvent(event)
-    }
-    // The stage hears the touch first, and its controls take their room back.
-    document.body.addEventListener('pointerdown', () => setLength(288), {
-      capture: true,
-      once: true,
-    })
-
-    touch('pointerdown', 540)
-    const second = new MouseEvent('pointerdown', { bubbles: true })
-    Object.defineProperty(second, 'isPrimary', { value: false })
-    document.body.dispatchEvent(second)
-    touch('pointermove', 543)
-    touch('pointerup', 543)
-
-    expect(onSeek).toHaveBeenCalledTimes(1)
-    expect(onSeek.mock.calls[0]![0]).toBeCloseTo(30.6, 1)
   })
 })

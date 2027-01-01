@@ -39,7 +39,8 @@ export function markCutLines(
 /**
  * Where to scroll for the line being sung when the middle of its room is too
  * high for it: a long one in large letters on a small phone would begin under
- * the strip, so it begins right below. Null when the middle will do.
+ * the strip, so it begins right below, or where the stage has the words begin
+ * (its scroll-padding). Null when the middle will do.
  */
 export function scrollClearOfEdge(
   over: OverTheWords,
@@ -60,7 +61,8 @@ export function scrollClearOfEdge(
   const above = inPx(style.scrollPaddingTop)
   const below = inPx(style.scrollPaddingBottom)
   const middle = above + (words.height - above - below - box.height) / 2
-  return words.top + middle >= edge ? null : scroller.scrollTop + box.top - edge
+  const from = Math.max(edge, words.top + above)
+  return words.top + middle >= from ? null : scroller.scrollTop + box.top - from
 }
 
 function lowestEdge(over: OverTheWords): number | null {

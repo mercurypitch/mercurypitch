@@ -1697,8 +1697,7 @@
   --head-ground: calc(112px + var(--safe-top, 0px));
   --foot-ground: calc(258px + var(--foot));
   --kept-ground: calc(196px + var(--foot));
-  /* How much of it is solid. The words end above the song's line, and on the
-     two flat shapes between two of them, not in the middle of one. */
+  /* How much of it is solid: the words end above the song's line. */
   --kept-solid: 71%;
 
   display: block;
@@ -1712,38 +1711,31 @@
   bottom: 0;
   left: 0;
   z-index: 1;
+  /* Where the words come up out of the dark, and where they go into it. */
+  --words-from: 0%;
+  --words-whole-from: 11%;
+  --words-whole-to: 84%;
+  --words-to: 99%;
   mask-image: linear-gradient(
     180deg,
-    transparent 0,
-    #000 11%,
-    #000 84%,
-    transparent 99%
+    transparent var(--words-from),
+    #000 var(--words-whole-from),
+    #000 var(--words-whole-to),
+    transparent var(--words-to)
   );
   -webkit-mask-image: linear-gradient(
     180deg,
-    transparent 0,
-    #000 11%,
-    #000 84%,
-    transparent 99%
+    transparent var(--words-from),
+    #000 var(--words-whole-from),
+    #000 var(--words-whole-to),
+    transparent var(--words-to)
   );
 }
 
 /* Your pitch stays on screen: the words begin under its strip. */
 .overlaid.withRibbon .lyrics {
-  mask-image: linear-gradient(
-    180deg,
-    transparent calc(var(--strip) + var(--strip-height) + 9px),
-    #000 calc(var(--strip) + var(--strip-height) + 17px),
-    #000 84%,
-    transparent 99%
-  );
-  -webkit-mask-image: linear-gradient(
-    180deg,
-    transparent calc(var(--strip) + var(--strip-height) + 9px),
-    #000 calc(var(--strip) + var(--strip-height) + 17px),
-    #000 84%,
-    transparent 99%
-  );
+  --words-from: calc(var(--strip) + var(--strip-height) + 9px);
+  --words-whole-from: calc(var(--strip) + var(--strip-height) + 17px);
 }
 
 /* A line the head or the strip would cut goes as a whole (cut-lines.ts). */
@@ -2005,9 +1997,15 @@
   --line: calc(var(--row) + 26px);
   --levels: calc(var(--row) + 4px);
   --head-ground: calc(84px + var(--safe-top, 0px));
-  --foot-ground: calc(110px + var(--foot));
-  --kept-ground: calc(96px + var(--foot));
-  --kept-solid: 84%;
+  --foot-solid: calc(var(--row) + var(--play) + 6px);
+  --foot-ground: calc(var(--foot-solid) + 22px);
+  --line-away: calc(var(--foot) + 4px);
+  --foot-fade: 24px;
+  --under-strip: 12px;
+  /* Smaller on the lowest phones, so that a line of three rows still ends
+     above the row. */
+  --letters: clamp(1.25rem, calc(var(--tall) * 0.074), 1.8rem);
+  --leading: 1.28;
   /* What stands left of the song's line (mic, transport, the time) and right
      of it (the time, the levels, the key). */
   --seek-left: 284px;
@@ -2042,7 +2040,7 @@
 }
 
 /* A little above the middle, so that two lines to come fit under the one
-   being sung. With the strip over them the words keep to the middle. */
+   being sung. */
 .overlaid.oneRow:not(.withRibbon) .lyrics {
   scroll-padding-bottom: 22%;
 }
@@ -2057,11 +2055,6 @@
 
 .overlaid.oneRow.withRibbon .lyrics::before {
   height: max(40%, calc(var(--strip) + var(--strip-height) + 52px));
-}
-
-.overlaid.oneRow .line {
-  margin-bottom: 0.72em;
-  font-size: calc(1.8rem * var(--lyrics-scale, 1));
 }
 
 .overlaid.oneRow .transport {
@@ -2089,10 +2082,10 @@
 }
 
 /* ── A computer or a television: read from the sofa ──
-   Drawn for 1920 by 1080 and scaled to the window by --u, a pixel of that
+   Drawn for 1920 by 1080 and scaled to the stage by --u, a pixel of that
    drawing; what is touched and read keeps a floor. */
 .overlaid.wide {
-  --u: min(calc(100vw / 1920), calc(100vh / 1080));
+  --u: min(calc(100vw / 1920), calc(var(--tall) / 1080));
   --btn: max(44px, calc(80 * var(--u)));
   --play: max(58px, calc(104 * var(--u)));
   --icon: max(20px, calc(36 * var(--u)));
@@ -2106,18 +2099,18 @@
   --strip: calc(54 * var(--u) + var(--btn));
   --strip-height: max(56px, calc(84 * var(--u)));
   --head-ground: calc(210 * var(--u));
-  --foot-ground: calc(var(--line) + 178 * var(--u));
-  /* It begins under the second line to come, and is solid where a third one
-     would begin: the line being sung stands at 44% of the height. */
-  --kept-solid: clamp(
-    calc(var(--line) + 8px),
-    calc(56vh - 398 * var(--u)),
-    calc(var(--line) * 1.3)
+  --foot-solid: calc(var(--line) + 38px);
+  --foot-ground: calc(var(--foot-solid) + 96 * var(--u));
+  --line-away: max(
+    14px,
+    calc(24 * var(--u)),
+    calc(var(--safe-bottom, 0px) + 6px)
   );
-  --kept-ground: max(
-    calc(var(--kept-solid) + 12px),
-    min(calc(56vh - 342 * var(--u)), calc(var(--line) * 1.62))
-  );
+  --foot-fade: max(24px, calc(60 * var(--u)));
+  /* A notice in the corner reaches as far down as this. */
+  --under-strip: 32px;
+  --letters: max(1.75rem, calc(76 * var(--u)));
+  --leading: 1.22;
   --scrubber-height: max(4px, calc(6 * var(--u)));
 }
 
@@ -2198,16 +2191,6 @@
   height: 58%;
 }
 
-.overlaid.wide .line {
-  margin-bottom: 0.72em;
-  font-size: calc(max(1.75rem, 76 * var(--u)) * var(--lyrics-scale, 1));
-  line-height: 1.22;
-}
-
-.overlaid.wide .lyricsNoted .line {
-  line-height: 2.15;
-}
-
 .overlaid.wide .transportMain {
   gap: calc(44 * var(--u));
 }
@@ -2259,6 +2242,73 @@
     right: var(--edge-right);
     left: auto;
   }
+}
+
+/* ── The row that goes ──
+   On its side a screen has no height to spare. So once the controls hide, the
+   whole row goes with them, the song's line glides down to the foot, and the
+   words have that room too. They stand where they stood: the row comes back
+   over lines still to come, never over the one being sung. */
+.overlaid.rowGoes {
+  /* The stage ends on the cookie question, and on a tablet above the browser's
+     bars: 100vh counts what they cover. */
+  --tall: calc(100vh - var(--consent-banner-space, 0px));
+}
+
+@supports (height: 100dvh) {
+  .overlaid.rowGoes {
+    --tall: calc(100dvh - var(--consent-banner-space, 0px));
+  }
+}
+
+.overlaid.rowGoes .keptGround {
+  display: none;
+}
+
+.overlaid.rowGoes .footGround {
+  background: linear-gradient(
+    0deg,
+    #0c0515 0,
+    #0c0515 var(--foot-solid),
+    rgba(12, 5, 21, 0) 100%
+  );
+}
+
+.overlaid.rowGoes .lyrics {
+  --row-of-words: calc(
+    var(--letters) * var(--leading) * var(--lyrics-scale, 1)
+  );
+  --words-whole-to: calc(100% - var(--line-away) - 6px - var(--foot-fade));
+  --words-to: calc(100% - var(--line-away) - 6px);
+}
+
+/* The notes' room over each row is room under the strip too. */
+.overlaid.rowGoes .lyricsNoted {
+  --leading: 2.15;
+  --under-strip: 8px;
+}
+
+/* Your pitch stands over the words: the one being sung begins below it, and
+   what is left is for the lines to come. Its room is two rows; a longer line
+   begins where that begins (scrollClearOfEdge in cut-lines.ts). */
+.overlaid.rowGoes.withRibbon .lyrics {
+  --sung-from: calc(var(--strip) + var(--strip-height) + var(--under-strip));
+
+  scroll-padding-top: var(--sung-from);
+  scroll-padding-bottom: max(
+    0px,
+    calc(var(--tall) - var(--sung-from) - 2 * var(--row-of-words))
+  );
+}
+
+.overlaid.rowGoes.withRibbon .lyrics::after {
+  height: 85%;
+}
+
+.overlaid.rowGoes .line {
+  margin-bottom: 0.72em;
+  font-size: calc(var(--letters) * var(--lyrics-scale, 1));
+  line-height: var(--leading);
 }
 
 /* In one row the levels' names stand under them, and the song's two times at
@@ -2457,14 +2507,60 @@
     transform var(--hide-out) var(--hide-leave);
 }
 
-/* Between the controls the song's line is short: alone, it has the row's end. */
-.overlaid.oneRow .seek {
-  transition: right var(--hide-in) var(--hide-back);
+/* Where the row goes, its controls go as one and take no touch. */
+.hides.rowGoes .transport {
+  transition:
+    opacity var(--hide-in) var(--hide-back),
+    transform var(--hide-in) var(--hide-back);
+}
+
+.hides.rowGoes.controlsHidden .transport {
+  opacity: 0;
+  transform: translateY(var(--hide-lift));
+  transition:
+    opacity var(--hide-out) var(--hide-leave),
+    transform var(--hide-out) var(--hide-leave);
+}
+
+.hides.rowGoes.controlsHidden .transport .levelAnchor,
+.hides.rowGoes.controlsHidden .transport .transportKeySlot {
+  transform: none;
+}
+
+/* Any touch down there brings the row back, and a swipe scrolls the words. So
+   the song's line takes none at the foot: its reach for a finger went over the
+   places of the buttons. Pause still hears a mouse left lying on it. */
+.hides.rowGoes.controlsHidden .bottomBar,
+.hides.rowGoes.controlsHidden .bottomBar .seek {
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  .hides.rowGoes.controlsHidden .bottomBar .playBtn {
+    pointer-events: none;
+  }
+}
+
+/* The song's line goes down to the foot. Between the controls of one row it is
+   short: alone, it has the whole width. */
+.overlaid.rowGoes .seek {
+  transition:
+    transform var(--hide-in) var(--hide-back),
+    left var(--hide-in) var(--hide-back),
+    right var(--hide-in) var(--hide-back);
+}
+
+.overlaid.rowGoes.controlsHidden .seek {
+  transform: translateY(calc(var(--line) - var(--line-away)));
+  transition:
+    transform var(--hide-out) var(--hide-leave),
+    left var(--hide-out) var(--hide-leave),
+    right var(--hide-out) var(--hide-leave);
 }
 
 .overlaid.oneRow.controlsHidden .seek {
   right: var(--edge-right);
-  transition: right var(--hide-out) var(--hide-leave);
+  left: var(--edge-left);
 }
 
 /* Its pulse would hold it on screen: an animation outranks the fade. */
@@ -2621,8 +2717,26 @@
     transition: opacity var(--hide-in) var(--hide-back);
   }
 
-  .overlaid.oneRow .seek,
-  .overlaid.oneRow.controlsHidden .seek {
+  /* The song's line doesn't glide: it fades in where it stands next. */
+  .overlaid.rowGoes .seek {
     transition: none;
+    animation: seekBack var(--hide-in) linear;
+  }
+
+  .overlaid.rowGoes.controlsHidden .seek {
+    transition: none;
+    animation-name: seekAway;
+  }
+}
+
+@keyframes seekBack {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes seekAway {
+  from {
+    opacity: 0;
   }
 }

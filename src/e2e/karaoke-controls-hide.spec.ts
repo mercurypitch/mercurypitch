@@ -7,8 +7,9 @@
 //   - with lyrics, the controls lie over them and go after 4 s (5 s on a
 //     television), and no word moves by a pixel, going or coming back;
 //   - no control covers another, and a finger has 44 px for each;
-//   - while they are away, a touch on a line only brings them back, and
-//     Pause, which stays, works at the first touch;
+//   - while they are away, a touch on a line only brings them back; on a phone
+//     held upright, Pause and the song's line stay and work at the first touch
+//     (the wide stage's row goes whole: karaoke-lyrics-room.spec.ts);
 //   - a remote's first arrow only brings them back, its focus where it was;
 //   - without lyrics the finder is between the controls, and nothing goes;
 //   - with motion off they fade where they stand;
@@ -168,10 +169,10 @@ test.describe('with a finger', () => {
     })
   }
 
-  test('on its side, the line answers where the finger came down, though it is shorter with the controls back @smoke', async ({
+  test("upright, the song's line answers the first touch while the rest is away @smoke", async ({
     page,
   }) => {
-    await openZenStage(page, { viewport: { width: 844, height: 390 } })
+    await openZenStage(page, { viewport: { width: 390, height: 844 } })
     await playTheLongLine(page)
     await away(page)
     await settled(page)
