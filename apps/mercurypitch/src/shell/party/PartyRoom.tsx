@@ -29,6 +29,7 @@ import type { SongNews, SongRefusal } from './party-songs'
 import { dropRefusal, packedPercent, picked, readAgain, refusal, retry, songNews, } from './party-songs'
 import { amHost, isMe, isMine, online, say } from './party-state'
 import { PartyAddSheet } from './PartyAddSheet'
+import { PartyTvControls } from './PartyTvControls'
 
 /** Songs one phone can have waiting (PARTY_LIMITS.maxWaitingPerGuest). */
 const WAITING_MAX = 3
@@ -177,6 +178,11 @@ function Stage(props: {
   // A TV that went away for a moment comes back to a mic that is on.
   const maySing = (): boolean =>
     canSing(current()) && (isTvUp() || micPhase() !== 'off')
+  /** What the host sets on the TV for the song that is on, a video aside. */
+  const setsTv = (): PublicItem | null => {
+    const song = current()
+    return amHost() && isTvUp() && song?.media.kind !== 'youtube' ? song : null
+  }
   const canGoOn = (): boolean =>
     ended() !== null &&
     amHost() &&
@@ -238,6 +244,9 @@ function Stage(props: {
       </Show>
       <Show when={maySing() ? current() : null}>
         {(song) => <PartyMic itemId={song().id} />}
+      </Show>
+      <Show when={setsTv()}>
+        {(song) => <PartyTvControls party={props.party} song={song()} />}
       </Show>
     </section>
   )

@@ -11,7 +11,7 @@ import type { IceServer } from '../../../../../workers/party-worker/src/protocol
 import { FakeSocket, item, ME, SERVER, settle, state, stubServer, } from './party.test-fixtures'
 import { partyCode, tvAddress } from './party-address'
 import { endParty, joinParty, lastCode, leaveParty, outReason, phase, } from './party-session'
-import { addSong, picked, refusal, songNews } from './party-songs'
+import { addSong, isSendingNow, picked, refusal, songNews } from './party-songs'
 import { amHost, party } from './party-state'
 
 vi.mock('@/lib/native-build', () => ({ UVR_ORIGIN: 'https://party.example' }))
@@ -497,6 +497,26 @@ describe('a song of this phone', () => {
     socket.says({ t: 'want', itemId: 'a', songId: 'song-a' })
     leaveParty()
 
+    expect(sent[0].stopped).toBe(true)
+  })
+
+  it('keeps the phone awake until its original singer is there too', async () => {
+    const socket = await inside()
+    await addSong(SONG)
+    socket.says({
+      t: 'state',
+      s: state({ current: item('a', { arrival: 'coming' }) }),
+    })
+    socket.says({ t: 'want', itemId: 'a', songId: 'song-a' })
+    sent[0].events.onDone()
+    expect(isSendingNow()).toBe(false)
+    sent[0].events.onVoice?.(true)
+    expect(isSendingNow()).toBe(true)
+    sent[0].events.onVoice?.(false)
+    expect(isSendingNow()).toBe(false)
+
+    sent[0].events.onVoice?.(true)
+    leaveParty()
     expect(sent[0].stopped).toBe(true)
   })
 })
