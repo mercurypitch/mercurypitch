@@ -23,6 +23,12 @@ declare const __APP_CHANNEL__: 'dev' | 'ci' | 'release'
  */
 declare const __PITCH_ENGINE_BYTES__: number
 
+/**
+ * Whether this is a test build of the store contents. Undefined under vitest
+ * and in the store pictures' build. Only the shell reads it.
+ */
+declare const __STORE_TEST_BUILD__: boolean | undefined
+
 // Build-time configuration this shell reads. Declared rather than left to
 // Vite's `[key: string]: any` index signature, so a typo in the name is a
 // compile error here instead of an empty string on a phone.

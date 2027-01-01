@@ -54,8 +54,8 @@ its store value.
   without Cloud, read from its sourcemaps, has none of RevenueCat's modules), so nothing configures them.
 - **The worker.** No change. The switch for sandbox purchases in a store review
   ([store-review-purchases.md](store-review-purchases.md)) has no purchase to serve, so it stays off.
-- **The `all` contents.** Cloud stays on there. After the flip, a tag's TestFlight build has no Cloud, and a
-  tester gets it from a `contents: all` dispatch, which adds Community too.
+- **The `all` contents.** Cloud stays on there, and so in a tag's TestFlight build, which carries all but
+  Community. A test build without Cloud is then a dispatch on the tag with the inputs left as they are.
 
 ## The pull request
 
@@ -99,7 +99,7 @@ run, then PR Gate's two steps for the build without Cloud deleted and the workfl
    - "The free taste" in [ear-rooms.md](../ear-rooms.md) says the same; it should say that the store build
      has no gate;
    - in `.github/workflows/mercurypitch-mobile.yml`, the comment above `testflight-purchase-mode` says a
-     TestFlight build sells Mercury Pitch Cloud: after the flip only a `contents: all` dispatch does.
+     TestFlight build sells Mercury Pitch Cloud: after the flip one with the store contents does not.
 5. **What it builds.** On the flipped table a build with nothing set (the dev worker) names itself
    `store contents` with `KARAOKE_IMPORT=off`, and assert-bundle passes it on every check, the word scan
    included ("says none of Cloud's words (25 words, 126248 strings read)", as for the build without Cloud

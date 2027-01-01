@@ -238,3 +238,27 @@ describe('the language choice constant', () => {
     ])
   }, 60000)
 })
+
+// Two TestFlight builds of one version looked the same on the phone (1 Jan
+// 2027). A test build of the store contents says so beside its version
+// (src/shell/settings/device-facts.ts); the store binary says nothing.
+describe('the store version constant', () => {
+  const KEY = '__STORE_TEST_BUILD__'
+
+  it('is on in a test build of the store contents alone', async () => {
+    const store = await nativeDefine({ MERCURYPITCH_API_TARGET: 'dev' })
+    const all = await nativeDefine({
+      MERCURYPITCH_API_TARGET: 'dev',
+      MERCURYPITCH_CONTENTS: 'all',
+      MERCURYPITCH_OFF: 'NATIVE_COMMUNITY',
+    })
+
+    expect([store[KEY], all[KEY]]).toEqual(['true', 'false'])
+  }, 60000)
+
+  it('is off in the store binary', async () => {
+    const binary = await nativeDefine({ MERCURYPITCH_API_TARGET: 'production' })
+
+    expect(binary[KEY]).toBe('false')
+  }, 60000)
+})

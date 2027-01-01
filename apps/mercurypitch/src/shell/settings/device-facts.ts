@@ -34,7 +34,8 @@ export interface DeviceFacts {
   model: string | null
   /** "iOS 26.0". */
   system: string | null
-  /** "0.6.0 (380)". */
+  /** "0.6.0 (380)", and "0.6.0 (380) store version" in a test build of the
+   *  store contents. */
   version: string | null
 }
 
@@ -162,12 +163,20 @@ async function readDevice(): Promise<Pick<DeviceFacts, 'model' | 'system'>> {
   }
 }
 
+/**
+ * A test build that carries the store's contents and not every room. In
+ * English, for the people who test, and a constant of the module so that it
+ * folds: the store binary carries no such words.
+ */
+const STORE_TEST_BUILD: boolean =
+  typeof __STORE_TEST_BUILD__ !== 'undefined' && __STORE_TEST_BUILD__
+
 /** The version with its build, or null where the binary has no record. */
 async function readVersion(): Promise<string | null> {
   const identity = await readAppIdentity()
-  return identity === null
-    ? null
-    : versionLine(identity.version, identity.build)
+  if (identity === null) return null
+  const line = versionLine(identity.version, identity.build)
+  return STORE_TEST_BUILD ? `${line} store version` : line
 }
 
 /** Read the phone and the app. Never throws. */

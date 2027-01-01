@@ -73,7 +73,9 @@ const storeBinary = args.includes(STORE_BINARY_FLAG)
  * by the words of its line (developerLine, apps/mercurypitch/src/shell/
  * more-lines.ts): its ternary folds away, and the line goes with it. About's
  * line on a test build (apps/mercurypitch/src/shell/settings/AboutScreen.tsx),
- * by its test id, for the same reason. And
+ * by its test id, for the same reason. And the word a test build of the store
+ * contents has beside its version (apps/mercurypitch/src/shell/settings/
+ * device-facts.ts). And
  * the free taste section (apps/mercurypitch/src/shell/FreeTastePanel.tsx)
  * by its test ids, and the waiver it sets, by its key
  * (src/stores/free-taste-store.ts): the store reads it only behind the
@@ -105,6 +107,7 @@ const FINGERPRINTS = [
   '[subscription] ',
   'production server',
   'about-test-build',
+  ' store version',
   'dev-free-taste',
   'mp:free-taste-waive',
 ]

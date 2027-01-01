@@ -401,6 +401,12 @@ export default defineConfig(({ mode, command }) => {
           JSON.stringify(contents.switches[name] === true),
         ]),
       ),
+      // A test build of the store contents, which says so beside its version
+      // number (src/shell/settings/device-facts.ts). Never the store binary:
+      // the word folds out of it (scripts/assert-no-portable-console.mjs).
+      __STORE_TEST_BUILD__: JSON.stringify(
+        contents.contents === 'store' && api.target !== 'production',
+      ),
       __UVR_ORIGIN__: JSON.stringify(uvrOrigin),
       // The languages the build offers (src/lib/i18n/locale.ts), as above.
       __SHIPPED_LOCALES__: JSON.stringify(locales),

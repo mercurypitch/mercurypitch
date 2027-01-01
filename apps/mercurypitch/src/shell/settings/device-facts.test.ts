@@ -52,6 +52,7 @@ beforeEach(() => {
 
 afterEach(() => {
   platform.mockRestore()
+  vi.unstubAllGlobals()
 })
 
 describe('reading the phone', () => {
@@ -84,6 +85,14 @@ describe('reading the phone', () => {
     expect(identity?.version).toBe('0.6.0')
     expect(facts.version).toBe('0.6.0 (380)')
     expect(App.getInfo).toHaveBeenCalledTimes(1)
+  })
+
+  it('says beside the version that a test build has the store contents', async () => {
+    vi.stubGlobal('__STORE_TEST_BUILD__', true)
+    vi.resetModules()
+    const { loadDeviceFacts: load } = await import('./device-facts')
+
+    expect((await load()).version).toBe('0.6.0 (380) store version')
   })
 
   it('names no version on the web, where the binary has no record', async () => {

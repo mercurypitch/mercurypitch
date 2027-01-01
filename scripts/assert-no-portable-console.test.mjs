@@ -122,6 +122,10 @@ const CARRIED = [
     'const t=x("<span class=mp-set-chip data-testid=about-test-build>");',
   ],
   [
+    "a test build's word for the store contents",
+    'return n===null?null:`${n.version} store version`',
+  ],
+  [
     'its free taste section',
     'const t=x("<button role=switch data-testid=dev-free-taste-waive>");',
   ],
