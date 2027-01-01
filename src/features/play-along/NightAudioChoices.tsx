@@ -216,25 +216,27 @@ export function NightAudioChoices(props: {
 
   return (
     <section class={styles.audioChoices} aria-label="Audio preparation options">
-      <Show when={!IS_NATIVE_BUILD && needs()}>
-        {(way) => (
-          <SongNeedsServer
-            signedIn={way().recovery !== 'account'}
-            balance={facts()?.balance ?? null}
-            cost={
-              way().cost === undefined
-                ? cost()
-                : { credits: way().cost!, from: false }
-            }
-            onSignIn={() => recover('account')}
-            onGetCredits={() => recover('credits')}
-            onSeparate={checkAgain}
-            onExample={props.controller.example()}
-            mainClass={`${shared.pill} ${shared.main}`}
-            buttonClass={shared.pill}
-          />
-        )}
-      </Show>
+      {IS_NATIVE_BUILD ? null : (
+        <Show when={needs()}>
+          {(way) => (
+            <SongNeedsServer
+              signedIn={way().recovery !== 'account'}
+              balance={facts()?.balance ?? null}
+              cost={
+                way().cost === undefined
+                  ? cost()
+                  : { credits: way().cost!, from: false }
+              }
+              onSignIn={() => recover('account')}
+              onGetCredits={() => recover('credits')}
+              onSeparate={checkAgain}
+              onExample={props.controller.example()}
+              mainClass={`${shared.pill} ${shared.main}`}
+              buttonClass={shared.pill}
+            />
+          )}
+        </Show>
+      )}
       <Show when={splitsHere()}>
         <div
           class={styles.method}

@@ -1282,9 +1282,11 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
             <Show
               when={IS_NATIVE_BUILD || splitsHere()}
               fallback={
-                <p class={styles.settingsDesc}>
-                  {SONG_NEEDS_SERVER.whyServers(deviceNoun())}
-                </p>
+                IS_NATIVE_BUILD ? null : (
+                  <p class={styles.settingsDesc}>
+                    {SONG_NEEDS_SERVER.whyServers(deviceNoun())}
+                  </p>
+                )
               }
             >
               <p class={styles.settingsDesc}>{KARAOKE.preparationText}</p>
