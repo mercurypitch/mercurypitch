@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { NEVER } from './play-state'
 import { CHORDS, LOOP_SEC, NOTES } from './song'
-import { chordForStrum, noteForStrum, noteForTap, stringCrossed } from './taps'
+import { chordForStrum, noteForStrum, noteForTap, stringCrossed, timingOfNote, } from './taps'
 
 const untouched = (): number[] => NOTES.map(() => NEVER)
 
@@ -33,6 +33,22 @@ describe('a tap on the piano', () => {
     const played = untouched()
     played[3] = NOTES[3].at
     expect(noteForTap(NOTES[3].at + LOOP_SEC, played, null)).toBe(3)
+  })
+})
+
+describe('how a key sat on its note', () => {
+  it('is said near the note, in every round of the song', () => {
+    for (const round of [0, LOOP_SEC, 4 * LOOP_SEC]) {
+      const at = NOTES[3].at + round
+      const said = [-0.2, -0.06, 0.01, 0.06, 0.2].map((off) =>
+        timingOfNote(3, at + off),
+      )
+      expect(said).toEqual(['early', 'bitEarly', 'on', 'bitLate', 'late'])
+    }
+  })
+
+  it('is not said far from it: that tap only asked for the next note', () => {
+    expect(timingOfNote(3, NOTES[3].at - 0.4)).toBeNull()
   })
 })
 

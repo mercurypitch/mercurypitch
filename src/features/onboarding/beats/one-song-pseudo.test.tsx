@@ -39,8 +39,7 @@ const tab = async (index: number): Promise<void> => {
   await settle()
 }
 const micButton = (): HTMLElement =>
-  screen.getAllByRole('button').find((one) => one.ariaPressed !== null) ??
-  document.body
+  document.querySelector<HTMLElement>('[data-mic-switch]') ?? document.body
 /** The small one beside it: hear an example, stop the example. */
 const exampleButton = (): HTMLElement => screen.getAllByRole('button')[1]
 

@@ -466,8 +466,16 @@
   height: 36px;
 }
 
+/* The microphone is on: no white button to press any more. */
+.mic[data-listening] .micDisc {
+  background: #0c2b2c;
+  color: #7ff0e0;
+  box-shadow: inset 0 0 0 2.5px #7ff0e0;
+}
+
 .mic[data-on] .micDisc {
   background: #7ff0e0;
+  color: #0a0c14;
   transform: scale(0.94);
 }
 
@@ -536,11 +544,27 @@
 }
 
 .guests {
+  position: relative;
   display: flex;
   justify-content: space-between;
   gap: 8px;
   max-width: 520px;
   margin: 0 auto;
+}
+
+/* Only where nothing has to make room for it. */
+.guestsNote {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 0;
+  margin: 0;
+  font: 500 15px/1.2 var(--display);
+}
+
+[data-short] .guestsNote,
+[data-squeezed] .guestsNote,
+[data-shape='low'] .guestsNote {
+  display: none;
 }
 
 .root .guests button {
@@ -927,6 +951,19 @@
    out. The cookie question is that tall in German and French. */
 [data-tight]:has(.note[data-on]) .head h1 {
   opacity: 0;
+}
+
+/* And where the cookie question leaves the least room, the line that waits
+   for it is set smaller, and on a phone on its side it has the place of the
+   instruments to pick from: there is nothing to play yet. */
+[data-tight] .waits,
+[data-flat] .waits {
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+[data-flat]:has(.waits) .pick {
+  visibility: hidden;
 }
 
 /* Without a title it takes the place of the room's name, in one line. */

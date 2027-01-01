@@ -52,7 +52,8 @@ export const MESSAGES = registerCatalog('i18n:one-song.es', {
 
   // ── Sing ──
   turnOn: 'Activar el micrófono',
-  micOn: 'Tu micrófono está activado',
+  listening: 'Canta. Merc te escucha.',
+  turnOff: 'Desactivar el micrófono',
   example: 'Oír un ejemplo',
   endExample: 'Parar el ejemplo',
   exampleNote: 'Es una voz de ejemplo. Con el micrófono activado, eres tú.',
@@ -86,6 +87,7 @@ export const MESSAGES = registerCatalog('i18n:one-song.es', {
 
   // ── Karaoke Party ──
   song: 'Una palabra',
-  scan: 'Escanea para unirte',
+  scan: 'Tus amigos escanean aquí',
+  guests: 'Invitados de ejemplo',
   cheer: '{name} anima',
 } satisfies Translation<OneSongMessages>)

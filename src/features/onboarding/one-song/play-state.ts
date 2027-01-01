@@ -40,7 +40,8 @@ export interface PlayState {
   voiceAt: (at: number) => number | null
   /** When each note was last played on an instrument; -99 for never. */
   played: number[]
-  keys: Array<{ midi: number; at: number }>
+  /** The keys that were hit, and what is said over one that took a note. */
+  keys: Array<{ midi: number; at: number; word: string | null }>
   /** When each string was last struck, the highest first. */
   strings: number[]
   taps: DrumTap[]

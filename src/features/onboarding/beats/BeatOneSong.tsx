@@ -137,17 +137,17 @@ export function BeatOneSong(props: BeatOneSongProps) {
     if (tapped.closest('[data-sound]') === null) song.handleTap()
   }
 
-  // A room takes its control with it, and the microphone the words that asked
-  // for it. Whoever stood there stands on the round button that took over, or
-  // on the new room's title, not outside of everything, where no arrow is
-  // heard.
+  // A room takes its control with it, and the microphone the buttons that
+  // were there without it. Whoever stood there stands on the one that turns it
+  // off, or on again, or on the new room's title, not outside of everything,
+  // where no arrow is heard.
   createEffect(
     on(
       [() => song.room(), () => song.sing().own, () => song.sing().on],
       () => {
         if (focused === undefined || focused.isConnected) return
-        const round = root?.querySelector<HTMLElement>('[aria-pressed]')
-        const next = song.room() === 'sing' ? round : heading
+        const mic = root?.querySelector<HTMLElement>('[data-mic-switch]')
+        const next = song.room() === 'sing' ? mic : heading
         next?.focus({ preventScroll: true })
       },
       { defer: true },

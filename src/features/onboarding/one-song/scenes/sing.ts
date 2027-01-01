@@ -36,6 +36,10 @@ export function placeOnLane(
   look.textAlpha = 0
 }
 
+/** The song's widest step is 7: what is further went to another octave, and
+ *  no voice went there on the way. */
+const NEW_OCTAVE_SEMITONES = 9
+
 /**
  * The line of a voice on a lane, its newest point first. It runs back from
  * "now"; on a still page it runs from the page's first note to now.
@@ -47,9 +51,16 @@ export function voicePoints(
   dy = 0,
 ): LinePoint[] {
   const points: LinePoint[] = []
+  let last: number | null = null
   const point = (x: number, clock: number): void => {
     const midi = voiceAt(clock)
+    const isApart =
+      midi !== null &&
+      last !== null &&
+      Math.abs(midi - last) > NEW_OCTAVE_SEMITONES
+    if (isApart) points.push({ x, y: null })
     points.push({ x, y: midi === null ? null : laneY(lane, midi) + dy })
+    last = midi
   }
   if (at.still) {
     const page = laneTime(at)
