@@ -16,6 +16,11 @@ def test_late_is_signed_and_counts_out():
     assert round(r['bias']) == 200 and r['in100'] == 0 and r['in300'] == 100
 
 
+def test_the_median_is_the_middle_error_and_100_ms_is_the_limit():
+    late = [0, .01, .03, .11, .9]; r = score(G, [dict(x, s=x['s'] + d) for x, d in zip(G, late)], True)
+    assert (round(r['med']), r['in100'], r['in300'], r['over1s']) == (30, 60, 80, 0)
+
+
 def test_missed_and_invented_words_in_a_transcript():
     h = [G[0], dict(w='uh', s=.1, e=.2), G[2], G[3], dict(w='held', s=2, e=4)]
     r = score(G, h, False)

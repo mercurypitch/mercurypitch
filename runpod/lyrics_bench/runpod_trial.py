@@ -23,7 +23,8 @@ def call(method, url, body=None):
         try:
             with urllib.request.urlopen(r, timeout=120) as f: b = f.read(); return json.loads(b) if b else {}
         except urllib.error.HTTPError as e:
-            if e.code < 500 and e.code != 429 or n == 3: raise Refused(f'{method} {url}: {e.code} {e.read()[:500].decode("utf8", "replace").replace(KEY, "***")}')
+            # A POST that failed on their side may have gone through all the same: sent again, it would make a second endpoint or job.
+            if e.code != 429 and (e.code < 500 or method == 'POST') or n == 3: raise Refused(f'{method} {url}: {e.code} {e.read()[:500].decode("utf8", "replace").replace(KEY, "***")}')
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             if n == 3 or method == 'POST': raise Refused(f'{method} {url}: {e!r}')
         time.sleep(3 * (n + 1))
@@ -54,6 +55,7 @@ def second(load='omni1b,omni300m'):
 
 def up(image, pool, load='qwen,large-v3'):
     assert not MEMO.exists(), 'one is up already'
+    MEMO.parent.mkdir(parents=True, exist_ok=True); MEMO.with_suffix('.try').write_text('')  # before anything is made: can its id be written down?
     start = ('mkdir -p /bench && echo "$BENCH" | base64 -d | tar xz -C /bench && '
              "python -m pip freeze | grep -iE '^(torch|numpy|numba|llvmlite|librosa|scipy|protobuf|soundfile|runpod|onnx)' > /keep.txt; "
              'python -m pip install -q --no-cache-dir -c /keep.txt transformers==4.57.6 accelerate==1.12.0 nagisa==0.2.11 ctranslate2==4.7.1 av==16.1.0 2>&1 | tail -3; '

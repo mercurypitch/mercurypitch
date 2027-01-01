@@ -100,14 +100,15 @@ def hurt(kind, Ls):
 def main_report(out):
     f = lambda v: '-' if v is None or v != v else f'{v:.0f}'
     for run in sorted(Path(out).glob('omni*')):
-        S = {p.stem: json.load(open(p)) for p in sorted(run.glob('jl*.json'))}; print(f'\n{run.name}: {len(S)} songs\n' + 'lyrics'.ljust(16), *(c.rjust(9) for c in ('songs', 'med ms', 'in100', 'in300', 'over1s', 'far300', 'badlines')))
+        S = {p.stem: json.load(open(p)) for p in sorted(run.glob('jl*.json'))}; print(f'\n{run.name}: {len(S)} songs\n' + 'lyrics'.ljust(16), *(c.rjust(9) for c in ('songs', 'med ms', 'in100', 'in300', 'over1s', 'far300', 'undamaged', 'badlines')))
         for kind in KINDS:
             R = []
             for s in S.values():
                 if kind not in s: continue
                 Ls = s[kind]['lines']; e = np.array([abs(w['err']) if w['err'] is not None else 9 for l in Ls for w in l if w['ref'] is not None]); near = hurt(kind, Ls)
-                far = np.array([abs(w['err']) if w['err'] is not None else 9 for i, l in enumerate(Ls) if i not in near for w in l if w['ref'] is not None])
-                R.append([1000 * np.median(e), 100 * (e <= .1).mean(), 100 * (e <= .3).mean(), 100 * (e > 1).mean(), 100 * (far <= .3).mean() if len(far) else np.nan, 100 * np.mean([bad(l) for l in Ls])])
+                away = [w for i, l in enumerate(Ls) if i not in near for w in l if w['ref'] is not None]; right = {w['ref']: w['err'] for l in s['true']['lines'] for w in l}
+                far, same = (np.array([abs(v) if v is not None else 9 for v in vs]) for vs in ([w['err'] for w in away], [right[w['ref']] for w in away]))
+                R.append([1000 * np.median(e), 100 * (e <= .1).mean(), 100 * (e <= .3).mean(), 100 * (e > 1).mean(), *(100 * (v <= .3).mean() if len(v) else np.nan for v in (far, same)), 100 * np.mean([bad(l) for l in Ls])])
             print(kind.ljust(16), str(len(R)).rjust(9), *(f(v).rjust(9) for v in np.nanmean(np.array(R), 0)))
         check(S)
 
