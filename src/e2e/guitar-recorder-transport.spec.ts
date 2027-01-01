@@ -21,6 +21,14 @@ async function chooseClean(page: Page, deck: Locator): Promise<void> {
   await page.getByRole('menuitemradio', { name: /^Clean/ }).click()
 }
 
+/** How far the rendered sound has come, in seconds of the audio clock. */
+function soundSoFar(page: Page): Promise<number> {
+  return page.evaluate(() => window.__songAudioProbe.frames.at(-1)?.time ?? 0)
+}
+
+/** Drags the take's thumb there, and says how far the sound had come when it
+ *  let go. The seek comes with the release, so the note that plays there is
+ *  heard later than that. */
 async function dragPosition(
   page: Page,
   timeline: Locator,
@@ -40,6 +48,7 @@ async function dragPosition(
   await page.mouse.move(x((start + fraction) / 2), y, { steps: 5 })
   expect(await original.evaluate((element) => element.isConnected)).toBe(true)
   await page.mouse.move(x(fraction), y, { steps: 5 })
+  const letGo = await soundSoFar(page)
   await page.mouse.up()
   expect(await original.evaluate((element) => element.isConnected)).toBe(true)
   const target = min + fraction * (max - min)
@@ -49,46 +58,56 @@ async function dragPosition(
   await expect
     .poll(async () => Number(await timeline.inputValue()))
     .toBeLessThan(target + 0.7)
-  return target
+  return letGo
 }
 
+/** The wanted note, four times as loud as the other one, somewhere in what was
+ *  rendered after `since`. Not only in the newest moment: a plucked string
+ *  rings for 2.8 s and then the take is silent until its next note, so a
+ *  machine too slow to ask in time would wait for a sound that has been. */
 async function expectFrequency(
   page: Page,
   wanted: number,
   absent: number,
+  since: number,
 ): Promise<void> {
   // Read actual rendered PCM after the seek rather than accepting just a moving thumb.
-  const start = await page.evaluate(
-    () => window.__songAudioProbe.frames.at(-1)?.time ?? 0,
-  )
   await expect
     .poll(() =>
       page.evaluate(
         ({ after, frequency, unwanted }) => {
-          const frames = window.__songAudioProbe.frames
-            .filter((frame) => frame.time > after + 0.08)
-            .slice(-10)
-          if (frames.length < 10) return 0
-          const samples = frames.flatMap((frame) => frame.samples)
-          const amplitude = (hz: number) => {
-            let real = 0,
-              imaginary = 0
-            for (let index = 0; index < samples.length; index++) {
-              const weight =
-                0.5 -
-                0.5 * Math.cos((2 * Math.PI * index) / (samples.length - 1))
-              const phase = (2 * Math.PI * hz * index) / frames[0].rate
-              real += samples[index] * weight * Math.cos(phase)
-              imaginary += samples[index] * weight * Math.sin(phase)
+          const heard = window.__songAudioProbe.frames.filter(
+            (frame) => frame.time > after + 0.08,
+          )
+          const clearness = (frames: typeof heard) => {
+            const samples = frames.flatMap((frame) => frame.samples)
+            const amplitude = (hz: number) => {
+              let real = 0,
+                imaginary = 0
+              for (let index = 0; index < samples.length; index++) {
+                const weight =
+                  0.5 -
+                  0.5 * Math.cos((2 * Math.PI * index) / (samples.length - 1))
+                const phase = (2 * Math.PI * hz * index) / frames[0].rate
+                real += samples[index] * weight * Math.cos(phase)
+                imaginary += samples[index] * weight * Math.sin(phase)
+              }
+              return Math.hypot(real, imaginary) / samples.length
             }
-            return Math.hypot(real, imaginary) / samples.length
+            const signal = amplitude(frequency)
+            // A pluck is drawn from noise of its own, and two or three in a
+            // thousand carry less than 0.0001 of their own note. Silence has
+            // none of it.
+            return signal > 0.00001
+              ? signal / Math.max(0.000001, amplitude(unwanted))
+              : 0
           }
-          const signal = amplitude(frequency)
-          return signal > 0.0001
-            ? signal / Math.max(0.000001, amplitude(unwanted))
-            : 0
+          let best = 0
+          for (let end = heard.length; end >= 10 && best <= 4; end -= 10)
+            best = Math.max(best, clearness(heard.slice(end - 10, end)))
+          return best
         },
-        { after: start, frequency: wanted, unwanted: absent },
+        { after: since, frequency: wanted, unwanted: absent },
       ),
     )
     .toBeGreaterThan(4)
@@ -115,7 +134,7 @@ async function expectFrequency(
       }))
       await test.info().attach(`seek-pcm-failure-${wanted}`, {
         body: JSON.stringify(
-          { wanted, absent, start, ...diagnostics },
+          { wanted, absent, since, ...diagnostics },
           null,
           2,
         ),
@@ -157,6 +176,7 @@ for (const source of ['Recording', 'Notes'] as const) {
       await page.evaluate(() => window.__songAudioProbe.sources.length),
     ).toBe(0)
 
+    const beforePlay = await soundSoFar(page)
     await deck.getByRole('button', { name: playName, exact: true }).click()
     await expect(
       deck.getByRole('button', { name: pauseName, exact: true }),
@@ -165,8 +185,9 @@ for (const source of ['Recording', 'Notes'] as const) {
       page,
       source === 'Recording' ? 220 : 329.6276,
       source === 'Recording' ? 110 : 220,
+      beforePlay,
     )
-    await dragPosition(page, timeline, 0.15)
+    const afterSeek = await dragPosition(page, timeline, 0.15)
     await expect(
       deck.getByRole('button', { name: pauseName, exact: true }),
     ).toBeVisible()
@@ -174,6 +195,7 @@ for (const source of ['Recording', 'Notes'] as const) {
       page,
       source === 'Recording' ? 110 : 220,
       source === 'Recording' ? 220 : 329.6276,
+      afterSeek,
     )
     const position = Number(await timeline.inputValue())
     await expect
@@ -414,13 +436,14 @@ test('quick-switches saved ideas, cancels removal and stops an active deleted ta
     .getByRole('button', { name: 'Close melody switcher', exact: true })
     .click()
 
+  const beforePlay = await soundSoFar(page)
   await deck
     .getByRole('button', { name: 'Play recording', exact: true })
     .click()
   await expect(
     deck.getByRole('button', { name: 'Pause recording replay', exact: true }),
   ).toBeVisible()
-  await expectFrequency(page, 110, 220)
+  await expectFrequency(page, 110, 220, beforePlay)
   await quick.click()
   await menu
     .getByRole('button', { name: 'Remove Second saved idea', exact: true })

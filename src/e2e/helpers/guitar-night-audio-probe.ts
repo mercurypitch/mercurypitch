@@ -64,6 +64,7 @@ export async function installSongAudioProbe(
       output?: number,
     ) => void = AudioNode.prototype.connect
     const taps = new WeakMap<AudioDestinationNode, GainNode>()
+    const listening = new WeakMap<BaseAudioContext, Promise<void>>()
     let contextId = 0
     function connectWithProbe(
       this: AudioNode,
@@ -117,7 +118,7 @@ export async function installSongAudioProbe(
           new Blob([source], { type: 'text/javascript' }),
         )
         const input = tap
-        void context.audioWorklet.addModule(url).then(() => {
+        const opened = context.audioWorklet.addModule(url).then(() => {
           URL.revokeObjectURL(url)
           const recorder = new AudioWorkletNode(context, 'song-output-probe')
           recorder.port.onmessage = ({ data }) => {
@@ -127,11 +128,22 @@ export async function installSongAudioProbe(
           connectNode.call(input, recorder)
           connectNode.call(recorder, silent)
         })
+        listening.set(context, opened)
       }
       connectNode.call(this, tap, output, inputPort)
       return destination
     }
     AudioNode.prototype.connect = connectWithProbe
+
+    // The recorder above is a module, and a busy machine can take longer to
+    // load it than a plucked note sounds (2.8 s): a spec then reads silence
+    // from a room that has played. So resume() doesn't return before the probe
+    // listens, and the players wait for it before they place a note.
+    const resume = AudioContext.prototype.resume
+    AudioContext.prototype.resume = async function () {
+      await listening.get(this)
+      return resume.call(this)
+    }
 
     const createBufferSource = AudioContext.prototype.createBufferSource
     AudioContext.prototype.createBufferSource = function () {
