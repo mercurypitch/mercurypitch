@@ -94,6 +94,21 @@ describe('VocalSeparator when the graphics card stops answering', () => {
     })
   })
 
+  it('moves to the CPU at once when the worker crashes during setup', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const separator = new mod.VocalSeparator()
+    void separator.initialize(MODEL, true)
+    const gpuWorker = MockWorker.instances[0]
+
+    gpuWorker.send({ type: 'gpu-start' })
+    gpuWorker.onerror?.({ message: 'out of memory' } as ErrorEvent)
+
+    expect(separator.status).toBe('initializing')
+    expect(initOf(MockWorker.instances[1])).toMatchObject({
+      forceWebGpu: false,
+    })
+  })
+
   it('keeps the GPU when its setup finishes in time', async () => {
     const separator = new mod.VocalSeparator()
     const init = separator.initialize(MODEL, true)
@@ -169,6 +184,19 @@ describe('VocalSeparator when the device is lost mid-run', () => {
     expect(separator.status).toBe('idle')
 
     // Trying again sets the model up on the CPU.
+    void separator.initialize(MODEL, true)
+    expect(initOf(MockWorker.instances[1])).toMatchObject({
+      forceWebGpu: false,
+    })
+  })
+
+  it('leaves the card alone after a run that the worker crashed in', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { separator, gpuWorker } = await readyOnGpu()
+    const run = separator.separate(new Float32Array([0]), 44100)
+    gpuWorker.onerror?.({ message: 'out of memory' } as ErrorEvent)
+    await expect(run).rejects.toThrow(mod.GPU_LOST_RUN_MESSAGE)
+
     void separator.initialize(MODEL, true)
     expect(initOf(MockWorker.instances[1])).toMatchObject({
       forceWebGpu: false,

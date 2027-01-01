@@ -3,6 +3,7 @@
 // ============================================================
 
 import type { WorkerCancelMessage, WorkerDestroyMessage, WorkerInitMessage, WorkerOutMessage, WorkerSeparateMessage, } from '../workers/vocal-separator.worker'
+import { SPLITTER_NOT_STARTED_MESSAGE } from './splitter-engine'
 
 export interface SeparateOptions {
   /** If true, returns instrumental instead of vocals as primary output. */
@@ -44,6 +45,9 @@ export const GPU_FALLBACK_NOTICE =
 
 export const GPU_LOST_RUN_MESSAGE =
   'The graphics card stopped answering mid-separation. Try again and it will run on the CPU.'
+
+export const WORKER_CRASH_MESSAGE =
+  'This device stopped splitting the song, maybe because its memory ran out. Close other tabs and apps, then try again.'
 
 // Once the graphics card has hung in this page, every separator after it
 // starts on the CPU: trying it again would only repeat the wait.
@@ -102,9 +106,7 @@ export class VocalSeparator {
     }
 
     worker.onerror = (err) => {
-      if (worker !== this.worker) return
-      this._status = 'error'
-      this._error = `Worker error: ${err.message}`
+      if (worker === this.worker) this._endCrashed(err.message)
     }
 
     this.worker = worker
@@ -225,14 +227,49 @@ export class VocalSeparator {
     }
   }
 
-  /** A fresh worker. A hung one may never answer a polite 'destroy'. */
-  private _replaceWorker(): void {
+  /** No polite 'destroy': a hung worker may never answer it. */
+  private _dropWorker(): void {
     this._clearGpuTimer()
     this.worker?.terminate()
     this.worker = null
     this._provider = null
     this.gpuLost = false
+  }
+
+  /** A fresh worker in place of this one. */
+  private _replaceWorker(): void {
+    this._dropWorker()
     this._initWorker()
+  }
+
+  /**
+   * The worker died and answers nobody any more, so whoever waits for it is
+   * told. The next try makes a fresh one, and not this: a file that is missing
+   * would be asked for again and again. Without a reason the worker never
+   * arrived: a page from before a release asks for one that is gone.
+   */
+  private _endCrashed(reason: string | undefined): void {
+    console.error('[vocal-separator] the worker crashed:', reason)
+    const onGpu =
+      this._status === 'initializing'
+        ? this.gpuTimer !== null
+        : this._status === 'processing' && this._provider === 'webgpu'
+    if (onGpu) {
+      this._moveToCpu()
+      return
+    }
+    const crash = new Error(
+      reason === undefined || reason === ''
+        ? SPLITTER_NOT_STARTED_MESSAGE
+        : WORKER_CRASH_MESSAGE,
+    )
+    this._dropWorker()
+    this._status = 'idle'
+    this.readyReject?.(crash)
+    this.readyResolve = null
+    this.readyReject = null
+    this.pendingRequest?.reject(crash)
+    this.pendingRequest = null
   }
 
   /** Give up on the graphics card for the rest of the page. */
@@ -272,6 +309,7 @@ export class VocalSeparator {
     this._error = null
     this._provider = null
     this.modelPath = modelPath
+    if (this.worker === null) this._initWorker()
     this.readyPromise = new Promise((resolve, reject) => {
       this.readyResolve = resolve
       this.readyReject = reject
