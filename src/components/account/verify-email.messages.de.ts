@@ -19,5 +19,7 @@ export const MESSAGES = registerCatalog('i18n:verify-email.de', {
   expired:
     'Dieser Bestätigungslink ist abgelaufen. Mit „Noch mal senden“ bekommst du einen neuen',
   invalid: 'Dieser Bestätigungslink gilt nicht mehr',
+  confirmFailed:
+    'Deine E-\u2060Mail-Adresse ist noch nicht bestätigt. Öffne den Link noch mal',
   resendFailed: 'Die neue E-\u2060Mail konnte nicht gesendet werden',
 } satisfies Translation<VerifyEmailMessages>)

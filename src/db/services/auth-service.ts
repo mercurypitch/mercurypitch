@@ -34,7 +34,7 @@ import { authVersion, getAuthHeaders, getAuthToken, getDeviceSecret, getUserId, 
 const [authStamp, bumpAuthStamp] = createSignal(0)
 export { authStamp }
 
-function authChanged(): void {
+export function authChanged(): void {
   bumpAuthStamp((n) => n + 1)
 }
 
@@ -347,7 +347,7 @@ export function handleCloudSessionRejected(notifyUser = true): boolean {
   return true
 }
 
-async function handleAuthResponse(
+export async function handleAuthResponse(
   response: Response,
   providerHint?: AuthUserInfo['authProvider'],
 ): Promise<boolean> {
@@ -1233,8 +1233,10 @@ export async function approveDeviceLink(
 // ── Email verification (confirm-link redirect + resend) ─────────────
 //
 // Password signups get a "confirm your email" link that routes through the
-// worker (GET /api/auth/verify-email) and bounces back to the app root with
-// #everified=1 / #everified_error=…, mirroring the Google flow above.
+// worker (GET /api/auth/verify-email). Its button hands the link to the app
+// root, unused, as #everify=…, and the app finishes it with the session it
+// holds (auth-confirm-link-service.ts). A link that needs no finishing, or is no good,
+// bounces back with #everified=1 / #everified_error=… instead.
 
 export type EmailVerifyResult = { ok: true } | { ok: false; error: string }
 

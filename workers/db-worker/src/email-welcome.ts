@@ -373,8 +373,8 @@ export function renderConfirmEmail(vars: ConfirmEmailVars): RenderedEmail {
       : `Confirm your email, then meet ${voiceprint.twin} again`
   const preheader =
     voiceprint === null
-      ? 'One tap and your account is set. Then the fun part.'
-      : 'Your voiceprint is on your account. One tap confirms the address it lives on.'
+      ? 'Confirm it and your account is set. Then the fun part.'
+      : 'Your voiceprint is on your account. Confirm the address it lives on.'
   const lines: Lines = {
     eyebrow: 'One last step',
     headline: 'Last thing before the first note.',
@@ -427,13 +427,13 @@ export function renderFreshLinkEmail(vars: FreshLinkEmailVars): RenderedEmail {
   const preheader =
     voiceprint === null
       ? 'The first one may have expired or landed in another folder.'
-      : 'One tap confirms the email it belongs to.'
+      : 'Confirm the email it belongs to.'
   const signedUp = signupDate(vars.signedUpAt)
   const lines: Lines =
     voiceprint === null
       ? {
           eyebrow: 'A fresh link',
-          headline: 'Your account is one tap from done.',
+          headline: 'Your account is one step from done.',
           body: `${signedUp === null ? 'You signed up a while ago' : `You signed up on ${signedUp}`}, and this address still isn't confirmed. The first link may have expired or ended up in another folder.`,
         }
       : {

@@ -46,12 +46,13 @@ function workerRequest(path: string, init?: RequestInit): Promise<Response> {
   )
 }
 
-function post(path: string, body: unknown): Promise<Response> {
+function post(path: string, body: unknown, token?: string): Promise<Response> {
   return workerRequest(path, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'user-agent': 'Mozilla/5.0 (Macintosh) Chrome/140.0 Safari/537.36',
+      ...(token === undefined ? {} : { Authorization: `Bearer ${token}` }),
     },
     body: JSON.stringify(body),
   })
@@ -344,7 +345,15 @@ describe('the day an address was first confirmed', () => {
   const WAYS = {
     'the link in the mail': async (userId: string, email: string) => {
       keepToken('emailVerifications', userId, email)
-      await post('/api/auth/verify-email', { token: 'mailed-token' })
+      const signedIn = await post('/api/auth/login', {
+        email,
+        password: PASSWORD,
+      })
+      const { token } = (await signedIn.json()) as Account
+      const link = { token: 'mailed-token' }
+      expect((await post('/api/auth/verify-email', link, token)).status).toBe(
+        200,
+      )
     },
     'a new password': async (userId: string, email: string) => {
       keepToken('passwordResets', userId, email)

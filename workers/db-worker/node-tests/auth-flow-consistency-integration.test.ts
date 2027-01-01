@@ -364,14 +364,17 @@ describe('auth flow and session consistency contracts', () => {
     expect(eleventh.status).toBe(429)
   })
 
-  it('renders a framed-protected confirmation step on GET and confirms bounded POST forms including Origin: null', async () => {
+  it('renders a framed-protected confirmation step on GET and hands bounded POST forms to the app, including Origin: null', async () => {
     const reg = await post('/api/auth/register', {
       email: 'confirm-step@example.com',
       password: ACCOUNT_PASSWORD,
       displayName: 'Confirm Tester',
     })
     expect(reg.status).toBe(200)
-    const { userId } = (await reg.json()) as { userId: string }
+    const { userId, token: session } = (await reg.json()) as {
+      userId: string
+      token: string
+    }
 
     const { token: verifyToken } = await mintEmailVerification(
       env.DB,
@@ -455,8 +458,15 @@ describe('auth flow and session consistency contracts', () => {
     )
     expect([302, 303]).toContain(nullOriginPost.status)
     expect(nullOriginPost.headers.get('Location')).toBe(
-      `${APP_ORIGIN}/#everified=1`,
+      `${APP_ORIGIN}/#everify=${verifyToken}`,
     )
+
+    const fromApp = await post(
+      '/api/auth/verify-email',
+      { token: verifyToken },
+      { token: session },
+    )
+    expect(fromApp.status).toBe(200)
 
     const afterPost = sqlite
       .prepare('SELECT emailVerified FROM users WHERE id = ?')

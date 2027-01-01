@@ -18,6 +18,9 @@
 //   a second step   the box for a code from the visitor's authenticator app,
 //                   where the account asks for one after the password
 //   the phone       a code to scan (phone-sign-in.messages.ts)
+//   confirming      the visitor opened the link in "Confirm your email" in
+//                   a browser that is not signed in. The window asks for
+//                   the password once, or sends a code
 //
 //   a passkey       signing in with a face, a finger or the screen's lock.
 //                   Use the word Google and Apple use in your language
@@ -47,6 +50,7 @@ const EN = {
     phone: 'Sign in with your phone',
     twofa: 'Enter your code',
     'email-code': 'Sign in with a code',
+    confirm: 'Confirm your email',
   }),
   // The name of the title's × button, for a screen reader.
   close: 'Close',
@@ -114,6 +118,20 @@ const EN = {
   stillNothing:
     'Still nothing? Check the address and your spam folder, or try again in an hour.',
 
+  // ── Confirming the address ──
+  // Why it asks, over the address and the password.
+  confirmLead:
+    'Enter your password once, so we know this account and this inbox belong to the same person.',
+  // Over the address alone, once the visitor picks the code: what using it
+  // does. The second is for an account that never had a password.
+  confirmByCode:
+    "We'll email you a six-digit code. Using it confirms the address, removes the current password and signs out your other devices.",
+  confirmByCodeOnly:
+    "We'll email you a six-digit code. Using it confirms the address and signs out your other devices.",
+  // The large button, and the same while it is at it.
+  confirm: 'Confirm email',
+  confirming: 'Confirming…',
+
   // ── The second step ──
   twofaLead:
     'Open your authenticator app and enter the six-digit code. No app to hand? One of your recovery codes works here too.',
@@ -146,7 +164,7 @@ export type AuthModalMessages = typeof EN
  *                 of 328 px, and all three do up to 50 characters.
  *                 `emailCode` is also a button of the strip over Home, which
  *                 has 25 (returning-sign-in.messages.ts)
- *   create, creating, signingIn, checking, backToSignIn
+ *   create, creating, signingIn, checking, backToSignIn, confirm, confirming
  *                 the large button: 314 px of 700 at 14 px (7.09)
  *
  * The title has the least room at a desk, in the skin of Guitar Night and
@@ -179,6 +197,8 @@ const BUDGETS = {
   creating: 44,
   signingIn: 44,
   checking: 44,
+  confirm: 44,
+  confirming: 44,
   createOne: 47,
   backToSignIn: 44,
   code: 37,

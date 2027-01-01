@@ -13,12 +13,13 @@ import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Env } from '../src/auth'
 import worker from '../src/index'
-import { applyMigrations, SqliteD1Database } from './sqlite-d1'
+import { applyMigrations, justBefore, SqliteD1Database } from './sqlite-d1'
 
 const GOOGLE_CLIENT = 'drive-finalize.apps.googleusercontent.com'
 const RETURN_TO = 'http://localhost:3000/'
 
 let sqlite: DatabaseSync
+let database: SqliteD1Database
 let env: Env
 
 function fetchWorker(path: string, init?: RequestInit): Promise<Response> {
@@ -132,8 +133,9 @@ beforeEach(() => {
   sqlite = new DatabaseSync(':memory:')
   sqlite.exec('PRAGMA foreign_keys = ON')
   applyMigrations(sqlite)
+  database = new SqliteD1Database(sqlite)
   env = {
-    DB: new SqliteD1Database(sqlite) as unknown as D1Database,
+    DB: database as unknown as D1Database,
     JWT_SECRET: 'drive-finalize-secret',
     ALLOWED_ORIGINS: 'http://localhost',
     GOOGLE_CLIENT_ID: GOOGLE_CLIENT,
@@ -168,6 +170,17 @@ describe('connect-Drive finalize binding', () => {
     const asAlice = await finish(alice.token, pending)
     expect(asAlice.status).toBe(200)
     expect(driveRows(alice.userId)).toBe(1)
+  })
+
+  it('keeps nothing for a session signed out before the write', async () => {
+    const alice = await register('away@example.com')
+    const pending = await pendingGrantFrom(await startStateFor(alice.token))
+    justBefore(database, /INSERT INTO googleDriveTokens/u, async () => {
+      sqlite.exec('UPDATE users SET tokenVersion = tokenVersion + 1')
+    })
+
+    expect((await finish(alice.token, pending)).status).toBe(401)
+    expect(driveRows(alice.userId)).toBe(0)
   })
 
   it('refuses an unauthenticated or empty finish', async () => {

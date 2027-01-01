@@ -19,5 +19,7 @@ export const MESSAGES = registerCatalog('i18n:verify-email.fr', {
   expired:
     'Ce lien de confirmation a expiré. Appuie sur «\u00a0Renvoyer le lien\u00a0» pour en recevoir un nouveau',
   invalid: 'Ce lien de confirmation n’est plus valide',
+  confirmFailed:
+    'Ton adresse e-\u2060mail n’est pas encore confirmée. Ouvre le lien encore une fois',
   resendFailed: 'L’e-\u2060mail n’a pas pu être renvoyé',
 } satisfies Translation<VerifyEmailMessages>)

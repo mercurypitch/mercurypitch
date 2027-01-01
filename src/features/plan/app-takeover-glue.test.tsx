@@ -169,6 +169,8 @@ async function staysAway(url: string, returning: boolean): Promise<boolean> {
   vi.resetModules()
   const onboarding = await import('@/stores/onboarding-store')
   const ui = await import('@/stores/ui-store')
+  const link = await import('@/db/services/auth-confirm-link-service')
+  link.consumeConfirmLink()
   onboarding.stepAsideForLesson(window.location.search)
   // The seed took: a renamed welcome key would make every row a first visit.
   expect(onboarding.returningVisitor()).toBe(returning)
@@ -187,12 +189,19 @@ async function staysAway(url: string, returning: boolean): Promise<boolean> {
     isEarQuizDoor,
     lessonArrival: onboarding.lessonArrival,
     firstVisitThroughRoom: ui.firstVisitThroughRoom,
+    confirmLinkWaiting: link.confirmLinkWaiting,
   }) as () => boolean
   return run()
 }
 
 describe('the visits the takeover stays away from', () => {
   it.each<{ given: string; url: string; returning: boolean; away: boolean }>([
+    {
+      given: 'a returning visitor who came to confirm an address',
+      url: '/#everify=the-link',
+      returning: true,
+      away: true,
+    },
     {
       given: "a first-ever visitor on a lesson's practice link",
       url: '/ear-lab?lesson=02#/ear-lab',
@@ -305,6 +314,7 @@ async function arrive(url: string): Promise<Arrival> {
   const onboarding = await import('@/stores/onboarding-store')
   const ui = await import('@/stores/ui-store')
   const { useFirstLight } = await import('@/features/onboarding/useFirstLight')
+  const link = await import('@/db/services/auth-confirm-link-service')
   onboarding.stepAsideForLesson(window.location.search)
   const names = [
     'arrivalRoute',
@@ -325,6 +335,7 @@ async function arrive(url: string): Promise<Arrival> {
       isEarQuizDoor,
       lessonArrival: onboarding.lessonArrival,
       firstVisitThroughRoom: ui.firstVisitThroughRoom,
+      confirmLinkWaiting: link.confirmLinkWaiting,
       firstLightNeverOffered: ui.firstLightNeverOffered,
       showWelcome: ui.showWelcome,
     },

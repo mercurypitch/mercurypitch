@@ -19,6 +19,7 @@ export const MESSAGES = registerCatalog('i18n:auth-modal.hr', {
     phone: 'Prijava pomoću telefona',
     twofa: 'Upiši kod',
     'email-code': 'Prijava kodom',
+    confirm: 'Potvrdi adresu',
   }),
   close: 'Zatvori',
 
@@ -59,6 +60,16 @@ export const MESSAGES = registerCatalog('i18n:auth-modal.hr', {
   code: 'Kod',
   stillNothing:
     'I\u00a0dalje ništa? Provjeri adresu i mapu neželjene pošte ili pokušaj ponovo za sat\u00a0vremena.',
+
+  // ── Confirming the address ──
+  confirmLead:
+    'Upiši lozinku jednom, da znamo da ovaj račun i ovaj pretinac pripadaju istoj\u00a0osobi.',
+  confirmByCode:
+    'Poslat ćemo ti kod od šest znamenki. Njime potvrđuješ adresu, dosadašnja lozinka se briše, a\u00a0tvoji drugi uređaji se odjavljuju.',
+  confirmByCodeOnly:
+    'Poslat ćemo ti kod od šest znamenki. Njime potvrđuješ adresu, a\u00a0tvoji drugi uređaji se odjavljuju.',
+  confirm: 'Potvrdi adresu',
+  confirming: 'Potvrđivanje…',
 
   // ── The second step ──
   twofaLead:

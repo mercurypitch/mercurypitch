@@ -251,7 +251,7 @@ class AuthStatement {
 
     if (
       this.sql ===
-      'UPDATE deviceLinkCodes SET userId = ?, approvedAt = ? WHERE code = ? AND approvedAt IS NULL AND claimedAt IS NULL'
+      'UPDATE deviceLinkCodes SET userId = ?, approvedAt = ? WHERE code = ? AND approvedAt IS NULL AND claimedAt IS NULL AND EXISTS (SELECT 1 FROM users WHERE id = ? AND tokenVersion <= ?)'
     ) {
       const [userId, approvedAt, code] = this.values
       const row = this.db.deviceLinks.get(String(code))

@@ -18,6 +18,7 @@ export const MESSAGES = registerCatalog('i18n:auth-modal.es', {
     phone: 'Inicia sesión con tu teléfono',
     twofa: 'Escribe tu código',
     'email-code': 'Inicia sesión con un código',
+    confirm: 'Confirma tu correo',
   }),
   close: 'Cerrar',
 
@@ -58,6 +59,16 @@ export const MESSAGES = registerCatalog('i18n:auth-modal.es', {
   code: 'Código',
   stillNothing:
     '¿Sigue sin llegar? Comprueba la dirección y la carpeta de spam, o vuelve a intentarlo dentro de una\u00a0hora.',
+
+  // ── Confirming the address ──
+  confirmLead:
+    'Escribe tu contraseña una vez para que sepamos que esta cuenta y este correo son de la misma persona.',
+  confirmByCode:
+    'Te enviaremos un código de seis cifras. Al usarlo confirmas el correo, se elimina la contraseña actual y se cierra la sesión en tus otros dispositivos.',
+  confirmByCodeOnly:
+    'Te enviaremos un código de seis cifras. Al usarlo confirmas el correo y se cierra la sesión en tus otros dispositivos.',
+  confirm: 'Confirmar correo',
+  confirming: 'Confirmando…',
 
   // ── The second step ──
   twofaLead:
