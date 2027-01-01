@@ -25,6 +25,8 @@ export interface PaceMeter {
   shown(time: number): void
   /** Work between two pictures. */
   between(part: string, work: () => void): void
+  /** The same, just done and timed by somebody else. */
+  spent(part: string, ms: number): void
   /** Everything since the last reading. */
   read(): Omit<StagePace, 'size'>
 }
@@ -62,6 +64,12 @@ export function createPaceMeter(
     hardest = Math.max(hardest, work)
     work = 0
   }
+  function spent(part: string, ms: number): void {
+    add(part, ms)
+    // A timer that came first is no work of the browser's.
+    if (isOut) markedAt += ms
+  }
+
   // A message posted from a picture is read right after the browser's part, or
   // on a TV that is behind, after the next picture has begun.
   const turn = new MessageChannel()
@@ -87,11 +95,9 @@ export function createPaceMeter(
     between(part, run) {
       const at = now()
       run()
-      const took = now() - at
-      add(part, took)
-      // A timer that came first is no work of the browser's.
-      if (isOut) markedAt += took
+      spent(part, now() - at)
     },
+    spent,
     read() {
       const at = now()
       const reading = {
@@ -124,5 +130,6 @@ export function withPace(
     frame: (...args) => meter.between('messages', () => stage.frame(...args)),
     hear: (...args) => meter.between('messages', () => stage.hear(...args)),
     pace: () => ({ ...meter.read(), size: `${canvas.width}x${canvas.height}` }),
+    spent: meter.spent,
   }
 }

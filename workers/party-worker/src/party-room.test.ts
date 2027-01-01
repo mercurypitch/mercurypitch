@@ -124,6 +124,19 @@ describe('party room', () => {
     expect(printed.mock.calls).toEqual([['[tv 5f0c1d] playing']])
     printed.mockRestore()
   })
+
+  it('confirms a line of that log that has a number, to the TV alone', async () => {
+    const party = await openRoom()
+    const tv = await party.tv()
+    const host = await party.guest('Ana')
+    const printed = vi.spyOn(console, 'log').mockReturnValue(undefined)
+    await party.say(tv, { t: 'log', text: 'playing' })
+    await party.say(tv, { t: 'log', text: 'the whole song', n: 3 })
+    await party.say(host, { t: 'log', text: 'not a TV', n: 4 })
+    printed.mockRestore()
+    expect(tv.got('logged')).toEqual([{ t: 'logged', n: 3 }])
+    expect(host.got('logged')).toEqual([])
+  })
 })
 
 describe('a TV page in the background', () => {

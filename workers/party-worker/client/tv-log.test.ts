@@ -4,7 +4,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClientMessage, PublicItem } from '../src/protocol'
-import { createTvLog } from './tv-log'
+import { PARTY_LIMITS } from '../src/protocol'
+import { createTraffic, createTvLog } from './tv-log'
 
 const ITEM = {
   id: 'i7',
@@ -82,5 +83,31 @@ describe('the log of a TV', () => {
     log.rest()
     page.dispatchEvent(new Event('error'))
     expect(sent).toEqual([])
+  })
+})
+
+describe('the log and the party', () => {
+  it('share what the room takes, and the party has its part for sure', () => {
+    const traffic = createTraffic()
+    let lines = 0
+    // Ten lines a second, and all of the page's own words at once at the end.
+    for (let n = 0; n < 100; n += 1) {
+      if (!traffic.isHeavy()) {
+        traffic.add()
+        lines += 1
+      }
+      vi.advanceTimersByTime(100)
+    }
+    expect(PARTY_LIMITS.maxMessages - lines).toBe(15)
+  })
+
+  it('goes on when the last ten seconds were quieter', () => {
+    const traffic = createTraffic()
+    for (let n = 0; n < 30; n += 1) traffic.add()
+    expect(traffic.isHeavy()).toBe(true)
+    vi.advanceTimersByTime(9999)
+    expect(traffic.isHeavy()).toBe(true)
+    vi.advanceTimersByTime(1)
+    expect(traffic.isHeavy()).toBe(false)
   })
 })

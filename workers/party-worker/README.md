@@ -44,10 +44,13 @@ original singer on, off and on again on the way. Every two seconds the TV sends
 a line to the server's log and to the hosts' phones: pictures a second, the
 slowest, how many came late (more than 25 ms after the one before), and what
 each part of a picture cost (`client/tv-measure.ts`, `stage/stage-pace.ts`).
-`browser` is the browser's own work on the canvas once the page's script is
-done. The two seconds after the singer goes on or off have a line of their own.
-At the end there is one line for the whole song, and the TV says thank you once
-the server has it.
+`layout` is what changed on the page around the canvas, and `browser` the
+browser's own work on the canvas once the page's script is done, with whatever
+else the page did in between. `sound lost` says how much later the song's sound
+comes than two seconds before: a gap in it. The two seconds after the singer
+goes on or off have a line of their own, and a pause has none. After the song
+there is one line for all of it. The TV sends that one until the server confirms it, and then says
+thank you. While the page has a lot to tell the party, lines are left out.
 
 No line of `?debug=1` names a song or the party: in the server's log each starts
 with `[tv ` and six characters of the room's id, the same all through a party.

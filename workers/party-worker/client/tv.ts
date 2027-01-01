@@ -23,7 +23,7 @@ import { createTvRemoteActions, needsBackEntry, shouldStageSong, } from './tv-af
 import { boardShown, canShowBoard, createTvBoard } from './tv-board'
 import { createCheerLights } from './tv-cheers'
 import { checkTypeface, fillScreen, holdScreen, setKeepAwakeVideo, } from './tv-device'
-import { createTvLog } from './tv-log'
+import { createTraffic, createTvLog } from './tv-log'
 import { createTvMeasure, measuresAt } from './tv-measure'
 import { tvMicSignState } from './tv-mic-state'
 import { createNotices, troubleOn } from './tv-notice'
@@ -137,13 +137,18 @@ function eventsOf(self: () => StagePlayer): PlayerEvents {
   }
 }
 
+const traffic = createTraffic()
 /** False while there is no connection. */
-const send = (message: ClientMessage): boolean =>
-  connection?.send(message) ?? false
+const send = (message: ClientMessage): boolean => {
+  traffic.add()
+  return connection?.send(message) ?? false
+}
+const sendLine = (line: ClientMessage): boolean =>
+  !traffic.isHeavy() && send(line)
 /** Sends the player's state and the remote's keys to the hosts' phones. */
-const log = createTvLog(/[?&]debug=1(&|$)/.test(query), send)
+const log = createTvLog(/[?&]debug=1(&|$)/.test(query), sendLine)
 const measure = measuresAt(window.location)
-  ? createTvMeasure({ send, onChange: () => render() })
+  ? createTvMeasure({ send: sendLine, onChange: () => render() })
   : null
 const youtube = createYouTubePlayer(eventsOf(() => youtube))
 const videoLyrics = createTvVideoLyrics(
@@ -279,7 +284,7 @@ function againItem(): PublicPlayed | null {
 function onOpen(): void {
   if (session === null || (hasMoved && !comesBack)) return
   const { tvToken } = session
-  connection?.send({
+  send({
     t: 'hello',
     role: 'tv',
     tvToken,
@@ -301,7 +306,7 @@ function onMessage(message: ServerMessage): void {
     )
     if (message.noVideos === true) videos.wereRefused()
     // It may have been over while the connection was down.
-    if (outcome !== null) connection?.send(outcome)
+    if (outcome !== null) send(outcome)
     songs.tellAgain()
     receiver.onWelcome()
     original.tellAgain()
@@ -316,6 +321,7 @@ function onMessage(message: ServerMessage): void {
   if (message.t === 'voice' || message.t === 'voiceRelay')
     voice.onMessage(message)
   if (message.t === 'retry') receiver.onRetry(message.itemId)
+  if (message.t === 'logged') measure?.onLogged(message.n)
   if (message.t === 'cheer') after.onCheer(message)
   videoLyrics.onMessage(message)
   if (message.t === 'moved') {
@@ -331,7 +337,6 @@ function onState(now: PublicState): void {
   hasMoved = false
   comesBack = false
   party = now
-  measure?.onState()
   if (now.theme !== undefined && now.theme !== currentPartyTheme()) {
     applyPartyTheme(now.theme, true)
   }
@@ -539,7 +544,7 @@ function onEnded(): void {
     ...(reason !== undefined && { voice: reason }),
   }
   if (item !== null) after.sung(item, score, reason)
-  connection?.send(outcome)
+  send(outcome)
 }
 
 /** The room skips the song and says why; the notice line shows it. */
@@ -552,7 +557,7 @@ function onFailed(code: number): void {
   }
   outcome = { t: 'failed', itemId: loadedId, code }
   pause.ended()
-  connection?.send(outcome)
+  send(outcome)
 }
 
 // ── Actions ──────────────────────────────────────────────────
@@ -569,7 +574,7 @@ function start(): void {
   goOn()
   if (fullScreenWanted) fillScreen()
   if (keepAwakeWanted) holdScreen()
-  connection?.send({ t: 'ready' })
+  send({ t: 'ready' })
   render()
   tickIntro()
 }
@@ -591,7 +596,7 @@ function tryNow(): void {
 /** OK on an empty stage brings back the last song, so a skip is never a dead end. */
 function sendAgain(): void {
   const again = againItem()
-  if (again !== null) connection?.send({ t: 'again', itemId: again.id })
+  if (again !== null) send({ t: 'again', itemId: again.id })
 }
 
 /** The song a skip is about: the one on stage, or the one it waits for. */
@@ -718,7 +723,8 @@ function render(): void {
     skipArmed: remote.isSkipArmed(),
     stuck,
     notice: notice(now),
-    thanks: measure?.thanks() ?? '',
+    // Where somebody waits for a song to begin, the buttons have the row.
+    thanks: now === 'score' || now === 'idle' ? (measure?.thanks() ?? '') : '',
     introLine: now === 'intro' ? introLine() : '',
     introLeftMs: now === 'intro' ? introLeftMs() : null,
     waiting: now === 'waiting' ? waiting() : null,

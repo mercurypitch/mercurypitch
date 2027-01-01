@@ -23,6 +23,7 @@ import type { MicSignState, PaintBehind, PartyStage, PartyStageModule, } from '.
 import { NEXT_LINE_SHARE } from '../client/stage-api'
 import { finePitchesOf } from './fine-pitches'
 import { legendFaces } from './legend-faces'
+import type { TvMicSign } from './mic-sign'
 import { createMicSign } from './mic-sign'
 import { drawParty, partyHeaderRightWidth } from './party-paint'
 import { stageClock } from './stage-clock'
@@ -70,6 +71,14 @@ async function start(
   let micLevelAt = 0
   let layoutMode: TvStageLayoutMode = 'both'
   const micSign = createMicSign()
+  /** It is drawn between the singer's name and score, and the count-in. */
+  const timedSign: TvMicSign = {
+    draw(...args) {
+      pace?.drawn('score')
+      micSign.draw(...args)
+      pace?.drawn('sign')
+    },
+  }
   const stageLag = createStageLag()
   let judge = createVoiceJudge([])
   /** Beside the queue, the card there already names the singer and title, and
@@ -120,12 +129,15 @@ async function start(
         ),
     },
     pixelRatio: () => {
+      // A picture begins here. The canvas's size comes next, and the browser
+      // lays out all that changed on the page before it says that.
+      pace?.begin()
       const ratio = window.devicePixelRatio || 1
       return Math.min(ratio, MAX_WIDTH / Math.max(1, canvas.clientWidth))
     },
     ...(pace !== null && {
       draw: (...frame: Parameters<typeof drawTvStage>) => {
-        pace.begin()
+        pace.drawn('layout')
         drawTvStage(...frame)
       },
     }),
@@ -136,7 +148,6 @@ async function start(
       const lag = stageLag.read()
       const position = Math.max(0, tvStagePosition(state, now) - lag.lyrics)
       const score = judge.score()
-      pace?.drawn('score')
       drawParty(ctx, frameLayout ?? layoutOf(size), state, {
         singer: isAlone() ? singer : '',
         ink,
@@ -146,10 +157,10 @@ async function start(
         position,
         mic,
         micLevel: liveLevel,
-        micSign,
+        micSign: timedSign,
       })
       meter.tick(time)
-      pace?.drawn('sign')
+      pace?.drawn('score')
       pace?.shown(time)
     },
   })

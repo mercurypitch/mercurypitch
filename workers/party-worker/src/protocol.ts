@@ -27,6 +27,9 @@ export const PARTY_LIMITS = {
   /** Its original singer, sent after it: a quarter of an hour of that. */
   maxVoiceBytes: 24 * 1024 * 1024,
   maxTitleLength: 140,
+  /** Messages the room takes from one screen in so long. It refuses the rest. */
+  maxMessages: 40,
+  messageWindowMs: 10 * 1000,
 } as const
 
 export type ErrorCode =
@@ -348,8 +351,8 @@ export type ClientMessage =
   | { t: 'retry'; itemId: string }
   /** From anybody but the singer: so many taps on "Cheer". */
   | { t: 'cheer'; itemId: string; n: number }
-  /** TV only: one line of its player log. */
-  | { t: 'log'; text: string }
+  /** TV only: one line of its player log. The room confirms one with a number. */
+  | { t: 'log'; text: string; n?: number }
 
 export type ServerMessage =
   | {
@@ -400,6 +403,8 @@ export type ServerMessage =
   | { t: 'videoLyricsCustom'; itemId: string; text: string }
   /** TV player log lines, sent to host phones only. */
   | { t: 'log'; lines: LogLine[] }
+  /** To the TV: the room has its log line with this number. */
+  | { t: 'logged'; n: number }
 
 /** Plain words for each error, shown on the phone. */
 export const ERROR_TEXT: Record<ErrorCode, string> = {

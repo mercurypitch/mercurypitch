@@ -23,6 +23,7 @@ import { logNameOf, readPresence, stateFrames } from './party-public'
 import { setLayout, setOriginal, setTheme, setVideoLyrics, } from './party-settings'
 import { tallyParty } from './party-tally'
 import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
+import { PARTY_LIMITS } from './protocol'
 import { applyAfterMessage, clearForLegacyTv, IDLE_EXPIRY_MS, nextAlarmAt, } from './room-after'
 import type { Attachment } from './screens'
 import { actorOf, canSend, noteNoVocals, readAttachment, sameToken, } from './screens'
@@ -43,9 +44,6 @@ const MAX_SONG_IDS = 40
 const MAX_PAGE_SONGS = 12
 /** TV log lines kept for a host phone that joins late. */
 const TV_LOG_LINES = 120
-/** Messages from one screen. */
-const MAX_MESSAGES = 40
-const MESSAGE_WINDOW_MS = 10 * 1000
 /** Titles looked up at YouTube for one guest. A title already known is free. */
 const MAX_LOOKUPS = 12
 const LOOKUP_WINDOW_MS = 60 * 1000
@@ -58,8 +56,8 @@ const CHEERS_SAVED_MS = 2000
 export class PartyRoom extends DurableObject<PartyEnv> {
   private party: PartyState | null = null
   private readonly messages = new WindowLimit<WebSocket>(
-    MAX_MESSAGES,
-    MESSAGE_WINDOW_MS,
+    PARTY_LIMITS.maxMessages,
+    PARTY_LIMITS.messageWindowMs,
   )
   private readonly titleLookups = new WindowLimit<string>(
     MAX_LOOKUPS,
@@ -333,7 +331,9 @@ export class PartyRoom extends DurableObject<PartyEnv> {
   ): Promise<void> {
     switch (msg.t) {
       case 'log':
-        if (actor.kind === 'tv') this.relayLog(party, text(msg.text, 400))
+        if (actor.kind !== 'tv') return
+        this.relayLog(party, text(msg.text, 400))
+        if (typeof msg.n === 'number') this.send(ws, { t: 'logged', n: msg.n })
         return
       case 'ready':
         await this.tvIs(ws, { ready: true })
