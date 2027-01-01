@@ -103,21 +103,19 @@ describe('play-along target policy', () => {
 
 describe('playAlongEncodedBudgetCopy', () => {
   it('names the size against the ceiling and never claims audio is missing', () => {
-    const copy = playAlongEncodedBudgetCopy(
-      322 * 1024 * 1024,
-      256 * 1024 * 1024,
-    )
+    const copy = playAlongEncodedBudgetCopy(256 * 1024 * 1024)
 
-    expect(copy).toContain('322 MB')
-    expect(copy).toContain('256 MB')
-    expect(copy).toContain('too large to open in this room')
+    expect(copy).toContain('256 MB at most')
+    expect(copy).toContain('too large to open on this device')
     expect(copy).not.toMatch(/missing/i)
+    // Preparing it again brings back the same sizes.
+    expect(copy).not.toMatch(/prepare/i)
   })
 
   it('still reads correctly when the byte counts are unknown', () => {
     const copy = playAlongEncodedBudgetCopy()
 
-    expect(copy).toContain('too large to open in this room')
-    expect(copy).not.toContain('MB against')
+    expect(copy).toContain('too large to open on this device')
+    expect(copy).not.toContain('MB')
   })
 })

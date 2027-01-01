@@ -98,7 +98,7 @@ function unavailableSelectionCopy(state: UnavailableSelection): string {
     return 'The session exists, but its audio is not stored on this device.'
   }
   if (state.reason === 'encoded-budget') {
-    return playAlongEncodedBudgetCopy(state.requiredBytes, state.budgetBytes)
+    return playAlongEncodedBudgetCopy(state.budgetBytes)
   }
   return 'The prepared-song library could not be opened.'
 }
