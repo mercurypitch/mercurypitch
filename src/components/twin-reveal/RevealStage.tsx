@@ -44,6 +44,11 @@ export interface RevealStageProps {
 
 const REDUCED = '(prefers-reduced-motion: reduce)'
 
+const pixels = (length: string): number => {
+  const n = parseFloat(length)
+  return Number.isFinite(n) ? n : 0
+}
+
 export function RevealStage(props: RevealStageProps): JSX.Element {
   const [done, setDone] = createSignal(false)
   const [playable, setPlayable] = createSignal(false)
@@ -83,10 +88,12 @@ export function RevealStage(props: RevealStageProps): JSX.Element {
       ring,
       needs: () => {
         const { top, bottom } = props.insets ?? NO_INSETS
-        const edge = parseFloat(window.getComputedStyle(stage).paddingBottom)
+        const edges = window.getComputedStyle(stage)
         return {
           top,
-          bottom: Math.max(bottom, Number.isFinite(edge) ? edge : 0),
+          bottom: Math.max(bottom, pixels(edges.paddingBottom)),
+          left: pixels(edges.paddingLeft),
+          right: pixels(edges.paddingRight),
           foot: end.offsetHeight,
         }
       },
@@ -152,6 +159,7 @@ export function RevealStage(props: RevealStageProps): JSX.Element {
       aria-label={props.label}
       tabindex="-1"
       data-wide={layout()?.wide === true ? 'on' : 'off'}
+      data-low={layout()?.low}
       data-done={done() ? 'on' : 'off'}
       data-testid="twin-reveal"
     >

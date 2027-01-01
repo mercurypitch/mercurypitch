@@ -10,11 +10,10 @@
   z-index: 0;
   overflow: hidden;
   /* Nothing in here is in the flow: the script reads this, and keeps the
-     buttons off a phone's home bar and off the cookie banner. */
-  padding-bottom: max(
-    env(safe-area-inset-bottom, 0px),
-    var(--consent-banner-space, 0px)
-  );
+     words off a phone's camera and home bar and off the cookie banner. */
+  padding: 0 env(safe-area-inset-right, 0px)
+    max(env(safe-area-inset-bottom, 0px), var(--consent-banner-space, 0px))
+    env(safe-area-inset-left, 0px);
   background: linear-gradient(180deg, #0b1026 0, #141033 55%, #090714 100%);
   color: #f4f0ff;
   font-family:
@@ -143,7 +142,8 @@
 
 /* A phone: the card says it, and a screen reader hears it. */
 .stage[data-wide='off'] .heading,
-.stage[data-wide='off'] .line {
+.stage[data-wide='off'] .line,
+.stage[data-low] .line {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -160,12 +160,6 @@
 
 .stage[data-wide='on'] .acts {
   margin-top: 34px;
-}
-
-/* A phone on its side may have its camera over the words' far end. */
-.stage[data-wide='on'] .end {
-  box-sizing: border-box;
-  padding-right: env(safe-area-inset-right, 0);
 }
 
 .go {
@@ -260,7 +254,7 @@
 }
 
 /* A computer's low window, or a phone on its side. */
-@media (max-height: 560px) {
+@media (max-height: 560px), (max-width: 800px) {
   .stage[data-wide='on'] .heading {
     font-size: 30px;
   }
@@ -280,6 +274,33 @@
     bottom: 100%;
     margin: 0 0 8px -16px;
   }
+}
+
+/* A phone on its side, as far as its page and browser leave it room
+   (reveal-frame.ts). The range gives way: the card says it, and a screen
+   reader still hears it. */
+.stage[data-low] .heading {
+  font-size: 26px;
+}
+
+.stage[data-low] .acts {
+  margin-top: 14px;
+}
+
+.stage[data-low='2'] .heading {
+  font-size: 22px;
+}
+
+.stage[data-low='2'] .acts {
+  margin-top: 8px;
+}
+
+.stage[data-low='2'] .note {
+  font-size: 13px;
+}
+
+.stage[data-low='2'] .note span {
+  padding: 6px 12px;
 }
 
 /* Motion switched off: the end picture comes out of the dark, unmoved. */
