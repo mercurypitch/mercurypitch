@@ -66,6 +66,9 @@
 }
 
 .findStatus {
+  /* Two lines from the start: most languages need them once it listens, and
+     the songs below would move down under a finger. */
+  min-height: 42px;
   margin: 0 2px;
   font: 400 15px/21px var(--font-body, sans-serif);
   color: var(--text-secondary, #a8b3bf);
