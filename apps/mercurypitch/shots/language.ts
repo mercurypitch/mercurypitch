@@ -73,6 +73,17 @@ export const SHOT_LANGUAGES: Readonly<
       /\bnon (?:è stat[ao] possibile|si (?:è|sono) (?:apert|caricat|acces)|è riuscit|riesc|risponde)|\berrore\b|non riuscit[ao]|illeggibile|non raggiungibile|(?:senza|nessuna) (?:connessione|rete)|interrott[ao]/iu,
     ],
   },
+  // The Cloud offer's own promise, "i bez interneta", is no error. `Nađi
+  // grešku` is the name of a drill, so only the nominative is refused.
+  hr: {
+    device: 'hr-HR',
+    notInFrame: [
+      ...ENGLISH,
+      /\bne šalje/iu,
+      /\bUI\b/u,
+      /\b(?:se ni(?:je|su)|ni(?:je|su) se)\b|\bni(?:je|su) (?:bilo )?(?:moguće|uspjel|spremljen|izbrisan)|pogrešk|ne odgovara|nedostup|se ne mo(?:že|gu) pročitati|\bnema (?:interneta|mreže|veze)\b|(?<!\p{L})prekinut/iu,
+    ],
+  },
 }
 
 export interface ShotLanguage extends LanguageRow {

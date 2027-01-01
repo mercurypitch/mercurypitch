@@ -30,7 +30,7 @@ describe('the language of a run of store shots', () => {
   })
 
   it('refuses a language nobody has written a row for', () => {
-    expect(() => shotLanguage('hr', ['en', 'hr'])).toThrow(
+    expect(() => shotLanguage('pt', ['en', 'pt'])).toThrow(
       'SHOT_LANGUAGES in shots/language.ts has no row for it',
     )
   })
@@ -82,5 +82,26 @@ describe('the language of a run of store shots', () => {
     // The offer's own promise, and what a singer reads on a good day.
     expect(refused('Le tue canzoni, anche offline')).toBe(false)
     expect(refused('Scegli una stanza. Fai un suono.')).toBe(false)
+  })
+
+  it('keeps the same out of a Croatian frame, and an error in Croatian', () => {
+    const refused = (text: string): boolean =>
+      SHOT_LANGUAGES.hr?.notInFrame.some((rule) => rule.test(text)) === true
+
+    expect(refused('The song could not be loaded.')).toBe(true)
+    expect(refused('Analiza ove pjesme nije uspjela.')).toBe(true)
+    expect(refused('Popis pjesama se nije otvorio.')).toBe(true)
+    expect(refused('Mercury Pitch ne odgovara.')).toBe(true)
+    expect(refused('Nema interneta. Pjevati možeš i bez njega.')).toBe(true)
+    expect(refused('Zvuk je prekinut')).toBe(true)
+    expect(refused('Tvoj se glas ne šalje ni na jedan poslužitelj.')).toBe(true)
+    // The offer's own promise, a drill's name, and a good day's words.
+    expect(refused('Na tvojem uređaju, i bez interneta')).toBe(false)
+    expect(refused('Nađi grešku')).toBe(false)
+    expect(
+      refused('Dio aplikacije: sviraju i kad je telefon bez interneta.'),
+    ).toBe(false)
+    expect(refused('Neprekinuta linija, bez pauze')).toBe(false)
+    expect(refused('Odaberi sobu. Neka se čuje.')).toBe(false)
   })
 })
