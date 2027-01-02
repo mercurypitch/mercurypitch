@@ -122,6 +122,11 @@ describe('the queue on the TV', () => {
     expect(at('2')).toBe('JackSong 1')
     expect(digits('2')).toBe('2')
     expect(at('guest')).toContain('Emily')
+    const friends = front().querySelectorAll('[data-at="guest"] .q-name').length
+    const said = label('is-guests')
+    expect(said).toBe(
+      friends === 5 ? 'At the party' : `At the party, and ${5 - friends} more`,
+    )
     expect(label('is-next')).toBe('Up next')
   })
 

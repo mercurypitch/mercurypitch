@@ -161,6 +161,7 @@ export function createTvQueue(isStill: boolean): TvQueue {
   let isHidden = true
   let last: Show | null = null
   let line: LineUp | null = null
+  let guestsHere = 0
   let count = ''
   let orbAt = 0
   let called: number | null = null
@@ -248,11 +249,13 @@ export function createTvQueue(isStill: boolean): TvQueue {
     line = next.line
     const here: Record<string, boolean> = {}
     let n = -1
+    guestsHere = 0
     for (const placed of placesOf(line, words)) {
       n += 1
       const key = keyOf(placed)
       const known = ones[key]
       const { role } = placed
+      if (role === 'guest') guestsHere += 1
       if (isOrbs(role, known, isCut)) continue
       here[key] = true
       if (role === 'score' && known?.role === 'stage') turnIntoOrb(key)
@@ -279,7 +282,11 @@ export function createTvQueue(isStill: boolean): TvQueue {
     )
     rest.put(restOf(next.line))
     const at = guestsLabelAt(next.line)
-    guestsLabel.put(at === null ? null : { text: 'At the party', ...at })
+    // Under the line there is room for a few of them.
+    const isAtFoot = queue.length > 0
+    const more = isAtFoot ? next.line.guests.length - guestsHere : 0
+    const text = `At the party${more > 0 ? `, and ${more} more` : ''}`
+    guestsLabel.put(at === null ? null : { text, ...at })
   }
 
   /** Who is called: the time until their song, and as much of it. */

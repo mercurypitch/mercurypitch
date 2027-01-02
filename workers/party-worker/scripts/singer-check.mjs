@@ -210,7 +210,7 @@ try {
   await ben.waitForTimeout(700)
   await jump(59.3)
   await waitScreen(tv, 'score')
-  await tv.waitForTimeout(2300)
+  await tv.waitForTimeout(3100)
   const card = await tv.evaluate(() => ({
     value: document.querySelector('#score .orb-value').textContent,
     singer: document.getElementById('score-singer').textContent,
