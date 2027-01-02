@@ -17,17 +17,12 @@ export const REPLAY_COUNT_SEC = 0.85
 
 let lastBarKey = ''
 let scoreSkyWaiting = false
-let lastScoreCard: AfterCard | null = null
 
 export function setScoreSkyWaiting(waiting: boolean): void {
   scoreSkyWaiting = waiting
 }
 
 export const isSkyWaiting = (): boolean => scoreSkyWaiting
-
-export function refreshScoreBar(): void {
-  renderScoreBar(lastScoreCard)
-}
 
 /** Smoothly glides elements from their previous vertical positions (~0.6 s)
  * when the first cheer arrives on an uncheered unscored video. */
@@ -140,7 +135,6 @@ function updateStoppedControls(
 /** Updates the top-corner between-songs bar (the time until the next song, hold
  * badge, waiting code and OK pill). Safe to call on every 200 ms tick. */
 export function renderScoreBar(card: AfterCard | null): void {
-  lastScoreCard = card
   const bar = byId('score-bar')
   const room = card === null ? undefined : card.room
   // During counting, keep the bar hidden while the bubble & fireworks reveal

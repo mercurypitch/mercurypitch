@@ -41,7 +41,7 @@ import { createTvSongTime } from './tv-song-time'
 import { createTvVideoLyrics } from './tv-video-lyrics'
 import { createVideos } from './tv-videos'
 import type { Screen } from './tv-view'
-import { followSong, renderScoreBar, renderTv } from './tv-view'
+import { followSong, renderTv, tickScore } from './tv-view'
 import { createTvVoice } from './tv-voice'
 import type { WaitingCard } from './tv-waiting'
 import { waitingCard } from './tv-waiting'
@@ -202,7 +202,7 @@ const voice = createTvVoice({
 /** What the singer who just finished gets, before the next one is up. */
 const after = createAfterSong({
   onChange: render,
-  onTick: () => renderScoreBar(screen() === 'score' ? after.card() : null),
+  onTick: () => tickScore(screen() === 'score' ? after.card() : null),
   onOver: () => {
     follow()
     countAnew()

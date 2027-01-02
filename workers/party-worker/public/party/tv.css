@@ -1392,24 +1392,6 @@ p {
   justify-content: center;
   text-align: center;
 }
-#intro::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 0;
-  width: 50vw;
-  height: 50vw;
-  margin: -25vw 0 0 -25vw;
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    rgba(var(--singer-rgb, 108, 178, 255), 0.18),
-    rgba(var(--singer-rgb, 108, 178, 255), 0.06) 48%,
-    rgba(var(--singer-rgb, 108, 178, 255), 0) 76%
-  );
-  pointer-events: none;
-}
 #intro > * {
   position: relative;
   z-index: 1;

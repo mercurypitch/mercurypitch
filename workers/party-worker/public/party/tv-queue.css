@@ -19,7 +19,7 @@
 .queue {
   position: fixed;
   top: 0;
-  right: 0;
+  right: calc(5vw - var(--u) * 96);
   width: calc(var(--u) * 1920);
   height: calc(var(--u) * 1080);
   pointer-events: none;
@@ -35,7 +35,7 @@
   z-index: 2;
   width: 0;
   height: 0;
-  right: calc(var(--u) * 1920);
+  right: calc(5vw + var(--u) * 1824);
 }
 .q-box,
 .q-pic,
@@ -145,6 +145,15 @@
   left: 0;
   width: calc(var(--u) * 572);
   height: calc(var(--u) * 343.2);
+}
+/* Two waves wide: after one it looks as it did at first. */
+.is-counting [data-at='called'] .q-lift .q-pic {
+  animation: q-wave 3.4s linear infinite;
+}
+@keyframes q-wave {
+  to {
+    transform: translateX(-50%);
+  }
 }
 .q-digits {
   top: calc(var(--u) * -100);
@@ -322,7 +331,7 @@
 #waiting {
   position: fixed;
   top: calc(var(--u) * 568);
-  right: calc(var(--u) * 600);
+  right: calc(5vw + var(--u) * 504);
   width: calc(var(--u) * 1240);
   height: auto;
   justify-content: flex-start;
@@ -406,7 +415,7 @@
 #qr-big {
   position: fixed;
   top: calc(var(--u) * 140);
-  left: calc(var(--u) * 96);
+  left: 5vw;
   width: calc(var(--u) * 540);
   height: calc(var(--u) * 540);
   padding: calc(var(--u) * 15);
@@ -416,7 +425,7 @@
 .join-text {
   position: fixed;
   top: calc(var(--u) * 712);
-  left: calc(var(--u) * 96);
+  left: 5vw;
   width: calc(var(--u) * 640);
   margin: 0;
 }
@@ -449,12 +458,12 @@
 .screen-idle .legal {
   position: fixed;
   bottom: 5vh;
-  left: calc(var(--u) * 96);
+  left: 5vw;
 }
 .screen-welcome .hint,
 .screen-idle .hint {
   position: fixed;
-  right: calc(var(--u) * 96);
+  right: 5vw;
   bottom: 5vh;
   width: calc(var(--u) * 1080);
   min-height: 0;
@@ -462,7 +471,7 @@
   justify-content: flex-end;
 }
 .screen-welcome .hint {
-  right: calc(var(--u) * 496);
+  right: calc(5vw + var(--u) * 400);
   width: calc(var(--u) * 720);
 }
 .screen-welcome .hint-text,
@@ -472,7 +481,7 @@
 /* What OK does first: words, and a light under them. */
 #start {
   position: fixed;
-  right: calc(var(--u) * 96);
+  right: 5vw;
   bottom: calc(5vh - var(--u) * 6);
   padding: 0;
   border-radius: 0;
@@ -619,11 +628,13 @@
 .score-next {
   position: fixed;
   top: calc(var(--u) * 46);
-  right: calc(var(--u) * 96);
+  right: 5vw;
   display: block;
-  width: calc(var(--u) * 288);
+  /* With the glass and the words under it: no firework opens there. */
+  width: calc(var(--u) * 489);
   max-width: none;
-  min-height: 0;
+  min-height: calc(var(--u) * 176);
+  padding-left: calc(var(--u) * 201);
 }
 .score-next b {
   font-weight: 700;
@@ -635,6 +646,8 @@
 }
 .score-next.is-alone {
   width: calc(var(--u) * 420);
+  min-height: 0;
+  padding-left: 0;
   text-align: right;
 }
 .score-wait-head {
@@ -642,12 +655,10 @@
   color: var(--ink);
   white-space: normal;
 }
-/* The singer's glass becomes the score's own orb. */
-.score-orb {
-  transition: opacity 0.4s linear;
-}
-[data-glass] .score-orb {
-  opacity: 0;
+
+/* The orb's place, while the singer's glass is still on its way there. */
+#score.has-orb .score-orb {
+  min-height: 1em;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -656,12 +667,12 @@
   .q-floor,
   .q-landing,
   .q-flight,
-  .q-stage,
-  .score-orb {
+  .q-stage {
     transition: none;
   }
   #intro > *,
-  #waiting > * {
+  #waiting > *,
+  .is-counting [data-at='called'] .q-lift .q-pic {
     animation: none;
   }
 }

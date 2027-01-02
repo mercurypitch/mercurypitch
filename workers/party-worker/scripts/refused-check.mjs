@@ -53,9 +53,10 @@ const shows = (page, selector, pattern, timeout = 20000) =>
   page
     .waitForFunction(
       ([of, source]) => {
-        // A queue out of sight has no innerText.
         const el = document.querySelector(of)
-        const text = el?.innerText || (el?.textContent ?? '')
+        // The TV's queue is out of sight while our own song plays.
+        const isQueue = of.startsWith('[data-at')
+        const text = (isQueue ? el?.textContent : el?.innerText) ?? ''
         return new RegExp(source).test(text.replace(/\s+/g, ' '))
       },
       [selector, pattern.source],
@@ -163,6 +164,8 @@ async function refused(browser) {
   await waitScreen(tv, 'intro')
   await waitScreen(tv, 'waiting')
   const bothWait = async (what) => {
+    // Until everybody is where they go.
+    await tv.waitForTimeout(1500)
     const both = [...(await words(tv, '#waiting')), ...(await lineUp(tv))]
     check(
       what,

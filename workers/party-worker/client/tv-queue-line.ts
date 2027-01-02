@@ -34,7 +34,6 @@ const SCENES: Partial<Record<TvView['screen'], Scene>> = {
 
 export function sceneOf(view: TvView): Scene {
   if (view.party === null) return 'none'
-
   return SCENES[view.screen] ?? 'none'
 }
 

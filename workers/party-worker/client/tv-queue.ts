@@ -19,6 +19,8 @@ const HIGH = 1080
 const PARTS = 20
 /** One after the other, from the first in line on. */
 const APART_MS = 70
+/** From beside the song to where its score is. */
+const FLIGHT_MS = 760
 /** Those behind wait until the one who is called is on the way. */
 const AFTER_CALL_MS = 260
 
@@ -31,6 +33,9 @@ export interface SongState {
 }
 
 export interface TvQueue {
+  /** In so many milliseconds the singer's glass is where the score has its orb;
+   * 0 for none is on its way there. */
+  orbIn(): number
   show(next: Show): void
   /** Once a second, while a song is on and the queue is beside it. */
   follow(song: SongState): void
@@ -149,12 +154,15 @@ export function createTvQueue(isStill: boolean): TvQueue {
   let kit: Kit | null = null
   const keyOf = createKeys()
   let ones: Record<string, One | undefined> = {}
-  let was = ''
+  /** What it has shown last, in a word, and in which scene before that. */
+  let shown = ''
+  let was: LineUp | null = null
   let size = ''
   let isHidden = true
   let last: Show | null = null
   let line: LineUp | null = null
   let count = ''
+  let orbAt = 0
   let called: number | null = null
 
   /** Another size or typeface: everything is made anew, where it stands. */
@@ -195,7 +203,11 @@ export function createTvQueue(isStill: boolean): TvQueue {
       glass.put(slot, 'cut')
       if (!isCut) glass.come(wait)
     } else if (isCut) glass.put(slot, 'cut')
-    else if (one.role !== role || from.x !== slot.x || from.y !== slot.y)
+    else if (one.role === 'called' && role === 'stage') {
+      // The song has begun where they stood, and nothing may cross it.
+      glass.put(slot, 'cut')
+      glass.come(0)
+    } else if (one.role !== role || from.x !== slot.x || from.y !== slot.y)
       glass.put(slot, wayTo(one.role, role, from, slot), wait)
     // Whoever is called or sings has a number that runs (callUp, follow).
     const isRunning = role === 'called' || role === 'stage'
@@ -206,37 +218,47 @@ export function createTvQueue(isStill: boolean): TvQueue {
 
   /** The glass turns into the score's own orb, which comes as it goes. */
   function turnIntoOrb(key: string): void {
-    document.body.setAttribute('data-glass', 'coming')
+    orbAt = Date.now() + FLIGHT_MS
     window.setTimeout(() => {
-      document.body.removeAttribute('data-glass')
-      ones[key]?.glass.leave(320)
+      // The next one may be called by now.
+      if (ones[key]?.role !== 'score') return
+      ones[key].glass.leave(320)
       delete ones[key]
-    }, 700)
+    }, FLIGHT_MS)
+  }
+
+  /** When somebody sets off, one after the other. */
+  function waitOf(n: number, isNew: boolean, role: Role): number {
+    const before = was?.scene
+    if (isNew) return (before === 'score' ? 300 : 80) + n * APART_MS
+    if (role === 'called') return 0
+    return (line?.scene === 'call' ? AFTER_CALL_MS : 0) + n * APART_MS
+  }
+
+  /** The score has an orb of its own on the page. A glass beside it is there
+   * only as long as it turns into that. */
+  function isOrbs(role: Role, known: One | undefined, isCut: boolean): boolean {
+    if (role !== 'score' || known?.role === 'score') return false
+    return known?.role !== 'stage' || isCut || isStill || !isWhole()
   }
 
   function place(next: Show, isCut: boolean): void {
     if (kit === null) return
-    const isAfterScore = line?.scene === 'score'
+    was = line
     line = next.line
-    const isCall = line.scene === 'call'
     const here: Record<string, boolean> = {}
     let n = -1
     for (const placed of placesOf(line, words)) {
       n += 1
       const key = keyOf(placed)
       const known = ones[key]
-      if (placed.role === 'score') {
-        here[key] = known !== undefined && known.role === 'score'
-        if (known?.role !== 'stage' || isCut || isStill || !isWhole()) continue
-        turnIntoOrb(key)
-      }
+      const { role } = placed
+      if (isOrbs(role, known, isCut)) continue
       here[key] = true
-      const one = known ?? { glass: createGlass(kit), role: placed.role }
+      if (role === 'score' && known?.role === 'stage') turnIntoOrb(key)
+      const one = known ?? { glass: createGlass(kit), role }
       one.glass.take(placed, 'item' in placed && next.isStuck(placed.item))
-      const comes = known === undefined ? (isAfterScore ? 300 : 80) : 0
-      const goes = known !== undefined && isCall ? AFTER_CALL_MS : 0
-      const isFirstOff = placed.role === 'called' && known !== undefined
-      settle(placed, one, isFirstOff ? 0 : comes + goes + n * APART_MS, isCut)
+      settle(placed, one, waitOf(n, known === undefined, role), isCut)
       ones[key] = one
     }
     for (const key of Object.keys(ones)) {
@@ -288,6 +310,8 @@ export function createTvQueue(isStill: boolean): TvQueue {
     if (last !== null) self.show(last)
   })
   const self: TvQueue = {
+    orbIn: () =>
+      line?.scene === 'score' ? Math.max(0, orbAt - Date.now()) : 0,
     show(next) {
       const { scene, now, queue, guests, aside } = next.line
       const isOther = size !== sizeNow()
@@ -311,12 +335,11 @@ export function createTvQueue(isStill: boolean): TvQueue {
       ].join('\n')
       const wasHidden = isHidden
       isHidden = next.isHidden
-      if (isHidden !== wasHidden || isOther || key !== was) {
-        for (const box of [ground, front])
-          box.className = `queue is-${scene}${isHidden ? ' is-hidden' : ''}`
-      }
-      if (isOther || key !== was) {
-        was = key
+      const isCounting = next.count !== ''
+      const name = `queue is-${scene}${isHidden ? ' is-hidden' : ''}${isCounting ? ' is-counting' : ''}`
+      if (front.className !== name) ground.className = front.className = name
+      if (isOther || key !== shown) {
+        shown = key
         // Out of sight nobody walks: they are where they belong.
         place(next, isOther || isHidden || wasHidden)
         tell(next)

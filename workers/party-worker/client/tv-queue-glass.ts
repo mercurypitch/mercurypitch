@@ -108,6 +108,14 @@ function signOf(holder: Holder, isStuck: boolean): Sign {
 const translate = (x: number, y: number): string =>
   `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)`
 
+const whoOf = (holder: Holder): { id: string; text: string } =>
+  'guest' in holder
+    ? { id: holder.guest.id, text: holder.guest.name }
+    : { id: holder.item.guestId, text: holder.item.guestName }
+
+/** Where the song goes under a name in two lines. */
+const besideTwo = (song: Words, y: number): Words => ({ ...song, y, rows: 1 })
+
 /** Lines of text, without a tag from a guest's name. */
 function write(box: HTMLElement, { lines }: Fitted, sign = ''): void {
   const text = lines.join('\n')
@@ -212,39 +220,36 @@ export function createGlass(kit: Kit): Glass {
     return `${translate(x * unit, at.y * unit)} translateY(-50%) scale(${(size / base).toFixed(4)})`
   }
 
+  /** A song without a singer: its own name stands where theirs would. */
+  function writeAlone(at: Words): void {
+    const isLarge = at.size > 90
+    const size = isLarge ? 62 : at.size * 0.88
+    writeSong({ ...at, y: isLarge ? at.y : 0, size, alpha: 0.9, rows: 1 })
+    name.style.opacity = '0'
+  }
+
   /** The guest's name, and the song under it. */
   function writeWords(slot: Slot): void {
     const at = slot.name
-    const song2 = item()
     words.className = `q-box${at === null ? ' is-mute' : ''}`
     if (at === null || holder === null) return
     if (isFree()) {
-      // Its own name stands where a singer's would.
-      const size = at.size > 90 ? 62 : at.size * 0.88
-      const y = at.size > 90 ? at.y : 0
-      writeSong({ ...at, y, size, alpha: 0.9, rows: 1 })
-      name.style.opacity = '0'
+      writeAlone(at)
       return
     }
-    const text = 'guest' in holder ? holder.guest.name : holder.item.guestName
+    const { id, text } = whoOf(holder)
     const isSaid = slot.place === 1 && sign === WAITS_TOO
     const after = isSaid ? NO_SIGN : sign
     const room = at.most - after.wide * at.size
     const fitted = fitName(text, { ...at, most: room }, kit.name)
     const two = fitted.lines.length > 1 ? at.two : undefined
     write(name, fitted, after.html)
-    name.style.color = slot.isWhite
-      ? ''
-      : inkOf('guest' in holder ? holder.guest.id : holder.item.guestId)
+    name.style.color = slot.isWhite ? '' : inkOf(id)
     name.style.opacity = String(at.alpha)
     name.style.transform = styleOf({ ...at, y: two?.y ?? at.y }, fitted, NAME)
-    if (slot.song === null || song2 === null) {
-      song.style.opacity = '0'
-      return
-    }
-    writeSong(
-      two === undefined ? slot.song : { ...slot.song, y: two.songY, rows: 1 },
-    )
+    const under = item() === null ? null : slot.song
+    if (under === null) song.style.opacity = '0'
+    else writeSong(two === undefined ? under : besideTwo(under, two.songY))
   }
 
   function writeSong(at: Words): void {
@@ -271,68 +276,78 @@ export function createGlass(kit: Kit): Glass {
     pool.style.opacity = String(slot.pool)
   }
 
-  function put(slot: Slot, way: Way, wait = 0): void {
-    const before = self.slot
-    const move = (moves += 1)
-    const ms = way === 'far' ? FAR_MS : STEP_MS
-    const isCut = way === 'cut' || isStill
+  /** The glass goes there. */
+  function send(slot: Slot, way: Way, wait: number): void {
+    const from = self.slot
+    const isFar = way === 'far'
+    const ms = isFar ? FAR_MS : STEP_MS
+    const down = from === null || !isFar ? 0 : slot.y - from.y
     const go = (ease: string, late = 0): string =>
-      isCut ? 'none' : `transform ${ms - late}ms ${ease} ${wait + late}ms`
+      way === 'cut'
+        ? 'none'
+        : `transform ${ms - late}ms ${ease} ${wait + late}ms`
+    const even = go(isFar ? BOTH : OUT)
     // Out of the line sideways, and into it from above.
-    const isDown = before !== null && way === 'far' && slot.y > before.y + 40
-    const isUp = before !== null && way === 'far' && slot.y < before.y - 40
-    across.style.transition = go(way === 'far' && !isDown ? BOTH : OUT)
-    up.style.transition = go(
-      way === 'far' && !isUp ? BOTH : OUT,
-      isDown ? 140 : 0,
-    )
-    ball.style.transition = go(way === 'far' ? BOTH : OUT)
-    digits.style.transition = isCut
-      ? 'opacity 200ms linear'
-      : `${go(way === 'far' ? BOTH : OUT)}, opacity 200ms linear`
+    across.style.transition = down > 40 ? go(OUT) : even
+    up.style.transition =
+      down > 40 ? go(BOTH, 140) : down < -40 ? go(OUT) : even
+    ball.style.transition = even
+    digits.style.transition = `${way === 'cut' ? '' : `${even}, `}opacity 200ms linear`
     across.style.transform = translate(slot.x * unit, 0)
     up.style.transform = translate(0, slot.y * unit)
     ball.style.transform = `scale(${(slot.d / GLASS).toFixed(4)})`
     digits.style.transform = `scale(${(slot.digits / DIGITS).toFixed(4)})`
-    self.slot = slot
-    fill(slot.level ?? waits(), isCut ? 0 : 600)
-    const stands = translate(slot.x * unit, slot.y * unit)
-    if (way === 'step' && !isStill) {
-      const walk = `transform ${ms}ms ${OUT} ${wait}ms`
-      words.style.transition = `${walk}, opacity 300ms linear`
-      name.style.transition =
-        song.style.transition = `${walk}, opacity 400ms linear ${wait}ms`
-      haze.style.transition = `${walk}, opacity 700ms linear`
-      pool.style.transition = `opacity 400ms linear ${wait}ms`
-    } else {
-      const parts = [words, name, song, haze, pool]
-      for (const part of parts) part.style.transition = 'none'
-    }
-    isOnTheWay = way === 'far' && before !== null && !isStill
-    if (isOnTheWay) {
-      // The words go here, and come there.
-      const parts = [words, haze, pool]
-      for (const part of parts) part.style.opacity = '0'
-      window.setTimeout(
-        () => {
-          if (move !== moves) return
-          isOnTheWay = false
-          words.style.transition = 'opacity 320ms linear'
-          haze.style.transition = 'opacity 700ms linear'
-          pool.style.transition = 'opacity 420ms linear 180ms'
-          words.style.transform = stands
-          writeWords(slot)
-          shine(slot)
-          words.style.opacity = '1'
-        },
-        wait + ms * 0.42,
-      )
-      return
-    }
-    words.style.transform = stands
+  }
+
+  /** What is beside it and under it, at its new place. */
+  function dress(slot: Slot): void {
+    words.style.transform = translate(slot.x * unit, slot.y * unit)
     writeWords(slot)
     shine(slot)
     words.style.opacity = '1'
+  }
+
+  /** The words go one place further with their glass. */
+  function walkAlong(wait: number): void {
+    const walk = `transform ${STEP_MS}ms ${OUT} ${wait}ms`
+    words.style.transition = `${walk}, opacity 300ms linear`
+    const fades = `${walk}, opacity 400ms linear ${wait}ms`
+    name.style.transition = song.style.transition = fades
+    haze.style.transition = `${walk}, opacity 700ms linear`
+    pool.style.transition = `opacity 400ms linear ${wait}ms`
+  }
+
+  /** The words go here, and come there. */
+  function followLater(slot: Slot, wait: number): void {
+    const move = moves
+    isOnTheWay = true
+    for (const part of [words, haze, pool]) part.style.opacity = '0'
+    window.setTimeout(
+      () => {
+        if (move !== moves) return
+        isOnTheWay = false
+        words.style.transition = 'opacity 320ms linear'
+        haze.style.transition = 'opacity 700ms linear'
+        pool.style.transition = 'opacity 420ms linear 180ms'
+        dress(slot)
+      },
+      wait + FAR_MS * 0.42,
+    )
+  }
+
+  function put(slot: Slot, asked: Way, wait = 0): void {
+    const way = isStill || self.slot === null ? 'cut' : asked
+    moves += 1
+    isOnTheWay = false
+    send(slot, way, wait)
+    self.slot = slot
+    fill(slot.level ?? waits(), way === 'cut' ? 0 : 600)
+    if (way === 'step') walkAlong(wait)
+    else
+      for (const part of [words, name, song, haze, pool])
+        part.style.transition = 'none'
+    if (way === 'far') followLater(slot, wait)
+    else dress(slot)
   }
 
   function come(wait: number): void {

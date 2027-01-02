@@ -22,12 +22,12 @@ import type { SongState, TvQueue } from './tv-queue'
 import { createTvQueue } from './tv-queue'
 import { showOf } from './tv-queue-line'
 import type { TvSession } from './tv-saved'
-import { FAST_COUNT_SEC, glideVertically, isScoreBarHidden, isSkyWaiting, refreshScoreBar, renderScoreBar, REPLAY_COUNT_SEC, resetScoreGlide, setScoreSkyWaiting, } from './tv-score-bar'
+import { FAST_COUNT_SEC, glideVertically, isScoreBarHidden, isSkyWaiting, renderScoreBar, REPLAY_COUNT_SEC, resetScoreGlide, setScoreSkyWaiting, } from './tv-score-bar'
 import { renderBigCode } from './tv-session'
 import type { WaitingCard } from './tv-waiting'
 import type { VoicePrint } from './voice-print'
 
-export { glideVertically, isScoreBarHidden, renderScoreBar, REPLAY_COUNT_SEC }
+export { glideVertically, isScoreBarHidden, REPLAY_COUNT_SEC }
 
 export type Screen =
   | 'loading'
@@ -141,6 +141,9 @@ function renderWaiting(view: TvView): void {
   byId('waiting').className = `intro${card.isStuck ? ' is-stuck' : ''}`
 }
 
+let queue: TvQueue | null = null
+let lastView: TvView | null = null
+
 // ── Score ────────────────────────────────────────────────────
 
 /** What has to stay readable while sparks fly behind it. */
@@ -224,7 +227,7 @@ function skyOf(): ScoreSky {
 }
 
 function scoreCardClassName(hasOrb: boolean): string {
-  if (hasOrb) return 'intro score'
+  if (hasOrb) return 'intro score has-orb'
   return scoreCheeringIn
     ? 'intro score is-cheered is-cheering-in'
     : 'intro score is-cheered'
@@ -274,18 +277,23 @@ function scoreCountSec(card: AfterCard): number {
   return COUNT_SEC
 }
 
+const showOfScore = ({ item, room }: AfterCard): string =>
+  room?.replay === true ? `replay:${item.id}` : item.id
+
+/** Not for a song shown once more, nor on a TV page that was loaded anew. */
+const hasFullShow = ({ room }: AfterCard): boolean =>
+  room === undefined || (room.replay !== true && room.revealMs !== 0)
+
 function playScoreOrbAndSky(
   view: TvView,
   card: AfterCard,
   orb: ScoreOrb,
 ): void {
-  const isReplay = card.room?.replay === true
-  const fastReload = card.room !== undefined && card.room.revealMs === 0
   const countSec = scoreCountSec(card)
-  const key = isReplay ? `replay:${card.item.id}` : card.item.id
+  const key = showOfScore(card)
   if (key !== scoreSkyKey) {
+    setScoreSkyWaiting(hasFullShow(card))
     scoreSkyKey = key
-    setScoreSkyWaiting(!isReplay && !fastReload)
   }
   renderScoreBar(card)
   orb.show(key, card.score, card.voice, countSec)
@@ -299,18 +307,31 @@ function playScoreOrbAndSky(
     onDone: () => {
       if (scoreSkyKey !== key) return
       setScoreSkyWaiting(false)
-      refreshScoreBar()
+      tickScore(lastView?.after ?? card)
     },
   })
 }
 
+const hasOrb = (card: AfterCard | null): card is AfterCard =>
+  card !== null && (card.score !== null || card.voice !== undefined)
+
+/** Who is next waits for the score's show, also while the singer's glass is
+ * still on its way there. */
+function expectShow(view: TvView): void {
+  const card = view.screen === 'score' ? view.after : null
+  if (hasOrb(card) && showOfScore(card) !== scoreSkyKey)
+    setScoreSkyWaiting(hasFullShow(card))
+}
+
+let orbTimer = 0
+
 function renderScore(view: TvView): void {
   if (scoreOrb === null) scoreOrb = createScoreOrb(byId('score-orb'))
   const card = view.screen === 'score' ? view.after : null
-  const hasOrb =
-    card !== null && (card.score !== null || card.voice !== undefined)
-  updateScoreHeader(card, hasOrb, view.party === null ? [] : view.party.guests)
-  if (!hasOrb) {
+  window.clearTimeout(orbTimer)
+  const guests = view.party === null ? [] : view.party.guests
+  updateScoreHeader(card, hasOrb(card), guests)
+  if (!hasOrb(card)) {
     scoreSkyKey = null
     setScoreSkyWaiting(false)
     renderScoreBar(card)
@@ -318,19 +339,33 @@ function renderScore(view: TvView): void {
     if (view.screen !== 'ended') skyOf().clear()
     return
   }
-  playScoreOrbAndSky(view, card, scoreOrb)
+  // The singer's glass becomes the orb: the count begins as it gets there.
+  const wait = queue === null ? 0 : queue.orbIn()
+  if (wait > 0) {
+    scoreOrb.clear()
+    orbTimer = window.setTimeout(() => {
+      if (lastView !== null) renderScore(lastView)
+    }, wait)
+  } else playScoreOrbAndSky(view, card, scoreOrb)
 }
 
 // ── Queue ────────────────────────────────────────────────────
 
-let queue: TvQueue | null = null
-
 function renderQueue(view: TvView): void {
+  lastView = view
   if (queue === null) queue = createTvQueue(movesLess())
   const { after } = view
   queue.show(
     showOf(view, after !== null && isScoreBarHidden(after, isSkyWaiting())),
   )
+}
+
+/** Between two songs: the time that is left, and who is next, as soon as the
+ * score has had its show. */
+export function tickScore(card: AfterCard | null): void {
+  renderScoreBar(card)
+  if (card === null || lastView === null) return
+  renderQueue({ ...lastView, after: card })
 }
 
 /** Once a second, during a song: how it goes, for the glasses. */
@@ -568,8 +603,9 @@ export function renderTv(view: TvView): void {
   renderLobby(view)
   renderIntro(view)
   renderWaiting(view)
-  renderScore(view)
+  expectShow(view)
   renderQueue(view)
+  renderScore(view)
   renderRow(view)
   pill('score-board', view.hasBoard)
   renderEnd(view)
