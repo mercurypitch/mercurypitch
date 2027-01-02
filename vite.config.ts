@@ -82,6 +82,11 @@ const TONE_DEAF_PATH = '/tone-deaf-test'
 // service worker must leave it alone (STANDALONE_DOCUMENT_PATHS).
 const DELETE_ACCOUNT_PATH = '/delete-account'
 
+// The karaoke party's page for search (karaoke-on-tv.html): a plain document
+// too, served and left alone in the same way. The party itself, /tv and
+// /party, is a worker of its own (workers/party-worker).
+const KARAOKE_ON_TV_PATH = '/karaoke-on-tv'
+
 // The Cast receiver (cast-receiver.html): the Karaoke room's stage on a
 // Google Cast device, at the path both registered receiver applications
 // point at (src/lib/cast-receiver/cast-config.ts). Production serves it
@@ -169,6 +174,9 @@ function standaloneEntryRewritePlugin(lessonPaths: readonly string[]) {
         }
         if (path === DELETE_ACCOUNT_PATH) {
           req.url = `${DELETE_ACCOUNT_PATH}.html${search}`
+        }
+        if (path === KARAOKE_ON_TV_PATH) {
+          req.url = `${KARAOKE_ON_TV_PATH}.html${search}`
         }
         if (path === CAST_RECEIVER_PAGE_PATH) {
           req.url = `${CAST_RECEIVER_PAGE_PATH}.html${search}`
@@ -569,6 +577,8 @@ export default defineConfig(({ command, mode }) => {
           notFound: resolve(__dirname, '404.html'),
           // Plain, like the 404, but answered with a 200 at its clean path.
           deleteAccount: resolve(__dirname, 'delete-account.html'),
+          // The karaoke party's page: plain, with its films.
+          karaokeOnTv: resolve(__dirname, 'karaoke-on-tv.html'),
           // The Cast receiver: the stage on a Cast device, loading nothing
           // of the app (src/cast-receiver/main.ts).
           castReceiver: resolve(__dirname, 'cast-receiver.html'),

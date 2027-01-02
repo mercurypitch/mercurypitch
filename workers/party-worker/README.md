@@ -221,6 +221,10 @@ Run no more than a few at once: one address may start 10 parties a minute, and
 `next-song-check` takes 7. Leave the code alone meanwhile, because the dev server
 restarts on every change.
 
+`page-films.mjs` is no check: it takes the films and pictures of
+`/karaoke-on-tv` at a party of its own (its first lines say how to run it). Run
+it after a change to how the party looks, and commit what it writes.
+
 They use a stand-in for YouTube's player, because YouTube refuses to play in an
 automated browser, and a tone for our songs. What plays on a real TV has to be
 tried on one. Don't try the real player often from a script either: after a night

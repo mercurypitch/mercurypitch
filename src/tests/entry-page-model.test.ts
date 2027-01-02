@@ -56,6 +56,17 @@ describe('entry page model', () => {
     }
   })
 
+  it('links the TV page from the documents that open Karaoke Night', () => {
+    for (const page of ENTRY_PAGES) {
+      const links = navLinksFor(page).some(
+        ({ href }) => href === '/karaoke-on-tv',
+      )
+      expect(links, page.slug).toBe(
+        ['karaoke', 'karaoke-app', 'vocal-remover'].includes(page.slug),
+      )
+    }
+  })
+
   it('writes a title and description an engine will actually show', () => {
     for (const page of ENTRY_PAGES) {
       expect(page.title, page.slug).toContain('MercuryPitch')
@@ -336,16 +347,14 @@ describe('singing on a TV', () => {
   ])('%s names the address, the microphone and what is scored', (_, read) => {
     const text = read()
     expect(text).toContain('mercurypitch.com/tv')
-    expect(text).toMatch(
-      /phone of whoever sings is the microphone for the score/,
-    )
-    expect(text).toMatch(/doesn['’]t play the voice/)
-    expect(text).toMatch(/YouTube videos play .*without a score/)
+    expect(text).toMatch(/phone (?:is|as) the mic\b/)
+    expect(text).toMatch(/doesn['’]t play (?:the|your) voice/)
+    expect(text).toMatch(/YouTube videos don['’]t get a score/)
     // A separated song has notes to be scored against once it was sung with
     // the microphone on, in the lyrics view (StemMixer.tsx, sungWithoutNotes). Without them the
     // party has nothing to score (stage/song-file.ts, prepared).
     expect(text).toMatch(
-      /once .* sung .*there with the microphone on, in Zen or on a phone/,
+      /once you have sung (?:it|them) in Karaoke Night with the microphone on, in Zen or on a phone/,
     )
   })
 })

@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Sing Karaoke With Your Phone Mic, on TV | MercuryPitch</title>
+    <meta
+      name="description"
+      content="Open mercurypitch.com/tv on your TV, scan the code and sing karaoke with friends. Your phone is the mic. Free in beta. No app, no account."
+    />
+    <meta name="author" content="MercuryPitch" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://mercurypitch.com/karaoke-on-tv" />
+    <!-- The karaoke party's page for people who search for it (the party itself,
+         /tv and /party, is workers/party-worker and stays out of search). A
+         plain document, like delete-account.html: no #root and no app, and all
+         of it reads without its script, which only plays the films.
+         The films show how it goes, so the words don't: a step is a film with
+         at most five words. All films and pictures come from one command,
+         workers/party-worker/scripts/page-films.mjs. -->
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MercuryPitch" />
+    <meta property="og:url" content="https://mercurypitch.com/karaoke-on-tv" />
+    <meta
+      property="og:title"
+      content="Sing karaoke with your phone mic, on TV"
+    />
+    <meta
+      property="og:description"
+      content="Open mercurypitch.com/tv on your TV, scan the code and sing. Free in beta. No app, no account."
+    />
+    <meta
+      property="og:image"
+      content="https://mercurypitch.com/karaoke-on-tv-og.png?v=f3f9bd33"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="A TV with the lyrics and notes of a song, and a phone in front of it that is the microphone."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@mercurypitch7" />
+    <meta
+      name="twitter:title"
+      content="Sing karaoke with your phone mic, on TV"
+    />
+    <meta
+      name="twitter:description"
+      content="Open mercurypitch.com/tv on your TV, scan the code and sing. Free in beta. No app, no account."
+    />
+    <meta
+      name="twitter:image"
+      content="https://mercurypitch.com/karaoke-on-tv-og.png?v=f3f9bd33"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="A TV with the lyrics and notes of a song, and a phone in front of it that is the microphone."
+    />
+
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0a0c10" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Which TVs does it work on?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "We’ve tried LG, Philips and Samsung, in the TV’s own browser. On some TVs, the notes can lag. No browser on yours? Plug in a laptop."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does my voice come out of the TV?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No, your phone just listens. People hear you in the room, so no echo and no delay."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can two of us sing at once?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sure, but only one phone keeps score."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do the phones have to be on the same Wi-Fi?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No, mobile data works too."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What does it cost?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It’s free for now. We might charge later."
+            }
+          }
+        ]
+      }
+    </script>
+
+    <!-- The largest thing on the first screen. -->
+    <link
+      rel="preload"
+      as="image"
+      href="/src/assets/karaoke-on-tv/party.webp"
+      fetchpriority="high"
+    />
+    <link rel="stylesheet" href="/src/karaoke-on-tv/page.css" />
+    <script type="module" src="/src/karaoke-on-tv/main.ts"></script>
+  </head>
+  <body>
+    <header class="top wrap">
+      <a class="lockup" href="/">
+        <img src="/brand-mark.svg" width="34" height="34" alt="" />
+        <span>Mercury<span>Pitch</span></span>
+      </a>
+      <nav aria-label="Site">
+        <a href="/karaoke-night">Karaoke Night</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="wrap">
+          <h1>
+            <span>Sing karaoke</span>
+            <span>with your phone mic, <span class="whole">on TV</span></span>
+          </h1>
+          <p class="address">mercurypitch.com/tv</p>
+          <p class="terms">Free in beta. No app, no account.</p>
+          <a class="go on-computer" href="/tv">Start a party here</a>
+          <a class="go on-phone" href="#how">See how it goes</a>
+          <p class="also on-phone">
+            <a href="/party">Got a code? Join the party</a>
+          </p>
+        </div>
+        <div class="room">
+          <button class="films" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="films__pause" d="M8 6v12M16 6v12" />
+              <path class="films__play" d="M9 6l9 6-9 6z" />
+            </svg>
+          </button>
+          <img
+            class="room__light"
+            src="/src/assets/karaoke-on-tv/party-glow.webp"
+            width="240"
+            height="170"
+            alt=""
+          />
+          <div class="tv film">
+            <img
+              src="/src/assets/karaoke-on-tv/party.webp"
+              width="1600"
+              height="900"
+              fetchpriority="high"
+              alt="A karaoke party on a TV: the words of the song, its notes with the singer’s voice drawn over them, and who sings next."
+            />
+            <video
+              src="/src/assets/karaoke-on-tv/party.mp4"
+              muted
+              loop
+              playsinline
+              preload="none"
+              aria-hidden="true"
+              tabindex="-1"
+            ></video>
+          </div>
+          <div class="crowd">
+            <div class="held held--next">
+              <b>Jack</b>
+              <div class="phone">
+                <img
+                  src="/src/assets/karaoke-on-tv/phone-next.webp"
+                  width="480"
+                  height="1038"
+                  alt="Jack’s phone: Jack is up next."
+                />
+              </div>
+            </div>
+            <div class="held held--singing">
+              <div class="phone">
+                <img
+                  src="/src/assets/karaoke-on-tv/phone-singing.webp"
+                  width="480"
+                  height="1038"
+                  alt="Grace’s phone: the microphone is on."
+                />
+              </div>
+            </div>
+            <div class="held held--after">
+              <b>Emily</b>
+              <div class="phone">
+                <img
+                  src="/src/assets/karaoke-on-tv/phone-after.webp"
+                  width="480"
+                  height="1038"
+                  alt="Emily’s phone: one more song, then Emily."
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <ol class="steps wrap" id="how">
+        <li>
+          <h2><span>1</span> Open it on the TV</h2>
+          <div class="lit">
+            <img
+              class="lit__light"
+              src="/src/assets/karaoke-on-tv/open-glow.webp"
+              width="240"
+              height="170"
+              loading="lazy"
+              alt=""
+            />
+            <div class="tv film">
+              <img
+                src="/src/assets/karaoke-on-tv/open.webp"
+                width="1280"
+                height="720"
+                loading="lazy"
+                alt="The TV’s browser opens mercurypitch.com/tv, and a code to scan comes up."
+              />
+              <video
+                src="/src/assets/karaoke-on-tv/open.mp4"
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-hidden="true"
+                tabindex="-1"
+              ></video>
+            </div>
+          </div>
+        </li>
+        <li>
+          <h2><span>2</span> Scan the code</h2>
+          <div class="phone film">
+            <img
+              src="/src/assets/karaoke-on-tv/scan.webp"
+              width="720"
+              height="1558"
+              loading="lazy"
+              alt="A phone scans the code on the TV. Grace types a name, adds a song and turns the microphone on."
+            />
+            <video
+              src="/src/assets/karaoke-on-tv/scan.mp4"
+              muted
+              loop
+              playsinline
+              preload="none"
+              aria-hidden="true"
+              tabindex="-1"
+            ></video>
+          </div>
+        </li>
+        <li>
+          <h2><span>3</span> Sing into your phone</h2>
+          <div class="lit">
+            <img
+              class="lit__light"
+              src="/src/assets/karaoke-on-tv/sing-glow.webp"
+              width="240"
+              height="170"
+              loading="lazy"
+              alt=""
+            />
+            <div class="tv film">
+              <img
+                src="/src/assets/karaoke-on-tv/sing.webp"
+                width="1280"
+                height="720"
+                loading="lazy"
+                alt="The TV follows Grace’s voice along the song’s notes, and shows the score at the end."
+              />
+              <video
+                src="/src/assets/karaoke-on-tv/sing.mp4"
+                muted
+                loop
+                playsinline
+                preload="none"
+                aria-hidden="true"
+                tabindex="-1"
+              ></video>
+            </div>
+            <div class="phone lit__phone">
+              <img
+                src="/src/assets/karaoke-on-tv/phone-singing.webp"
+                width="480"
+                height="1038"
+                loading="lazy"
+                alt=""
+              />
+            </div>
+          </div>
+        </li>
+      </ol>
+
+      <p class="songs wrap">
+        Sing one of our example songs, one of yours from
+        <a href="/karaoke-night">Karaoke Night</a>, or a karaoke video from
+        YouTube.
+        <small
+          >Your own songs with vocals get a score once you’ve sung them there
+          with the mic on, in Zen or on a phone. YouTube videos don’t.</small
+        >
+      </p>
+
+      <section class="ask wrap" aria-labelledby="ask">
+        <h2 id="ask">Questions</h2>
+        <div class="ask__list">
+          <div>
+            <h3>Which TVs does it work on?</h3>
+            <p>
+              We’ve tried LG, Philips and Samsung, in the TV’s own browser. On
+              some TVs, the notes can lag. No browser on yours? Plug in a
+              laptop.
+            </p>
+          </div>
+          <div>
+            <h3>Does my voice come out of the TV?</h3>
+            <p>
+              No, your phone just listens. People hear you in the room, so no
+              echo and no delay.
+            </p>
+          </div>
+          <div>
+            <h3>Can two of us sing at once?</h3>
+            <p>Sure, but only one phone keeps score.</p>
+          </div>
+          <div>
+            <h3>Do the phones have to be on the same Wi-Fi?</h3>
+            <p>No, mobile data works too.</p>
+          </div>
+          <div>
+            <h3>What does it cost?</h3>
+            <p>It’s free for now. We might charge later.</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="end wrap">
+        <p class="address">mercurypitch.com/tv</p>
+        <a class="go on-computer" href="/tv">Start a party here</a>
+        <a class="go on-phone" href="/party">Got a code? Join the party</a>
+      </div>
+    </main>
+
+    <footer class="foot wrap">
+      <nav aria-label="More from MercuryPitch">
+        <a href="/">Home</a>
+        <a href="/karaoke-night">Karaoke Night</a>
+        <a href="/karaoke-app">Karaoke App</a>
+        <a href="/vocal-remover">Vocal Remover</a>
+      </nav>
+      <nav aria-label="Legal">
+        <a href="https://about.mercurypitch.com/">About MercuryPitch</a>
+        <a href="https://about.mercurypitch.com/privacy/">Privacy</a>
+        <a href="https://about.mercurypitch.com/terms/">Terms</a>
+        <a href="https://about.mercurypitch.com/imprint/">Imprint</a>
+      </nav>
+      <p>
+        Song in the pictures: “Goodbye to Spring” by
+        <a href="https://www.joshwoodward.com/song/GoodbyeToSpring"
+          >Josh Woodward</a
+        >, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      </p>
+    </footer>
+  </body>
+</html>

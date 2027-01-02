@@ -1,0 +1,593 @@
+/*
+ * /karaoke-on-tv (karaoke-on-tv.html): a dark living room, lit by the TV.
+ *
+ * One look in both themes, as on the TV itself. The light round a screen is a
+ * picture that is already soft (*-glow.webp), because a CSS blur this wide
+ * costs a phone every frame.
+ */
+
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/outfit/index.css';
+
+:root {
+  --ground: #0a0c10;
+  --ink: #f4f7fb;
+  --ink-2: #b4bed0;
+  --line: rgb(255 255 255 / 12%);
+  --gold: #ffc24d;
+  --sky: #6cb2ff;
+  --display: 'Outfit Variable', 'Inter Variable', system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ground);
+  color-scheme: dark;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(
+      90rem 46rem at 50% 17rem,
+      #1c1738 0%,
+      rgb(20 17 44 / 60%) 42%,
+      rgb(10 12 16 / 0%) 75%
+    ),
+    var(--ground);
+  font:
+    400 1.0625rem/1.6 'Inter Variable',
+    system-ui,
+    sans-serif;
+}
+
+img,
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+.address {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+}
+
+a {
+  color: var(--sky);
+  text-underline-offset: 3px;
+}
+
+a:focus-visible,
+button:focus-visible {
+  border-radius: 6px;
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.wrap {
+  width: min(1200px, 100% - 2.5rem);
+  margin-inline: auto;
+}
+
+/* ---- top ---- */
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(1rem, env(safe-area-inset-top)) 0 1rem;
+}
+
+.lockup {
+  display: inline-flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font: 600 1.25rem var(--display);
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+
+.top nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.top nav a:hover {
+  color: var(--ink);
+}
+
+/* On the corner of the first TV, outside its picture. */
+.films {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink-2);
+  background: none;
+  cursor: pointer;
+}
+
+.films:hover {
+  color: var(--ink);
+}
+
+.films svg {
+  display: block;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.films__play,
+.films--stopped .films__pause {
+  display: none;
+}
+
+.films--stopped .films__play {
+  display: inline;
+}
+
+/* ---- screens ---- */
+
+.tv {
+  --bezel: clamp(4px, 0.55vw, 9px);
+
+  position: relative;
+  padding: var(--bezel);
+  border-radius: clamp(6px, 0.9vw, 14px);
+  background: #05060a;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 16%),
+    0 40px 80px -30px #000;
+}
+
+.tv > * {
+  width: 100%;
+  border-radius: clamp(3px, 0.45vw, 7px);
+}
+
+.phone {
+  --bezel: clamp(4px, 0.5vw, 8px);
+
+  position: relative;
+  padding: var(--bezel);
+  border-radius: clamp(18px, 2.3vw, 34px);
+  background: #05060a;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 26%),
+    0 30px 60px -18px #000;
+}
+
+.phone > * {
+  width: 100%;
+  border-radius: clamp(14px, 1.9vw, 27px);
+}
+
+/* The film covers its picture once it runs. The picture alone gives the frame
+   its size: a film has none until it is loaded. */
+.film video {
+  position: absolute;
+  top: var(--bezel);
+  left: var(--bezel);
+  width: calc(100% - 2 * var(--bezel));
+  height: calc(100% - 2 * var(--bezel));
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.film video.is-playing {
+  opacity: 1;
+}
+
+/* The light of a screen ends with the window, not with its column. Without
+   `clip`, `hidden` does here as well. */
+main {
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+/* ---- first screen ---- */
+
+.hero {
+  padding-top: clamp(0.5rem, 2vw, 1.25rem);
+  text-align: center;
+}
+
+h1 {
+  font-size: clamp(2.3rem, 5.6vw, 4.5rem);
+}
+
+h1 > span {
+  display: block;
+}
+
+.whole {
+  white-space: nowrap;
+}
+
+.address {
+  color: var(--gold);
+  font-size: clamp(1.85rem, 4.4vw, 3.25rem);
+  letter-spacing: -0.02em;
+}
+
+.hero .address {
+  margin-top: clamp(1rem, 2vw, 1.5rem);
+}
+
+.terms {
+  margin: 0.5rem 0 1.25rem;
+  color: var(--ink-2);
+  font-size: 1.125rem;
+  text-wrap: balance;
+}
+
+.go {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 1.35rem;
+  border-radius: 999px;
+  color: #0a0c10;
+  background: #f4f7fb;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.go:hover {
+  background: #fff;
+}
+
+.go:focus-visible {
+  border-radius: 999px;
+}
+
+.also {
+  margin-top: 0.35rem;
+}
+
+.also a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+}
+
+/* A computer can be the party's screen, a phone or a tablet can't. */
+.on-computer {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  .on-computer {
+    display: inline-flex;
+  }
+
+  .on-phone {
+    display: none;
+  }
+}
+
+.room {
+  position: relative;
+  width: min(1180px, 100% - 1.5rem);
+  margin: clamp(1.75rem, 3.4vw, 2.75rem) auto 0;
+  padding-bottom: clamp(10rem, 24vw, 19rem);
+}
+
+.room__light {
+  position: absolute;
+  top: 0;
+  left: -24%;
+  width: 148%;
+  max-width: none;
+  margin-top: -24.7%;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.crowd {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  gap: clamp(1rem, 7vw, 6.5rem);
+  align-items: flex-start;
+  justify-content: center;
+  height: clamp(13rem, 32vw, 25rem);
+  padding-top: 2.25rem;
+  overflow: hidden;
+  mask-image: linear-gradient(#000 78%, transparent);
+  pointer-events: none;
+}
+
+.held {
+  position: relative;
+  flex: none;
+  width: clamp(7.25rem, 18.5vw, 14.25rem);
+}
+
+.held b {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: 0.45rem;
+  font: 600 clamp(1rem, 1.7vw, 1.375rem) / 1.2 var(--display);
+  text-shadow:
+    0 1px 10px #000,
+    0 0 3px #000;
+}
+
+.held--next {
+  color: #4fe3c6;
+  transform: translateY(19%) rotate(-7deg);
+}
+
+.held--singing {
+  transform: translateY(4%);
+}
+
+.held--after {
+  color: #b9e34a;
+  transform: translateY(21%) rotate(6deg);
+}
+
+/* ---- three steps ---- */
+
+.steps {
+  display: grid;
+  gap: clamp(3.5rem, 8vw, 6.5rem);
+  margin-block: clamp(3.5rem, 8vw, 6.5rem) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 1.5rem clamp(2rem, 6vw, 5.5rem);
+  align-items: center;
+}
+
+.steps h2 {
+  font-size: clamp(1.9rem, 3.8vw, 3rem);
+  text-wrap: balance;
+}
+
+.steps h2 span {
+  display: block;
+  margin-bottom: 0.6rem;
+  color: var(--gold);
+  font-size: 1.125rem;
+  letter-spacing: 0;
+}
+
+.steps .phone {
+  justify-self: center;
+  width: min(17rem, 62vw);
+}
+
+.lit {
+  position: relative;
+}
+
+/* The singer's phone in front of the TV, clear of the song's words and notes. */
+.steps .lit__phone {
+  position: absolute;
+  right: -4%;
+  bottom: -9%;
+  width: 20%;
+}
+
+.lit__light {
+  position: absolute;
+  top: 0;
+  left: -24%;
+  width: 148%;
+  max-width: none;
+  margin-top: -24.7%;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* ---- songs, questions, the address again ---- */
+
+.songs {
+  margin-top: clamp(4.5rem, 10vw, 8rem);
+  font: 500 clamp(1.5rem, 3.2vw, 2.375rem) / 1.3 var(--display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.songs small {
+  display: block;
+  margin-top: 0.9rem;
+  color: var(--ink-2);
+  font:
+    400 1.0625rem/1.6 'Inter Variable',
+    system-ui,
+    sans-serif;
+  letter-spacing: 0;
+}
+
+.ask {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 1.5rem clamp(2rem, 6vw, 5rem);
+  padding-top: clamp(4rem, 9vw, 7.5rem);
+}
+
+.ask h2 {
+  font-size: clamp(1.8rem, 3.6vw, 2.75rem);
+}
+
+.ask__list > div {
+  padding: 1.35rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.ask__list > div:first-child {
+  padding-top: 0.4rem;
+  border-top: 0;
+}
+
+.ask h3 {
+  margin-bottom: 0.4rem;
+  font-size: 1.3125rem;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.ask p {
+  max-width: 62ch;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 3rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: clamp(4rem, 9vw, 7.5rem);
+  padding: clamp(2.5rem, 6vw, 4.5rem) 0;
+  border-top: 1px solid var(--line);
+}
+
+.end .address {
+  font-size: clamp(1.85rem, 5.2vw, 3.75rem);
+}
+
+.foot {
+  padding-bottom: max(3rem, env(safe-area-inset-bottom));
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+
+.foot a {
+  color: var(--ink-2);
+}
+
+.foot nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.foot p {
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 760px) {
+  .room {
+    width: calc(100% - 1rem);
+    padding-bottom: 12.5rem;
+  }
+
+  /* In front of the TV's edge, and short of the buttons in its picture. */
+  .crowd {
+    gap: 0.75rem;
+    height: 16rem;
+  }
+
+  .held {
+    width: 7.1rem;
+  }
+
+  .steps li,
+  .ask {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .steps h2 span {
+    display: inline;
+    margin: 0 0.3rem 0 0;
+    font-size: inherit;
+  }
+
+  .foot nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 761px) {
+  .steps li:nth-child(2) {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .steps li:nth-child(2) h2 {
+    order: 2;
+  }
+}
+
+@media (max-width: 359px) {
+  .terms {
+    font-size: 1.0625rem;
+  }
+
+  .crowd {
+    gap: 0.6rem;
+  }
+
+  .held {
+    width: 5.25rem;
+  }
+}
+
+/* A phone on its side: each screen fits the window. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .room {
+    width: min(100% - 1.5rem, 150vh);
+  }
+
+  .held {
+    width: 14vw;
+  }
+
+  .steps .phone:not(.lit__phone) {
+    width: 42vh;
+  }
+}
