@@ -19,7 +19,8 @@
 // still find in the app, which is the cheaper mistake.
 
 import { lastSignInMethod } from '@/lib/last-sign-in'
-import { accountMadeHere, isRegisteredProvider, needsSignIn, storedTokenProvider, } from './auth-service'
+import { accountMadeHere } from './account-made'
+import { isRegisteredProvider, needsSignIn, storedTokenProvider, } from './auth-service'
 import { authVersion } from './user-service'
 
 /**

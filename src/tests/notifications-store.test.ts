@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { holdNotices, notifications, removeNotification, resetNotifications, setNotifications, showActionNotification, showDecisionNotification, showNotification, } from '@/stores/notifications-store'
+import { notifications, removeNotification, resetNotifications, setNotifications, showActionNotification, showDecisionNotification, showNotification, } from '@/stores/notifications-store'
+import { holdNotices } from '@/stores/quiet-screens'
 
 // The store asks the app's viewport module one question: is this a phone's
 // layout (isPhoneStage), a narrow window or a phone on its side? Real

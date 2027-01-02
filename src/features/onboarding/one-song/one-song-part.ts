@@ -9,16 +9,22 @@
 
 import { createEffect, onCleanup, untrack } from 'solid-js'
 import { oldAccountKnown } from '@/db/services/account-known'
-import { currentBeat, setOneSongDue } from '@/stores/onboarding-store'
+import { currentBeat, setOneSongDue, voiceprint, } from '@/stores/onboarding-store'
 import { keepOneSong, oneSongRecord } from '@/stores/one-song-store'
+import type { NextPart } from '../flow'
 import { trackOnboarding } from '../funnel'
 import { hasNoSongs, knowsThePlace } from './newcomer'
 
 export interface OneSongPart {
   /** It is still to come in this run. */
   due: () => boolean
-  /** The room somebody left it in before. Who has just turned down singing
-   *  is not asked to sing again: they begin at the singer's slider. */
+  /** What this visitor comes to after the voiceprint and the account. */
+  next: () => NextPart
+  /** "Not now" was the answer to singing, or the microphone was refused. */
+  turnSingingDown: () => void
+  /** The room somebody left it in before. Who has just turned down singing,
+   *  and sang no voiceprint in this run, is not asked to sing again: they
+   *  begin at the singer's slider. */
   startRoom: () => string | undefined
   /** Left by "Not now" (`later`), or from the last room (`over`). */
   handleLeave: (end: 'later' | 'over', room?: string) => void
@@ -26,9 +32,8 @@ export interface OneSongPart {
 
 export function createOneSongPart(host: {
   replay: () => boolean
-  /** "Not now" was the answer to singing in this run, or the microphone was
-   *  refused. */
-  turnedSingingDown: () => boolean
+  /** The four questions are still to come in this run. */
+  planDue: boolean
   /** The sign-up opened from Keep lies over it. */
   held: () => boolean
   /** On to what comes after it. */
@@ -71,10 +76,21 @@ export function createOneSongPart(host: {
       trackOnboarding('onboarding_one_song_back')
   })
 
+  let hasTurnedDown = false
+
   return {
     due,
-    startRoom: () =>
-      before?.room ?? (host.turnedSingingDown() ? 'karaoke' : undefined),
+    next() {
+      if (due()) return 'song'
+      return host.planDue ? 'plan' : 'map'
+    },
+    turnSingingDown() {
+      hasTurnedDown = true
+    },
+    startRoom() {
+      const isSinger = !hasTurnedDown || voiceprint() !== null
+      return before?.room ?? (isSinger ? undefined : 'karaoke')
+    },
     handleLeave(end, room) {
       keepOneSong(end, room)
       if (end === 'over') trackOnboarding('onboarding_one_song_done')
