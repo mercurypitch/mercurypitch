@@ -19,7 +19,6 @@ import type { Stills } from '@/lib/tv-stage/stills'
 import { drawStillText } from '@/lib/tv-stage/stills'
 import type { MicSignState } from '../client/stage-api'
 import type { TvMicSign } from './mic-sign'
-import { micSignBounds } from './mic-sign'
 
 const DOTS = 3
 const DOT_GONE = 'rgba(237, 245, 255, 0.2)'
@@ -129,24 +128,6 @@ export function partyHeaderRightWidth(
   return width + gap + fittedName(ctx, layout, singer).width
 }
 
-/** Where the percentage ends inside the pitch panel, left of the mic sign. */
-const compactScoreAt = remembered(
-  (
-    ctx: CanvasRenderingContext2D,
-    layout: TvStageLayout,
-    mic: MicSignState | null | undefined,
-  ) => {
-    const { lane, unit } = layout
-    ctx.font = stageFont(600, 32 * unit)
-    const micWidth =
-      mic === 'listening' ? ctx.measureText('Listening').width : 0
-    const bounds = micSignBounds(layout, micWidth)
-    const hasSign = mic !== undefined && mic !== null
-    const x = hasSign ? bounds.left - 18 * unit : lane.x + lane.w - 30 * unit
-    return { x, y: bounds.cy }
-  },
-)
-
 function drawSinger(
   ctx: CanvasRenderingContext2D,
   layout: TvStageLayout,
@@ -174,14 +155,8 @@ function drawSinger(
   }
   const color = TV_STAGE_COLORS.sung
   const text = `${score}%`
-  if (header.h <= 0) {
-    // Queue-open compact stage: title & singer live in the sidebar; place live
-    // percentage cleanly inside the pitch panel bar left of the mic sign.
-    if (!listening || score === null) return
-    const at = compactScoreAt(ctx, layout, party.mic)
-    write('party-score', { text, units: 34, color, ...at })
-    return
-  }
+  // Beside the queue the singer's own glass has all of it.
+  if (header.h <= 0) return
   const y = header.y + header.h / 2
   let x = header.x + header.w
   // The name moves once, for the first score, and then stands still.

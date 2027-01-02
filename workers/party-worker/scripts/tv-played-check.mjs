@@ -124,7 +124,7 @@ try {
       ok: vis('pill-ok'),
       skip: vis('pill-skip'),
       wide: vis('pill-wide'),
-      mid: Math.round(r.left + r.width / 2),
+      right: Math.round(r.right),
       w: innerWidth,
     }
   })
@@ -135,7 +135,7 @@ try {
       !tvIdle.skip &&
       !tvIdle.wide &&
       /Never Gonna/.test(tvIdle.title) &&
-      Math.abs(tvIdle.mid - tvIdle.w / 2) <= 2,
+      tvIdle.right <= tvIdle.w * 0.95 + 1,
     tvIdle,
   )
   await tv.screenshot({ path: `${OUT}/tv-1920-7-idle-again.png` })

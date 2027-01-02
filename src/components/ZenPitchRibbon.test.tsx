@@ -247,13 +247,13 @@ describe('the singer’s dot', () => {
       { startBeat: 3, endBeat: 4, midi: 62 },
     ]
     const heights: [sec: number, y: number][] = []
-    // A hum a semitone above the next note, half a second before it.
+    // A hum half a semitone above the next note, half a second before it.
     const sungAt = (sec: number): number | null =>
       sec >= 1 && sec < 2
         ? 76
         : sec >= 2.5 && sec < 3.5
           ? sec < 3
-            ? 63
+            ? 62.5
             : 62
           : null
 

@@ -8,7 +8,7 @@
 //   node workers/party-worker/scripts/cheer-check.mjs [out-dir]
 // Prints one line per check and ends with ALL OK or FAILED; exits 1 on a failure.
 
-import { joinPhone, launch, openTv, results, waitScreen } from './check-kit.mjs'
+import { lineUp, joinPhone, launch, openTv, results, waitScreen, } from './check-kit.mjs'
 
 const [OUT] = process.argv.slice(2)
 const { check, done, fails } = results('cheers')
@@ -132,6 +132,9 @@ const lights = (tv) =>
       left: Math.round(box.left),
       overVideo:
         hasVideo &&
+        box.bottom >
+          document.getElementById('player-wrap').getBoundingClientRect().top +
+            1 &&
         box.left < film.right - 1 &&
         box.right > film.left + 1 &&
         box.top < film.bottom - 1 &&
@@ -269,10 +272,10 @@ try {
   const colours = {
     button: button.color,
     cy: (await cheerButton(cy)).color,
-    tv: await inkIn(tv, '#now .singer'),
+    tv: await inkIn(tv, '[data-at="stage"] .q-name'),
     phone: await inkIn(ben, '.now-who'),
     me: await inkIn(ben, '#me-name'),
-    next: await inkIn(tv, '#next .who'),
+    next: await inkIn(tv, '[data-at="1"] .q-name'),
   }
   check(
     'everybody has a colour of their own, the same on all screens',
@@ -381,10 +384,10 @@ try {
   await ana.evaluate(() => window.scrollTo(0, 0))
   await shot(ana, 'phone-3-singer')
   await waitScreen(tv, 'intro', 20000)
-  const intro = await tv.evaluate(() => ({
-    singer: document.getElementById('intro-singer').innerText,
-    count: Number(document.getElementById('intro-count').innerText),
-  }))
+  const intro = {
+    singer: await tv.innerText('#intro-singer'),
+    count: (await lineUp(tv)).left,
+  }
   check(
     'then Ben is called up, with the whole count',
     intro.singer === 'Ben' && intro.count >= 4,

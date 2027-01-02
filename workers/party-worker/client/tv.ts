@@ -41,7 +41,7 @@ import { createTvSongTime } from './tv-song-time'
 import { createTvVideoLyrics } from './tv-video-lyrics'
 import { createVideos } from './tv-videos'
 import type { Screen } from './tv-view'
-import { fitQueue, renderScoreBar, renderTv } from './tv-view'
+import { followSong, renderTv, tickScore } from './tv-view'
 import { createTvVoice } from './tv-voice'
 import type { WaitingCard } from './tv-waiting'
 import { waitingCard } from './tv-waiting'
@@ -88,6 +88,8 @@ let introEndsAt = 0
 let introTimer = 0
 let stallTimer = 0
 let startedItselfAt = 0
+/** How often the glasses hear how the song goes. */
+const FOLLOW_MS = 1000
 /** What became of the song on stage, for the room: that it played to its end,
  * or couldn't play. Said again after a reconnect. */
 let outcome: Extract<ClientMessage, { t: 'ended' | 'failed' }> | null = null
@@ -151,12 +153,7 @@ const measure = measuresAt(window.location)
   ? createTvMeasure({ send: sendLine, onChange: () => render() })
   : null
 const youtube = createYouTubePlayer(eventsOf(() => youtube))
-const videoLyrics = createTvVideoLyrics(
-  youtube.playback,
-  send,
-  log.say,
-  fitQueue,
-)
+const videoLyrics = createTvVideoLyrics(youtube.playback, send, log.say)
 const videos = createVideos({
   send,
   isMissing: youtube.isMissing,
@@ -205,7 +202,7 @@ const voice = createTvVoice({
 /** What the singer who just finished gets, before the next one is up. */
 const after = createAfterSong({
   onChange: render,
-  onTick: () => renderScoreBar(screen() === 'score' ? after.card() : null),
+  onTick: () => tickScore(screen() === 'score' ? after.card() : null),
   onOver: () => {
     follow()
     countAnew()
@@ -778,5 +775,12 @@ bindRemote({
 keepKeysOnPage()
 document.addEventListener('visibilitychange', onVisibility)
 checkTypeface()
+window.setInterval(() => {
+  const spot = screen() === 'playing' ? (player?.spot() ?? null) : null
+  followSong({
+    score: player?.score() ?? null,
+    share: spot === null || spot.of === 0 ? 0 : spot.at / spot.of,
+  })
+}, FOLLOW_MS)
 render()
 begin()

@@ -4,8 +4,8 @@
 //
 // Every cheer goes up as a light (cheer-light.ts) in its guest's own colour.
 // The lights lie behind the page's words, on a canvas of their own, and never
-// over a video: beside one they open in the sky over the card that names the
-// singer. Our own stage draws them itself, between the notes and the lyrics:
+// over a video: they open in the sky above it, and that canvas ends where the
+// video begins. Our own stage draws them itself, between the notes and the lyrics:
 // a canvas over all of it would cost a TV more than they do.
 //
 // Each screen has a few places for them, and a light takes the next free one.
@@ -122,11 +122,11 @@ export function airOnStage(size: Size, nextWidth: number): Air {
 /** The same with a score, where the singer's portrait has the side. */
 export const airUnderScore = (size: Size): Air => corners('score', size, 0.862)
 
-/** The card that names the singer beside a video. */
-export type Card = Record<'left' | 'right' | 'top', number>
+/** Where a video is that has the queue beside it. */
+export type Video = Record<'left' | 'right' | 'top', number>
 
-/** In the sky over that card, out of which they come. */
-export function airBeside({ left, right, top }: Card): Air {
+/** In the sky over the video: they come out from behind it. */
+export function airOver({ left, right, top }: Video): Air {
   const lane = (right - left) / 3
   const spots = [0.5, 2.5, 1.5].map(
     (n): Spot => [left + n * lane, 0.635 * top, 0.765 * top],
@@ -303,17 +303,26 @@ const seconds = (): number => performance.now() / 1000
 const ENCORE = 8
 export const ENCORE_MS = 700
 
-/** The places on this screen of the page, for a canvas so far from its left
- * edge. */
-function airOnPage(size: Size, from: number, ratio: number): Air {
+/** The sky over a video that has the queue beside it. */
+const skyOver = (): Video => byId('player-wrap').getBoundingClientRect()
+
+/** As much of the page as the lights may have: all of it, or that sky. */
+function giveRoom({ style }: HTMLElement, video: Video | null): void {
+  const px = (size: number): string => `${Math.floor(size)}px`
+  const left = video === null ? '' : px(video.left)
+  const width = video === null ? '' : px(video.right - video.left)
+  const height = video === null ? '' : px(video.top)
+  if (style.left !== left) style.left = left
+  if (style.width !== width) style.width = width
+  if (style.height !== height) style.height = height
+}
+
+/** The places on this screen of the page. */
+function airOnPage(size: Size): Air {
   const { classList } = document.body
   if (classList.contains('screen-playing')) {
-    const { left, right, top } = byId('now').getBoundingClientRect()
-    return airBeside({
-      left: (left - from) * ratio,
-      right: (right - from) * ratio,
-      top: top * ratio,
-    })
+    const { width, height } = size
+    return airOver({ left: 0, right: width, top: height })
   }
   if (classList.contains('screen-ended')) return airAtNight(size)
   return byId('score').classList.contains('is-cheered')
@@ -340,6 +349,8 @@ export function createCheerLights(): CheerLights {
   /** False where the page has no place for them now (#lights in tv.css). */
   function drawOnPage(now: number): boolean {
     const canvas = byId<HTMLCanvasElement>('lights')
+    const isPlaying = document.body.classList.contains('screen-playing')
+    giveRoom(canvas, isPlaying ? skyOver() : null)
     const { offsetWidth, offsetHeight } = canvas
     const ctx = canvas.getContext('2d')
     const ratio = Math.min(
@@ -354,8 +365,7 @@ export function createCheerLights(): CheerLights {
     }
     if (ctx === null || width === 0) return false
     ctx.clearRect(0, 0, width, height)
-    const { left } = canvas.getBoundingClientRect()
-    flight.paint(ctx, airOnPage({ width, height }, left, ratio), now)
+    flight.paint(ctx, airOnPage({ width, height }), now)
     return true
   }
 

@@ -38,6 +38,7 @@
     />
     <link rel="stylesheet" href="/party/brand.css" />
     <link rel="stylesheet" href="/party/tv.css" />
+    <link rel="stylesheet" href="/party/tv-queue.css" />
   </head>
   <body class="screen-loading">
     <section id="phone-card" class="phone-card" hidden>
@@ -102,6 +103,7 @@
         </button>
       </div>
     </section>
+    <div id="queue-ground" class="queue is-hidden" aria-hidden="true"></div>
     <div id="sky" class="sky" aria-hidden="true"></div>
     <canvas id="lights" class="lights" aria-hidden="true"></canvas>
     <div id="app">
@@ -300,7 +302,6 @@
               <section id="join" class="join">
                 <div id="qr-big" class="qr qr-big"></div>
                 <div class="join-text">
-                  <p id="join-count" class="label join-count"></p>
                   <h1 id="join-title" class="grad-ink">Scan to add songs</h1>
                   <p id="join-alt" class="join-alt">
                     or open <strong id="join-host"></strong> on a phone<br />and
@@ -315,52 +316,20 @@
                     <span>Start party</span>
                     <span class="keycap">OK</span>
                   </button>
-                  <p id="join-people" class="join-people"></p>
                 </div>
               </section>
               <section id="intro" class="intro">
+                <div id="intro-count" class="intro-count"></div>
                 <div class="label">Up now</div>
                 <div id="intro-singer" class="intro-singer"></div>
                 <div id="intro-title" class="intro-title"></div>
                 <div id="intro-by" class="intro-by"></div>
                 <div id="intro-mic" class="intro-mic"></div>
-                <div id="intro-count" class="intro-count"></div>
               </section>
               <section id="waiting" class="intro">
                 <div class="label">Up next</div>
                 <div id="waiting-singer" class="intro-singer"></div>
                 <div id="waiting-title" class="intro-title"></div>
-                <div id="waiting-trip" class="trip" aria-hidden="true">
-                  <svg
-                    class="trip-end"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    focusable="false"
-                  >
-                    <rect x="6" y="2" width="12" height="20" rx="2.5" />
-                    <path d="M12 18h.01" />
-                  </svg>
-                  <div class="trip-way">
-                    <div id="waiting-share" class="trip-share"></div>
-                  </div>
-                  <svg
-                    class="trip-end"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    focusable="false"
-                  >
-                    <rect x="2" y="4" width="20" height="13" rx="2" />
-                    <path d="M8 21h8" />
-                  </svg>
-                </div>
                 <p id="waiting-line" class="waiting-line" role="status"></p>
                 <p id="waiting-help" class="waiting-help"></p>
               </section>
@@ -920,20 +889,16 @@
               </div>
             </div>
           </main>
-          <aside class="side">
-            <div id="side-in" class="side-in">
-              <div id="now" class="now"></div>
-              <div id="next" class="next"></div>
-              <div class="side-join">
-                <div id="qr-side" class="qr qr-side"></div>
-                <div>
-                  <div class="side-title">Add a song</div>
-                  <div id="code-side" class="code code-side grad-ink"></div>
-                  <div id="side-host" class="side-host"></div>
-                </div>
-              </div>
-            </div>
-          </aside>
+        </div>
+      </div>
+      <div id="queue-front" class="queue is-hidden">
+        <div class="side-join">
+          <div id="qr-side" class="qr qr-side"></div>
+          <div>
+            <div class="side-title">Add a song</div>
+            <div id="code-side" class="code code-side"></div>
+            <div id="side-host" class="side-host"></div>
+          </div>
         </div>
       </div>
     </div>
