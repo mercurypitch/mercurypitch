@@ -1012,6 +1012,20 @@
     max-width: min(330px, 40vw);
   }
 
+  /* One dial and nothing else: it keeps its width, and the note beside it
+     wraps. With no timer the two columns give way together where the panel is
+     too narrow, each by the share of the width it asks for, and the note asks
+     for more than the dial. In the 684px panel of a 1024px window that left
+     the dial's frame a column 48px too narrow, and the panel cut 3px off its
+     side. A stack shows all of it (launch-pin.ts), but at 768px such a window
+     has not the height for one. Two dials need the width themselves. */
+  .exercise-idle-body:not(:has(.exercise-timer-field))
+    .exercise-idle-setup:has(
+      > :only-child:not(.exercise-dial-pair) svg[class*='face']
+    ) {
+    min-width: min-content;
+  }
+
   .exercise-idle-launch .exercise-idle-start {
     width: 100%;
   }
