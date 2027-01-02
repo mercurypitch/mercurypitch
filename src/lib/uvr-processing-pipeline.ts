@@ -39,9 +39,11 @@ export interface ProcessingCallbacks {
   onError: (message: string) => void
 }
 
-/** Our server has one of the two parts, and the other is not coming. */
-const HALF_A_SONG_MESSAGE =
-  'Our servers have only part of this song. Separating it again costs credits.'
+/** Our server has one of the two parts, and the other is not coming. The app
+ *  has words of its own for it (karaoke-import-failure.ts). */
+const HALF_A_SONG_MESSAGE = IS_NATIVE_BUILD
+  ? 'There is only part of this song.'
+  : 'Our servers have only part of this song. Separating it again costs credits.'
 /** How long the second part may come after the first. The server lists a song
  *  from its storage while the parts are still being put there, one by one
  *  (the same wait as EMPTY_SPLIT_LISTING_PATIENCE_MS). */
