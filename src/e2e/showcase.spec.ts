@@ -225,6 +225,20 @@ async function settled(
   }, stops)
 }
 
+/**
+ * Stops the page's clock a moment from now. The clock runs on between the
+ * question and the answer, on a slow machine for longer than that moment, and
+ * it refuses to go back. So each try looks twice as far ahead as the last.
+ */
+async function pauseClock(page: Page): Promise<void> {
+  let ahead = 50
+  await expect(async () => {
+    ahead *= 2
+    const now = await page.evaluate(() => Date.now())
+    await page.clock.pauseAt(now + ahead)
+  }).toPass()
+}
+
 const version = (
   JSON.parse(
     fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'),
@@ -259,8 +273,7 @@ for (const vp of VIEWPORTS) {
       'live',
       { timeout: 20_000 },
     )
-    const now = await page.evaluate(() => Date.now())
-    await page.clock.pauseAt(now + 100)
+    await pauseClock(page)
     await page.getByRole('button', { name: 'Show me around' }).click()
 
     // The menu as a first visit has it: every room, the full app.
