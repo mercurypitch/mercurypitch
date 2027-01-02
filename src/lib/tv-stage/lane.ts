@@ -39,6 +39,7 @@ import { chipSprite, dotSprite, flareSprite, fogSprite, glowSprite, longNoteSpri
 import type { TvStageBox, TvStageLayout } from './layout'
 import { stageFont } from './layout'
 import type { TvStageState } from './model'
+import { openEnds, openStage } from './open-lane'
 import type { TvStageNote, TvStageReading } from './protocol'
 import { remembered } from './remembered'
 import type { Sprite, SpriteCache } from './sprites'
@@ -61,6 +62,7 @@ const EDGE_FOG = 110
 /** Wider solid left fog in big-lyrics so C4 never sits over a passing note. */
 const BIG_LYRICS_LEFT_FOG = 165
 const BIG_LYRICS_LEFT_SOLID = 0.52
+const WIDE_LEFT = { units: BIG_LYRICS_LEFT_FOG, solid: BIG_LYRICS_LEFT_SOLID }
 
 /** Where the lane's things go on this screen. */
 export interface LaneGeometry {
@@ -216,7 +218,7 @@ export function drawLane(
   const frame = laneFrame(state, moment.position)
   const band = frame.band
   const wideLeft = layout.mode !== 'both'
-  const pieces = piecesOf(sprites, lane, wideLeft)
+  const pieces = piecesOf(sprites, layout)
   drawGuideLines(ctx, lane, band)
   drawNotes(ctx, lane, frame, pieces)
   const { marker } = pieces
@@ -235,7 +237,7 @@ export function drawLane(
 }
 
 /** A sprite that stays where it is: its corner, in whole pixels. */
-interface PlacedSprite {
+export interface PlacedSprite {
   readonly image: CanvasImageSource
   readonly x: number
   readonly y: number
@@ -244,12 +246,10 @@ interface PlacedSprite {
 /** All the lane stamps, found once per screen and not in every frame. */
 type LanePieces = ReturnType<typeof lanePieces>
 
-function lanePieces(
-  sprites: SpriteCache,
-  lane: LaneGeometry,
-  wideLeft: boolean,
-) {
+function lanePieces(sprites: SpriteCache, layout: TvStageLayout) {
+  const lane = laneOf(layout)
   const { unit, panel, cut } = lane
+  const wideLeft = layout.mode !== 'both'
   const inset = 10 * unit
   const marker = markerSprite(sprites, panel.h - inset * 2, unit)
   return {
@@ -267,7 +267,10 @@ function lanePieces(
       off: dotSprite(sprites, 'off', unit),
       free: dotSprite(sprites, 'free', unit),
     },
-    fogs: placedFogs(sprites, lane, wideLeft),
+    fogs:
+      layout.ground === undefined
+        ? placedFogs(sprites, lane, wideLeft)
+        : openEnds(sprites, layout, maxFog(lane), wideLeft && WIDE_LEFT),
     chip: chipSprite(sprites, unit),
   }
 }
@@ -304,6 +307,7 @@ function stageBackdrop(
 ): Sprite | null {
   const lane = laneOf(layout)
   const { width, height, safe } = layout
+  if (layout.ground !== undefined) return openStage(sprites, layout)
   const key = `backdrop:${String(width)}x${String(height)}:${layout.mode}:${String(Math.round(safe.x))}:${String(Math.round(safe.y))}:${String(Math.round(lane.panel.y))}:${String(Math.round(lane.panel.h))}:${layout.unit.toFixed(3)}:${background}`
   return sprites.get(key, { width, height, opaque: true }, (paint) => {
     paint.fillStyle = background
@@ -589,6 +593,10 @@ function fadeBehind(
   )
 }
 
+/** On the left it stays clear of the marker. */
+const maxFog = ({ nowX, panel }: LaneGeometry): number =>
+  (nowX - panel.x) * 0.52
+
 /** The glass fogging over at both ends of the panel, over what runs off them. */
 function placedFogs(
   sprites: SpriteCache,
@@ -605,8 +613,7 @@ function placedFogs(
   const height = Math.round(lane.panel.h)
   const left = Math.round(lane.panel.x)
   const top = Math.round(lane.panel.y)
-  const behind = lane.nowX - lane.panel.x
-  const maxLeft = behind * 0.52
+  const maxLeft = maxFog(lane)
   for (const side of ['left', 'right'] as const) {
     const useWideLeft = wideLeft && side === 'left'
     const wanted = (useWideLeft ? BIG_LYRICS_LEFT_FOG : EDGE_FOG) * lane.unit

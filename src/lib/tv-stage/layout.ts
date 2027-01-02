@@ -27,6 +27,9 @@ export interface TvStageLayoutOptions {
    * that says so, and the lyrics take its place, as large as in big-lyrics.
    */
   readonly noLane?: boolean
+  /** The page's own ground, as a CSS color. The lane stands on it as a light
+   * then, and not as a pane of glass (open-lane.ts). */
+  readonly ground?: string
 }
 
 export interface TvStageBox {
@@ -49,6 +52,8 @@ export interface TvStageLayout {
   readonly unit: number
   /** `lane` is a strip for one line, with no notes in it. */
   readonly noLane?: true
+  /** The page's ground, where the lane is open (TvStageLayoutOptions). */
+  readonly ground?: string
 }
 
 export interface TvStageSize {
@@ -120,6 +125,11 @@ export function tvStageLayout(
     h: height * (1 - inset * 2),
   }
   const unit = options?.unit ?? height / 1080
+  const ground = options?.ground
+  const screen = {
+    ...{ width, height, mode, safe, unit },
+    ...(ground !== undefined && { ground }),
+  }
   if (hideHeader) {
     const shares = NO_HEADER_SHARES[mode]
     const header = { x: safe.x, y: safe.y, w: safe.w, h: 0 }
@@ -131,7 +141,7 @@ export function tvStageLayout(
       w: safe.w,
       h: safe.y + safe.h - lyricsTop,
     }
-    return { width, height, mode, safe, header, lane, lyrics, unit }
+    return { ...screen, header, lane, lyrics }
   }
   const shares = MODE_SHARES[mode]
   const header = { x: safe.x, y: safe.y, w: safe.w, h: safe.h * shares.header }
@@ -144,7 +154,7 @@ export function tvStageLayout(
     w: safe.w,
     h: safe.y + safe.h - lyricsTop,
   }
-  return { width, height, mode, safe, header, lane, lyrics, unit }
+  return { ...screen, header, lane, lyrics }
 }
 
 const DEVICE_FACE = '-apple-system, "SF Pro Display", system-ui, sans-serif'

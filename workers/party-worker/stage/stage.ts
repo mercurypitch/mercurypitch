@@ -16,7 +16,7 @@ import { hasNoVocals } from '@/lib/tv-stage/no-vocals'
 import type { TvStageFrame } from '@/lib/tv-stage/protocol'
 import { readTvStageValue, TV_STAGE_IDLE } from '@/lib/tv-stage/protocol'
 import { remembered } from '@/lib/tv-stage/remembered'
-import { createTvStageView, drawTvStage } from '@/lib/tv-stage/renderer'
+import { createTvStageView, drawTvStage, TV_STAGE_COLORS, } from '@/lib/tv-stage/renderer'
 import { startTvStageLoop } from '@/lib/tv-stage/stage-loop'
 import type { TvStageWords } from '@/lib/tv-stage/stage-words'
 import { STAGE_ENGLISH } from '@/lib/tv-stage/stage-words'
@@ -53,15 +53,20 @@ const layoutFor = remembered(
     isAlone: boolean,
     noLane: boolean,
     unit: number,
+    ground: string,
   ): TvStageLayout =>
     tvStageLayout(width, height, {
       mode,
       noLane,
       inset: isAlone ? 0.05 : 0.025,
       hideHeader: !isAlone,
-      unit,
+      ...{ unit, ground },
     }),
 )
+
+/** What the page's theme stands on: no edge shows round the stage then. */
+const groundOf = (page: HTMLElement): string =>
+  window.getComputedStyle(page).backgroundColor || TV_STAGE_COLORS.background
 
 /** The page's typeface, plain letters and accented ones. The stage measures a
  * line once, so the type has to be there first; without it, the TV's own. */
@@ -110,13 +115,23 @@ async function start(
   let frameLayout: TvStageLayout | null = null
   /** Nobody sings in the song that is up: no lane, whatever was chosen. */
   let noVocals = false
+  let ground = groundOf(document.body)
   const layoutOf = ({ width, height }: TvStageSize): TvStageLayout => {
     const shown = canvas.clientWidth
     isAlone = shown > window.innerWidth * 0.9
     // By the window's height, not the stage's own: type stays as large beside
     // the queue, where the stage is smaller.
     const unit = (window.innerHeight / 1080) * (width / Math.max(1, shown))
-    frameLayout = layoutFor(width, height, layoutMode, isAlone, noVocals, unit)
+    const mode = layoutMode
+    frameLayout = layoutFor(
+      width,
+      height,
+      mode,
+      isAlone,
+      noVocals,
+      unit,
+      ground,
+    )
     return frameLayout
   }
   const loop = startTvStageLoop(canvas, {
@@ -188,6 +203,7 @@ async function start(
       const song = readTvStageValue(message)
       if (song === null || song.kind !== 'song') return false
       last = null
+      ground = groundOf(document.body)
       singer = sungBy
       ink = inkOfSinger
       stageLag.reset()

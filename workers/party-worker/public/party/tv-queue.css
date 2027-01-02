@@ -63,8 +63,11 @@
   height: calc(var(--u) * 1130);
   opacity: 0.34;
 }
-/* The song's picture has a ground of its own. The light beside it ends there by
-   itself, and not at an edge. */
+/* The stage paints this ground too (stage.ts), plain: no edge shows round it.
+   The light beside it ends by itself. */
+.screen-playing.is-song {
+  background-image: none;
+}
 .is-song.screen-playing #queue-ground {
   -webkit-mask-image: linear-gradient(to right, transparent 67.4%, #000 73%);
   mask-image: linear-gradient(to right, transparent 67.4%, #000 73%);
