@@ -99,6 +99,46 @@ const SQUEEZED = [
   [1024, 501],
 ] as const
 
+describe('the chord beside the title, in a wide window with little height', () => {
+  /** Where the longest title ends (Italian, 76 px), the widest pair of chords
+   *  at 112 px (Em, and C at half the size), and how far C comes in from. */
+  const TITLE_ENDS = 561
+  const PAIR = 161 + 42
+  const GAP = 48
+
+  it.each([
+    [1366, 768],
+    [1180, 805],
+    [1024, 600],
+    [900, 600],
+    [820, 700],
+    [720, 600],
+    [690, 600],
+    [600, 580],
+  ])('never lies on the title nor runs out at %i by %i', (w, h) => {
+    const { shape, strings } = layoutFor(w, h)
+    expect(shape).toBe('wide')
+    if (strings.chordSize === 0) {
+      expect(w).toBeLessThan(720)
+      return
+    }
+    expect(strings.chordX).toBeGreaterThan(TITLE_ENDS + 24)
+    const end = strings.chordX + (PAIR * strings.chordSize) / 112 + GAP
+    expect(end).toBeLessThanOrEqual(w)
+  })
+
+  it('is as large and where it was on a computer', () => {
+    expect(layoutFor(1366, 768).strings).toMatchObject({
+      chordX: 683,
+      chordSize: 112,
+    })
+    expect(layoutFor(1440, 900).strings).toMatchObject({
+      chordX: 64,
+      chordSize: 112,
+    })
+  })
+})
+
 describe.each(SQUEEZED)('a window squeezed to %i by %i', (w, h) => {
   const layout = layoutFor(w, h)
   /** Where the way on begins, and a room's own control over it. */
