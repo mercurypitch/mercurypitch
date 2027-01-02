@@ -125,10 +125,17 @@ test.describe('on a phone', () => {
     await expect(host.getByText('Warm-up 1 of 4')).toBeVisible()
     await expect(host.getByRole('heading', { name: 'Lip roll' })).toBeFocused()
 
-    // Skip stop: back on the path, the stop skipped.
+    // Skip stop: back on the path, the stop skipped. The card over the
+    // buttons says so, and the line under the stop's name is left out
+    // meanwhile. Somebody who hears the path still hears it at the stop.
     await host.getByRole('button', { name: 'Skip stop' }).click()
     await expect(host).toHaveAttribute('data-room', 'warm-up-path')
-    await expect(host.getByTestId('warm-up-stop-0')).toContainText('Skipped')
+    await expect(host.getByTestId('warm-up-card')).toHaveText(
+      'Lip roll skipped',
+    )
+    const firstStop = host.getByTestId('warm-up-stop-0')
+    await expect(firstStop).toHaveText('Lip roll')
+    await expect(firstStop).toHaveAttribute('aria-label', 'Lip roll, skipped')
     await expect(host.getByRole('heading', { name: 'Warm-up' })).toBeFocused()
 
     // Next opens the next stop, as its countdown would five seconds on;
