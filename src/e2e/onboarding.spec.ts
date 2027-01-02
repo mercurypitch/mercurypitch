@@ -111,12 +111,13 @@ test.describe('First Light onboarding', () => {
     await expect(onward).toBeVisible({ timeout: 20000 })
     await onward.click()
 
-    // Refusing the mic leaves a newcomer One song, which has an example voice:
-    // the fork is deliberately never offered to someone we cannot hear.
+    // Going on without the mic leaves a newcomer One song, in the room where
+    // nobody has to sing: the fork is deliberately never offered to someone we
+    // cannot hear.
     await expect(beat(page, 'one-song')).toBeVisible({ timeout: 20000 })
     await expect(beat(page, 'fork')).toHaveCount(0)
     await expect(
-      page.getByRole('button', { name: 'Turn on the microphone' }),
+      page.getByRole('slider', { name: 'Singer volume' }),
     ).toBeVisible()
   })
 
