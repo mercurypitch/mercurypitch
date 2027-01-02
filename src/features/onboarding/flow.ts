@@ -51,6 +51,13 @@ export type Beat = (typeof BEAT_ORDER)[number]
 /** What comes after the voiceprint and the account, by the words for it. */
 export type NextPart = 'song' | 'plan' | 'map'
 
+/** The beat each of them opens on. */
+export const PART_BEAT: Readonly<Record<NextPart, Beat>> = {
+  song: 'one-song',
+  plan: 'questions',
+  map: 'map',
+}
+
 /**
  * `short` is the ~25s spine everyone walks; `full` adds the ~90s
  * voiceprint fork; `gallery` is what the fork offers instead of `full`

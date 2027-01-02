@@ -24,6 +24,7 @@ import { API_BASE_URL } from '@/lib/defaults'
 import { beginGoogleReturn, EXPIRED_STATE_CODE, readGoogleReturn, UNSTARTED_RETURN_CODE, } from '@/lib/google-return-nonce'
 import { forgetSignInMethod, rememberSignInMethod } from '@/lib/last-sign-in'
 import { showNotification } from '@/stores/notifications-store'
+import { noteAccountMade } from './account-made'
 import type { GrantFlushCredentials } from './grant-flush'
 import type { RegisterExtras, SignupContext } from './signup-context'
 import { authVersion, getAuthHeaders, getAuthToken, getDeviceSecret, getUserId, resetUserId, setAuthToken, } from './user-service'
@@ -165,13 +166,6 @@ export function accountHeld(): boolean {
   authVersion()
   return hasUpgradedAccount()
 }
-
-/** The account held was made on this page, in this visit. */
-let madeHere = false
-
-/** Whoever made one a moment ago may be seeing the app for the first time
- *  (oldAccountKnown in account-known.ts). */
-export const accountMadeHere = (): boolean => madeHere
 
 /** The provider the stored token names, expired or not; null without one. */
 export function storedTokenProvider(): string | null {
@@ -422,7 +416,7 @@ async function postSignIn(
   // down, because a note of a sign-in alone reads as an account from before.
   const created =
     !isTwofaChallenge(outcome) && outcome.isNew && route !== 'anonymous'
-  madeHere = created
+  noteAccountMade(created)
   // How this device gets in, for the returning-visitor affordance. Recorded on
   // the FIRST factor rather than on the session: an account that owes a code
   // still signs in this way next time, and the hint is about what to offer.
@@ -519,7 +513,7 @@ function setRequiresLogin(value: boolean): void {
 let serverVerifiedToken: string | null = null
 
 function storeIssuedSession(token: string, created: boolean): void {
-  madeHere = created
+  noteAccountMade(created)
   setAuthToken(token)
   setRequiresLogin(false)
   serverVerifiedToken = token

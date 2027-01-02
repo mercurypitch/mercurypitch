@@ -15,7 +15,7 @@
 
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
-import { holdNotices } from '@/stores/notifications-store'
+import { holdNotices } from '@/stores/quiet-screens'
 import type { BeatOneSong, BeatOneSongProps } from '../beats/BeatOneSong'
 import { WAYS_OUT } from '../ways-out.messages'
 import styles from './one-song-door.module.css'

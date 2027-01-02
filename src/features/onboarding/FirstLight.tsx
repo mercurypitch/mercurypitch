@@ -46,7 +46,8 @@ import { BeatPrints } from './beats/BeatPrints'
 import { BeatReveal, railInsets } from './beats/BeatReveal'
 import { BeatVoiceprint } from './beats/BeatVoiceprint'
 import { pickFirstStop } from './first-stop'
-import type { Beat, NextPart, OnboardingTrack } from './flow'
+import type { Beat, OnboardingTrack } from './flow'
+import { PART_BEAT } from './flow'
 import { FlowPlate } from './FlowPlate'
 import { BEAT_EVENT, isMapRoomId, MAP_ROOM_EVENT, MAP_STORE_EVENT, TRACK_EVENT, trackOnboarding, } from './funnel'
 import { BeatMuseum } from './museum/BeatMuseum'
@@ -160,21 +161,15 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
       return isReplay()
     },
   }
-  let hasTurnedSingingDown = false
   const oneSong = createOneSongPart({
     replay: isReplay,
-    turnedSingingDown: () => hasTurnedSingingDown,
+    planDue: planDueAtOpen,
     held: () => authModalMode() !== null,
     passBy: () => afterFirstLight(),
     settlePlan: () => markPlanShown('first-light'),
     leave: () => leave(),
   })
-  /** What this visitor comes to after the voiceprint and the account. */
-  const nextPart = (): NextPart => {
-    if (oneSong.due()) return 'song'
-    return planDueAtOpen ? 'plan' : 'map'
-  }
-  const skip = createSkipConfirm(replayHost, nextPart, gift, PLAN_SKIP_ASK)
+  const skip = createSkipConfirm(replayHost, oneSong.next, gift, PLAN_SKIP_ASK)
 
   // Keep shown with the gift card, counted once beside `onboarding_keep`.
   let keepGiftCounted = false
@@ -247,17 +242,11 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
   /**
    * Where every "Not now" lands before the Map: One song for somebody new,
    * else the four questions while the plan is due, and the Map once it is
-   * answered or turned down. Straight
-   * there, never through the traversal: a replay that still holds this
-   * session's voiceprint has the account ask due, and the next beat after
-   * the Fork would be Keep (review of PR 977).
+   * answered or turned down. Straight there, never through the traversal: a
+   * replay that still holds this session's voiceprint has the account ask
+   * due, and the next beat after the Fork would be Keep (review of PR 977).
    */
-  const afterFirstLight = () =>
-    openBeat(
-      ({ song: 'one-song', plan: 'questions', map: 'map' } as const)[
-        nextPart()
-      ],
-    )
+  const afterFirstLight = () => openBeat(PART_BEAT[oneSong.next()])
 
   /**
    * The Fork's "Not now": past the walk, with nothing measured (owner
@@ -269,7 +258,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
   const handleForkNotNow = () => {
     chooseTrack('short')
     trackOnboarding(TRACK_EVENT.short)
-    hasTurnedSingingDown = voiceprint() === null
+    oneSong.turnSingingDown()
     afterFirstLight()
   }
 
@@ -312,7 +301,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
    */
   const handleMicDenied = () => {
     trackOnboarding('onboarding_mic_denied')
-    hasTurnedSingingDown = true
+    oneSong.turnSingingDown()
     markMicDenied()
     advanceBeat()
   }
@@ -435,7 +424,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
    */
   const handleNotNow = () => {
     trackOnboarding('onboarding_skipped')
-    hasTurnedSingingDown = voiceprint() === null
+    oneSong.turnSingingDown()
     afterFirstLight()
   }
 
@@ -659,7 +648,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
           <Match when={currentBeat() === 'prints'}>
             <BeatPrints
               records={savedVoiceprints()}
-              next={nextPart()}
+              next={oneSong.next()}
               onContinue={() => advanceBeat()}
               onAnother={handleAnotherVoiceprint}
               onExplore={openVoiceConstellation}
@@ -676,7 +665,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
             <BeatReveal
               result={voiceprint() as MirrorResult}
               strip={voiceStrip()}
-              next={nextPart()}
+              next={oneSong.next()}
               ahead={ahead}
               keeps={comingBeat() === 'keep'}
               insets={railInsets(overlayRef, railRef)}

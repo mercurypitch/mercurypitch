@@ -30,20 +30,27 @@ vi.mock('@/lib/merc/gpu-gate', async (importOriginal) =>
 vi.mock('./one-song/newcomer', async () =>
   (await import('./FirstLight.fixture')).fake.newcomer(),
 )
-const account = vi.hoisted(() => ({ signIn: (_old: boolean | null) => {} }))
+const account = vi.hoisted(() => ({
+  signIn: (_old: boolean | null) => {},
+  old: (): boolean | null => null,
+}))
 vi.mock('@/db/services/auth-service', async (importOriginal) => {
   const { createSignal } = await import('solid-js')
   /** Whether the account held was there before; null without one. */
   const [old, setOld] = createSignal<boolean | null>(null)
   account.signIn = setOld
+  account.old = old
   return {
     ...(await importOriginal<object>()),
     accountHeld: () => old() !== null,
     hasUpgradedAccount: () => old() !== null,
-    accountMadeHere: () => old() === false,
     storedTokenProvider: () => (old() === null ? null : 'password'),
   }
 })
+vi.mock('@/db/services/account-made', () => ({
+  accountMadeHere: () => account.old() === false,
+  noteAccountMade: () => {},
+}))
 vi.mock('./beats/BeatOneSong', () => ({
   BeatOneSong: (props: BeatOneSongProps) => (
     <section data-beat="one-song" data-start={props.startRoom}>
