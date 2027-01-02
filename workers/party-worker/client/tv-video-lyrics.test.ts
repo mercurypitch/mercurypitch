@@ -126,14 +126,13 @@ function setupTv(
   })
   const sent: ClientMessage[] = []
   const notes: string[] = []
-  const onRoom = vi.fn()
+
   const tv = createTvVideoLyrics(
     getPlayback,
     (m) => sent.push(m),
     (line) => notes.push(line),
-    onRoom,
   )
-  return { tv, els, sent, notes, resizeListeners, onRoom }
+  return { tv, els, sent, notes, resizeListeners }
 }
 
 afterEach(() => {
@@ -525,33 +524,6 @@ describe('createTvVideoLyrics alignment, retries and stale guards', () => {
     // The room never got the tap's answer, and the host moves it on the phone.
     at(500)
     expect(shifts[shifts.length - 1]).toBe(500)
-  })
-
-  it('says once that its panel came, and once that it went', async () => {
-    vi.useFakeTimers()
-    const cand = {
-      id: 501,
-      artist: 'Mira Kolar',
-      title: 'Harbour Lights',
-      content: mkTimed('Lanterns glow along the quay'),
-    }
-    const { tv, onRoom } = setupTv({
-      search: vi.fn(async () => ({
-        candidates: [cand],
-        picked: cand,
-        query: 'Mira Kolar',
-        answered: true,
-      })),
-    })
-    tv.follow(true, mkItem(), mkParty({ party: 'off' }))
-    expect(onRoom).not.toHaveBeenCalled()
-    tv.follow(true, mkItem(), mkParty({ party: 'side' }))
-    await vi.advanceTimersByTimeAsync(1000)
-    tv.follow(true, mkItem(), mkParty({ party: 'side' }))
-    expect(onRoom).toHaveBeenCalledTimes(1)
-    tv.follow(true, mkItem(), mkParty({ party: 'off' }))
-    tv.follow(true, mkItem(), mkParty({ party: 'off' }))
-    expect(onRoom).toHaveBeenCalledTimes(2)
   })
 
   it('forgets the words of a song that is over', async () => {

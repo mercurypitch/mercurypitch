@@ -286,8 +286,6 @@ export function createTvVideoLyrics(
   playbackOf: () => VideoPlayback | null,
   send: (message: ClientMessage) => void,
   onNote: (line: string) => void,
-  /** The panel came or went, and with it the room beside it changed. */
-  onRoom: () => void,
 ): TvVideoLyrics {
   let isPlaying = false
   let currentItem: PublicItem | null = null
@@ -414,7 +412,6 @@ export function createTvVideoLyrics(
     lastBodyHtml = ''
     updateWave(false, null)
     document.body.classList.remove('has-video-lyrics', 'is-vl-below')
-    onRoom()
   }
 
   function paintPlain(
@@ -607,7 +604,6 @@ export function createTvVideoLyrics(
     panel.style.setProperty('--vl-head-h', `${Math.round(headPx * 1.9)}px`)
     if (panel.hidden) {
       panel.hidden = false
-      onRoom()
     }
     paintLines(activeRecord.content, box)
     if (pollTimer === 0) {

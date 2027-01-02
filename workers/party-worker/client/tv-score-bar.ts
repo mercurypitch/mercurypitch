@@ -1,20 +1,15 @@
 // ============================================================
-// Party TV between-songs bar — countdown ring, next singer, hold and glide
+// Party TV between-songs bar — who sings next, hold and glide
 // ============================================================
 //
 // Renders the top-corner bar on the TV's end card and smoothly glides unscored
 // video titles when the first cheer arrives.
 
 import type { PublicAfter } from '../src/after-song'
-import { AFTER_SONG_MS } from '../src/after-song'
 import type { PublicItem } from '../src/protocol'
-import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, formatCode, setHtml, setText } from './common'
-import { inkAttr } from './guest-light'
 import type { AfterCard } from './tv-after'
 
-/** Circumference of the countdown ring SVG (r = 18). */
-const RING_C = 2 * Math.PI * 18
 /** Fast orb fill when a TV reloads into an already-revealed card. */
 export const FAST_COUNT_SEC = 0.75
 /** Count-up duration (<= 1 s) when a host reopens a played song on the TV. */
@@ -27,6 +22,8 @@ let lastScoreCard: AfterCard | null = null
 export function setScoreSkyWaiting(waiting: boolean): void {
   scoreSkyWaiting = waiting
 }
+
+export const isSkyWaiting = (): boolean => scoreSkyWaiting
 
 export function refreshScoreBar(): void {
   renderScoreBar(lastScoreCard)
@@ -78,25 +75,13 @@ export function isScoreBarHidden(
   return revealLeft > 0 || skyWaiting
 }
 
-function nextLineHtml(next: PublicItem): string {
-  return (
-    `<div class="score-next-line">Next: ` +
-    `<span class="score-next-who" ${inkAttr(next.guestId)}>${escapeHtml(next.guestName)}</span>, ` +
-    `<span class="score-next-song">${escapeHtml(displayTitle(next.title))}</span></div>`
-  )
+/** Over the next singer, whose glass and name the queue puts there. */
+function countingHtml(next: PublicItem | null): string {
+  const lead = next === null ? 'Goes on in' : 'Up next in'
+  return `${lead} <b id="score-left"></b> s`
 }
 
-function countingBarHtml(next: PublicItem | null): string {
-  const ring =
-    `<div class="score-ring" aria-hidden="true">` +
-    `<svg viewBox="0 0 42 42"><circle class="score-ring-track" cx="21" cy="21" r="18" />` +
-    `<circle id="score-ring-arc" class="score-ring-arc" cx="21" cy="21" r="18" ` +
-    `stroke-dasharray="${RING_C.toFixed(1)}" stroke-dashoffset="0" /></svg>` +
-    `<span id="score-ring-num" class="score-ring-num"></span></div>`
-  return `${ring}${next === null ? '' : nextLineHtml(next)}`
-}
-
-function waitingBarHtml(waitingSong: PublicItem | null, code: string): string {
+function waitingHtml(waitingSong: PublicItem | null, code: string): string {
   const head =
     waitingSong === null
       ? 'Add the next song'
@@ -105,7 +90,7 @@ function waitingBarHtml(waitingSong: PublicItem | null, code: string): string {
     code === ''
       ? ''
       : `<div class="score-wait-code"><span class="code">${escapeHtml(formatCode(code))}</span></div>`
-  return `<div class="score-wait"><div class="score-wait-head">${head}</div>${codeHtml}</div>`
+  return `<div class="score-wait-head">${head}</div>${codeHtml}`
 }
 
 function barBoxHtml(
@@ -114,12 +99,10 @@ function barBoxHtml(
   waitingSong: PublicItem | null,
   code: string,
 ): string {
-  if (room.kind === 'counting') return countingBarHtml(next)
-  if (room.kind === 'held') {
-    const label = room.replay === true ? 'Played earlier' : 'Held'
-    return `<span class="score-badge">${label}</span>${next === null ? '' : nextLineHtml(next)}`
-  }
-  return waitingBarHtml(waitingSong, code)
+  if (room.kind === 'counting') return countingHtml(next)
+  if (room.kind === 'waiting') return waitingHtml(waitingSong, code)
+  const held = room.replay === true ? 'Played earlier' : 'Held'
+  return `<span class="is-held">${held}</span>${next === null ? '' : ' · Up next'}`
 }
 
 function barCacheKey(
@@ -138,13 +121,8 @@ function barCacheKey(
 function updateCountingControls(card: AfterCard, room: PublicAfter): void {
   const left = Math.max(0, card.countLeftMs ?? room.inMs ?? 0)
   const secs = Math.max(1, Math.ceil(left / 1000))
-  const numEl = document.getElementById('score-ring-num')
-  if (numEl !== null) numEl.textContent = String(secs)
-  const arcEl = document.getElementById('score-ring-arc')
-  if (arcEl !== null) {
-    const share = Math.min(1, Math.max(0, left / AFTER_SONG_MS))
-    arcEl.style.strokeDashoffset = (RING_C * (1 - share)).toFixed(2)
-  }
+  const number = document.getElementById('score-left')
+  if (number !== null) number.textContent = String(secs)
   setText('score-act-label', 'Stay here')
   byId('score-act').className = 'pill'
 }
@@ -159,7 +137,7 @@ function updateStoppedControls(
     room.kind === 'held' ? 'pill shows-play is-primary' : 'pill shows-play'
 }
 
-/** Updates the top-corner between-songs bar (countdown ring, next song, hold
+/** Updates the top-corner between-songs bar (the time until the next song, hold
  * badge, waiting code and OK pill). Safe to call on every 200 ms tick. */
 export function renderScoreBar(card: AfterCard | null): void {
   lastScoreCard = card
@@ -184,6 +162,10 @@ export function renderScoreBar(card: AfterCard | null): void {
   const key = barCacheKey(room, next, waitingSong, code)
   if (key !== lastBarKey) {
     lastBarKey = key
+    byId('score-next-box').className =
+      next === null || room.kind === 'waiting'
+        ? 'score-next is-alone'
+        : 'score-next'
     setHtml('score-next-box', barBoxHtml(room, next, waitingSong, code))
   }
   if (room.kind === 'counting') updateCountingControls(card, room)

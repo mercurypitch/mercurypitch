@@ -1,0 +1,639 @@
+/* The party's queue on the TV: everybody in line has a glass and stands on one
+   flight of steps up to the stage (client/tv-queue.ts). Pictures and words on
+   the page's own ground, with no box round any of them. */
+
+/* One of the 1920 by 1080 parts of the screen all places are counted in, as
+   large as both sides allow. */
+:root {
+  --u: calc(100vw / 1920);
+  --q-soft: rgba(255, 255, 255, 0.76);
+}
+@media (min-aspect-ratio: 16/9) {
+  :root {
+    --u: calc(100vh / 1080);
+  }
+}
+
+/* The ground lies under the page, and the glasses over it. On a wide window
+   both keep to the right: the song has the left. */
+.queue {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: calc(var(--u) * 1920);
+  height: calc(var(--u) * 1080);
+  pointer-events: none;
+}
+.queue.is-hidden {
+  visibility: hidden;
+  opacity: 0;
+}
+#queue-front {
+  z-index: 2;
+  width: 0;
+  height: 0;
+  right: calc(var(--u) * 1920);
+}
+.q-box,
+.q-pic,
+.q-night,
+.q-floor,
+.q-landing,
+.q-stage,
+.q-flight,
+.q-label,
+.q-name,
+.q-song,
+.q-digits,
+.q-inside,
+.q-lift {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* ── What they stand on ── */
+.q-night {
+  top: calc(var(--u) * -560);
+  left: calc(var(--u) * -100);
+  width: calc(var(--u) * 2120);
+  height: calc(var(--u) * 1130);
+  opacity: 0.34;
+}
+.q-hazes .q-pic {
+  width: calc(var(--u) * 480);
+  height: calc(var(--u) * 480);
+}
+.q-floor {
+  width: calc(var(--u) * 500);
+  height: calc(var(--u) * 92);
+}
+.q-landing {
+  top: calc(var(--u) * 189.24);
+  left: calc(var(--u) * 1335);
+  width: calc(var(--u) * 178);
+  height: calc(var(--u) * 180);
+}
+.q-flight {
+  top: calc(var(--u) * 368.96);
+  left: calc(var(--u) * 1330);
+  width: calc(var(--u) * 188);
+}
+.q-flight.is-start {
+  top: calc(var(--u) * 281.12);
+  left: calc(var(--u) * 938);
+  width: calc(var(--u) * 260);
+  overflow: hidden;
+}
+.q-flight .q-pic {
+  position: static;
+  display: block;
+  width: 100%;
+}
+.q-stage {
+  width: calc(var(--u) * 864);
+  height: calc(var(--u) * 126);
+}
+.q-floor,
+.q-landing,
+.q-flight,
+.q-stage {
+  transition: opacity 0.35s linear;
+}
+
+/* ── A glass ── */
+#queue-front .q-pic {
+  top: calc(var(--u) * -143);
+  left: calc(var(--u) * -143);
+  width: calc(var(--u) * 286);
+  height: calc(var(--u) * 286);
+}
+/* The light that falls through it, where it touches its step. */
+#queue-front .q-box > .q-pic:first-child {
+  top: calc(var(--u) * 100);
+  left: calc(var(--u) * -214.5);
+  width: calc(var(--u) * 429);
+  height: calc(var(--u) * 85.8);
+}
+.q-inside {
+  top: calc(var(--u) * -138.4);
+  left: calc(var(--u) * -138.4);
+  width: calc(var(--u) * 276.8);
+  height: calc(var(--u) * 276.8);
+  overflow: hidden;
+  border-radius: 50%;
+  background: #140a26;
+}
+.q-lift {
+  width: 100%;
+  height: 100%;
+}
+#queue-front .q-lift .q-pic {
+  top: 0;
+  left: 0;
+  width: calc(var(--u) * 572);
+  height: calc(var(--u) * 343.2);
+}
+.q-digits {
+  top: calc(var(--u) * -100);
+  left: calc(var(--u) * -140);
+  width: calc(var(--u) * 280);
+  height: calc(var(--u) * 200);
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 100);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: calc(var(--u) * 200);
+  text-align: center;
+  color: #fff;
+  /* A number has to be read in front of every liquid. */
+  background: radial-gradient(
+    closest-side,
+    rgba(8, 6, 22, 0.52),
+    rgba(8, 6, 22, 0.44) 42%,
+    rgba(8, 6, 22, 0.2) 74%,
+    rgba(8, 6, 22, 0)
+  );
+}
+/* A score looks as it does on the score's own orb. */
+.q-digits.is-score {
+  font-family: inherit;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  color: #fff3dc;
+  background: radial-gradient(
+    closest-side,
+    rgba(11, 6, 30, 0.8),
+    rgba(11, 6, 30, 0.72) 42%,
+    rgba(11, 6, 30, 0.5) 64%,
+    rgba(11, 6, 30, 0.2) 84%,
+    rgba(11, 6, 30, 0)
+  );
+}
+.q-digits span {
+  margin-left: 0.06em;
+  font-size: 0.6em;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #ffe6be;
+}
+
+/* ── Words ── */
+.q-name,
+.q-song {
+  transform-origin: 0 50%;
+  white-space: nowrap;
+}
+.q-name {
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 124);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 1.06;
+  color: var(--ink);
+}
+.no-inter .q-name {
+  font-family: inherit;
+  letter-spacing: 0;
+}
+.q-song {
+  font-size: calc(var(--u) * 54);
+  font-weight: 500;
+  line-height: 1.24;
+  color: var(--ink);
+}
+.q-phone {
+  width: 0.87em;
+  height: 0.8em;
+  margin-left: 0.34em;
+  vertical-align: -0.1em;
+  color: var(--q-soft);
+}
+.q-phone.is-stuck {
+  color: var(--error);
+}
+.q-waits {
+  margin-left: 0.5em;
+  font-family: inherit;
+  font-size: 0.66em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--q-soft);
+}
+.q-label,
+#intro .label,
+#waiting .label,
+.score-next {
+  font-size: calc(var(--u) * 27);
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.3;
+  text-transform: none;
+  white-space: nowrap;
+  color: var(--q-soft);
+}
+.q-label {
+  transition: opacity 0.3s linear;
+}
+
+/* ── The code, at the foot of the flight ── */
+.side-join {
+  position: absolute;
+  top: calc(var(--u) * 849);
+  left: calc(var(--u) * 1335.5);
+  display: none;
+  align-items: center;
+  white-space: nowrap;
+}
+.is-song .side-join,
+.is-call .side-join {
+  display: flex;
+}
+.qr-side {
+  width: calc(var(--u) * 177);
+  height: calc(var(--u) * 177);
+  margin-right: calc(var(--u) * 23.5);
+  padding: calc(var(--u) * 6);
+  border-radius: calc(var(--u) * 15);
+}
+.side-title {
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 28);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.code-side {
+  margin: calc(var(--u) * 2) 0 calc(var(--u) * 3);
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 34);
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+}
+.side-host {
+  font-size: calc(var(--u) * 24);
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+
+/* ── The page beside it ── */
+.screen-intro .top,
+.screen-waiting .top,
+.screen-playing .top {
+  display: none;
+}
+.screen-intro .body,
+.screen-waiting .body,
+.screen-playing .body {
+  margin-top: 0;
+}
+.screen-intro .stage,
+.screen-waiting .stage,
+.screen-playing:not(.is-wide) .stage {
+  margin-right: calc(var(--u) * 538);
+}
+
+/* Who is called: the page's words, under the stage their glass stands on. */
+#intro,
+#waiting {
+  position: fixed;
+  top: calc(var(--u) * 568);
+  right: calc(var(--u) * 600);
+  width: calc(var(--u) * 1240);
+  height: auto;
+  justify-content: flex-start;
+}
+#intro > *,
+#waiting > * {
+  flex: none;
+  animation: q-words 0.32s linear 0.3s both;
+}
+#intro .label,
+#waiting .label,
+#intro .intro-count {
+  font-size: calc(var(--u) * 31);
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.9);
+}
+#intro .intro-count {
+  position: absolute;
+  top: calc(var(--u) * -438);
+  height: auto;
+  margin: 0;
+}
+#intro .intro-singer,
+#waiting .intro-singer {
+  max-width: calc(var(--u) * 1160);
+  font-size: calc(var(--u) * 126);
+}
+#intro .intro-title,
+#waiting .intro-title {
+  max-width: calc(var(--u) * 1120);
+  margin-top: calc(var(--u) * 6);
+  font-size: calc(var(--u) * 54);
+}
+#intro .intro-by,
+#intro .intro-mic {
+  max-width: calc(var(--u) * 1080);
+  height: auto;
+  margin-top: calc(var(--u) * 12);
+  font-size: calc(var(--u) * 29);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ink);
+}
+#intro .mic-icon {
+  width: 1.3em;
+  height: 1.3em;
+  margin-right: 0.5em;
+  color: #7ee0a8;
+}
+#waiting .intro-singer {
+  font-size: calc(var(--u) * 104);
+}
+#waiting .intro-title {
+  -webkit-line-clamp: 1;
+  font-size: calc(var(--u) * 46);
+}
+#waiting .waiting-line {
+  margin-top: calc(var(--u) * 22);
+  font-size: calc(var(--u) * 38);
+}
+#waiting .waiting-help {
+  max-width: calc(var(--u) * 1080);
+  min-height: 0;
+  margin-top: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 30);
+}
+@keyframes q-words {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── Before the first song, and between two without one ── */
+.screen-welcome .body,
+.screen-idle .body {
+  position: static;
+}
+#qr-big {
+  position: fixed;
+  top: calc(var(--u) * 140);
+  left: calc(var(--u) * 96);
+  width: calc(var(--u) * 540);
+  height: calc(var(--u) * 540);
+  padding: calc(var(--u) * 15);
+  border-radius: calc(var(--u) * 40);
+  box-shadow: none;
+}
+.join-text {
+  position: fixed;
+  top: calc(var(--u) * 712);
+  left: calc(var(--u) * 96);
+  width: calc(var(--u) * 640);
+  margin: 0;
+}
+.join h1 {
+  margin: 0;
+  font-size: calc(var(--u) * 54);
+}
+.join-alt {
+  margin: calc(var(--u) * 14) 0 0;
+  font-size: calc(var(--u) * 27);
+  line-height: 1.45;
+}
+.code-big {
+  display: inline;
+  margin: 0 0 0 calc(var(--u) * 8);
+  font-size: calc(var(--u) * 51);
+  line-height: 1.2;
+}
+/* Nobody is here yet: the code has the middle. */
+.is-empty #qr-big {
+  left: 50%;
+  margin-left: calc(var(--u) * -270);
+}
+.is-empty .join-text {
+  left: 50%;
+  margin-left: calc(var(--u) * -320);
+  text-align: center;
+}
+.screen-welcome .legal,
+.screen-idle .legal {
+  position: fixed;
+  bottom: 5vh;
+  left: calc(var(--u) * 96);
+}
+.screen-welcome .hint,
+.screen-idle .hint {
+  position: fixed;
+  right: calc(var(--u) * 96);
+  bottom: 5vh;
+  width: calc(var(--u) * 1080);
+  min-height: 0;
+  margin: 0;
+  justify-content: flex-end;
+}
+.screen-welcome .hint {
+  right: calc(var(--u) * 496);
+  width: calc(var(--u) * 720);
+}
+.screen-welcome .hint-text,
+.screen-idle .hint-text {
+  text-align: right;
+}
+/* What OK does first: words, and a light under them. */
+#start {
+  position: fixed;
+  right: calc(var(--u) * 96);
+  bottom: calc(5vh - var(--u) * 6);
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-size: calc(var(--u) * 50);
+  line-height: 1.2;
+}
+#start::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--u) * -100);
+  right: calc(var(--u) * -110);
+  bottom: calc(var(--u) * -100);
+  left: calc(var(--u) * -110);
+  z-index: -1;
+  background: radial-gradient(
+    closest-side,
+    rgba(112, 78, 255, 0.5),
+    rgba(112, 78, 255, 0.2) 50%,
+    rgba(112, 78, 255, 0)
+  );
+  opacity: 0.7;
+}
+#start .keycap {
+  min-width: 0;
+  height: auto;
+  margin-left: calc(var(--u) * 20);
+  padding: 0 calc(var(--u) * 14);
+  border: 1px solid rgba(255, 217, 160, 0.5);
+  border-radius: calc(var(--u) * 15);
+  color: var(--warm);
+  font-size: calc(var(--u) * 36);
+  line-height: 1.5;
+}
+#start:focus {
+  outline: 0;
+}
+#start:focus::before {
+  opacity: 1;
+}
+#start:focus .keycap {
+  border-color: var(--warm);
+  background: var(--warm);
+  color: #170b28;
+}
+
+/* ── What the remote does: words and keys ── */
+.hint,
+.controls {
+  justify-content: flex-start;
+}
+.hint .pill,
+.score-act .pill {
+  height: 3.4vh;
+  margin: 0.8vh 2.1vw 0 0;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 0;
+  background: none;
+  font-weight: 500;
+  color: var(--q-soft);
+}
+.screen-welcome .hint .pill:last-child,
+.screen-idle .hint .pill:last-child,
+.original-group .pill {
+  margin-right: 0;
+}
+.hint .pill .pill-icon,
+.score-act .pill .pill-icon {
+  width: auto;
+  margin-right: 0.55vw;
+  background: none;
+  color: inherit;
+}
+.hint .pill .keycap,
+.score-act .pill .keycap {
+  min-width: 3.1vh;
+  height: 3.1vh;
+  margin-left: 0.55vw;
+  padding: 0 0.62vh;
+  border: 1px solid rgba(255, 217, 160, 0.42);
+  border-radius: 0.62vh;
+  line-height: 1;
+  color: var(--warm);
+}
+.hint .pill.is-lit,
+.hint .controls.has-pointer .pill:hover,
+#app:not(.no-pointer) .score-act .pill:hover {
+  border-color: transparent;
+  background: none;
+  color: var(--ink);
+}
+.hint .controls.has-pointer .pill:hover .pill-icon,
+#app:not(.no-pointer) .score-act .pill:hover .pill-icon {
+  background: none;
+  color: inherit;
+}
+.hint .pill.is-lit .pill-icon {
+  color: var(--warm);
+}
+/* The one thing to press. */
+.hint .pill.is-primary,
+.score-act .pill.is-primary,
+.hint .controls.has-pointer .pill.is-primary:hover,
+#app:not(.no-pointer) .score-act .pill.is-primary:hover {
+  border-color: transparent;
+  background: none;
+  color: var(--ink);
+}
+.hint .pill.is-primary .pill-icon,
+.score-act .pill.is-primary .pill-icon {
+  background: none;
+  color: var(--warm);
+}
+.hint .pill.is-primary .keycap,
+.score-act .pill.is-primary .keycap {
+  border-color: var(--warm);
+  background: var(--warm);
+  color: #170b28;
+}
+.hint .pill.is-armed,
+.hint .controls.has-pointer .pill.is-armed:hover {
+  border-color: transparent;
+  background: none;
+  color: var(--error);
+}
+.hint .pill.is-armed .pill-icon {
+  background: none;
+  color: var(--error);
+}
+.hint .pill.is-armed .keycap {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+/* ── Beside the score: who sings next ── */
+.score-bar {
+  top: 5vh;
+  justify-content: flex-start;
+}
+.score-next {
+  position: fixed;
+  top: calc(var(--u) * 46);
+  right: calc(var(--u) * 96);
+  display: block;
+  width: calc(var(--u) * 288);
+  max-width: none;
+  min-height: 0;
+}
+.score-next b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.score-next .is-held {
+  color: var(--warm);
+}
+.score-next.is-alone {
+  width: calc(var(--u) * 420);
+  text-align: right;
+}
+.score-wait-head {
+  font-size: calc(var(--u) * 30);
+  color: var(--ink);
+  white-space: normal;
+}
+/* The singer's glass becomes the score's own orb. */
+.score-orb {
+  transition: opacity 0.4s linear;
+}
+[data-glass] .score-orb {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-label,
+  .q-floor,
+  .q-landing,
+  .q-flight,
+  .q-stage,
+  .score-orb {
+    transition: none;
+  }
+  #intro > *,
+  #waiting > * {
+    animation: none;
+  }
+}

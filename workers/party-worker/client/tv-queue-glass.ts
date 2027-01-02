@@ -1,0 +1,368 @@
+// ============================================================
+// Party TV queue glass — one guest's glass, and the words beside it
+// ============================================================
+//
+// Pictures that the page places and moves (public/party/queue/). Nothing but
+// `transform` and `opacity` ever changes over time, and nothing at all while
+// everybody stands: then a TV has no more to do than for a list.
+
+import { displayTitle } from '../src/title-text'
+import { inkOf, placeOf } from './guest-light'
+import type { Holder, Slot, Words } from './tv-queue-places'
+import { EMPTY, WAITS } from './tv-queue-places'
+import type { Fitted, Measure } from './tv-queue-words'
+import { fitName, fitSong } from './tv-queue-words'
+
+/** How somebody gets to a place. */
+export type Way =
+  /** They are there. */
+  | 'cut'
+  /** One place further, and their words go along. */
+  | 'step'
+  /** A long way: the glass goes alone, and the words come after it. */
+  | 'far'
+
+export const OUT = 'cubic-bezier(0.22, 1, 0.36, 1)'
+const BOTH = 'cubic-bezier(0.65, 0, 0.15, 1)'
+const STEP_MS = 760
+const FAR_MS = 980
+
+/** The sizes everything is made in, in the numbers of tv-queue-places.ts. */
+const GLASS = 286
+const NAME = 124
+const SONG = 54
+const DIGITS = 100
+const HAZE = 480
+
+export interface Kit {
+  /** One of those numbers, in pixels. */
+  unit: number
+  isStill: boolean
+  /** Glasses and words, and what lies under them. */
+  front: HTMLElement
+  ground: HTMLElement
+  name: Measure
+  song: Measure
+}
+
+export interface Glass {
+  /** The place it has, or null before the first. */
+  slot: Slot | null
+  /** Whose it is, and what keeps their song. */
+  take(holder: Holder, isStuck: boolean): void
+  put(slot: Slot, way: Way, wait?: number): void
+  /** As much is in it, after `ms`. */
+  fill(level: number, ms: number): void
+  /** What it says. */
+  say(text: string, isSoft: boolean): void
+  /** It is there after `wait`, and wasn't before. */
+  come(wait: number): void
+  leave(ms: number): void
+}
+
+export function make<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  name: string,
+  into: HTMLElement,
+): HTMLElementTagNameMap[K] {
+  const made = document.createElement(tag)
+  made.className = name
+  into.appendChild(made)
+  return made
+}
+export function picture(name: string, into: HTMLElement): HTMLImageElement {
+  const made = make('img', 'q-pic', into)
+  made.alt = ''
+  return made
+}
+const srcOf = (name: string): string => `/party/queue/${name}.webp`
+export const show = (image: HTMLImageElement, name: string): void => {
+  const src = srcOf(name)
+  if (image.getAttribute('src') !== src) image.setAttribute('src', src)
+}
+
+const PHONE =
+  '<svg class="q-phone" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Still on the phone"><rect x="2" y="1.5" width="12" height="21" rx="3" fill="currentColor" fill-opacity=".22" /><path d="M6.6 18.9h2.8" /><path d="M17.2 12h7.3M21.2 8.4l3.6 3.6-3.6 3.6" /></svg>'
+const NO_PHONE =
+  '<svg class="q-phone is-stuck" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Can’t reach the phone"><rect x="2" y="1.5" width="12" height="21" rx="3" fill="currentColor" fill-opacity=".22" /><path d="M6.6 18.9h2.8" /><path d="M17.8 8.6l6.4 6.8M24.2 8.6l-6.4 6.8" /></svg>'
+/** What stands after a name, and how wide it is in letters' heights. */
+interface Sign {
+  html: string
+  wide: number
+}
+const NO_SIGN: Sign = { html: '', wide: 0 }
+/** YouTube doesn't play. The first in line says so in full. */
+const WAITS_TOO: Sign = {
+  html: '<span class="q-waits">waiting</span>',
+  wide: 2.6,
+}
+
+function signOf(holder: Holder, isStuck: boolean): Sign {
+  if ('guest' in holder || holder.item.unassigned === true) return NO_SIGN
+  const { arrival } = holder.item
+  if (arrival === 'here') return NO_SIGN
+  if (arrival === 'refused') return WAITS_TOO
+  return { html: isStuck ? NO_PHONE : PHONE, wide: 1.24 }
+}
+
+const translate = (x: number, y: number): string =>
+  `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)`
+
+/** Lines of text, without a tag from a guest's name. */
+function write(box: HTMLElement, { lines }: Fitted, sign = ''): void {
+  const text = lines.join('\n')
+  if (box.getAttribute('data-says') === text + sign) return
+  box.setAttribute('data-says', text + sign)
+  box.textContent = ''
+  lines.forEach((line, n) => {
+    if (n > 0) box.appendChild(document.createElement('br'))
+    box.appendChild(document.createTextNode(line))
+  })
+  if (sign !== '') box.insertAdjacentHTML('beforeend', sign)
+}
+
+export function createGlass(kit: Kit): Glass {
+  const { unit, isStill } = kit
+  // Across and up are two boxes, so a long way is a curve.
+  const across = make('div', 'q-box', kit.front)
+  const up = make('div', 'q-box', across)
+  const ball = make('div', 'q-box', up)
+  const pool = picture('', ball)
+  const inside = make('div', 'q-inside', ball)
+  const lift = make('div', 'q-lift', inside)
+  const liquid = picture('', lift)
+  const glass = picture('', ball)
+  const digits = make('div', 'q-digits', up)
+  const words = make('div', 'q-box', kit.front)
+  const name = make('div', 'q-name', words)
+  const song = make('div', 'q-song', words)
+  const haze = picture('', kit.ground)
+  haze.style.opacity = '0'
+
+  let holder: Holder | null = null
+  let sign = NO_SIGN
+  let says = ''
+  let level = EMPTY
+  /** Counts the moves: an old one can't end a newer one. */
+  let moves = 0
+  /** The glass goes alone, and the words come after it. */
+  let isOnTheWay = false
+  const self: Glass = { slot: null, take, put, fill, say, come, leave }
+
+  const item = () => (holder !== null && 'item' in holder ? holder.item : null)
+  const isFree = (): boolean => item()?.unassigned === true
+
+  function take(next: Holder, isStuck: boolean): void {
+    const had = waits()
+    holder = next
+    const id = 'guest' in next ? next.guest.id : next.item.guestId
+    const light = isFree() ? 'none' : String(placeOf(id))
+    show(pool, `pool-${light}`)
+    show(liquid, `liquid-${light}`)
+    show(glass, `glass-${light}`)
+    show(haze, `haze-${light}`)
+    sign = signOf(next, isStuck)
+    const { slot } = self
+    if (slot === null) return
+    const now = waits()
+    if (now !== had && slot.level === undefined) fill(now, 600)
+    if (!isOnTheWay) writeWords(slot)
+  }
+
+  /** As full as those who wait have it: a song still on a phone isn't. */
+  const waits = (): number => {
+    const arrival = item()?.arrival ?? 'here'
+    return isFree() || arrival === 'here' ? WAITS : EMPTY
+  }
+
+  function fill(next: number, ms: number): void {
+    if (next === level && ms > 0) return
+    level = next
+    // The liquid's line lies a tenth of a glass under its picture's edge.
+    const y = (0.984 - next - 0.1) * GLASS * unit
+    lift.style.transition =
+      ms === 0 || isStill ? 'none' : `transform ${ms}ms ${OUT}`
+    lift.style.transform = translate(0, y)
+  }
+
+  function say(text: string, isSoft: boolean): void {
+    if (text === says) return
+    const was = says
+    says = text
+    const tell = (): void => {
+      const isScore = says.indexOf('%') > 0
+      digits.className = `q-digits${isScore ? ' is-score' : ''}`
+      digits.textContent = isScore ? says.replace('%', '') : says
+      if (isScore) make('span', '', digits).textContent = '%'
+      digits.style.opacity = says === '' ? '0' : '1'
+    }
+    if (!isSoft || isStill || was === '') {
+      tell()
+      return
+    }
+    digits.style.opacity = '0'
+    window.setTimeout(tell, 200)
+  }
+
+  const styleOf = (at: Words, { size, wide }: Fitted, base: number): string => {
+    const x = at.isCentred === true ? at.x - wide / 2 : at.x
+    return `${translate(x * unit, at.y * unit)} translateY(-50%) scale(${(size / base).toFixed(4)})`
+  }
+
+  /** The guest's name, and the song under it. */
+  function writeWords(slot: Slot): void {
+    const at = slot.name
+    const song2 = item()
+    words.className = `q-box${at === null ? ' is-empty' : ''}`
+    if (at === null || holder === null) return
+    if (isFree()) {
+      // Its own name stands where a singer's would.
+      const size = at.size > 90 ? 62 : at.size * 0.88
+      const y = at.size > 90 ? at.y : 0
+      writeSong({ ...at, y, size, alpha: 0.9, rows: 1 })
+      name.style.opacity = '0'
+      return
+    }
+    const text = 'guest' in holder ? holder.guest.name : holder.item.guestName
+    const isFirst = slot.place === 1 && sign === WAITS_TOO
+    const after = isFirst ? NO_SIGN : sign
+    const room = at.most - after.wide * at.size
+    const fitted = fitName(text, { ...at, most: room }, kit.name)
+    const two = fitted.lines.length > 1 ? at.two : undefined
+    write(name, fitted, after.html)
+    name.style.color = slot.isWhite
+      ? ''
+      : inkOf('guest' in holder ? holder.guest.id : holder.item.guestId)
+    name.style.opacity = String(at.alpha)
+    name.style.transform = styleOf({ ...at, y: two?.y ?? at.y }, fitted, NAME)
+    if (slot.song === null || song2 === null) {
+      song.style.opacity = '0'
+      return
+    }
+    writeSong(
+      two === undefined ? slot.song : { ...slot.song, y: two.songY, rows: 1 },
+      isFirst ? 'Waiting for YouTube' : '',
+    )
+  }
+
+  /** `note`: a line under it. */
+  function writeSong(at: Words, note = ''): void {
+    const title = item()?.title ?? ''
+    const fitted = fitSong(displayTitle(title), at, kit.song)
+    if (note !== '') fitted.lines.push(note)
+    write(song, fitted)
+    song.style.opacity = String(at.alpha)
+    // A second line goes below the first, which stays where it is.
+    const down = (fitted.lines.length - 1) * 0.62 * fitted.size
+    song.style.transform = styleOf({ ...at, y: at.y + down }, fitted, SONG)
+  }
+
+  function shine(slot: Slot): void {
+    const { wide, high, alpha } = slot.haze ?? {
+      wide: HAZE,
+      high: HAZE,
+      alpha: 0,
+    }
+    const x = (slot.x - HAZE / 2) * unit
+    const y = (slot.y - HAZE / 2) * unit
+    haze.style.transform = `${translate(x, y)} scale(${(wide / HAZE).toFixed(3)},${(high / HAZE).toFixed(3)})`
+    haze.style.display = slot.haze === null ? 'none' : ''
+    haze.style.opacity = String(isFree() ? alpha * 0.3 : alpha)
+    pool.style.opacity = String(slot.pool)
+  }
+
+  function put(slot: Slot, way: Way, wait = 0): void {
+    const before = self.slot
+    const move = (moves += 1)
+    const ms = way === 'far' ? FAR_MS : STEP_MS
+    const isCut = way === 'cut' || isStill
+    const go = (ease: string, late = 0): string =>
+      isCut ? 'none' : `transform ${ms - late}ms ${ease} ${wait + late}ms`
+    // Out of the line sideways, and into it from above.
+    const isDown = before !== null && way === 'far' && slot.y > before.y + 40
+    const isUp = before !== null && way === 'far' && slot.y < before.y - 40
+    across.style.transition = go(way === 'far' && !isDown ? BOTH : OUT)
+    up.style.transition = go(
+      way === 'far' && !isUp ? BOTH : OUT,
+      isDown ? 140 : 0,
+    )
+    ball.style.transition = go(way === 'far' ? BOTH : OUT)
+    digits.style.transition = isCut
+      ? 'opacity 200ms linear'
+      : `${go(way === 'far' ? BOTH : OUT)}, opacity 200ms linear`
+    across.style.transform = translate(slot.x * unit, 0)
+    up.style.transform = translate(0, slot.y * unit)
+    ball.style.transform = `scale(${(slot.d / GLASS).toFixed(4)})`
+    digits.style.transform = `scale(${(slot.digits / DIGITS).toFixed(4)})`
+    self.slot = slot
+    fill(slot.level ?? waits(), isCut ? 0 : 600)
+    const stands = translate(slot.x * unit, slot.y * unit)
+    if (way === 'step' && !isStill) {
+      const walk = `transform ${ms}ms ${OUT} ${wait}ms`
+      words.style.transition = `${walk}, opacity 300ms linear`
+      name.style.transition =
+        song.style.transition = `${walk}, opacity 400ms linear ${wait}ms`
+      haze.style.transition = `${walk}, opacity 700ms linear`
+      pool.style.transition = `opacity 400ms linear ${wait}ms`
+    } else {
+      const parts = [words, name, song, haze, pool]
+      for (const part of parts) part.style.transition = 'none'
+    }
+    isOnTheWay = way === 'far' && before !== null && !isStill
+    if (isOnTheWay) {
+      // The words go here, and come there.
+      const parts = [words, haze, pool]
+      for (const part of parts) part.style.opacity = '0'
+      window.setTimeout(
+        () => {
+          if (move !== moves) return
+          isOnTheWay = false
+          words.style.transition = 'opacity 320ms linear'
+          haze.style.transition = 'opacity 700ms linear'
+          pool.style.transition = 'opacity 420ms linear 180ms'
+          words.style.transform = stands
+          writeWords(slot)
+          shine(slot)
+          words.style.opacity = '1'
+        },
+        wait + ms * 0.42,
+      )
+      return
+    }
+    words.style.transform = stands
+    writeWords(slot)
+    shine(slot)
+    words.style.opacity = '1'
+  }
+
+  function come(wait: number): void {
+    const parts = [across, words, haze]
+    const shines = haze.style.opacity
+    for (const part of parts) {
+      part.style.transition = 'none'
+      part.style.opacity = '0'
+    }
+    const move = moves
+    window.setTimeout(() => {
+      for (const part of parts) part.style.transition = 'opacity 320ms linear'
+      across.style.opacity = '1'
+      if (move !== moves) return
+      words.style.opacity = '1'
+      haze.style.opacity = shines
+    }, wait + 20)
+  }
+
+  function leave(ms: number): void {
+    moves += 1
+    for (const part of [across, words, haze]) {
+      part.style.transition = `opacity ${ms}ms linear`
+      part.style.opacity = '0'
+    }
+    window.setTimeout(() => {
+      for (const part of [across, words, haze])
+        part.parentNode?.removeChild(part)
+    }, ms + 60)
+  }
+
+  return self
+}

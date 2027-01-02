@@ -183,6 +183,8 @@ export const ON_STAGE: Slot = {
   haze: { wide: 820, high: 560, alpha: 0.26 },
   pool: 1,
   isWhite: false,
+  // It is empty at first, and fills with what they hit.
+  level: EMPTY,
   name: {
     x: WORDS - AXIS,
     y: -19,
@@ -212,16 +214,9 @@ export const CALLED: Slot = {
   pool: 1,
   isWhite: false,
   level: FULL,
-  name: {
-    x: 0,
-    y: 346,
-    size: 128,
-    most: 1120,
-    alpha: 1,
-    isCentred: true,
-    least: 0.6,
-  },
-  song: { x: 0, y: 450, size: 54, most: 1080, alpha: 0.96, isCentred: true },
+  // The page writes them under the stage (#intro and #waiting in tv.html).
+  name: null,
+  song: null,
 }
 
 /** Where the page shows the score: the glass becomes its orb. */

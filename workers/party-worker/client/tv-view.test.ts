@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { PublicItem } from '../src/protocol'
 import { isQuietVisible } from './sky-sparks'
 import type { AfterCard } from './tv-after'
-import { glideVertically, introRingOffset, isScoreBarHidden, SCORE_WORDS, } from './tv-view'
+import { glideVertically, isScoreBarHidden, SCORE_WORDS } from './tv-view'
 
 const VIDEO: PublicItem = {
   id: 'i1',
@@ -139,17 +139,5 @@ describe('TV score view polish', () => {
     expect(isQuietVisible(childHidden)).toBe(false)
     expect(isQuietVisible(emptyVisible)).toBe(false)
     expect(isQuietVisible(childVisible)).toBe(true)
-  })
-
-  it('computes continuous smooth stroke offsets for the intro countdown ring', () => {
-    const fullCircumference = Math.round(2 * Math.PI * 36 * 100) / 100
-    expect(introRingOffset(6000, 6000)).toBe(0)
-    expect(introRingOffset(9000, 6000)).toBe(0)
-    expect(introRingOffset(3000, 6000)).toBeCloseTo(fullCircumference / 2, 1)
-    expect(introRingOffset(0, 6000)).toBeCloseTo(fullCircumference, 1)
-    expect(introRingOffset(-500, 6000)).toBeCloseTo(fullCircumference, 1)
-    expect(introRingOffset(4900, 6000)).toBeGreaterThan(
-      introRingOffset(5000, 6000),
-    )
   })
 })
