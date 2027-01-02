@@ -863,6 +863,7 @@
   top: auto;
   bottom: 100%;
   left: 4px;
+  width: max-content;
   max-width: none;
   transform: none;
   white-space: nowrap;
