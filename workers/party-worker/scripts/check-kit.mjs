@@ -146,6 +146,58 @@ export function waitScreen(tv, name, timeout = 10000) {
   )
 }
 
+/** What the TV's queue says: who stands where ('stage', 'called', 'score',
+ * 'aside', '1' for the next in line, '2' ...), and the words over the line. */
+export const lineUp = (tv) =>
+  tv.evaluate(() => {
+    // Also while a song has the whole screen, and the queue is out of sight.
+    const said = (el) => el?.textContent.replace(/\s+/g, ' ').trim() ?? ''
+    const at = {}
+
+    for (const glass of document.querySelectorAll('.q-box[data-at]')) {
+      const place = glass.getAttribute('data-at')
+      const one = (at[place] ??= { name: '', song: '', digits: '' })
+      for (const part of Object.keys(one))
+        one[part] += said(glass.querySelector(`:scope .q-${part}`))
+    }
+    const label = (which) => {
+      const el = document.querySelector(`#queue-front .q-label.${which}`)
+      return el?.classList.contains('is-on') ? said(el) : ''
+    }
+    return {
+      at,
+      now: label('is-now'),
+      next: label('is-next'),
+      rest: label('is-rest'),
+      left: Number((at.called?.digits ?? '').replace('0:', '')),
+    }
+  })
+
+/** Beside a song: how many of the line the TV shows, how many it counts, and
+ * by how much any of it is over the edge, the code or the song's own place. */
+export const queueRows = (tv) =>
+  tv.evaluate(() => {
+    const box = (of) => document.querySelector(of).getBoundingClientRect()
+    const songs = [...document.querySelectorAll('.q-box[data-at] .q-song')]
+      .filter((song) => /^\d$/.test(song.parentNode.getAttribute('data-at')))
+      .map((song) => song.getBoundingClientRect())
+    const rest = document.querySelector('.q-label.is-rest')
+    const isCounted = rest.classList.contains('is-on')
+    const code = box('.side-join')
+    return {
+      rows: songs.length,
+      more: isCounted ? Number(rest.textContent.replace(/\D/g, '')) : 0,
+      spill: Math.round(
+        Math.max(
+          ...songs.map(({ right }) => right - innerWidth * 0.951),
+          ...songs.map(({ bottom }) => bottom - code.top),
+          isCounted ? rest.getBoundingClientRect().bottom - code.top : -1,
+          box('#player-box').right - box('.q-flight.is-song').left,
+        ),
+      ),
+    }
+  })
+
 /** A quiet 220 Hz tone as a WAV file. */
 export const tone = (seconds, rate = 8000) =>
   wave(seconds, rate, (at) => Math.sin(2 * Math.PI * 220 * at) * 3000)

@@ -8,7 +8,7 @@
 
 import { displayTitle } from '../src/title-text'
 import { inkOf, placeOf } from './guest-light'
-import type { Holder, Slot, Words } from './tv-queue-places'
+import type { Holder, Placed, Slot, Words } from './tv-queue-places'
 import { EMPTY, WAITS } from './tv-queue-places'
 import type { Fitted, Measure } from './tv-queue-words'
 import { fitName, fitSong } from './tv-queue-words'
@@ -49,7 +49,7 @@ export interface Glass {
   /** The place it has, or null before the first. */
   slot: Slot | null
   /** Whose it is, and what keeps their song. */
-  take(holder: Holder, isStuck: boolean): void
+  take(placed: Placed, isStuck: boolean): void
   put(slot: Slot, way: Way, wait?: number): void
   /** As much is in it, after `ms`. */
   fill(level: number, ms: number): void
@@ -93,8 +93,8 @@ interface Sign {
 const NO_SIGN: Sign = { html: '', wide: 0 }
 /** YouTube doesn't play (the label over the first in line says so in full). */
 const WAITS_TOO: Sign = {
-  html: '<span class="q-waits">waiting</span>',
-  wide: 2.6,
+  html: ' <span class="q-waits">waiting</span>',
+  wide: 3.1,
 }
 
 function signOf(holder: Holder, isStuck: boolean): Sign {
@@ -152,9 +152,12 @@ export function createGlass(kit: Kit): Glass {
   const item = () => (holder !== null && 'item' in holder ? holder.item : null)
   const isFree = (): boolean => item()?.unassigned === true
 
-  function take(next: Holder, isStuck: boolean): void {
+  function take(next: Placed, isStuck: boolean): void {
     const had = waits()
     holder = next
+    // Where somebody is, for whoever reads the page: '1' is the next in line.
+    for (const part of [across, words])
+      part.setAttribute('data-at', String(next.slot.place ?? next.role))
     const id = 'guest' in next ? next.guest.id : next.item.guestId
     const light = isFree() ? 'none' : String(placeOf(id))
     show(pool, `pool-${light}`)
@@ -351,14 +354,19 @@ export function createGlass(kit: Kit): Glass {
 
   function leave(ms: number): void {
     moves += 1
-    for (const part of [across, words, haze]) {
+    const parts = [across, words, haze]
+    const go = (): void => {
+      for (const part of parts) part.parentNode?.removeChild(part)
+    }
+    if (ms === 0) {
+      go()
+      return
+    }
+    for (const part of parts) {
       part.style.transition = `opacity ${ms}ms linear`
       part.style.opacity = '0'
     }
-    window.setTimeout(() => {
-      for (const part of [across, words, haze])
-        part.parentNode?.removeChild(part)
-    }, ms + 60)
+    window.setTimeout(go, ms + 60)
   }
 
   return self

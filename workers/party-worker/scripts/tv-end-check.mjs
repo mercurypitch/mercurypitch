@@ -74,8 +74,8 @@ const inspectTv = (tv) =>
     return {
       iframes: document.querySelectorAll('iframe').length,
       barVis,
-      next: t('#score-next-box'),
-      ring: t('#score-ring-num'),
+      next: `${t('#score-next-box')} ${t('[data-at="aside"] .q-name')} ${t('[data-at="aside"] .q-song')}`,
+      ring: t('#score-left'),
       act: t('#score-act-label'),
       orbVal: t('#score-orb .orb-value'),
       hasOrb: document.querySelector('#score-orb .orb') !== null,
@@ -333,7 +333,7 @@ try {
   const wCard = await inspectTv(tv)
   await add(clara, 'yt', 'vid44444444')
   await tv.waitForFunction(
-    () => document.getElementById('score-ring-num')?.textContent?.trim() !== '',
+    () => document.getElementById('score-left')?.textContent?.trim() !== '',
   )
   const added = await inspectTv(tv)
   out.check(

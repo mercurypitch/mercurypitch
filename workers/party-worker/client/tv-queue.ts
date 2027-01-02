@@ -53,7 +53,7 @@ function createLabel(name: string, into: HTMLElement): Said {
   return {
     box,
     put(label) {
-      box.style.opacity = label === null ? '0' : '1'
+      box.classList.toggle('is-on', label !== null)
       if (label === null) return
       const { text, x, y, isCentred } = label
       const key = `${text} ${x} ${y}`
@@ -151,6 +151,7 @@ export function createTvQueue(isStill: boolean): TvQueue {
   let ones: Record<string, One | undefined> = {}
   let was = ''
   let size = ''
+  let isHidden = true
   let last: Show | null = null
   let line: LineUp | null = null
   let count = ''
@@ -308,19 +309,17 @@ export function createTvQueue(isStill: boolean): TvQueue {
         ...queue.map(named),
         ...guests.map(({ id, name }) => `${id} ${name}`),
       ].join('\n')
-      if (isOther || key !== was) {
-        const isHidden = scene === 'none'
-
-        const wasHidden = line === null || line.scene === 'none'
-        was = key
+      const wasHidden = isHidden
+      isHidden = next.isHidden
+      if (isHidden !== wasHidden || isOther || key !== was) {
         for (const box of [ground, front])
-          box.className = `queue${isHidden ? ' is-hidden' : ` is-${scene}`}`
-        if (isHidden) line = next.line
-        else {
-          // Out of sight nobody walks: they are where they belong.
-          place(next, isOther || wasHidden)
-          tell(next)
-        }
+          box.className = `queue is-${scene}${isHidden ? ' is-hidden' : ''}`
+      }
+      if (isOther || key !== was) {
+        was = key
+        // Out of sight nobody walks: they are where they belong.
+        place(next, isOther || isHidden || wasHidden)
+        tell(next)
       }
       callUp(next)
       // renderTv writes the page's class anew each time.
@@ -328,7 +327,7 @@ export function createTvQueue(isStill: boolean): TvQueue {
         document.body.classList.add('is-empty')
     },
     follow({ score, share }) {
-      if (line === null || line.scene !== 'song') return
+      if (isHidden || line === null || line.scene !== 'song') return
       const { now, queue } = line
       const singer = now === null ? undefined : ones[keyOf({ item: now })]
       singer?.glass.say(score === null ? '' : `${score}%`, false)

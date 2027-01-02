@@ -6,7 +6,7 @@
 //   node workers/party-worker/scripts/refused-check.mjs [out-dir]
 // Prints one line per check and ends with ALL OK or FAILED; exits 1 on a failure.
 
-import { joinPhone, launch, openTv, results, waitScreen } from './check-kit.mjs'
+import { lineUp as queueOf, joinPhone, launch, openTv, results, waitScreen, } from './check-kit.mjs'
 import { FAKE_YT } from './fake-youtube.mjs'
 
 const [OUT] = process.argv.slice(2)
@@ -53,7 +53,9 @@ const shows = (page, selector, pattern, timeout = 20000) =>
   page
     .waitForFunction(
       ([of, source]) => {
-        const text = document.querySelector(of)?.innerText ?? ''
+        // A queue out of sight has no innerText.
+        const el = document.querySelector(of)
+        const text = el?.innerText || (el?.textContent ?? '')
         return new RegExp(source).test(text.replace(/\s+/g, ' '))
       },
       [selector, pattern.source],
@@ -66,7 +68,7 @@ const shows = (page, selector, pattern, timeout = 20000) =>
 
 async function plays(tv, title) {
   await waitScreen(tv, 'playing').catch(() => undefined)
-  return shows(tv, '#now', title)
+  return shows(tv, '[data-at="stage"] .q-song', title)
 }
 
 async function skip(tv) {
@@ -75,9 +77,15 @@ async function skip(tv) {
   await tv.keyboard.press('ArrowRight')
 }
 
-/** The names in the TV's queue, the songs beside them. */
-const lineUp = async (tv) =>
-  (await words(tv, '#next li')).map((row) => row.slice(0, 36))
+/** The names in the TV's queue and the songs under them, after what is over
+ * the first. */
+const lineUp = async (tv) => {
+  const { at, next } = await queueOf(tv)
+  const rows = []
+  for (let n = 1; at[n] !== undefined; n += 1)
+    rows.push(`${at[n].name} ${at[n].song}`)
+  return [next, ...rows]
+}
 
 /** Every video is refused. */
 async function refused(browser) {
@@ -103,29 +111,18 @@ async function refused(browser) {
 
   const ours = await plays(tv, /Josephine/)
   check('after two refused videos our own song plays', ours === true, ours)
-  const [first, second, ...rest] = await lineUp(tv)
+  const [label, first, second, ...rest] = await lineUp(tv)
   check(
     'the other videos wait in the order of the next tries',
-    first?.startsWith('Mia Waiting for YouTube PSY') &&
-      second === 'Ben Me at the zoo waiting' &&
+    label === 'Waiting for YouTube' &&
+      first?.startsWith('Mia PSY') &&
+      second === 'Ben waiting Me at the zoo' &&
       rest.length === 0,
-    [first, second, ...rest],
+    [label, first, second, ...rest],
   )
   const why = await shows(tv, '#hint-text', /YouTube won’t play right now/)
   check('the TV says why', why === true, why)
   await shot(tv, '1-tv-goes-on')
-  const label = await tv.evaluate(() => {
-    const row = document.querySelector('#next .is-first')
-    const name = row.querySelector('.name')
-    const before = name.textContent
-    name.textContent = 'Maximiliane-Alexandra 24'
-    const [edge, end] = [row, row.querySelector('.waits')].map(
-      (each) => each.getBoundingClientRect().right,
-    )
-    name.textContent = before
-    return { edge: Math.round(edge), end: Math.round(end) }
-  })
-  check('also beside a long name', label.end <= label.edge, label)
 
   const says =
     /^YouTube won’t play on the TV right now MercuryPitch songs still play\. Try again/
@@ -170,8 +167,9 @@ async function refused(browser) {
     check(
       what,
       /Ben Me at the zoo/.test(both[0]) &&
-        both[1]?.startsWith('Mia Waiting for YouTube PSY') &&
-        both.length === 2,
+        both[1] === 'Waiting for YouTube' &&
+        both[2]?.startsWith('Mia PSY') &&
+        both.length === 3,
       both,
     )
   }

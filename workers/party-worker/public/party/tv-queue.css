@@ -229,9 +229,9 @@
   color: var(--error);
 }
 .q-waits {
-  margin-left: 0.5em;
+  margin-left: 0.2em;
   font-family: inherit;
-  font-size: 0.66em;
+  font-size: 0.78em;
   font-weight: 500;
   letter-spacing: 0;
   color: var(--q-soft);
@@ -249,7 +249,15 @@
   color: var(--q-soft);
 }
 .q-label {
-  transition: opacity 0.3s linear;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.3s linear,
+    visibility 0.3s;
+}
+.q-label.is-on {
+  visibility: inherit;
+  opacity: 1;
 }
 
 /* ── The code, at the foot of the flight ── */

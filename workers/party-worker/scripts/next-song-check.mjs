@@ -9,7 +9,7 @@
 //   node workers/party-worker/scripts/next-song-check.mjs [out-dir]
 // Prints one line per check and ends with ALL OK or FAILED; exits 1 on a failure.
 
-import { BASE, joinPhone, launch, openTv, results, songFile, turnPage, waitScreen, } from './check-kit.mjs'
+import { lineUp, BASE, joinPhone, launch, openTv, results, songFile, turnPage, waitScreen, } from './check-kit.mjs'
 
 const [OUT] = process.argv.slice(2)
 const { check, done, fails } = results('next song')
@@ -66,6 +66,12 @@ const text = (page, id) =>
     id,
   )
 
+/** The first in line there, and what stands over them. */
+const nextInLine = async (tv) => {
+  const { at, next } = await lineUp(tv)
+  return `${next} ${at[1]?.name} ${at[1]?.song}`
+}
+
 /** What someone at the TV does, and sees. */
 function remoteOf(tv) {
   return {
@@ -87,7 +93,9 @@ function remoteOf(tv) {
         .waitForFunction(
           (what) =>
             document.body.className.includes('screen-playing') &&
-            document.getElementById('now').textContent.includes(what),
+            document
+              .querySelector('[data-at="stage"] .q-song')
+              ?.textContent.includes(what),
           title,
           { timeout },
         )
@@ -300,7 +308,7 @@ async function withoutAWay(browser) {
     singer: await text(tv, 'waiting-singer'),
     title: await text(tv, 'waiting-title'),
     help: await text(tv, 'waiting-help'),
-    next: await text(tv, 'next'),
+    next: await nextInLine(tv),
     controls: await text(tv, 'controls'),
   }
   check(
@@ -318,14 +326,13 @@ async function withoutAWay(browser) {
     const [line, help, side, hint] = [
       box('waiting-line'),
       box('waiting-help'),
-      document.querySelector('.side').getBoundingClientRect(),
+      document.querySelector('.q-flight.is-song').getBoundingClientRect(),
       box('hint'),
     ]
     return {
       inOrder: line.bottom <= help.top && help.bottom <= hint.top,
       besideTheQueue: help.right <= side.left && line.right <= side.left,
       joinCode: box('qr-side').width > 0,
-      noEmptyBox: box('now').width === 0,
     }
   })
   check(

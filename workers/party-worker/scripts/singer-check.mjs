@@ -8,7 +8,7 @@
 //   node workers/party-worker/scripts/singer-check.mjs [out-dir]
 // Prints one line per check and ends with ALL OK or FAILED; exits 1 on a failure.
 
-import { joinPhone, launch, micOn, openTv, results, standInMic, tone, waitScreen, } from './check-kit.mjs'
+import { lineUp, joinPhone, launch, micOn, openTv, results, standInMic, tone, waitScreen, } from './check-kit.mjs'
 
 const [OUT] = process.argv.slice(2)
 const { check, done, fails } = results('singer')
@@ -341,13 +341,13 @@ try {
   await tv.waitForTimeout(800)
   await tv.keyboard.press('Enter')
   await waitScreen(tv, 'intro')
-  const next = await tv.evaluate(() => ({
-    singer: document.getElementById('intro-singer').textContent,
-    count: document.getElementById('intro-count').textContent,
-  }))
+  const next = {
+    singer: await tv.textContent('#intro-singer'),
+    count: (await lineUp(tv)).left,
+  }
   check(
     'second OK moves on to the next singer (Continue), with their whole countdown',
-    next.singer === 'Ben' && Number(next.count) >= 5,
+    next.singer === 'Ben' && next.count >= 5,
     next,
   )
   check(

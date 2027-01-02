@@ -10,7 +10,7 @@
 // Prints one line per check and ends with ALL OK or FAILED; exits 1 on a failure.
 
 import { readFileSync } from 'node:fs'
-import { joinPhone, launch, openTv, results, tone, waitScreen, writeLibrary, } from './check-kit.mjs'
+import { lineUp, joinPhone, launch, openTv, results, tone, waitScreen, writeLibrary, } from './check-kit.mjs'
 
 const [OUT] = process.argv.slice(2)
 const { check, done, fails } = results('original singer')
@@ -203,7 +203,10 @@ async function byPointer() {
   await ana.click('[data-act="resume"]')
   await ana.waitForSelector('[data-act="pause"]')
   await tv.waitForFunction(
-    () => /Lantern/.test(document.getElementById('now').textContent),
+    () =>
+      /Lantern/.test(
+        document.querySelector('[data-at="stage"] .q-song')?.textContent,
+      ),
     null,
     { timeout: 40000 },
   )
@@ -280,7 +283,7 @@ async function byArrows() {
   check(
     'the arrows move it, and skip nothing',
     Math.abs(parseFloat(level.knob) - 72.2) < 0.1 &&
-      /Harbour/.test(await tv.textContent('#now')),
+      /Harbour/.test((await lineUp(tv)).at.stage?.song),
     level,
   )
   await shot(tv, 'tv-3-arrows')

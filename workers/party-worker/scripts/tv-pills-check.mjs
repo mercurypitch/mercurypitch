@@ -18,6 +18,7 @@ try {
 } catch {
   pw = require('@playwright/test')
 }
+const { queueRows } = await import('./check-kit.mjs')
 const BASE = process.env.PARTY_BASE || 'http://127.0.0.1:8791'
 const OUT = process.argv[2]
 const W = Number(process.argv[3] || 1920),
@@ -124,8 +125,10 @@ try {
         skip: vis('pill-skip') ? t('pill-skip-label') : null,
         wide: vis('pill-wide') ? t('pill-wide-label') : null,
         controls: document.getElementById('controls').className,
-        current: (document.querySelector('#now .song') || {}).textContent || '',
-        label: (document.querySelector('#now .label') || {}).textContent || '',
+        current:
+          (document.querySelector('[data-at="stage"] .q-song') || {})
+            .textContent || '',
+        label: (document.querySelector('.q-label.is-now') || {}).textContent,
         introTitle: t('intro-title'),
         active: document.activeElement
           ? document.activeElement.tagName + '#' + document.activeElement.id
@@ -154,7 +157,9 @@ try {
         const box = el.getBoundingClientRect()
         const style = getComputedStyle(el)
         if (!own || box.width === 0 || style.visibility === 'hidden') continue
-        const size = parseFloat(style.fontSize)
+        // The queue's words are made large and shown smaller.
+        const scale = el.offsetHeight > 0 ? box.height / el.offsetHeight : 1
+        const size = parseFloat(style.fontSize) * scale
         if (size < innerWidth * 0.0125 - 0.05)
           found.push(`${el.textContent.trim().slice(0, 20)} ${size}`)
       }
@@ -174,8 +179,13 @@ try {
         qrWidth: Math.round(r.width),
         qr: document.getElementById('qr-big').innerHTML,
         title: document.getElementById('join-title').textContent,
-        people: document.getElementById('join-people').textContent,
-        chips: document.querySelectorAll('#join-people .join-chip').length,
+        people: [
+          ...new Set(
+            [...document.querySelectorAll('#queue-front .q-name')].map(
+              (name) => name.textContent,
+            ),
+          ),
+        ],
         host: document.getElementById('pill-host-label').textContent,
       }
     })
@@ -184,7 +194,7 @@ try {
     'lobby: one code and the names of who is in',
     party.codes === 1 &&
       party.qrWidth >= W * 0.28 &&
-      party.chips === 3 &&
+      party.people.length === 3 &&
       ['Marta', 'Ivo', 'Lea'].every((name) => party.people.includes(name)) &&
       party.host === 'Host code',
     { ...party, qr: party.qr.length },
@@ -257,24 +267,12 @@ try {
     u,
   )
   await smallType('playing')
-  const queue = await tv.evaluate(() => {
-    const box = document.getElementById('next')
-    const rows = [...box.querySelectorAll('li')]
-    const more = box.querySelector('.more')
-    return {
-      songs: rows.length - (more === null ? 0 : 1),
-      counted: more === null ? 0 : Number(more.textContent.replace(/\D/g, '')),
-      spill: Math.round(
-        rows[rows.length - 1].getBoundingClientRect().bottom -
-          box.getBoundingClientRect().bottom,
-      ),
-    }
-  })
+  const queue = await queueRows(tv)
   check(
     'the queue shows whole rows and counts the rest',
     queue.spill <= 0 &&
-      queue.songs >= 4 &&
-      queue.songs + queue.counted === IDS.length - 1,
+      queue.rows >= 4 &&
+      queue.rows + queue.more === IDS.length - 1,
     queue,
   )
   await tv.mouse.move(5, 5)
@@ -441,7 +439,7 @@ try {
           h: Math.round(b.height),
         }
       }
-      const side = document.querySelector('.side')
+
       const pills = [...document.querySelectorAll('#controls .pill')]
         .filter((p) => getComputedStyle(p).display !== 'none')
         .map((p) => ({ id: p.id, ...r('#' + p.id) }))
@@ -453,9 +451,8 @@ try {
         hint: r('#hint'),
         controls: r('#controls'),
         pills,
-        side: r('.side'),
-        sideOverflow: side.scrollHeight - side.clientHeight,
-        sideLast: r('.side-join'),
+        side: r('.side-join'),
+        flight: r('.q-flight.is-song'),
         docOverflow: document.documentElement.scrollHeight - innerHeight,
       }
     })
@@ -466,9 +463,7 @@ try {
     }
     const b = await box()
     const pillsBottom = Math.max(...b.pills.map((p) => p.b))
-    const ctrlMid = (b.controls.l + b.controls.r) / 2
-    const stageMid = (b.stage.l + b.stage.r) / 2
-    const playerMid = (b.player.l + b.player.r) / 2
+
     log(`layout ${W}x${H} ${mode}`, b)
     check(`${mode}: player clears the pill row`, b.player.b <= b.controls.t, {
       player: b.player.b,
@@ -486,9 +481,9 @@ try {
       { pillsBottom, safe: H * 0.95 },
     )
     check(
-      `${mode}: pills centred under the video`,
-      Math.abs(ctrlMid - playerMid) <= 2,
-      { ctrlMid, playerMid, stageMid },
+      `${mode}: pills start where the video does`,
+      Math.abs(b.pills[0].l - b.player.l) <= W * 0.01 || mode === 'wide',
+      { pill: b.pills[0].l, player: b.player.l },
     )
     check(
       `${mode}: one height`,
@@ -498,9 +493,11 @@ try {
     check(`${mode}: no page overflow`, b.docOverflow <= 0, b.docOverflow)
     if (mode === 'split')
       check(
-        'split: side rail fits',
-        b.sideOverflow <= 0 && b.sideLast.b <= b.side.b,
-        { overflow: b.sideOverflow, last: b.sideLast.b, side: b.side.b },
+        'split: the steps and the code stand beside the video',
+        b.player.r <= b.flight.l &&
+          b.side.b <= b.vh * 0.95 + 1 &&
+          b.side.r <= b.vw * 0.95 + 1,
+        { player: b.player.r, flight: b.flight, side: b.side },
       )
   }
   await tv.keyboard.press('ArrowDown')

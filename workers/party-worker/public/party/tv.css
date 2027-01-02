@@ -605,9 +605,9 @@ p {
   display: none;
   position: absolute;
   top: 0;
-  right: 0;
-  width: 33vw;
-  height: 40vh;
+  left: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 .screen-playing .lights,
@@ -617,11 +617,6 @@ p {
 }
 .screen-playing.is-wide .lights {
   display: none;
-}
-.screen-score .lights,
-.screen-ended .lights {
-  width: 100%;
-  height: 100%;
 }
 
 /* Good night: the best score of the night, and who sang what. It takes the row

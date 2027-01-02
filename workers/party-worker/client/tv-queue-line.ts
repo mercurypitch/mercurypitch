@@ -9,6 +9,8 @@ import type { TvView } from './tv-view'
 
 export interface Show {
   line: LineUp
+  /** The song has the whole screen. Everybody still goes where they belong. */
+  isHidden: boolean
   /** Over whoever is on stage. */
   nowLabel: string
   /** Over the first in line. */
@@ -32,7 +34,7 @@ const SCENES: Partial<Record<TvView['screen'], Scene>> = {
 
 export function sceneOf(view: TvView): Scene {
   if (view.party === null) return 'none'
-  if (view.screen === 'playing' && view.wide) return 'none'
+
   return SCENES[view.screen] ?? 'none'
 }
 
@@ -103,6 +105,7 @@ export function showOf(view: TvView, isBarHidden: boolean): Show {
   const line = lineOf(view, isBarHidden)
   return {
     line,
+    isHidden: line.scene === 'none' || (view.screen === 'playing' && view.wide),
     nowLabel,
     nextLabel: nextLabelOf(line, view.waiting !== null),
     count: left === null ? '' : `0:0${seconds}`,

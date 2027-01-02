@@ -9,7 +9,7 @@ import { OPEN, RISE } from './cheer-light'
 import { GUEST_LIGHTS } from './guest-light'
 import { NEXT_LINE_SHARE } from './stage-api'
 import type { Air } from './tv-cheers'
-import { airAtCount, airAtNight, airBeside, airOnStage, airUnderScore, createCheerLights, createFlight, ENCORE_MS, joinLine, MOST_WAITING, } from './tv-cheers'
+import { airAtCount, airAtNight, airOnStage, airOver, airUnderScore, createCheerLights, createFlight, ENCORE_MS, joinLine, MOST_WAITING, } from './tv-cheers'
 
 /** What a picture shows. How a light looks is for cheer-light.test.ts. */
 type Shown = CheerLight & { age: number; isStill: boolean }
@@ -66,10 +66,9 @@ describe('lights that wait their turn', () => {
 
 /** 1080p, as most TVs lay a page out. */
 const TV = { width: 1920, height: 1080 }
-/** The card that names the singer beside a video, on a canvas that begins at
- * the video's right edge. */
-const CARD = { left: 39, right: 538, top: 208 }
-const SKY = { left: 0, top: 54, right: 538, bottom: CARD.top }
+/** The sky over a video that has the queue beside it. */
+const VIDEO = { left: 0, right: 1190, top: 176 }
+const SKY = { left: 0, top: 40, right: 1190, bottom: VIDEO.top }
 /** Our stage's canvas ends a little above the bottom of the screen. */
 const STAGE = { width: 1920, height: 1010 }
 
@@ -94,7 +93,7 @@ const nextLine = (wide: number): Box =>
 
 /** Each with its words, as the page lays them out with the longest there are. */
 const airs: [string, Air, Box, Box[]][] = [
-  ['beside a video', airBeside(CARD), SKY, []],
+  ['over a video', airOver(VIDEO), SKY, []],
   [
     'on our stage',
     airOnStage(STAGE, 1000),
@@ -190,9 +189,9 @@ describe('where lights open', () => {
       }
   })
 
-  it('beside a video they come out from behind the card', () => {
-    for (const [, y, way] of airBeside(CARD).spots)
-      expect(y + way).toBeGreaterThan(CARD.top)
+  it('they come out from behind a video', () => {
+    for (const [, y, way] of airOver(VIDEO).spots)
+      expect(y + way).toBeGreaterThan(VIDEO.top)
   })
 
   it('beside a long line on our stage there are the outer places only', () => {
@@ -207,7 +206,7 @@ describe('where lights open', () => {
       airUnderScore(TV),
       airAtNight(TV),
       airOnStage(STAGE, 0),
-      airBeside(CARD),
+      airOver(VIDEO),
     ].map(ringIn)
     expect(2 * large).toBeGreaterThan(0.33 * TV.height)
     for (const other of others) expect(large).toBeGreaterThan(2 * other)

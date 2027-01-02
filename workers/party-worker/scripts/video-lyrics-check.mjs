@@ -10,7 +10,7 @@
 // Prints one line per check and exits with 1 if one fails.
 
 import { mkdirSync } from 'node:fs'
-import { joinPhone, launch, openTv, results, waitScreen } from './check-kit.mjs'
+import { queueRows, joinPhone, launch, openTv, results, waitScreen, } from './check-kit.mjs'
 
 const [OUT, W = '1920', H = '1080'] = process.argv.slice(2)
 const width = Number(W)
@@ -788,25 +788,13 @@ async function longQueue() {
   // Three may wait for each of them.
   for (const [n, id] of MORE.entries())
     await addVideo([guest, third, host][n % 3], id)
-  const queue = () =>
-    tv.evaluate(() => {
-      const box = document.getElementById('next')
-      const rows = [...box.querySelectorAll('li')]
-      const more = box.querySelector('.more')
-      const { bottom } = rows[rows.length - 1].getBoundingClientRect()
-      return {
-        rows: rows.length - (more === null ? 0 : 1),
-        more: more === null ? 0 : Number(more.textContent.replace(/\D/g, '')),
-        spill: Math.round(bottom - box.getBoundingClientRect().bottom),
-      }
-    })
   const seen = []
   const see = async (when) => {
     // Long enough for the TV to draw itself once more.
     await pause(500)
     await tv.mouse.move(400 + seen.length, 300)
     await pause(700)
-    seen.push([when, await queue()])
+    seen.push([when, await queueRows(tv)])
   }
   await setWide(tv, false)
   await see('off')

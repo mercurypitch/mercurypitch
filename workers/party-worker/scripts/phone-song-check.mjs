@@ -73,7 +73,9 @@ try {
   await status(ana, '^Added “Harbour”')
   await tv.waitForFunction(
     () =>
-      document.getElementById('join-count').textContent === '1 song waiting',
+      /Harbour/.test(
+        document.querySelector('[data-at="1"] .q-song')?.textContent ?? '',
+      ),
     null,
     { timeout: 10000 },
   )
