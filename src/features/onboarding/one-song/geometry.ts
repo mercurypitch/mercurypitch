@@ -199,6 +199,16 @@ function keysBox(w: number, h: number, foot: number, by: ByShape): Keys {
   }
 }
 
+/** Where the chord stands beside the title, clear of the longest one: the
+ *  Italian title ends at 561. The widest pair, Em and the C that comes in
+ *  after it, is 1.82 times its size and a gap of 48, so a narrow window has
+ *  it smaller, and the narrowest not at all. */
+const chordBeside = (w: number): { chordX: number; chordSize: number } => {
+  const chordX = Math.max(w * 0.5, 592)
+  const size = Math.min(112, (w - 16 - 48 - chordX) / 1.82)
+  return { chordX, chordSize: size < 28 ? 0 : size }
+}
+
 function stringsBox(w: number, h: number, foot: number, by: ByShape): Strings {
   const y = by(Math.max(296, h * 0.455), h * 0.48, 140)
   const gap = within(
@@ -215,8 +225,9 @@ function stringsBox(w: number, h: number, foot: number, by: ByShape): Strings {
     perSec: by(124, 160, 110),
     disc: within(gap * 0.74, 26, 42),
     chordSize: by(64, 112, 40),
+    chordX: by(22, 64, w * 0.4),
     // Beside the title where there is no room for it below.
-    chordX: by(22, h < 810 ? w * 0.5 : 64, w * 0.4),
+    ...by({}, h < 810 ? chordBeside(w) : {}, {}),
   }
 }
 
