@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { PlayableGameId } from '../games/registry'
 import { sanitizeCollectionItems } from '../src/collections-codec'
 import type { CollectionDoc } from './collections-doc'
-import { cutEntry, docFromRow, docKey, moveEntry, newDoc, putEntry, restoreEntry, rowFromDoc, setField, settleIn, } from './collections-doc'
+import { cutEntry, docFromRow, docKey, MAX_PAGES, moveEntry, newDoc, putEntry, restoreEntry, rowFromDoc, setField, settleIn, } from './collections-doc'
 import { base, debate, overTheWire, textOf, texts, type, useWindow, } from './collections-doc.fixture'
 import type { Entry, Typed } from './collections-entries'
 import { finishTyped, withQuestion } from './collections-entries'
@@ -292,6 +292,22 @@ describe('mergeDocs', () => {
     const before = JSON.stringify([base, phone])
     mergeDocs(type(base, 'pc', 'b', 'Druga, s računala'), phone)
     expect(JSON.stringify([base, phone])).toBe(before)
+  })
+})
+
+describe('an order that more pages changed than there is room for', () => {
+  it('still counts as the later one, whoever asks', () => {
+    const old = moveEntry(base, 'aa', 'c', -1)
+    let doc = old
+    for (let at = 0; at <= MAX_PAGES; at += 1) {
+      doc = moveEntry(doc, `b${1_000 + at}`, 'c', at % 2 === 0 ? 1 : -1)
+    }
+    // The name of the first page that changed it has no room any more.
+    expect(Object.keys(doc.edits.order)).toHaveLength(MAX_PAGES)
+    expect(doc.edits.order['aa']).toBeUndefined()
+    for (const merged of [mergeDocs(old, doc), mergeDocs(doc, old)]) {
+      expect(merged.doc.entries.map(({ id }) => id)).toEqual(['a', 'b', 'c'])
+    }
   })
 })
 

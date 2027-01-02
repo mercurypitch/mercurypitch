@@ -581,6 +581,21 @@ describe('two tabs', () => {
     await lab.pass(30_000)
     expect(await lab.texts(token)).toEqual({})
   })
+
+  it('a deletion goes out from the other one when its own tab dies first', async () => {
+    const tab = pc.open()
+    const other = pc.open()
+    await lab.pass(3_000)
+    tab.write('Petak', 'Prvo')
+    await lab.pass(3_000)
+    tab.work.removeCollection()
+    await lab.pass(100)
+    tab.kill()
+    expect(await lab.texts(token)).toEqual({ Petak: ['Prvo'] })
+    await lab.pass(5_000)
+    expect(other.work.all()).toEqual([])
+    expect(await lab.texts(token)).toEqual({})
+  })
 })
 
 describe('two people on one computer', () => {
