@@ -3,7 +3,7 @@ import { revealMs } from '../src/after-song'
 import type { Shell } from './fireworks'
 import { fallenAt, lifeOf, lineLight, openAt } from './fireworks'
 import type { Scene } from './score-show'
-import { ANYONE, CLEAR, COUNT_SEC, planShow, programmeFor, scoreMs, smilesFirst, spotsFor, VOICE_FROM, VOICE_SHOW, } from './score-show'
+import { ANYONE, CLEAR, COUNT_SEC, OWN_ONLY, planShow, programmeFor, roundAfter, scoreMs, smilesFirst, spotsFor, VOICE_FROM, VOICE_SHOW, } from './score-show'
 
 const TV = { orb: { x: 0.89, y: 0.36, width: 0.37 }, wide: 16 / 9, reach: 0.9 }
 const CARD = { orb: { x: 0.3, y: 0.36, width: 0.37 }, wide: 1.2, reach: 0.9 }
@@ -241,6 +241,36 @@ describe('the show after a song', () => {
     expect(names(60)).toEqual(['adele', 'kurt-cobain'])
     // Where nobody smiles, the closest are as good.
     expect(namesOf(plan(30))).toEqual(['one', 'two'])
+  })
+
+  it('leaves the last one on each side there, and nobody who is followed', () => {
+    for (const score of [0, 50, 70, 80, 90, 100]) {
+      const { faces } = plan(score)
+      for (const { spot, from, stays } of faces) {
+        const isLast = !faces.some(
+          (other) => other.spot === spot && other.from > from,
+        )
+        expect(stays).toBe(isLast)
+      }
+    }
+  })
+
+  it('has only friendly company later on, too, after a low score', () => {
+    const faces = ['adele', 'kurt-cobain', 'dolly-parton', 'elvis', 'cher']
+    const later = (score: number, near = faces): string[] =>
+      roundAfter(plan(score, 'score', near), score)
+    const low = later(30)
+    expect(low.slice(0, 3)).toEqual(['elvis', 'cher', 'dolly-parton'])
+    expect(low).not.toContain('adele')
+    expect(low).not.toContain('kurt-cobain')
+    // Enough of them that nobody has to go from one side to the other.
+    expect(new Set(low).size).toBe(low.length)
+    expect(low.length).toBeGreaterThan(9)
+    // Some come only as the singer's own.
+    for (const name of OWN_ONLY) expect(low).not.toContain(name)
+    const own = 'michael-jackson'
+    expect(later(30, [own, ...faces])).toContain(own)
+    expect(later(60)).toEqual([...faces.slice(2), ...faces.slice(0, 2)])
   })
 
   it('starts when the number has landed, and is over before the card goes', () => {

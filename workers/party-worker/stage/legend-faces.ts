@@ -11,18 +11,13 @@
 
 import type { VoiceLegend, VoiceTypeBandId } from '@/lib/mirror/legend-catalog'
 import { VOICE_LEGENDS, VOICE_TYPE_BANDS, voiceTypeBand, voiceTypeHint, } from '@/lib/mirror/legend-catalog'
-import { smilesFirst } from '../client/score-show'
+import { OWN_ONLY, smilesFirst } from '../client/score-show'
 
 /** More than a show has room for. */
 const FACES = 8
 /** The lowest and the highest twentieth of what was heard is a crack, a breath
  * or the detector an octave off. */
 const STRAY = 0.05
-
-/** These come only as the singer's own. Two scowl or shout into the room, where
- * somebody has just sung. And stage fireworks set Michael Jackson's hair on fire
- * in 1984. */
-const OWN_ONLY = ['bruce-dickinson', 'johnny-cash', 'michael-jackson']
 
 /** The band that `sung`, MIDI numbers in the singer's own octave, lies in. */
 function bandOf(sung: readonly number[]): VoiceTypeBandId | null {

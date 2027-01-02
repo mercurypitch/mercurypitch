@@ -221,10 +221,31 @@ function hangArc(
 
 // ── All of them ──────────────────────────────────────────────
 
+/** Somebody who is there to stay, and what they are made of. */
+export interface Standing extends Pick<PlannedFace, 'name' | 'spot'> {
+  layers: HTMLElement[]
+}
+
 export interface Faces extends Layer {
+  /** Whoever is still there when the show is over. */
+  standing: readonly Standing[]
   /** Takes the people out of what burns on a canvas `tall` pixels high. */
   cut(ctx: CanvasRenderingContext2D, tall: number, now: number): void
 }
+
+const standingAs = ({
+  name,
+  spot,
+  picture,
+  arc,
+}: Pick<PlannedFace, 'name' | 'spot'> & {
+  picture: HTMLElement
+  arc: Arc | null
+}): Standing => ({
+  name,
+  spot,
+  layers: arc === null ? [picture] : [picture, arc.layer],
+})
 
 /** The portraits of a show. `stars` are the singer's voice, as an arc. */
 export function hangFaces(
@@ -242,6 +263,7 @@ export function hangFaces(
     return { ...face, ...pictures, arc, person: createStencil(pictures.matte) }
   })
   return {
+    standing: faces.filter(({ stays }) => stays).map(standingAs),
     draw(now) {
       for (const face of faces) {
         const age = now - face.from
@@ -264,9 +286,9 @@ export function hangFaces(
       ctx.globalAlpha = 1
     },
     end() {
-      for (const { stays, picture, arc, person } of faces) {
-        person.end()
-        if (!stays) takeDown(arc === null ? [picture] : [picture, arc.layer])
+      for (const face of faces) {
+        face.person.end()
+        if (!face.stays) takeDown(standingAs(face).layers)
       }
     },
   }
@@ -279,17 +301,90 @@ export function standFaces(
   planned: readonly PlannedFace[],
   stars: readonly CoronaStar[],
   sky: { tall: number; wide: number },
-): void {
-  for (const face of planned) {
+): Standing[] {
+  return planned.map((face) => {
     let arc: Arc | null = null
     const pictures = hang(host, face, sky.tall, () => arc?.stand())
-    pictures.picture.className += ' is-still'
-    pictures.picture.style.opacity = String(face.spot.light * AFTERGLOW)
-    if (!face.voice || stars.length === 0) continue
-    arc = hangArc(host, face, { pictures, stars }, sky)
-    if (arc === null) continue
-    arc.layer.className += ' is-still'
-    arc.layer.style.opacity = String(ARC_LIGHT)
+    const { picture } = pictures
+    picture.className += ' is-still'
+    picture.style.opacity = String(face.spot.light * AFTERGLOW)
+    if (face.voice && stars.length > 0)
+      arc = hangArc(host, face, { pictures, stars }, sky)
+    if (arc !== null) {
+      arc.layer.className += ' is-still'
+      arc.layer.style.opacity = String(ARC_LIGHT)
+    }
+    return standingAs({ ...face, picture, arc })
+  })
+}
+
+/** How long a portrait stands once the fireworks are over, and how long the
+ * next one takes to come as it goes (brand.css): the scoreboard's own times
+ * (board-rounds.ts). */
+const STANDS_MS = 6300
+const TURNS_MS = 3000
+
+/** Nobody came there in the show: their picture is late, or lost. */
+const isEmpty = ({ layers: [picture] }: Standing): boolean =>
+  Number(picture.style.opacity) === 0
+
+/** The card stands, and the people on both sides of it take turns: each makes
+ * room for the next of `names`, and comes again after the others. Nobody goes
+ * before the next one is here, and a place that is empty comes first. */
+export function turnFaces(
+  host: HTMLElement,
+  standing: readonly Standing[],
+  names: readonly string[],
+  tall: number,
+): Layer {
+  const places = standing.map((one) => ({ ...one }))
+  /** Whoever hasn't been there for the longest time is in front. */
+  const round = names.slice()
+  let turn = 0
+  /** The one that is asked for, until it is here. */
+  let asked: HTMLElement | null = null
+  const giveUp = (): void => {
+    if (asked !== null) takeDown([asked])
+    asked = null
+  }
+  const change = (): void => {
+    giveUp()
+    if (document.hidden || places.length === 0) return
+    const next = round.findIndex((one) =>
+      places.every(({ name }) => name !== one),
+    )
+    if (next < 0) return
+    const [name] = round.splice(next, 1)
+    round.push(name)
+    const empty = places.findIndex(isEmpty)
+    const at = empty < 0 ? turn : empty
+    const place = places[at]
+    turn = (at + 1) % places.length
+    const { picture } = hang(host, { name, spot: place.spot }, tall, () => {
+      if (asked !== picture) return
+      asked = null
+      picture.className += ' is-coming'
+      picture.style.opacity = String(place.spot.light * AFTERGLOW)
+      const going = place.layers
+      for (const layer of going) layer.className = 'sky-face is-going'
+      window.setTimeout(() => takeDown(going), TURNS_MS)
+      place.name = name
+      place.layers = [picture]
+      if (places.some(isEmpty)) change()
+    })
+    asked = picture
+  }
+  const timer = window.setInterval(
+    change,
+    (STANDS_MS + TURNS_MS) / Math.max(1, places.length),
+  )
+  if (places.some(isEmpty)) change()
+  return {
+    draw: () => undefined,
+    end() {
+      window.clearInterval(timer)
+      giveUp()
+    },
   }
 }
 

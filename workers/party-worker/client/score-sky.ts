@@ -12,8 +12,9 @@ import { movesLess, onceDrawn } from './common'
 import type { Sky, StarLight } from './fireworks'
 import { BRUSH, lifeOf, LIGHT, paintShell, scatterShell } from './fireworks'
 import type { PlannedFace, PlannedShell, Programme, Scene, ShowPlan, Spot, } from './score-show'
-import { COUNT_SEC, GOLD_FROM, planShow, programmeFor, spotsFor, VOICE_FROM, } from './score-show'
-import { hangFaces, passFaces, standFaces } from './sky-faces'
+import { COUNT_SEC, GOLD_FROM, planShow, programmeFor, roundAfter, spotsFor, VOICE_FROM, } from './score-show'
+import type { Standing } from './sky-faces'
+import { hangFaces, passFaces, standFaces, turnFaces } from './sky-faces'
 import { hangGlows } from './sky-glows'
 import type { Layer, OrbPlace, Stencil } from './sky-layers'
 import { addCanvas, createStencil, placeOf, putAt, takeDown, times, } from './sky-layers'
@@ -93,16 +94,11 @@ function setStage(
   }
 }
 
-/** The portraits that stand where nothing moves: those that stay, or else the
- * first in each place. */
-function standingOf({ plan }: Stage): PlannedFace[] {
-  const { faces } = plan
-  const stay = faces.filter(({ stays }) => stays)
-  if (stay.length > 0) return stay
-  return faces.filter(
+/** The portraits that stand where nothing moves: the first in each place. */
+const standingOf = ({ plan: { faces } }: Stage): PlannedFace[] =>
+  faces.filter(
     ({ spot }, n) => faces.findIndex((face) => face.spot === spot) === n,
   )
-}
 
 // ── The voice round the orb ──────────────────────────────────
 
@@ -241,11 +237,11 @@ function burn(sky: Sky, shells: readonly PlannedShell[], now: number): boolean {
   return lit.length > 0
 }
 
-/** Everything that moves, and when the last of it is over. */
+/** Everything that moves, when the last of it is over, and who stays. */
 function raise(
   host: HTMLElement,
   stage: Stage,
-): { layers: Layer[]; ends: number } {
+): { layers: Layer[]; ends: number; standing: readonly Standing[] } {
   const { show, box, wide, orb, plan } = stage
   const tall = box.height
   const releases = releasesOf(stage)
@@ -283,7 +279,8 @@ function raise(
     ...plan.faces.map(({ from, lasts }) => from + lasts),
   )
   const shape: Layer = { draw: () => undefined, end: inRing.end }
-  return { layers: [...ring, glows, faces, sparks, shape], ends }
+  const layers = [...ring, glows, faces, sparks, shape]
+  return { layers, ends, standing: faces.standing }
 }
 
 /** Everything in its place, and nothing moves. */
@@ -291,11 +288,12 @@ function stand(
   host: HTMLElement,
   stage: Stage,
   faces: readonly PlannedFace[],
-): void {
+): Standing[] {
   const { box, wide, stars, arc } = stage
-  standFaces(host, faces, arc, { tall: box.height, wide })
+  const standing = standFaces(host, faces, arc, { tall: box.height, wide })
   const ring = ringSky(host, stage)
   if (ring !== null) ringOf(stage)(ring, stars, 0, stars.length)
+  return standing
 }
 
 /** More than this, in pixels, and the orb is somewhere else. */
@@ -325,10 +323,18 @@ export function createScoreSky(host: HTMLElement): ScoreSky {
     takeDown(Array.from(host.children) as HTMLElement[])
   }
 
-  /** On the TV the night goes on: now and then somebody passes by. */
-  function rest({ show, plan, spots, box }: Stage): void {
+  /** On the TV it goes on. Those beside a score take turns, and at the end of
+   * the night somebody passes by now and then. */
+  function rest(
+    { show, plan, spots, box }: Stage,
+    standing: readonly Standing[],
+  ): void {
+    const tall = box.height
     if (show.scene === 'night')
-      stop = passFaces(host, spots[1], plan.left, box.height).end
+      stop = passFaces(host, spots[1], plan.left, tall).end
+    if (show.scene !== 'score') return
+    const names = roundAfter(plan, show.score)
+    stop = turnFaces(host, standing, names, tall).end
   }
 
   /** A page can move its orb: a phone on its side, one more line above it. The
@@ -344,12 +350,8 @@ export function createScoreSky(host: HTMLElement): ScoreSky {
       stand(host, now, standingOf(now))
       return
     }
-    stand(
-      host,
-      now,
-      now.plan.faces.filter(({ stays }) => stays),
-    )
-    rest(now)
+    const staying = now.plan.faces.filter(({ stays }) => stays)
+    rest(now, stand(host, now, staying))
   }
   window.addEventListener('resize', follow)
 
@@ -366,7 +368,7 @@ export function createScoreSky(host: HTMLElement): ScoreSky {
       return
     }
     const mine = run
-    const { layers, ends } = raise(host, now)
+    const { layers, ends, standing } = raise(host, now)
     stop = () => {
       for (const layer of layers) layer.end()
     }
@@ -385,7 +387,7 @@ export function createScoreSky(host: HTMLElement): ScoreSky {
       stop()
       stop = () => undefined
       show.onDone?.()
-      rest(now)
+      rest(now, standing)
     }
     // With the number in the orb (score-orb.ts), which waits for this too.
     onceDrawn(frame)
