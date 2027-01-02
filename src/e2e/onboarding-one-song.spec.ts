@@ -38,6 +38,14 @@ const clockStates = (page: Page): Promise<string[]> =>
     ).__heard.clocks.map((clock) => clock.state),
   )
 
+/** How long the song's clock has run, seconds. */
+const clockTime = (page: Page): Promise<number> =>
+  page.evaluate(
+    () =>
+      (window as unknown as { __heard: { clocks: AudioContext[] } }).__heard
+        .clocks[0].currentTime,
+  )
+
 async function enter(page: Page): Promise<Locator> {
   await page.addInitScript(LISTEN_IN)
   await page.goto('/?onboarding=one-song')
@@ -67,11 +75,17 @@ test.describe('One song with a mouse', () => {
     await expect
       .poll(() => clockStates(page), { timeout: 15_000 })
       .toEqual(['running'])
-    // Sung for long enough, the way on lights up while the voice still goes on.
+    // Heard and stopped, and the way on lights up: not while the voice sings.
     const next = song.getByRole('button', { name: 'Karaoke Night' })
-    await expect(next).toHaveAttribute('data-lit', '', { timeout: 15_000 })
+    const from = await clockTime(page)
+    await expect
+      .poll(() => clockTime(page), { timeout: 15_000 })
+      .toBeGreaterThan(from + 3)
+    await expect(next).not.toHaveAttribute('data-lit')
     await song.getByRole('button', { name: 'Stop the example' }).click()
     await expect(song.getByText('An example voice.')).toBeHidden()
+    // At once: after 20 seconds in the room it would light up by itself.
+    await expect(next).toHaveAttribute('data-lit', '')
 
     await next.click()
     const fader = song.getByRole('slider', { name: 'Singer volume' })
@@ -226,9 +240,13 @@ test.describe('One song and the microphone', () => {
       })
     expect(await asked()).toEqual([0, 0])
 
-    const own = song.getByRole('button', { name: 'Turn on the microphone' })
-    await own.tap()
-    await own.tap()
+    // A second tap on the same place, while the browser still asks.
+    const own = await middleOf(
+      song.getByRole('button', { name: 'Turn on the microphone' }),
+    )
+    await page.touchscreen.tap(own.x, own.y)
+    await expect(song.getByText('Waiting for the microphone')).toBeVisible()
+    await page.touchscreen.tap(own.x, own.y)
     const on = song.getByText(/Merc is listening|Merc can hear you/)
     await expect(on).toBeVisible({ timeout: 15_000 })
     expect((await asked())[0]).toBe(1)
@@ -330,6 +348,11 @@ test.describe('One song, and what the app would open by itself', () => {
       })
     const notNow = (song: Locator): Promise<void> =>
       song.getByRole('button', { name: 'Not now' }).click()
+    /** A tap on the title goes to the page behind it, and wakes the song. */
+    const tapAt = async (target: Locator): Promise<void> => {
+      const { x, y } = await middleOf(target)
+      await page.mouse.click(x, y)
+    }
 
     // The notices, and the survey.
     await page.goto('/?onboarding=one-song&raises')
@@ -342,7 +365,7 @@ test.describe('One song, and what the app would open by itself', () => {
       }
       mpNotices.show('Your servers are out of reach.', 'warning')
     })
-    await title.click()
+    await tapAt(title)
     await expect(song.getByRole('button', { name: /sound off/ })).toBeVisible({
       timeout: 15_000,
     })
@@ -363,7 +386,7 @@ test.describe('One song, and what the app would open by itself', () => {
     // The page a visit opens with: the plan's questions, or What's New.
     await page.goto('/?onboarding=one-song')
     await expect(title).toBeVisible({ timeout: 45_000 })
-    await title.click()
+    await tapAt(title)
     await expect(song.getByRole('button', { name: /sound off/ })).toBeVisible({
       timeout: 15_000,
     })
