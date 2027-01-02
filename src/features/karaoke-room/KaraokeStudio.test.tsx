@@ -410,11 +410,7 @@ describe('songs of your own (Stage 2)', () => {
       ),
     )
     // One of its two parts never got there: nothing was given back.
-    expect(
-      why(
-        'Our servers have only part of this song. Separating it again costs credits.',
-      ),
-    ).toEqual(
+    expect(why('There is only part of this song.')).toEqual(
       again(
         'Our server has only part of this song. Separating it again uses a song.',
       ),
