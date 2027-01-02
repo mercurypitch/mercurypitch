@@ -85,6 +85,13 @@ export const calledLevel = (leftMs: number): number =>
   0.02 +
   (FULL - 0.02) * Math.max(0, Math.min(1, (leftMs - 950) / (CALL_MS - 950)))
 
+/** `isThen`: the stage itself says who is up next, and these come after. */
+function nextLabelOf({ queue }: LineUp, isThen: boolean): string {
+  const isRefused = queue.length > 0 && queue[0].arrival === 'refused'
+  if (isRefused) return 'Waiting for YouTube'
+  return isThen ? 'Then' : 'Up next'
+}
+
 export function showOf(view: TvView, isBarHidden: boolean): Show {
   const left = view.screen === 'intro' ? (view.introLeftMs ?? null) : null
   const seconds = left === null ? 0 : Math.max(1, Math.ceil(left / 1000))
@@ -93,11 +100,11 @@ export function showOf(view: TvView, isBarHidden: boolean): Show {
   else if (view.waiting !== null) called = view.waiting.share ?? EMPTY
   let nowLabel = view.paused ? 'Paused' : 'Now singing'
   if (view.stuck) nowLabel = 'Up now'
+  const line = lineOf(view, isBarHidden)
   return {
-    line: lineOf(view, isBarHidden),
+    line,
     nowLabel,
-    // Over the line, while the stage itself says who is up next.
-    nextLabel: view.waiting === null ? 'Up next' : 'Then',
+    nextLabel: nextLabelOf(line, view.waiting !== null),
     count: left === null ? '' : `0:0${seconds}`,
     called,
     isStuck: view.isStuck,

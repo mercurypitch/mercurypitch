@@ -71,7 +71,7 @@ export function make<K extends keyof HTMLElementTagNameMap>(
   return made
 }
 export function picture(name: string, into: HTMLElement): HTMLImageElement {
-  const made = make('img', 'q-pic', into)
+  const made = make('img', `q-pic ${name}`.trim(), into)
   made.alt = ''
   return made
 }
@@ -91,7 +91,7 @@ interface Sign {
   wide: number
 }
 const NO_SIGN: Sign = { html: '', wide: 0 }
-/** YouTube doesn't play. The first in line says so in full. */
+/** YouTube doesn't play (the label over the first in line says so in full). */
 const WAITS_TOO: Sign = {
   html: '<span class="q-waits">waiting</span>',
   wide: 2.6,
@@ -213,7 +213,7 @@ export function createGlass(kit: Kit): Glass {
   function writeWords(slot: Slot): void {
     const at = slot.name
     const song2 = item()
-    words.className = `q-box${at === null ? ' is-empty' : ''}`
+    words.className = `q-box${at === null ? ' is-mute' : ''}`
     if (at === null || holder === null) return
     if (isFree()) {
       // Its own name stands where a singer's would.
@@ -224,8 +224,8 @@ export function createGlass(kit: Kit): Glass {
       return
     }
     const text = 'guest' in holder ? holder.guest.name : holder.item.guestName
-    const isFirst = slot.place === 1 && sign === WAITS_TOO
-    const after = isFirst ? NO_SIGN : sign
+    const isSaid = slot.place === 1 && sign === WAITS_TOO
+    const after = isSaid ? NO_SIGN : sign
     const room = at.most - after.wide * at.size
     const fitted = fitName(text, { ...at, most: room }, kit.name)
     const two = fitted.lines.length > 1 ? at.two : undefined
@@ -241,15 +241,12 @@ export function createGlass(kit: Kit): Glass {
     }
     writeSong(
       two === undefined ? slot.song : { ...slot.song, y: two.songY, rows: 1 },
-      isFirst ? 'Waiting for YouTube' : '',
     )
   }
 
-  /** `note`: a line under it. */
-  function writeSong(at: Words, note = ''): void {
+  function writeSong(at: Words): void {
     const title = item()?.title ?? ''
     const fitted = fitSong(displayTitle(title), at, kit.song)
-    if (note !== '') fitted.lines.push(note)
     write(song, fitted)
     song.style.opacity = String(at.alpha)
     // A second line goes below the first, which stays where it is.

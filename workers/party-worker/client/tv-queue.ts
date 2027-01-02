@@ -61,7 +61,7 @@ function createLabel(name: string, into: HTMLElement): Said {
       was = key
       box.textContent = text
       const unit = `calc(var(--u) * ${x}), calc(var(--u) * ${y})`
-      box.style.transform = `translate(${unit})${isCentred === true ? ' translateX(-50%)' : ''}`
+      box.style.transform = `translate(${unit}) translateY(-50%)${isCentred === true ? ' translateX(-50%)' : ''}`
     },
   }
 }

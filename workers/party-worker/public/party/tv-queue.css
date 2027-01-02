@@ -23,8 +23,11 @@
   width: calc(var(--u) * 1920);
   height: calc(var(--u) * 1080);
   pointer-events: none;
+  transition: opacity 0.3s linear;
 }
+/* It goes at once: the song takes its place. */
 .queue.is-hidden {
+  transition: none;
   visibility: hidden;
   opacity: 0;
 }
@@ -59,6 +62,15 @@
   width: calc(var(--u) * 2120);
   height: calc(var(--u) * 1130);
   opacity: 0.34;
+}
+/* The song's picture has a ground of its own. The light beside it ends there by
+   itself, and not at an edge. */
+.is-song.screen-playing #queue-ground {
+  -webkit-mask-image: linear-gradient(to right, transparent 67.4%, #000 73%);
+  mask-image: linear-gradient(to right, transparent 67.4%, #000 73%);
+}
+.is-song.screen-playing #queue-ground .q-night {
+  display: none;
 }
 .q-hazes .q-pic {
   width: calc(var(--u) * 480);
@@ -179,6 +191,10 @@
 }
 
 /* ── Words ── */
+/* The page itself says who is called, and how somebody sang. */
+.q-box.is-mute {
+  visibility: hidden;
+}
 .q-name,
 .q-song {
   transform-origin: 0 50%;
@@ -268,6 +284,7 @@
   font-size: calc(var(--u) * 34);
   letter-spacing: 0.06em;
   line-height: 1.2;
+  color: var(--warm);
 }
 .side-host {
   font-size: calc(var(--u) * 24);
@@ -512,9 +529,11 @@
   color: var(--q-soft);
 }
 .screen-welcome .hint .pill:last-child,
-.screen-idle .hint .pill:last-child,
-.original-group .pill {
+.screen-idle .hint .pill:last-child {
   margin-right: 0;
+}
+.hint .original-group {
+  margin-top: 0;
 }
 .hint .pill .pill-icon,
 .score-act .pill .pill-icon {
@@ -624,6 +643,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .queue,
   .q-label,
   .q-floor,
   .q-landing,

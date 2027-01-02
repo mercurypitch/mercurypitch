@@ -321,6 +321,7 @@ function inRow(n: number, of: number): Slot {
       y: 626 - y,
       size,
       most: step === 0 ? 700 : step - 20,
+      least: 0.7,
       alpha: 1,
       isCentred: true,
     },
