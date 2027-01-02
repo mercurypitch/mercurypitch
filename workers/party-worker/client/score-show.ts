@@ -61,6 +61,11 @@ const FRIENDLY = [
 
 const smiles = (name: string): boolean => FRIENDLY.indexOf(name) >= 0
 
+/** These come only as the singer's own. Two scowl or shout into the room, where
+ * somebody has just sung. And stage fireworks set Michael Jackson's hair on fire
+ * in 1984. */
+export const OWN_ONLY = ['bruce-dickinson', 'johnny-cash', 'michael-jackson']
+
 /** Portraits come in pairs. The first of each is the closest one that smiles,
  * and the second any of those that are closest. `names` begins with these, `far`
  * says how far one is, and `taken` places are gone already. */
@@ -255,6 +260,9 @@ const PAIR: readonly Cue[] = [
  * second have gone by: they would end at somebody's lips. */
 const LATE_SEC = 0.28
 const later = (cue: Cue): Cue => ({ ...cue, at: cue.at + LATE_SEC })
+/** The TV's card may stand for a long time after the fireworks: whoever comes
+ * last on a side stays, and takes turns with the others then (sky-faces.ts). */
+const LAST_PAIR: readonly Cue[] = PAIR.map((cue) => ({ ...cue, stays: true }))
 /** Two small ones light them up again. */
 const SMALL_PAIR: readonly Cue[] = [
   { at: 2.3, side: LEFT },
@@ -262,9 +270,12 @@ const SMALL_PAIR: readonly Cue[] = [
 ]
 /** And then there are two more portraits. */
 const NEXT_PAIR: readonly Cue[] = [
-  { at: 3.7, side: LEFT, lights: true },
-  { at: 3.95, side: RIGHT, lights: true },
+  { at: 3.7, side: LEFT, lights: true, stays: true },
+  { at: 3.95, side: RIGHT, lights: true, stays: true },
 ]
+
+/** Without a shell, and there to stay. */
+const SOFT = { lights: true, soft: true, voice: true, stays: true }
 
 const CARD_FIRST: Cue = { at: 0.72, side: LEFT, lights: true, stays: true }
 const CARD_AGAIN: Cue = { at: 2.3, side: LEFT, aside: 1 }
@@ -300,22 +311,23 @@ const PROGRAMMES: Record<Scene, readonly Programme[]> = {
     },
     {
       from: 80,
-      cues: [PAIR[LEFT], { ...PAIR[RIGHT], gold: true }, ...SMALL_PAIR],
+      cues: [
+        LAST_PAIR[LEFT],
+        { ...LAST_PAIR[RIGHT], gold: true },
+        ...SMALL_PAIR,
+      ],
     },
-    { from: 70, cues: [...PAIR, ...SMALL_PAIR] },
+    { from: 70, cues: [...LAST_PAIR, ...SMALL_PAIR] },
     {
       from: 50,
-      cues: [
-        PAIR[LEFT],
-        { at: 1.4, side: RIGHT, lights: true, soft: true, voice: true },
-      ],
+      cues: [LAST_PAIR[LEFT], { ...SOFT, at: 1.4, side: RIGHT }],
     },
     // Nobody's voice goes without company.
     {
       from: 0,
       cues: [
-        { at: 0.3, side: LEFT, lights: true, soft: true, voice: true },
-        { at: 1.3, side: RIGHT, lights: true, soft: true, voice: true },
+        { ...SOFT, at: 0.3, side: LEFT },
+        { ...SOFT, at: 1.3, side: RIGHT },
       ],
     },
   ],
@@ -440,6 +452,18 @@ function willow(at: Air, hasHeart: boolean, seed: number): Shell {
       ...(hasHeart ? [WHITE_HEART] : []),
     ],
     seed,
+  )
+}
+
+/** Who takes turns once the fireworks are over: those who had none yet, and
+ * then the others again. After a score below VOICE_FROM it is everybody who
+ * smiles, the closest first: too few of them are close to one voice. */
+export function roundAfter({ left, faces }: ShowPlan, score: number): string[] {
+  const names = left.concat(faces.map(({ name }) => name))
+  if (score >= VOICE_FROM) return names
+  const close = names.filter(smiles)
+  return close.concat(
+    FRIENDLY.filter((name) => close.concat(OWN_ONLY).indexOf(name) < 0),
   )
 }
 

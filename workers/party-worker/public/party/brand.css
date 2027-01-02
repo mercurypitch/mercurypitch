@@ -902,6 +902,19 @@ html[data-theme='neon'] .grad-ink {
 .sky-face.is-passing {
   animation: sky-in 4.5s ease-in-out 2 alternate both;
 }
+/* Those beside a score take turns then: one goes as the next one comes
+   (client/sky-faces.ts). */
+@keyframes sky-out {
+  to {
+    opacity: 0;
+  }
+}
+.sky-face.is-coming {
+  animation: sky-in 3s ease-in-out both;
+}
+.sky-face.is-going {
+  animation: sky-out 3s ease-in-out both;
+}
 @media (prefers-reduced-motion: reduce) {
   .sky-corona {
     animation: sky-in 1.4s ease-out both;
