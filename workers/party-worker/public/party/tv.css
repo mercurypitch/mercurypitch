@@ -29,20 +29,15 @@ body {
 }
 /* An engine that spaces Inter wrongly (tv-device.ts) uses its own type, which
    takes none of Inter's tighter spacing. */
-.no-inter body,
-.no-inter .brand,
-.no-inter .join h1,
-.no-inter .message h1,
-.no-inter .intro-singer,
-.no-inter .intro-title {
-  font-family:
+.no-inter body {
+  --font-display:
     'LG Smart UI', 'SamsungOne', 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
+  --track-display: 0;
+  font-family: var(--font-display);
 }
-.no-inter .brand,
 .no-inter .join h1,
-.no-inter .message h1,
-.no-inter .intro-singer {
+.no-inter .message h1 {
   letter-spacing: 0;
 }
 h1,

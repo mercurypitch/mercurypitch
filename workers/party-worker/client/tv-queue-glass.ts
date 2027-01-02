@@ -117,14 +117,23 @@ const whoOf = (holder: Holder): { id: string; text: string } =>
 const besideTwo = (song: Words, y: number): Words => ({ ...song, y, rows: 1 })
 
 /** Lines of text, without a tag from a guest's name. */
-function write(box: HTMLElement, { lines }: Fitted, sign = ''): void {
-  const text = lines.join('\n')
-  if (box.getAttribute('data-says') === text + sign) return
-  box.setAttribute('data-says', text + sign)
+/** `most`: how wide a line may get on the page, in pixels before its scale. */
+function write(
+  box: HTMLElement,
+  { lines }: Fitted,
+  most: number,
+  sign = '',
+): void {
+  const edge = `${Math.ceil(most * 1.02)}px`
+  const says = lines.join('\n') + sign + edge
+  if (box.getAttribute('data-says') === says) return
+  box.setAttribute('data-says', says)
   box.textContent = ''
   lines.forEach((line, n) => {
     if (n > 0) box.appendChild(document.createElement('br'))
-    box.appendChild(document.createTextNode(line))
+    const part = make('span', 'q-line', box)
+    part.textContent = line
+    part.style.maxWidth = edge
   })
   if (sign !== '') box.insertAdjacentHTML('beforeend', sign)
 }
@@ -220,6 +229,9 @@ export function createGlass(kit: Kit): Glass {
     return `${translate(x * unit, at.y * unit)} translateY(-50%) scale(${(size / base).toFixed(4)})`
   }
 
+  const edgeOf = (most: number, { size }: Fitted, base: number): number =>
+    ((most * base) / size) * unit
+
   /** A song without a singer: its own name stands where theirs would. */
   function writeAlone(at: Words): void {
     const isLarge = at.size > 90
@@ -243,7 +255,7 @@ export function createGlass(kit: Kit): Glass {
     const room = at.most - after.wide * at.size
     const fitted = fitName(text, { ...at, most: room }, kit.name)
     const two = fitted.lines.length > 1 ? at.two : undefined
-    write(name, fitted, after.html)
+    write(name, fitted, edgeOf(room, fitted, NAME), after.html)
     name.style.color = slot.isWhite ? '' : inkOf(id)
     name.style.opacity = String(at.alpha)
     name.style.transform = styleOf({ ...at, y: two?.y ?? at.y }, fitted, NAME)
@@ -255,7 +267,7 @@ export function createGlass(kit: Kit): Glass {
   function writeSong(at: Words): void {
     const title = item()?.title ?? ''
     const fitted = fitSong(displayTitle(title), at, kit.song)
-    write(song, fitted)
+    write(song, fitted, edgeOf(at.most, fitted, SONG))
     song.style.opacity = String(at.alpha)
     // A second line goes below the first, which stays where it is.
     const down = (fitted.lines.length - 1) * 0.62 * fitted.size

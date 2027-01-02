@@ -209,6 +209,17 @@
   transform-origin: 0 50%;
   white-space: nowrap;
 }
+/* The words are fitted before they come (tv-queue-words.ts). This cuts what a
+   browser draws wider than it measured. */
+.q-line {
+  display: inline-block;
+  margin-bottom: -0.16em;
+  padding-bottom: 0.16em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: top;
+}
 .q-name {
   font-family: var(--font-display);
   font-size: calc(var(--u) * 124);
@@ -217,10 +228,7 @@
   line-height: 1.06;
   color: var(--ink);
 }
-.no-inter .q-name {
-  font-family: inherit;
-  letter-spacing: 0;
-}
+
 .q-song {
   font-size: calc(var(--u) * 54);
   font-weight: 500;
@@ -473,6 +481,11 @@
 .screen-welcome .hint {
   right: calc(5vw + var(--u) * 400);
   width: calc(var(--u) * 720);
+}
+/* A browser's own type can be wider. */
+.no-inter .screen-welcome .hint {
+  right: calc(5vw + var(--u) * 520);
+  width: calc(var(--u) * 600);
 }
 .screen-welcome .hint-text,
 .screen-idle .hint-text {

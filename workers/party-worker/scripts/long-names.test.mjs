@@ -183,7 +183,7 @@ describe.each(Object.entries(LONG_NAMES))('a %s name', (_, name) => {
 
   it('is cut on every screen of the TV', async () => {
     await open('tv.html', '/tv?awake=0&full=0', () => import('../client/tv.ts'))
-    const css = styles('brand.css', 'tv.css', 'scoreboard.css')
+    const css = styles('brand.css', 'tv.css', 'tv-queue.css', 'scoreboard.css')
     expect(
       await walk(css, {
         'nobody pressed OK': shows({ tvReady: false }),
@@ -224,9 +224,11 @@ describe.each(Object.entries(LONG_NAMES))('a %s name', (_, name) => {
     const sizes = bubbleSizes(many, Math.max(0, many - 3), false)
     document.body.innerHTML = `<div class="board"><div class="board-main">${mainHtml(ranked, sizes)}</div><div class="board-list">${many > 3 ? rowsHtml(ranked.slice(3), sizes) : ''}</div></div>`
     expect(placesNamed()).toBe(places)
-    expect(uncutNames(styles('brand.css', 'tv.css', 'scoreboard.css'))).toEqual(
-      [],
-    )
+    expect(
+      uncutNames(
+        styles('brand.css', 'tv.css', 'tv-queue.css', 'scoreboard.css'),
+      ),
+    ).toEqual([])
   })
 
   const songs = [
